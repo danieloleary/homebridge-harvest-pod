@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page.title | default: site.title | escape }}</title>
+    <style>
+      /* Ink, Paper, and card radius from the Harvest Pod design language. */
+      :root { color: #101418; background: #f7f4ef; }
+      body { margin: 0; font: 1rem/1.6 -apple-system, Inter, system-ui, sans-serif; }
+      main { max-inline-size: 56rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
+      h1, h2, h3 { line-height: 1.2; }
+      a { color: inherit; text-underline-offset: .2em; }
+      img { display: block; max-inline-size: 100%; height: auto; border-radius: 24px; }
+      pre { padding: 1rem; overflow: auto; background: #101418; color: #f7f4ef; border-radius: 16px; }
+      table { display: block; overflow-x: auto; border-collapse: collapse; }
+      th, td { padding: .5rem; text-align: left; border-bottom: 1px solid #8a9199; }
+    </style>
+  </head>
+  <body>
+    <main>
+      {% if page.name != 'index.md' %}
+        <nav aria-label="Documentation"><a href="{{ '/' | relative_url }}">Harvest Pod documentation</a></nav>
+      {% endif %}
+      {{ content }}
+    </main>
+  </body>
+</html>

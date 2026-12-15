@@ -1,0 +1,10 @@
+title: Harvest Pod for Homebridge
+description: Read-only HomeKit accessories and local MCP tools for the Harvest Pod.
+plugins:
+  - jekyll-optional-front-matter
+  - jekyll-relative-links
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default

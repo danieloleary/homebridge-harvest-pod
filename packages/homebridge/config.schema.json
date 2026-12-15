@@ -1,0 +1,37 @@
+{
+  "pluginAlias": "HarvestPod",
+  "pluginType": "platform",
+  "singular": true,
+  "customUi": true,
+  "headerDisplay": "Scan the Harvest Pod child bridge QR code from Homebridge to pair with Apple Home.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": { "type": "string", "title": "Name", "default": "Harvest Pod" },
+      "transport": {
+        "type": "string", "title": "Connection", "default": "native",
+        "oneOf": [
+          { "const": "native", "title": "Native Pod" },
+          { "const": "logger-db", "title": "Segmented network" }
+        ]
+      },
+      "host": { "type": "string", "title": "Pod address" },
+      "labelPassword": { "type": "string", "format": "password", "title": "Label password" },
+      "dbPath": { "type": "string", "title": "Logger database path" },
+      "pollIntervalSeconds": { "type": "integer", "title": "Polling interval (seconds)", "default": 60, "minimum": 5, "maximum": 3600 },
+      "listenerEnabled": { "type": "boolean", "title": "Enable local app, MCP, and Siri", "default": false },
+      "listenerAddress": { "type": "string", "title": "Local service address", "default": "127.0.0.1" },
+      "listenerPort": { "type": "integer", "title": "Local service port", "default": 8932, "minimum": 1024, "maximum": 65535 },
+      "agentToken": { "type": "string", "format": "password", "title": "Owner access key", "minLength": 32, "maxLength": 256 },
+      "pairedDataPath": { "type": "string", "title": "Paired analysis export path" },
+      "plannedGallons": { "type": "number", "title": "Planned hot water (equivalent gal)", "minimum": 1 }
+    }
+  },
+  "layout": [
+    "name", "transport", "host",
+    { "key": "labelPassword", "type": "password" },
+    "dbPath", "pollIntervalSeconds", "listenerEnabled", "listenerAddress", "listenerPort",
+    { "key": "agentToken", "type": "password" },
+    "pairedDataPath", "plannedGallons"
+  ]
+}

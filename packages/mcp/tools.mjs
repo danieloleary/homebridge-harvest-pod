@@ -1,0 +1,149 @@
+import { timeRange, KNOWN_FIRMWARE, PodError, safeError, tankSummary } from '../core/index.mjs'
+import { instruments } from '../core/presentation.mjs'
+import { costReport, heatRuntime, observedFlow, privateEvidence, recoveryReport } from './history.mjs'
+
+const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
+const range = { from: stamp, to: stamp }
+const makeTool = (name, title, description, utterances, fields = [], properties = {}, required) => ({
+  definition: {
+    name, title,
+    description: `${description} People ask: ${utterances.map((phrase) => `"${phrase}"`).join(' / ')}`,
+    inputSchema: { type: 'object', properties, additionalProperties: false, ...(required && { required }) },
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    _meta: { 'harvest/utterances': utterances },
+  },
+  fields,
+})
+
+const tools = [
+  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, and readiness.',
+    ['How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
+      plannedGallons: { type: 'number', minimum: 1, description: 'Planned demand in 110 °F equivalent US gallons.' },
+    }),
+  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read mixed hot water temperature and domestic flow.',
+    ['Is the hot water hot right now?', 'Is someone in the shower?'], ['HotWaterTemp', 'WaterFlow']),
+  makeTool('heat_pump_state', instruments[5].name, 'Read run state, watts and observed logger runtime. The default runtime window starts at midnight UTC.',
+    ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
+  makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
+    ["What's the house asking for, and how's the Pod handling it?"], ['HeatCall', 'HeatPump']),
+  makeTool('last_night_recovery', 'Morning recovery', 'Compare actual and target room temperatures from a paired export.',
+    ['Was the house warm when we woke up?'], [], {
+      date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Local morning date. Defaults to the most recent morning in the export.' },
+    }),
+  makeTool('energy_report', 'Energy Usage Reports', 'Request the vendor report capability for a time range.',
+    ["Show me the Pod's energy report for last month."], [], range, ['from', 'to']),
+  makeTool('cost_truth', 'Heating cost', 'Price measured heating electricity intervals at their actual tariffs.',
+    ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
+  makeTool('flow_events', 'Water Flow history', 'Extract observed hot water draws and sample-based volume and duration estimates.',
+    ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range, ['from', 'to']),
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector when available, with schedule, reserve and firmware capability status.',
+    ["What schedule is it on, and how much hot water is it holding back?"]),
+  makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness.',
+    ['Is everything ok with the system?']),
+]
+
+export const toolDefinitions = tools.map(({ definition }) => definition)
+
+function checkInput(tool, args) {
+  const { properties, required = [] } = tool.inputSchema
+  if (!args || typeof args !== 'object' || Array.isArray(args) ||
+      required.some((key) => !Object.hasOwn(args, key)) ||
+      Object.keys(args).some((key) => !Object.hasOwn(properties, key))) {
+    throw new PodError('invalid_arguments', 'Use the input fields listed in the tool definition.')
+  }
+  for (const [key, value] of Object.entries(args)) {
+    const field = properties[key]
+    if (typeof value !== field.type || (field.minimum && (!Number.isFinite(value) || value < field.minimum)) ||
+        (field.pattern && !new RegExp(field.pattern).test(value))) {
+      throw new PodError('invalid_arguments', `Invalid ${key}.`)
+    }
+  }
+  if (Object.hasOwn(args, 'from') || Object.hasOwn(args, 'to')) timeRange(args.from, args.to)
+}
+
+const availability = (value) => value === null || value === undefined ? 'unavailable' : 'available'
+const unavailable = (reason) => ({ availability: 'unavailable', reason })
+
+export function askTools(state, { evidencePath, plannedGallons, now = Date.now } = {}) {
+  return async (name, args = {}) => {
+    const tool = tools.find(({ definition }) => definition.name === name)
+    if (!tool) return unavailable('unknown_tool')
+    checkInput(tool.definition, args)
+    const { observation, meta, reachable, failure, software } = state.read()
+    const present = meta.status !== 'unavailable' ? observation : null
+    const source = {
+      ...meta,
+      instruments: instruments.filter(({ field }) => tool.fields.includes(field))
+        .map(({ name, icon }) => ({ name, icon })),
+    }
+    const tank = present?.ThermalBattery
+    const pump = present?.HeatPump
+    const call = present?.HeatCall
+
+    switch (name) {
+    case 'tank_state': {
+      const summary = tankSummary(present, meta, args.plannedGallons ?? plannedGallons)
+      return { ...source, ...tank, ...summary, trend: await state.trend() ?? summary.trend,
+        availability: availability(tank?.percent ?? tank?.equivalentGallons), equivalentAtFahrenheit: 110 }
+    }
+    case 'hot_water_now':
+      return { ...source, temperatureF: present?.HotWaterTemp.fahrenheit ?? null,
+        ...present?.WaterFlow, availability: availability(present?.HotWaterTemp.fahrenheit ?? present?.WaterFlow.gallonsPerMinute) }
+    case 'heat_pump_state': {
+      const today = new Date(now())
+      const start = new Date(today).setUTCHours(0, 0, 0, 0)
+      const from = args.from ?? new Date(start).toISOString()
+      const to = args.to ?? today.toISOString()
+      const runtime = state.history && (args.from || today.valueOf() > start)
+        ? heatRuntime(await state.history(from, to)) : null
+      return { ...source, ...pump, availability: availability(pump?.running ?? runtime),
+        stage: null, runtime, runtimeWindow: runtime ? { from, to } : null }
+    }
+    case 'house_calls':
+      return { ...source, availability: availability(call?.label), call: call?.label ?? null,
+        heatRequested: call?.active ?? null, tankDeliveringHeat: present?.tankDeliveringHeat ?? null,
+        heatPumpRunning: pump?.running ?? null, coolingApparentVA: present?.coolingVA ?? null }
+    case 'last_night_recovery': {
+      const recovery = recoveryReport(await privateEvidence(evidencePath), args.date, now())
+      return recovery ? { source: 'paired-thermostat-export', availability: 'available', ...recovery }
+        : { source: 'paired-thermostat-export', ...unavailable('no_paired_morning') }
+    }
+    case 'energy_report':
+      return { ...source, ...unavailable('vendor_report_contract_uncaptured') }
+    case 'cost_truth': {
+      const cost = costReport(await privateEvidence(evidencePath), args.from, args.to)
+      return cost ? { source: 'paired-meter-and-tariff-export', availability: 'available', ...cost }
+        : { source: 'paired-meter-and-tariff-export', ...unavailable('no_priced_heating_intervals') }
+    }
+    case 'flow_events': {
+      const { from, to } = args
+      if (!state.history) return { ...source, ...unavailable('logger_history_required') }
+      const observations = await state.history(from, to)
+      const events = observedFlow(observations)
+      const samples = observations.filter((row) => row.WaterFlow.active !== null).length
+      return { ...source, from, to, events, samples, availability: samples ? 'available' : 'unavailable',
+        method: 'Sample and hold across adjacent measurements at most 15 minutes apart.' }
+    }
+    case 'schedule_read': {
+      const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
+      const firmware = observation?.firmware ?? null
+      return { ...source, ...settings, firmware, availability: availability(settings.ratePlan ?? firmware),
+        limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
+    }
+    case 'system_health':
+      return { ...source, availability: 'available', sourceReachable: reachable,
+        podReachable: meta.source === 'native' ? reachable : null,
+        loggerReadable: meta.source === 'logger-db' ? reachable : null,
+        firmware: observation?.firmware ?? null,
+        firmwareKnown: observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null,
+        software, failure }
+    default:
+      return unavailable('unknown_tool')
+    }
+  }
+}
+
+export function toolError(error) {
+  const { code, message } = safeError(error)
+  return { availability: 'unavailable', reason: code, message }
+}

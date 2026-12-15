@@ -1,0 +1,12 @@
+{
+  "name": "@olearygood/fake-pod",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Loopback fixture server for the Harvest Pod local interface",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/smoke.test.mjs"
+  }
+}

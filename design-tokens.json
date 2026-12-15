@@ -1,0 +1,69 @@
+{
+  "source": "docs/HARVEST-POD-DESIGN.md",
+  "revision": 2,
+  "color": {
+    "ink": "#101418",
+    "paper": "#F7F4EF",
+    "heatGradient": {
+      "lowCharge": "#FFB03A",
+      "highCharge": "#FF6B35"
+    },
+    "cool": "#5B8DEF",
+    "muted": "#8A9199"
+  },
+  "freshness": {
+    "stale": {
+      "saturation": 0.2,
+      "opacity": 0.55,
+      "showAgeInWords": true
+    }
+  },
+  "type": {
+    "appleFamily": "SF Pro",
+    "otherFamily": "Inter",
+    "hero": {
+      "sizePt": {
+        "min": 56,
+        "max": 72
+      },
+      "numerals": "tabular",
+      "weight": 600
+    },
+    "label": {
+      "sizePt": 11,
+      "style": "small-caps",
+      "trackingEm": 0.08
+    }
+  },
+  "radiusPx": {
+    "vessel": 22,
+    "card": 24,
+    "cardMinimum": 16,
+    "chip": 999
+  },
+  "material": {
+    "cardSurface": { "color": "paper", "opacity": 0.72 },
+    "darkSurface": { "color": "ink", "opacity": 0.78 },
+    "backdrop": { "saturation": 1.6, "blurPx": 18 },
+    "hairline": { "color": "#FFFFFF", "opacity": 0.5, "widthPx": 1 },
+    "shadow": { "color": "ink", "opacity": 0.1, "offsetXPx": 0, "offsetYPx": 8, "blurPx": 28 },
+    "liquidHighlight": { "color": "#FFFFFF", "opacity": 0.35, "blurred": true }
+  },
+  "spacingGridPt": 8,
+  "motion": {
+    "durationMs": {
+      "min": 600,
+      "max": 900
+    },
+    "easing": "ease"
+  },
+  "vessel": {
+    "fillHeight": "chargePercent",
+    "fill": "heatGradient",
+    "meniscus": true,
+    "readouts": [
+      "equivalentGallons",
+      "chargePercent"
+    ]
+  }
+}

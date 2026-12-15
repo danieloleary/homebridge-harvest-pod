@@ -1,0 +1,103 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvest Pod</title>
+<link rel="stylesheet" href="dashboard.css">
+<main class="harvest" aria-label="Harvest Pod">
+  <section class="vessel-card" aria-labelledby="vessel-title">
+    <div class="gauge" data-status="unavailable" aria-hidden="true">
+      <div class="vessel"><div class="liquid"></div></div>
+    </div>
+    <div>
+      <h1 id="vessel-title">Thermal Battery</h1>
+      <p class="charge" id="charge">—</p>
+      <p class="equivalent" id="gallons">Equivalent gallons unavailable</p>
+      <p class="age" id="age" role="status">Waiting for an observation</p>
+    </div>
+  </section>
+  <dl class="instruments" id="instruments"></dl>
+
+  <section class="material" id="unlock" hidden>
+    <h2>Connect to your Pod</h2>
+    <form id="access-form">
+      <label for="access-key">Owner access key</label>
+      <input type="password" id="access-key" required autocomplete="off" spellcheck="false">
+      <button type="submit">Connect</button>
+    </form>
+  </section>
+
+  <section class="material" id="settings" hidden>
+    <h2>Connection</h2>
+    <form id="settings-form">
+      <label for="transport">Connection type</label>
+      <select id="transport" name="transport">
+        <option value="native">Native Pod</option>
+        <option value="logger-db">Segmented network</option>
+      </select>
+      <div class="fields" id="native-fields">
+        <p class="hint">Take a private photo of the label on the underside of your Pod so you can read it here.</p>
+        <label for="pod-host">Pod address</label>
+        <input name="host" id="pod-host" placeholder="harvestpod0000.local" autocapitalize="none" spellcheck="false">
+        <label for="label-password">Label password</label>
+        <input name="labelPassword" type="password" id="label-password" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="fields" id="logger-fields" hidden>
+        <label for="db-path">Logger database path</label>
+        <input name="dbPath" id="db-path" placeholder="/path/to/harvest.db" spellcheck="false">
+        <p class="hint">Use a database readable from Homebridge. The Harvest logger collects observations on the Pod’s network.</p>
+      </div>
+      <div class="actions">
+        <button id="test-connection" type="button">Test Connection</button>
+        <p id="connection-result" role="status"></p>
+      </div>
+      <details>
+        <summary>Local app, agents, and Siri</summary>
+        <div class="fields">
+          <label class="check"><input name="listenerEnabled" type="checkbox"> Enable local access</label>
+          <label for="listener-address">Local service address</label>
+          <input name="listenerAddress" id="listener-address" placeholder="127.0.0.1" spellcheck="false">
+          <label for="listener-port">Local service port</label>
+          <input name="listenerPort" id="listener-port" type="number" min="1024" max="65535" placeholder="8932">
+          <label for="owner-key">Owner access key</label>
+          <div class="key-field">
+            <input name="agentToken" type="password" id="owner-key" autocomplete="off" spellcheck="false" minlength="32">
+            <button type="button" id="generate-key">Generate key</button>
+          </div>
+          <label for="paired-data">Paired analysis export path</label>
+          <input name="pairedDataPath" id="paired-data" placeholder="/path/to/harvest-analysis.json" spellcheck="false">
+          <label for="planned-gallons">Planned hot water use (equivalent gal)</label>
+          <input name="plannedGallons" id="planned-gallons" type="number" min="1" step="any">
+        </div>
+      </details>
+      <details>
+        <summary>Advanced</summary>
+        <div class="fields">
+          <label for="poll-interval">Polling interval (seconds)</label>
+          <input name="pollIntervalSeconds" id="poll-interval" type="number" min="5" max="3600" placeholder="60">
+        </div>
+      </details>
+    </form>
+  </section>
+
+  <section class="material pairing" id="pairing" hidden>
+    <h2>Pair with Apple Home</h2>
+    <p id="pairing-instructions">In Homebridge, enable Child Bridge for Harvest Pod. Then scan its QR code from the Home app.</p>
+    <img id="bridge-qr" alt="Harvest Pod child bridge pairing QR code" width="168" height="168" hidden>
+    <details id="numeric-fallback" hidden>
+      <summary>Use a pairing code</summary>
+      <code id="pairing-code"></code>
+    </details>
+  </section>
+
+  <section class="material" id="siri" hidden>
+    <h2>Siri</h2>
+    <p id="sentence" class="sentence" aria-live="polite">Connect to see what Siri will say.</p>
+    <p>In Shortcuts, add these actions in order.</p>
+    <ol>
+      <li>Add <strong>URL</strong> and enter <code id="siri-url">the local app address ending in /tank.json</code>.</li>
+      <li>Add <strong>Get Contents of URL</strong>. Use GET and add an <code>Authorization</code> header with <code>Bearer</code> followed by a space and your owner access key.</li>
+      <li>Add <strong>Get Dictionary Value</strong> and get <code>sentence</code>.</li>
+      <li>Add <strong>Speak Text</strong> and select the dictionary value.</li>
+    </ol>
+    <p>Name the shortcut “How much hot water is there?” Run it once, then share it from Shortcuts with family members you trust with this key. Each person can rename it to their own phrase.</p>
+  </section>
+</main>
+<script src="dashboard.js" defer></script>

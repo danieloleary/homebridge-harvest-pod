@@ -1,0 +1,10 @@
+{
+  "data": {
+    "system_type": "OPEN",
+    "tank": {
+      "primary": { "volume": 83 },
+      "secondary": { "volume": 0 },
+      "soc_multiplier": 1.84
+    }
+  }
+}

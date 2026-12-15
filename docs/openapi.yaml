@@ -1,0 +1,238 @@
+openapi: 3.1.0
+info:
+  title: Harvest Pod local interface
+  version: 0.1.0
+  description: >
+    Unofficial evidence-based draft for app build 2.5.22. Evidence grades are
+    defined in API-CENSUS.md. App-call evidence marks the start of an operation
+    contract. It leaves HTTP behavior and firmware coverage open for verification.
+    The only POST in the draft is the owner's label-password authentication.
+servers:
+  - url: http://pod.example
+    description: Replace this example with the Pod's local address.
+x-census: API-CENSUS.md
+x-auth-evidence: >
+  The app submits the password and records a browser flag on success.
+  The successful login response, on-wire session mechanism, and expiry
+  still need a capture. No session scheme is specified until then.
+paths:
+  /api/installer-login:
+    post:
+      operationId: authenticateOwner
+      summary: Authenticate with the password on the Pod label
+      x-evidence: captured-app-call
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password:
+                  type: string
+                  format: password
+                  writeOnly: true
+      responses:
+        default:
+          description: Login outcome and session details require a response capture.
+  /api/installer-data:
+    get:
+      operationId: getPodSnapshot
+      summary: Read the Pod snapshot and thermostat call labels
+      x-evidence: prior-http-200-and-logger
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+      responses:
+        '200':
+          description: Snapshot and companion fields
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [snapshot]
+                    properties:
+                      snapshot:
+                        $ref: '#/components/schemas/PodSnapshot'
+                      thermostat_call_mapping:
+                        type: object
+                        additionalProperties:
+                          type: string
+  /api/properties:
+    get:
+      operationId: getPodProperties
+      summary: Read equipment configuration used to interpret telemetry
+      x-evidence: successful-logger-samples
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+      responses:
+        '200':
+          description: Equipment configuration. Clients select the fields they need.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      system_type:
+                        type: string
+                      tank:
+                        type: object
+                        properties:
+                          primary:
+                            $ref: '#/components/schemas/ConfiguredTank'
+                          secondary:
+                            $ref: '#/components/schemas/ConfiguredTank'
+                          soc_multiplier:
+                            type: number
+  /get-system-profile:
+    get:
+      operationId: getSystemProfile
+      summary: Read the system profile that carries the app version
+      x-evidence: prior-http-200
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+      responses:
+        '200':
+          description: Profile with a top-level version field.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    description: The app reads this field. Value type remains unconfirmed.
+  /get-software-status:
+    get:
+      operationId: getSoftwareStatus
+      summary: Read software activity and readiness
+      x-evidence: prior-http-200
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+      responses:
+        '200':
+          description: Software status envelope
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      activity:
+                        description: Current software activity according to the app.
+                      harvester:
+                        type: string
+                      charging-evaluator:
+                        type: string
+                      ht-physics:
+                        type: string
+                      reboot_pending:
+                        description: The app interprets this field as a boolean.
+  /system-timezone:
+    get:
+      operationId: getSystemTimezone
+      summary: Read the time zone used by the Data page
+      x-evidence: captured-app-call
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+      responses:
+        default:
+          description: The Data app uses this result for date conversion. Response shape requires a capture.
+  /charging-evaluator:
+    get:
+      operationId: getOptimizationRate
+      summary: Read the configured optimization rate selector
+      x-evidence: captured-app-call
+      parameters:
+        - $ref: '#/components/parameters/ModeSource'
+        - in: query
+          name: api_path
+          required: true
+          description: The target used by the app to read the selected rate.
+          schema:
+            type: string
+            const: /api/v1/settings/tou-rate
+      responses:
+        default:
+          description: The app reads the value field. HTTP status and the complete schema require a capture.
+components:
+  parameters:
+    ModeSource:
+      in: header
+      name: Mode-source
+      required: false
+      description: App routing metadata sent by the captured app and logger.
+      schema:
+        type: string
+        const: '5'
+  schemas:
+    ConfiguredTank:
+      type: object
+      properties:
+        volume:
+          type: number
+          description: Configured tank volume in US gallons.
+    PodSnapshot:
+      type: object
+      required: [TS]
+      description: Select fields from the app snapshot. Sensor availability follows the hardware configuration.
+      properties:
+        TS:
+          type: integer
+          description: Pod observation time in Unix milliseconds.
+        SOC:
+          type: number
+          description: Tank state in 110 degree Fahrenheit equivalent gallons on the observed system.
+        OUTDOOR_TEMP:
+          type: number
+          description: Pod-reported outdoor temperature in degrees Fahrenheit.
+        T1:
+          type: number
+          description: Tank supply temperature at the Pod in degrees Fahrenheit.
+        T2:
+          type: number
+          description: Cold-water inlet temperature in degrees Fahrenheit.
+        T3:
+          type: number
+          description: Hydronic return temperature in degrees Fahrenheit.
+        T6:
+          type: number
+          description: Raw optional heat-pump-loop temperature channel.
+        T10:
+          type: number
+          description: Mixed hot-water temperature at the Pod in degrees Fahrenheit.
+        DF1:
+          type: number
+          description: Raw domestic-water flow input. The logger uses temperatures to estimate mixed flow.
+        DF2:
+          type: number
+          description: Raw hydronic circulation flow input.
+        DF3:
+          type: number
+          description: Raw optional heat-pump-loop flow input.
+        P1:
+          type: number
+          description: SANCO2 power in watts on the observed system.
+        P2:
+          type: number
+          description: Air-handler apparent power in VA on the observed Open system.
+        P6:
+          type: number
+          description: A/C apparent power in VA on the observed Open system.
+        MODE:
+          description: Operating-mode code.
+        CALL:
+          description: Thermostat call code. Look up its label using thermostat_call_mapping.

@@ -1,0 +1,15 @@
+node_modules/
+coverage/
+dist/
+*.tgz
+.DS_Store
+
+# Private settings and evidence belong outside this tree.
+.env*
+config.local.json
+*.log
+*.db
+*.db-*
+*.sqlite*
+.homebridge/
+.local-build/

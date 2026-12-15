@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict'
+import { fork } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
+import test from 'node:test'
+import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
+import { instruments } from '../packages/core/presentation.mjs'
+import { syntheticLabel } from '../packages/fake-pod/server.mjs'
+import { localHttpServer } from '../packages/homebridge/http.mjs'
+import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
+
+const require = createRequire(import.meta.url)
+const { webkit } = require(process.env.HARVEST_PLAYWRIGHT ?? 'playwright')
+const publicRoot = join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public')
+const css = readFileSync(join(publicRoot, 'dashboard.css'))
+const js = readFileSync(join(publicRoot, 'dashboard.js'))
+const html = readFileSync(join(publicRoot, 'index.html'), 'utf8')
+
+async function closeServer(server) {
+  await new Promise((resolve) => server.close(resolve))
+}
+
+async function localPage(t, browser, viewport) {
+  const page = await browser.newPage({ viewport, colorScheme: 'light' })
+  page.setDefaultTimeout(5_000)
+  t.after(() => page.close())
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
+  })
+  return { page, errors }
+}
+
+test('WebKit renders the companion app and custom settings at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
+  let clock = fixtureTime + 10_000
+  const { path } = loggerFixture(t)
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock })
+  await state.refresh()
+  const key = randomBytes(24).toString('hex')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 })
+  await once(app, 'listening')
+  t.after(() => closeServer(app))
+  const browser = await webkit.launch({ headless: true })
+  t.after(() => browser.close())
+  const base = `http://127.0.0.1:${app.address().port}`
+  const desktop = await localPage(t, browser, { width: 1024, height: 900 })
+  await desktop.page.goto(base)
+  assert.equal(await desktop.page.title(), 'Harvest Pod')
+  await desktop.page.locator('#unlock').getByLabel('Owner access key').fill(key)
+  await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await desktop.page.getByText('32%', { exact: true }).waitFor()
+  await desktop.page.getByText(/covers your planned hot water/).waitFor()
+  assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
+  const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
+    card: getComputedStyle(card).borderTopLeftRadius,
+    vessel: getComputedStyle(card.querySelector('.vessel')).borderTopLeftRadius,
+    backdrop: getComputedStyle(card).backdropFilter,
+  }))
+  assert.deepEqual(radii, { card: '24px', vessel: '22px', backdrop: 'saturate(1.6) blur(18px)' })
+
+  const mobile = await localPage(t, browser, { width: 390, height: 844 })
+  clock = fixtureTime + FRESHNESS_MS + 10_000
+  await mobile.page.goto(base)
+  await mobile.page.locator('#unlock').getByLabel('Owner access key').fill(key)
+  await mobile.page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
+  await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
+  assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
+  assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth), 390)
+
+  const { host } = await fake(t, { authenticated: true })
+  const storage = scratch(t)
+  const uiProcess = fork(join(publicRoot, '..', 'server.js'), {
+    cwd: repo, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    env: { ...process.env, HOMEBRIDGE_STORAGE_PATH: storage, HOMEBRIDGE_CONFIG_PATH: join(storage, 'config.json') },
+  })
+  t.after(() => uiProcess.kill())
+  const [ready] = await once(uiProcess, 'message')
+  assert.equal(ready.action, 'ready')
+  let requestId = 0
+  const settings = await localPage(t, browser, { width: 720, height: 900 })
+  await settings.page.exposeFunction('customUiRequest', async (path, payload) => {
+    const id = ++requestId
+    const result = new Promise((resolve) => {
+      const listener = (reply) => {
+        if (reply.payload?.requestId !== id) return
+        uiProcess.off('message', listener)
+        resolve(reply.payload.data)
+      }
+      uiProcess.on('message', listener)
+    })
+    uiProcess.send({ action: 'request', requestId: id, path, body: payload })
+    return result
+  })
+  await settings.page.addInitScript(() => {
+    window.homebridge = {
+      request: (...args) => window.customUiRequest(...args),
+      getPluginConfig: async () => [],
+      updatePluginConfig: async (blocks) => blocks,
+    }
+  })
+  const hostServer = createServer((request, response) => {
+    if (request.url === '/settings') response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(`<!doctype html>${html}`)
+    else if (request.url === '/dashboard.css') response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(css)
+    else if (request.url === '/dashboard.js') response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(js)
+    else response.writeHead(404).end()
+  })
+  hostServer.listen(0, '127.0.0.1')
+  await once(hostServer, 'listening')
+  t.after(() => closeServer(hostServer))
+  await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
+  await settings.page.getByLabel('Pod address').fill(host)
+  const password = settings.page.getByLabel('Label password')
+  assert.equal(await password.getAttribute('type'), 'password')
+  await password.fill(syntheticLabel)
+  await settings.page.getByRole('button', { name: 'Test Connection' }).click()
+  await settings.page.getByText('32%', { exact: true }).waitFor()
+  await settings.page.getByText(/scan its QR code/).waitFor()
+  await settings.page.getByLabel('Connection type').selectOption('logger-db')
+  await settings.page.getByLabel('Logger database path').fill(path)
+  await settings.page.getByRole('button', { name: 'Test Connection' }).click()
+  try {
+    await settings.page.getByText(/Stale · Logger/).waitFor()
+  } catch (error) {
+    t.diagnostic(await settings.page.locator('#age').textContent())
+    t.diagnostic(await settings.page.locator('#connection-result').textContent())
+    throw error
+  }
+  for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
+  if (process.env.HARVEST_UI_HERO) {
+    mkdirSync(join(repo, 'docs', 'images'), { recursive: true })
+    await desktop.page.waitForFunction(() => {
+      const vessel = document.querySelector('.vessel')
+      const liquid = document.querySelector('.liquid')
+      return liquid.getBoundingClientRect().height / vessel.clientHeight >= 0.31
+    })
+    await desktop.page.locator('.vessel-card').screenshot({
+      path: join(repo, 'docs', 'images', 'thermal-battery.png'), caret: 'initial',
+    })
+  }
+})

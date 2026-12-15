@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Harvest Pod logo">
+  <defs>
+    <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB03A"/>
+      <stop offset="1" stop-color="#FF6B35"/>
+    </linearGradient>
+    <linearGradient id="grain" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#FF6B35"/>
+      <stop offset="1" stop-color="#FFB03A"/>
+    </linearGradient>
+    <clipPath id="vesselClip">
+      <rect x="52" y="28" width="136" height="184" rx="26"/>
+    </clipPath>
+  </defs>
+  <rect x="52" y="28" width="136" height="184" rx="26" fill="#F7F4EF"/>
+  <g clip-path="url(#vesselClip)">
+    <path d="M52 108 Q 86 94, 120 108 T 188 108 V 212 H 52 Z" fill="url(#liquid)"/>
+    <ellipse cx="86" cy="86" rx="34" ry="10" fill="#FFFFFF" opacity="0.35" transform="rotate(-18 86 86)"/>
+  </g>
+  <line x1="120" y1="132" x2="120" y2="52" stroke="#101418" stroke-width="6" stroke-linecap="round"/>
+  <g fill="url(#grain)">
+    <path d="M120 58 C 112 48, 112 40, 120 33 C 128 40, 128 48, 120 58 Z"/>
+    <path d="M120 76 C 103 74, 94 62, 95 48 C 109 49, 119 60, 120 72 Z"/>
+    <path d="M120 76 C 137 74, 146 62, 145 48 C 131 49, 121 60, 120 72 Z"/>
+    <path d="M120 94 C 103 92, 94 80, 95 66 C 109 67, 119 78, 120 90 Z"/>
+    <path d="M120 94 C 137 92, 146 80, 145 66 C 131 67, 121 78, 120 90 Z"/>
+    <path d="M120 110 C 104 108, 96 97, 97 84 C 110 85, 119 95, 120 106 Z"/>
+    <path d="M120 110 C 136 108, 144 97, 143 84 C 130 85, 121 95, 120 106 Z"/>
+  </g>
+  <path d="M120 36 Q 103 29, 93 37" fill="none" stroke="#101418" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+  <path d="M120 36 Q 137 29, 147 37" fill="none" stroke="#101418" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+  <rect x="52" y="28" width="136" height="184" rx="26" fill="none" stroke="#101418" stroke-width="7"/>
+  <line x1="148" y1="66" x2="168" y2="66" stroke="#101418" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+  <line x1="76" y1="176" x2="96" y2="176" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+</svg>

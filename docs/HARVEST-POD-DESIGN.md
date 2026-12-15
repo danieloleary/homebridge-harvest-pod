@@ -1,0 +1,66 @@
+# Harvest Pod by O'Leary Good: Design Language
+
+**Muse designs, Codex maintains.** This document is the design authority for every surface the project ships: the Homebridge settings UI, the README and docs site, the Home app presentation guide, and the Home Palantir. Ultra premium is the bar. The audience is small and technical; we design for the owner who notices.
+
+**Revised v2 · December 14, 2026**
+
+## The idea
+
+The Harvest system stores heat the way a battery stores charge, in a tall steel vessel in the garage. Nobody sees it. Our design makes the invisible vessel the hero of every screen: **one vessel, one number, warmth you can watch.**
+
+The references are Apple's materials and restraint, the instrument clarity of Teenage Engineering, the warmth of a well-lit room at night, and the engineered softness of a Duffy bear. Avoid rainbow dashboards, blinking alerts, and smart-home clip art.
+
+## Principles
+
+1. **One hero.** Tank charge is the headline on every surface. Everything else is supporting instrumentation, visibly quieter.
+2. **Warmth is the only color story.** Heat is a single amber-to-coral gradient family. Cooling and free cooling get one slate blue. Nothing else is colored; neutrals do the rest.
+3. **Honesty is a visual state.** Fresh data glows at full strength. Aging data dims. Stale data frosts over (desaturated, reduced opacity, age labeled in plain words). The freshness contract from the engineering plan is rendered, not just implemented.
+4. **Slow motion.** Charge moves like liquid settling. Ease transitions over 600–900 ms. A chip settling or a highlight catching the meniscus can have a hint of spring. Keep the liquid itself steady.
+5. **Instruments, not decorations.** Tabular numerals, real units, small-caps labels with letterspacing. No emoji in product UI. No exclamation marks. Confidence is quiet.
+6. **Apple materials, and cute is a requirement.** Use frosted glass with depth, vibrancy for text over color, soft layered shadows, continuous corners, and SF type. Show the heat through the glass. Generous radii, pill states, a soft meniscus, a glossy highlight, and candy saturation give the vessel crafted warmth. Keep it free of emoji, clip art, and mascot faces. Apply the smile test. Would a tired parent glance at the vessel at 22:00 and smile before reading the number? The data rules and the smile test both apply.
+
+## Tokens (ship as design-tokens.json in the repo; every surface consumes them)
+
+- **Ink:** #101418 (primary text on light, primary background on dark)
+- **Paper:** #F7F4EF (warm off-white, light surfaces)
+- **Heat gradient:** #FFB03A (charged low) to #FF6B35 (charged high), vessel fill interpolates along it with charge level
+- **Cool:** #5B8DEF slate blue, reserved for cooling and free-cooling states only
+- **Muted:** #8A9199 (secondary text, aged data)
+- **Frost:** stale state = saturate(0.2) opacity(0.55) on the element, plus its age in words
+- **Type:** SF Pro on Apple surfaces, Inter elsewhere. Hero numeral: 56-72 pt, tabular, weight 600. Labels: 11 pt small caps, 0.08em tracking.
+- **Radius:** vessel 22 px, cards 24 px, chips 999 px. Keep card corners at 16 px or more. Space elements on an 8 pt grid.
+- **Material:** Use Paper at 72% over a backdrop with saturation 1.6 and blur 18 px. Use a 1 px white hairline at 50% and an Ink shadow at 10% with offset 0 8 px and blur 28 px. Use Ink at 78% for dark surfaces with the same backdrop. Soften the liquid's white top highlight at 35% with blur.
+- **The vessel:** a vertical rounded vessel, fill height = charge %, gradient fill, a thin meniscus line at the surface, gallons and % beneath. It is the logo, the widget, and the loading state.
+
+## Surfaces
+
+### Apple Home (we advise, Apple renders)
+- Tank charge on the Battery service so the tile reads as a gauge.
+- Naming: owner language, no room prefixes (Apple adds the room), no jargon, no state suffixes (the state carries it). Final set (Owner, Dec 14, 2026, superseding the first pass): Thermal Battery, Tank Temp, Hot Water Temp, Water Flow, Heat Call, Heat Pump.
+- Service identity must tell the truth (Owner, Dec 14, 2026: the binary signals "aren't motion sensors"). Canonical mapping: tank charge = Battery; temperatures = Temperature Sensor; hot water flow = Valve (In Use); heat call = Contact Sensor (it is a signal); SANCO2 run state = read-only Status Switch, renamed Heat Pump (it is a machine; contact identifies nothing, owner ruling Dec 14, 2026). Rule: signals get sensors, machines get switches. The public build's endgame for the heat pump is a HeaterCooler service (Heating / Cooling / Idle). A service that misidentifies its signal is a design defect, not a shortcut.
+- The README guides the owner through pairing, grouping the accessories in a room such as Garage, and placing Thermal Battery first in favorites. The favorite is the widget strategy for the Home tab, Control Center, and Lock Screen.
+
+### Homebridge settings UI (ours, make it beautiful)
+- First screen is the vessel, live, with the Pod's state in one line ("Charging from the heat pump, ready for the evening peak").
+- Auth flow: the underside photo, one field for the label password, one for the Pod address, a Test Connection button that answers with the vessel filling for the first time. That fill animation is the product's handshake.
+- Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
+- Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.
+
+### README and docs site (the storefront)
+- Hero: the vessel at a real charge level, dark background, one line: "Your thermal battery, beautifully visible." Then install. Beauty first, but the install command is never more than one screen away.
+- Docs pages inherit the tokens; code blocks in ink, prose in paper.
+- Use labeled synthetic screenshots and fixtures in this candidate. Keep private installation evidence outside the tree.
+
+### Home Palantir (the full expression, later)
+- The vessel stands on the home's own map. Scorecard metrics render as quiet instrument rows under it, grades in words (Strong, Fair, Watch), never as traffic-light dots.
+- Every tile carries source and age; frosted is the stale language everywhere.
+
+## Voice
+
+Owner language, engineer's precision. "The tank is at 30%, enough for tonight's showers and the morning warm-up." Not "Tank SOC low!!" Write like the manual Harvest should have shipped.
+
+## Maintenance rule
+
+Design changes land here first, as token or principle edits, then Codex propagates them to surfaces in the next build lane. No surface invents its own styling. If a surface cannot express the language (Apple's tiles), we shape what we control (names, services, guidance) and say so.
+
+*Design authority: Muse, for O'Leary Good, LLC. Companion: HARVEST-POD-MASTER-PLAN.md v2.*
