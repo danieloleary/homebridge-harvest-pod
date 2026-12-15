@@ -1,0 +1,23 @@
+{
+  "name": "harvest-pod-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Read-only Harvest Pod integration workspace",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.23.4 || ^24.22.2 || ^26.13.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "fake-pod": "node packages/fake-pod/server.mjs",
+    "test": "node --test packages/fake-pod/test/*.test.mjs test/*.test.mjs",
+    "test:canary": "node --test test/canary.mjs",
+    "pack:local": "node scripts/pack-local.mjs"
+  },
+  "devDependencies": {
+    "hap-controller": "0.10.2",
+    "homebridge": "2.5.1"
+  }
+}

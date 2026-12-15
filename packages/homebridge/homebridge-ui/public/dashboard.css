@@ -1,0 +1,177 @@
+.harvest {
+  color-scheme: light dark;
+  box-sizing: border-box;
+  max-width: 54rem;
+  margin: 0 auto;
+  padding: var(--grid, 8px);
+  color: var(--ink, #101418);
+  background: var(--paper, #F7F4EF);
+  font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  border-radius: var(--card-radius, 24px);
+  container-type: inline-size;
+}
+
+.harvest *, .harvest *::before, .harvest *::after { box-sizing: inherit; }
+.harvest [hidden] { display: none !important; }
+.harvest p { margin: 0 0 var(--grid, 8px); }
+.harvest h1, .harvest h2 { margin: 0 0 var(--grid, 8px); font-weight: 600; }
+.harvest h1 { font-size: 1.25rem; }
+.harvest h2 { font-size: 1.13rem; }
+
+.harvest .material, .harvest .instruments, .harvest .vessel-card {
+  border-radius: var(--card-radius);
+  border: var(--hairline-width) solid var(--hairline);
+  background: var(--surface);
+  box-shadow: var(--soft-shadow);
+  backdrop-filter: var(--backdrop);
+  -webkit-backdrop-filter: var(--backdrop);
+  margin: 0 0 calc(var(--grid) * 2);
+}
+
+.harvest .vessel-card {
+  display: grid;
+  grid-template-columns: minmax(88px, 0.8fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: calc(var(--grid) * 2);
+  min-height: 230px;
+  padding: calc(var(--grid) * 3);
+  color: var(--paper);
+  background: radial-gradient(ellipse at 18% 92%, var(--heat-glow), transparent 55%), var(--dark-surface);
+}
+
+.harvest .gauge { justify-self: center; width: 98px; max-width: 100%; }
+.harvest .gauge[data-status="stale"] { filter: var(--frost); }
+.harvest .gauge[data-status="unavailable"] { opacity: 0.62; }
+.harvest .vessel {
+  position: relative;
+  isolation: isolate;
+  height: 148px;
+  overflow: hidden;
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--vessel-radius);
+  background: linear-gradient(120deg, #ffffff21 0%, #ffffff05 55%, #ffffff16 100%);
+  box-shadow: inset 0 1px 7px #ffffff23, 0 14px 27px #00000036;
+}
+
+.harvest .vessel::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  width: 8px;
+  height: 64%;
+  border-radius: var(--chip-radius);
+  background: linear-gradient(var(--liquid-highlight), transparent);
+  pointer-events: none;
+}
+.harvest .liquid {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--fill, 0%);
+  background: linear-gradient(155deg, var(--heat-low), var(--heat-high));
+  border-radius: 48% 50% 0 0 / 12px 10px 0 0;
+  transition: height var(--liquid-motion);
+}
+.harvest .liquid::before {
+  content: "";
+  position: absolute;
+  inset: 1px 3px auto;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--liquid-highlight);
+  filter: var(--liquid-highlight-filter);
+}
+.harvest .charge {
+  font-size: clamp(var(--hero-min), 10cqw, var(--hero-max));
+  font-weight: var(--hero-weight);
+  letter-spacing: -0.06em;
+  line-height: 0.98;
+}
+.harvest .equivalent { font-size: 0.98rem; color: var(--paper); }
+.harvest .age {
+  display: inline-block;
+  border-radius: var(--chip-radius);
+  padding: 4px 10px;
+  max-width: 100%;
+  margin: var(--grid) 0 0;
+  background: #ffffff17;
+  color: var(--paper);
+  font-size: 0.8rem;
+}
+.harvest .instruments { padding: calc(var(--grid) * 0.5) calc(var(--grid) * 2); }
+.harvest .instrument {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--grid);
+  min-height: 40px;
+  padding: 5px 0;
+}
+.harvest .instrument + .instrument { border-top: var(--hairline-width) solid var(--divider); }
+.harvest .instrument dt { font-variant-caps: small-caps; font-size: var(--label-size); letter-spacing: var(--tracking); }
+.harvest .instrument dd { margin: 0; font-size: 0.94rem; }
+.harvest .instrument svg { color: var(--secondary); }
+.harvest .instruments[data-status="stale"] .instrument { filter: var(--frost); }
+.harvest .material { padding: calc(var(--grid) * 2); }
+.harvest form, .harvest .fields { display: grid; gap: var(--grid); }
+.harvest label { font-size: 0.9rem; font-weight: 600; }
+.harvest input:not([type="checkbox"]), .harvest select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--divider);
+  border-radius: var(--inner-radius);
+  padding: var(--grid) calc(var(--grid) * 1.5);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.harvest .check, .harvest .actions, .harvest .key-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--grid);
+}
+.harvest .key-field input { flex: 1 1 12rem; }
+.harvest button {
+  width: fit-content;
+  padding: var(--grid) calc(var(--grid) * 2);
+  border: 1px solid transparent;
+  border-radius: var(--chip-radius);
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.harvest button:disabled { opacity: 0.55; cursor: progress; }
+.harvest :focus-visible { outline: 2px solid var(--heat-high); outline-offset: 2px; }
+.harvest details { padding-top: var(--grid); }
+.harvest summary { cursor: pointer; font-weight: 600; }
+.harvest details .fields { margin-top: var(--grid); }
+.harvest .hint, .harvest #connection-result { color: var(--secondary); font-size: 0.9rem; }
+.harvest #connection-result { margin: 0; }
+.harvest .pairing img { display: block; margin: var(--grid) 0; border-radius: var(--inner-radius); }
+.harvest .sentence { font-weight: 600; }
+.harvest code { color: inherit; overflow-wrap: anywhere; }
+.harvest ol { margin: var(--grid) 0; padding-left: 1.3rem; }
+.harvest li + li { margin-top: var(--grid); }
+.harvest.dark {
+  color: var(--paper);
+  background: var(--ink);
+  --surface: var(--dark-surface);
+  --divider: #ffffff30;
+  --secondary: #bac1c8;
+  color-scheme: dark;
+}
+.harvest.dark button { background: var(--paper); color: var(--ink); }
+
+@container (max-width: 390px) {
+  .harvest .vessel-card { padding: calc(var(--grid) * 2); min-height: 206px; }
+  .harvest .gauge { width: 80px; }
+  .harvest .vessel { height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .harvest .liquid { transition: none; }
+}

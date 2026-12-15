@@ -1,0 +1,9 @@
+{
+  "data": {
+    "activity": "",
+    "harvester": "Running",
+    "charging-evaluator": "Running",
+    "ht-physics": "Running",
+    "reboot_pending": false
+  }
+}

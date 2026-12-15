@@ -1,0 +1,26 @@
+{
+  "name": "homebridge-harvest-pod",
+  "version": "1.0.0",
+  "description": "Harvest Pod read-only HomeKit accessories and owner-local MCP",
+  "license": "MIT",
+  "author": "O'Leary Good, LLC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danieloleary/homebridge-harvest-pod.git"
+  },
+  "homepage": "https://github.com/danieloleary/homebridge-harvest-pod#readme",
+  "bugs": {
+    "url": "https://github.com/danieloleary/homebridge-harvest-pod/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "keywords": ["homebridge-plugin", "harvest", "harvest-pod", "heat-pump", "sanCO2"],
+  "engines": {
+    "homebridge": "^2.5.1",
+    "node": "^22.23.4 || ^24.22.2 || ^26.13.0"
+  },
+  "dependencies": {
+    "@homebridge/plugin-ui-utils": "2.3.1",
+    "qrcode": "1.5.4"
+  }
+}

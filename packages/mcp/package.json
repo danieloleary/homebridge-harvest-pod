@@ -1,0 +1,12 @@
+{
+  "name": "@olearygood/harvest-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Owner-local MCP tools over Harvest Pod telemetry",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.mjs",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}
