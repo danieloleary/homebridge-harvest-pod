@@ -1,8 +1,8 @@
 # Harvest Pod Brain v1.1 candidate
 
 The local `v1.1-candidate` branch starts at `v1.0.1-candidate` commit
-`8e8b618345d9f76d18b68de3729667c37f695fbe`. The implementation and catalog
-are at `4be093b`.
+`11bddc934dc309e5eb914a9df365156dc6ae45bd`. The implementation and catalog
+are at `627dd3b`.
 
 ## What was built
 
@@ -82,7 +82,13 @@ and session values from each run. Runtime dependencies added: zero.
 
 ## Conflicts, deviations, and gate
 
-Zero Git conflicts. The base checkout has no separately headed Family
+The candidate was rebased onto the rewritten base without conflicts.
+The scrub covers the README, API Census, and master plan. The Verify
+workflow now checks the entire tracked tree for the retired wording and
+fails if it finds a case-insensitive match. The candidate tree and its
+reachable Git history returned zero matches.
+
+The base checkout has no separately headed Family
 Question Set, so the acceptance fixtures use the questions from the
 Brain v1.1 brief and the catalog wording above. The master plan describes
 EV2-A, and the vendor schedule interval contract remains uncaptured.
