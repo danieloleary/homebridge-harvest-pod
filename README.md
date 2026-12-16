@@ -25,6 +25,8 @@ Home, Siri, and the companion app read the same telemetry.
 
 ![Thermal Battery vessel at 32 percent charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
+[Companion app design](https://danieloleary.github.io/homebridge-harvest-pod/app-design.html)
+
 ## Install Harvest Pod
 
 Use Homebridge 2.5.1 or later in the 2.x series and Node.js 22.23.4, 24.22.2,
