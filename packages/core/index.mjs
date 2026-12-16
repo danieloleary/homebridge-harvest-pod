@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { currentDraw, ownerAnswers } from './answers.mjs'
+import { ev2aWindow, recentEvenings } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { nativeTransport } from './native.mjs'
@@ -38,21 +39,27 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let draw = null
   let previousDraw = null
   let measuredTrend = null
+  let evenings = []
   let answerSnapshot
   let reachable = null
   let lastStatus = 'unavailable'
   let pending
   let failure = null
 
-  const getMeta = () => freshness(current, now(), transport.source)
+  const getMeta = (time = now()) => freshness(current, time, transport.source)
   const read = ({ plannedGallons: demand = plannedGallons } = {}) => {
-    const meta = getMeta()
+    const time = now()
+    const meta = getMeta(time)
+    const window = ev2aWindow(time)
     const staleMinutes = meta.status === 'stale' ? Math.floor(meta.ageSeconds / 60) : null
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
-        answerSnapshot.staleMinutes !== staleMinutes || answerSnapshot.demand !== demand) {
+        answerSnapshot.staleMinutes !== staleMinutes || answerSnapshot.demand !== demand ||
+        answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
       answerSnapshot = {
-        status: meta.status, staleMinutes, demand,
-        answers: ownerAnswers(current, meta, draw, measuredTrend, { plannedGallons: demand, reserveGallons, galPerShower }),
+        status: meta.status, staleMinutes, demand, windowStart: window.start, windowOpen: window.open,
+        answers: ownerAnswers(current, meta, draw, measuredTrend, {
+          plannedGallons: demand, reserveGallons, galPerShower, window, evenings,
+        }),
       }
     }
     return {
@@ -89,6 +96,17 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     return after > before ? 'rising' : after < before ? 'falling' : 'steady'
   }
 
+  async function forecastHistory(latest, status, advanced) {
+    if (status !== 'fresh' || !transport.history) return []
+    if (!advanced) return evenings
+    try {
+      return await recentEvenings(transport.history, latest)
+    } catch {
+      // A history failure should withhold the forecast without faulting the current tank reading.
+      return []
+    }
+  }
+
   async function pollOnce() {
     const wasReachable = reachable
     transition()
@@ -102,6 +120,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         const advanced = latest.time !== current?.time
         const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
         const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
+        const nextEvenings = await forecastHistory(latest, status, advanced)
+        // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
           previous = current
           previousDraw = draw
@@ -109,6 +129,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         current = latest
         draw = nextDraw
         measuredTrend = trend
+        evenings = nextEvenings
         answerSnapshot = undefined
       }
       reachable = true

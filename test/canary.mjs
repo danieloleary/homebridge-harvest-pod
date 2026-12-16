@@ -58,3 +58,24 @@ test('canary system_health distinguishes database readability from Pod reachabil
   assert.ok(result.loggerReadable === true && result.podReachable === null &&
     result.observedAt === replay.meta.observedAt && result.ageSeconds >= 0)
 })
+
+test('canary capacity counts complete shared baths using the same usable gallons as showers', async () => {
+  const result = await ask('showers_available')
+  const usable = Math.max(0, result.soc_gal - result.reserve_gal)
+  assert.equal(result.soc_gal, replay.answers.tank_state.equivalentGallons)
+  assert.equal(result.gallons_above_reserve, usable)
+  assert.equal(result.baths_available, Math.floor(usable / result.gal_per_shared_bath))
+})
+
+test('canary forecaster uses the current snapshot and withholds estimates when evidence is thin', async () => {
+  const result = await ask('will_it_last')
+  const { instruments: _instruments, ...answer } = result
+  assert.deepEqual(answer, { ...replay.meta, ...replay.answers.will_it_last })
+  assert.ok(Number.isFinite(Date.parse(result.cheap_window_starts_at)))
+  if (result.availability === 'available') {
+    assert.ok(result.complete_evenings >= result.minimum_evenings && Number.isFinite(result.estimated_draw_gal))
+  } else {
+    assert.equal(result.lasts_to_next_charge, null)
+    assert.equal(result.estimated_draw_gal, null)
+  }
+})

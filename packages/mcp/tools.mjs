@@ -34,18 +34,20 @@ const tools = [
     ["Show me the Pod's energy report for last month."], [], range, ['from', 'to']),
   makeTool('cost_truth', 'Heating cost', 'Price measured heating electricity intervals at their actual tariffs.',
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
-  makeTool('flow_events', 'Water Flow history', 'Extract observed hot water draws and sample-based volume and duration estimates.',
+  makeTool('flow_events', 'Water Flow history', 'Extract observed hot water draws, likely showers and baths, and sample-based volume and duration estimates.',
     ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range, ['from', 'to']),
   makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector when available, with schedule, reserve and firmware capability status.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness.',
     ['Is everything ok with the system?']),
-  makeTool('showers_available', 'Showers available', 'Estimate how many full showers the tank can cover and show the reserve, gallons above reserve, and gallons per shower.',
-    ['How many showers could I take?'], ['ThermalBattery']),
-  makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower is likely. Include the first flowing sample, observed duration, and estimated gallons.',
+  makeTool('showers_available', 'Shower and bath capacity', 'Estimate separate full showers or shared baths and the showers left after one shared bath, with the reserve and gallons per use.',
+    ['How many showers could I take?', 'Can we do a bath and showers tonight?', 'How many baths are left?'], ['ThermalBattery']),
+  makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower or an evening bath fill is likely. Include the first flowing sample, observed duration, and estimated gallons.',
     ['Is someone in the shower?'], ['WaterFlow']),
   makeTool('hot_water_running', 'Hot water running', 'Answer yes or no from the latest hot water flow in gallons per minute when a fresh sample is available.',
     ['Is the hot water running?'], ['WaterFlow']),
+  makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent logger history.',
+    ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
 ]
 
 export const toolDefinitions = tools.map(({ definition }) => definition)
@@ -91,6 +93,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'showers_available':
     case 'shower_in_progress':
     case 'hot_water_running':
+    case 'will_it_last':
       return { ...source, ...answers[name] }
     case 'hot_water_now':
       return { ...source, temperatureF: present?.HotWaterTemp.fahrenheit ?? null,
@@ -129,7 +132,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const events = observedFlow(observations)
       const samples = observations.filter((row) => row.WaterFlow.active !== null).length
       return { ...source, from, to, events, samples, availability: samples ? 'available' : 'unavailable',
-        method: 'Sample and hold across adjacent measurements at most 15 minutes apart.' }
+        method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }
     }
     case 'schedule_read': {
       const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }

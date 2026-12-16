@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { syntheticLabel } from '../packages/fake-pod/server.mjs'
-import { midCharge, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
+import { familyCapacitySentence, midCharge, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture } from './support.mjs'
 
 test('a mid-charge tank covers five showers and reports the arithmetic', async (t) => {
@@ -20,9 +20,9 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(tank.hot_water_temp_f, 118)
   assert.match(tank.sentence, /50 percent.*110 gallons.*tank temperature is 140.*hot water temperature is 118/)
   assert.deepEqual(showers, {
-    availability: 'available', showers_available: 5, soc_gal: 110, reserve_gal: 60,
-    reserve_source: 'default', gallons_above_reserve: 50, gal_per_shower: 10,
-    sentence: 'An estimated 5 showers. About 50 gallons above the 60-gallon default reserve, at 10 gallons per shower.',
+    availability: 'available', showers_available: 5, baths_available: 1, showers_after_one_bath: 2,
+    soc_gal: 110, reserve_gal: 60, reserve_source: 'default', gallons_above_reserve: 50,
+    gal_per_shower: 10, gal_per_shared_bath: 30, sentence: familyCapacitySentence,
   })
 
   assert.equal(running.in_use, true)
@@ -30,6 +30,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(shower.in_use, true)
   assert.equal(shower.sustained, true)
   assert.equal(shower.likely_shower, true)
+  assert.equal(shower.likely_bath, false)
   assert.equal(shower.draw_started_at, iso(fixtureTime - 10 * minute))
   assert.equal(shower.minutes_so_far, 10)
   assert.equal(shower.approximate_gallons, 10) // 0.5 gpm × 5 min + 1.5 gpm × 5 min.
@@ -120,6 +121,10 @@ test('stale observations keep the last tank reading and withhold current shower 
   assert.match(answers.tank_state.sentence, /last Thermal Battery reading was.*16 minutes ago.*tank temperature was/)
   assert.equal(answers.showers_available.showers_available, null)
   assert.equal(answers.showers_available.gallons_above_reserve, null)
+  assert.equal(answers.showers_available.baths_available, null)
+  assert.equal(answers.showers_available.showers_after_one_bath, null)
+  assert.equal(answers.shower_in_progress.likely_bath, null)
+  assert.equal(answers.will_it_last.reason, 'stale')
   assert.equal(answers.shower_in_progress.likely_shower, null)
   assert.equal(answers.shower_in_progress.approximate_gallons, null)
   assert.equal(answers.hot_water_running.in_use, null)
@@ -157,6 +162,13 @@ test('native properties, configured overrides, and zero gallons above reserve fe
   const belowReserve = (await reserved.refresh()).answers.showers_available
   assert.equal(belowReserve.gallons_above_reserve, 0)
   assert.equal(belowReserve.showers_available, 0)
+  assert.equal(belowReserve.baths_available, 0)
+  assert.equal(belowReserve.showers_after_one_bath, null)
+  const tinyShower = podState(transport, { now, galPerShower: Number.MIN_VALUE })
+  const bathOnly = (await tinyShower.refresh()).answers.showers_available
+  assert.equal(bathOnly.showers_available, null)
+  assert.equal(bathOnly.baths_available, 1)
+  assert.match(bathOnly.sentence, /^An estimated 1 shared bath\./)
 })
 
 test('native draw estimates use distinct Pod timestamps and reset across idle samples', async (t) => {
