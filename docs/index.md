@@ -19,6 +19,7 @@ use the same read-only telemetry.
 
 ## Guides and specifications
 
+- [Meet Harv](meet-harv.md)
 - [Companion app design](app-design.md)
 - [Master plan](HARVEST-POD-MASTER-PLAN.md) and [design language](HARVEST-POD-DESIGN.md)
 - [MCP tool catalog](HARVEST-POD-MCP-CATALOG.md) and [25 acceptance questions](HARVEST-POD-MCP-TEST-CASES.md)
