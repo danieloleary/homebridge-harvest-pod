@@ -2,6 +2,7 @@ export const FRESHNESS_MS = 15 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
 export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22']
+const DEFAULT_SOC_MULTIPLIER = 1.84
 
 const finite = (value) => Number.isFinite(value) ? value : null
 const nonnegative = (value) => Number.isFinite(value) && value >= 0 ? value : null
@@ -38,6 +39,7 @@ export function normalizeObservation(source, fields) {
       equivalentGallons: nonnegative(fields.gallons),
       capacityEquivalentGallons: nonnegative(fields.capacity),
     },
+    reserveEquivalentGallons: nonnegative(fields.reserve),
     TankTemp: { fahrenheit: finite(fields.tankTemp) },
     HotWaterTemp: { fahrenheit: finite(fields.hotWaterTemp) },
     WaterFlow: { gallonsPerMinute: draw, active: draw === null ? null : draw > 0 },
@@ -61,7 +63,9 @@ export function mapNative(data, properties, firmware) {
   const tank = properties?.tank
   const primary = nonnegative(tank?.primary?.volume)
   const secondary = nonnegative(tank?.secondary?.volume ?? 0)
-  const multiplier = nonnegative(tank?.soc_multiplier)
+  const configuredMultiplier = tank?.soc_multiplier
+  const multiplier = configuredMultiplier == null || configuredMultiplier === 0
+    ? DEFAULT_SOC_MULTIPLIER : nonnegative(configuredMultiplier)
   const capacity = primary !== null && secondary !== null && multiplier !== null
     ? (primary + secondary) * multiplier : null
   const gallons = nonnegative(raw.SOC)
@@ -85,6 +89,7 @@ export function mapNative(data, properties, firmware) {
     time: raw.TS,
     charge: capacity > 0 && gallons !== null ? Math.min(100, Math.round(100 * gallons / capacity)) : null,
     gallons, capacity,
+    reserve: nonnegative(tank?.hot_water_reserve_gal) ?? nonnegative(properties?.hot_water_reserve_gal),
     tankTemp: t1, hotWaterTemp: raw.T10, draw: measuredDraw, call,
     watts: raw.P1, circulation, outdoor: raw.OUTDOOR_TEMP,
     heatOutput: heat <= 50_000 ? heat : null,
@@ -133,8 +138,16 @@ export function tankSummary(observation, meta, plannedGallons) {
     percent === null ? null : `${Math.round(percent)} percent`,
     equivalentGallons === null ? null : `about ${Math.round(equivalentGallons)} gallons of hot water equivalent`,
   ].filter(Boolean).join(', ')
+  const verb = meta.status === 'stale' ? 'was' : 'is'
+  const tankTemp = observation.TankTemp?.fahrenheit
+  const hotWaterTemp = observation.HotWaterTemp?.fahrenheit
+  const temperatures = [
+    Number.isFinite(tankTemp) ? `tank temperature ${verb} ${tankTemp} degrees Fahrenheit` : null,
+    Number.isFinite(hotWaterTemp) ? `hot water temperature ${verb} ${hotWaterTemp} degrees Fahrenheit` : null,
+  ].filter(Boolean).join(' and the ')
+  const temperatureSentence = temperatures ? ` The ${temperatures}.` : ''
   if (meta.status === 'stale') {
-    return { trend: null, sentence: `The last Thermal Battery reading was ${measures}, ${Math.floor(meta.ageSeconds / 60)} minutes ago.` }
+    return { trend: null, sentence: `The last Thermal Battery reading was ${measures}, ${Math.floor(meta.ageSeconds / 60)} minutes ago.${temperatureSentence}` }
   }
   const trend = observation.HeatPump.running === true && observation.WaterFlow.active === false &&
     observation.HeatCall.active === false && observation.tankDeliveringHeat === false ? 'charging' : null
@@ -144,5 +157,5 @@ export function tankSummary(observation, meta, plannedGallons) {
       ? ' The reading covers your planned hot water use.'
       : ' Your planned hot water use is above the current reading.'
   }
-  return { trend, sentence: `The Thermal Battery is at ${measures}.${judgment}` }
+  return { trend, sentence: `The Thermal Battery is at ${measures}.${temperatureSentence}${judgment}` }
 }

@@ -82,6 +82,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   const [ready] = await once(uiProcess, 'message')
   assert.equal(ready.action, 'ready')
   let requestId = 0
+  let preview
   const settings = await localPage(t, browser, { width: 720, height: 900 })
   await settings.page.exposeFunction('customUiRequest', async (path, payload) => {
     const id = ++requestId
@@ -94,7 +95,9 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
       uiProcess.on('message', listener)
     })
     uiProcess.send({ action: 'request', requestId: id, path, body: payload })
-    return result
+    const data = await result
+    if (path === '/preview') preview = data
+    return data
   })
   await settings.page.addInitScript(() => {
     window.homebridge = {
@@ -114,8 +117,18 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   t.after(() => closeServer(hostServer))
   await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
   await settings.page.getByLabel('Pod address').fill(host)
+  await settings.page.getByText('Local app, agents, and Siri', { exact: true }).click()
+  const perShower = settings.page.getByLabel('Hot water per shower (equivalent gal)')
+  await perShower.fill('0')
+  await perShower.dispatchEvent('change')
+  assert.equal(await perShower.evaluate((input) => input.validity.customError), true)
+  await perShower.fill('12')
+  await settings.page.getByLabel('Shower estimate reserve override (equivalent gal)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   await settings.page.getByText('32%', { exact: true }).waitFor()
+  assert.equal(preview.answers.showers_available.gal_per_shower, 12)
+  assert.equal(preview.answers.showers_available.reserve_gal, 0)
+  assert.equal(preview.answers.showers_available.showers_available, 4)
   await settings.page.getByText(/scan its QR code/).waitFor()
   await settings.page.getByLabel('Connection type').selectOption('logger-db')
   await settings.page.getByLabel('Logger database path').fill(path)

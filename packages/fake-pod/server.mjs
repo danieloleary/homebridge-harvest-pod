@@ -52,6 +52,7 @@ function log(level, event, fields) {
 
 export function fakePod({
   scenario = 'normal', now = Date.now,
+  properties = fixture('open-properties'),
 } = {}) {
   const snapshot = fixture('open-snapshot')
   const observation = snapshot.data.snapshot

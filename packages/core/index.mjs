@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path'
-import { FRESHNESS_MS, freshness, PodError, tankSummary } from './model.mjs'
+import { currentDraw, ownerAnswers } from './answers.mjs'
+import { FRESHNESS_MS, freshness, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { nativeTransport } from './native.mjs'
 
@@ -28,28 +29,61 @@ export function safeError(error) {
   return { code: 'read_failed', message: 'The telemetry read failed.' }
 }
 
-export function podState(transport, { now = Date.now, onEvent = () => {} } = {}) {
+export function podState(transport, { now = Date.now, onEvent = () => {}, plannedGallons, reserveGallons, galPerShower } = {}) {
   let current = null
   let previous = null
+  let draw = null
+  let previousDraw = null
+  let measuredTrend = null
+  let answerSnapshot
   let reachable = null
   let lastStatus = 'unavailable'
   let pending
   let failure = null
 
-  const read = () => ({
-    observation: current,
-    meta: freshness(current, now(), transport.source),
-    reachable,
-    failure,
-    software: transport.software?.() ?? null,
-  })
+  const getMeta = () => freshness(current, now(), transport.source)
+  const read = ({ plannedGallons: demand = plannedGallons } = {}) => {
+    const meta = getMeta()
+    const staleMinutes = meta.status === 'stale' ? Math.floor(meta.ageSeconds / 60) : null
+    if (!answerSnapshot || answerSnapshot.status !== meta.status ||
+        answerSnapshot.staleMinutes !== staleMinutes || answerSnapshot.demand !== demand) {
+      answerSnapshot = {
+        status: meta.status, staleMinutes, demand,
+        answers: ownerAnswers(current, meta, draw, measuredTrend, { plannedGallons: demand, reserveGallons, galPerShower }),
+      }
+    }
+    return {
+      observation: current,
+      meta,
+      reachable,
+      failure,
+      software: transport.software?.() ?? null,
+      answers: answerSnapshot.answers,
+    }
+  }
 
   const transition = () => {
-    const next = read().meta.status
+    const next = getMeta().status
     if (next === 'stale' && lastStatus !== 'stale') onEvent('warn', 'stale_fault', { source: transport.source })
     if (next === 'fresh' && lastStatus === 'stale') onEvent('info', 'recovery', { source: transport.source })
     lastStatus = next
     return next
+  }
+
+  async function tankTrend(latest, earlier) {
+    const after = latest.ThermalBattery.equivalentGallons
+    if (!Number.isFinite(after)) return null
+    if (!earlier && transport.history) {
+      try {
+        const rows = await transport.history(new Date(latest.time - FRESHNESS_MS).toISOString(), latest.observedAt)
+        earlier = rows.at(-1)
+      } catch {
+        return null
+      }
+    }
+    const before = earlier?.ThermalBattery.equivalentGallons
+    if (!Number.isFinite(before) || latest.time - earlier.time > FRESHNESS_MS) return null
+    return after > before ? 'rising' : after < before ? 'falling' : 'steady'
   }
 
   async function pollOnce() {
@@ -57,16 +91,26 @@ export function podState(transport, { now = Date.now, onEvent = () => {} } = {})
     transition()
     try {
       const latest = await transport.latest()
-      if (latest && freshness(latest, now()).status === 'unavailable') {
+      const status = freshness(latest, now()).status
+      if (latest && status === 'unavailable') {
         throw new PodError('api_drift', 'The observation clock is more than 15 seconds ahead.')
       }
       if (latest && (!current || latest.time >= current.time)) {
-        if (current && latest.time > current.time) previous = current
+        const advanced = latest.time !== current?.time
+        const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
+        const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
+        if (advanced) {
+          previous = current
+          previousDraw = draw
+        }
         current = latest
+        draw = nextDraw
+        measuredTrend = trend
+        answerSnapshot = undefined
       }
       reachable = true
       failure = null
-      if (wasReachable === false && read().meta.status === 'fresh' && lastStatus === 'fresh') {
+      if (wasReachable === false && getMeta().status === 'fresh' && lastStatus === 'fresh') {
         onEvent('info', 'recovery', { source: transport.source })
       }
       onEvent('info', 'poll_success', { source: transport.source, status: transition(), sample: latest !== null })
@@ -85,41 +129,24 @@ export function podState(transport, { now = Date.now, onEvent = () => {} } = {})
       pending ??= pollOnce().finally(() => { pending = undefined })
       return pending
     },
-    async trend() {
-      const latest = current
-      if (read().meta.status !== 'fresh' || !Number.isFinite(latest?.ThermalBattery.equivalentGallons)) return null
-      let earlier = previous
-      if (!earlier && transport.history) {
-        try {
-          const rows = await transport.history(new Date(latest.time - FRESHNESS_MS).toISOString(), latest.observedAt)
-          earlier = rows.at(-1)
-        } catch {
-          return null
-        }
-      }
-      const before = earlier?.ThermalBattery.equivalentGallons
-      const after = latest.ThermalBattery.equivalentGallons
-      if (!Number.isFinite(before) || latest.time - earlier.time > FRESHNESS_MS) return null
-      return after > before ? 'rising' : after < before ? 'falling' : 'steady'
-    },
     history: transport.history,
     settings: transport.settings,
   }
 }
 
-export function siriState({ observation, meta }, plannedGallons) {
-  const summary = tankSummary(observation, meta, plannedGallons)
+export function siriState({ observation, meta, answers }) {
+  const tank = answers.tank_state
   return {
     ...meta,
     observed_at: meta.observedAt,
     age_seconds: meta.ageSeconds,
-    tank_charge_pct: observation?.ThermalBattery.percent ?? null,
-    tank_gal: observation?.ThermalBattery.equivalentGallons ?? null,
+    tank_charge_pct: tank.percent ?? null,
+    tank_gal: tank.equivalentGallons ?? null,
     thermostat_call: observation?.HeatCall.label ?? null,
     sanco2_w: observation?.HeatPump.watts ?? null,
-    hot_water_gpm: observation?.WaterFlow.gallonsPerMinute ?? null,
-    tank_temp_f: observation?.TankTemp.fahrenheit ?? null,
-    hot_water_temp_f: observation?.HotWaterTemp.fahrenheit ?? null,
-    sentence: summary.sentence,
+    hot_water_gpm: answers.hot_water_running.hot_water_gpm,
+    tank_temp_f: tank.tank_temp_f,
+    hot_water_temp_f: tank.hot_water_temp_f,
+    sentence: tank.sentence,
   }
 }

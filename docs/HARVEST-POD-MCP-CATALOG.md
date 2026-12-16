@@ -1,4 +1,4 @@
-# Harvest Pod MCP: Tool Catalog (25)
+# Harvest Pod MCP tool catalog
 
 **Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch tools are agent standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
 
@@ -14,6 +14,15 @@
 8. **flow_events**: every hot-water draw event: when, how long, estimated gallons. Showers are visible in this data.
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
 10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
+
+The Ask section also includes three tools for the owner's hot water questions.
+
+- **showers_available** estimates the number of full showers and shows the
+  reserve, gallons above reserve, and estimated gallons per shower.
+- **shower_in_progress** estimates whether the current draw is a likely shower
+  and returns its first observed sample, duration, and volume.
+- **hot_water_running** reports whether the latest sample shows a draw and
+  returns its flow rate.
 
 ## Understand (analytics from the measured truth library)
 
@@ -45,8 +54,8 @@ Every tool ships with the normal-English versions too. These utterances are part
 
 | Human says | Tool |
 |---|---|
-| "How much hot water is there?" / "Can we all shower tonight?" | tank_state |
-| "Is the hot water hot right now?" / "Is someone in the shower?" | hot_water_now |
+| "What's the hot water?" / "How much hot water is there?" / "Can we all shower tonight?" | tank_state |
+| "Is the hot water hot right now?" | hot_water_now |
 | "Is the heat pump running?" / "What's it drawing?" | heat_pump_state |
 | "What's the house asking for, and how's the Pod handling it?" | house_calls |
 | "Was the house warm when we woke up?" | last_night_recovery |
@@ -55,6 +64,9 @@ Every tool ships with the normal-English versions too. These utterances are part
 | "When did we use hot water today?" / "How long was that shower?" | flow_events |
 | "What schedule is it on, and how much hot water is it holding back?" | schedule_read |
 | "Is everything ok with the system?" | system_health |
+| "How many showers could I take?" | showers_available |
+| "Is someone in the shower?" | shower_in_progress |
+| "Is the hot water running?" | hot_water_running |
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |

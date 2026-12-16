@@ -13,9 +13,9 @@ class HarvestSettings extends HomebridgePluginUiServer {
     this.onRequest('/new-key', async () => randomBytes(24).toString('hex'))
     this.onRequest('/preview', async (config) => {
       try {
-        const state = podState(transportFor(config))
+        const state = podState(transportFor(config), config)
         const reading = await state.refresh()
-        return { ...reading, siri: siriState(reading, config.plannedGallons) }
+        return { ...reading, siri: siriState(reading) }
       } catch (error) {
         return { failure: safeError(error) }
       }

@@ -33,6 +33,7 @@ export function localHttpServer(state, config, onEvent = () => {}) {
   if (!host) return null
   const key = digest(`Bearer ${config.agentToken}`)
   const handleMcp = mcpHandler(state, { evidencePath: config.pairedDataPath, plannedGallons: config.plannedGallons })
+  const read = () => state.read({ plannedGallons: config.plannedGallons })
 
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
@@ -70,11 +71,20 @@ export function localHttpServer(state, config, onEvent = () => {}) {
     try {
       if (path === '/mcp') {
         await handleMcp(request, response)
-      } else if (request.method === 'GET' && path === '/state.json') {
-        const reading = state.read()
-        sendJson(response, 200, { ...reading, siri: siriState(reading, config.plannedGallons) })
+      } else if (request.method === 'GET' && (path === '/state.json' || path === '/state')) {
+        const reading = read()
+        sendJson(response, 200, { ...reading, siri: siriState(reading) })
       } else if (request.method === 'GET' && path === '/tank.json') {
-        sendJson(response, 200, siriState(state.read(), config.plannedGallons))
+        sendJson(response, 200, siriState(read()))
+      } else if (request.method === 'GET' && (path === '/sentence' || path.startsWith('/sentence?'))) {
+        const query = new URLSearchParams(path.slice('/sentence'.length))
+        const question = query.get('question') ?? 'tank_state'
+        const { answers, meta } = read()
+        if (!Object.hasOwn(answers, question)) {
+          sendJson(response, 400, { error: 'Unknown question.' })
+          return
+        }
+        sendJson(response, 200, { ...meta, question, sentence: answers[question].sentence })
       } else {
         sendJson(response, 404, { error: 'Unknown operation.' })
       }

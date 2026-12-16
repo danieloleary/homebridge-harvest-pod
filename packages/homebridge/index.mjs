@@ -38,7 +38,7 @@ export class HarvestPodPlatform {
       this.logEvent('warn', 'setup_required', safeError(error))
       return
     }
-    const state = podState(transport, { onEvent: this.logEvent })
+    const state = podState(transport, { ...config, onEvent: this.logEvent })
     const refreshHomeKit = configureAccessories({ api: this.api, cache: this.cache, state, plugin, platform })
     if (config.listenerEnabled) {
       if (localEndpoint(config)) this.server = localHttpServer(state, config, this.logEvent)
