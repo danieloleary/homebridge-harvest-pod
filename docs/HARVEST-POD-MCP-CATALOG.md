@@ -11,18 +11,40 @@
 5. **last_night_recovery**: did the house make its morning target, per room where paired ecobee data exists (logger mode).
 6. **energy_report**: the Pod's own Energy Usage Reports for any range (label-auth route).
 7. **cost_truth**: a period priced at actual draw times, split by TOU window.
-8. **flow_events**: every hot-water draw event: when, how long, estimated gallons. Showers are visible in this data.
+8. **flow_events**: every hot-water draw event: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
 10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
 
-The Ask section also includes three tools for the owner's hot water questions.
+The Ask section also includes four tools for the owner's hot water questions.
 
-- **showers_available** estimates the number of full showers and shows the
-  reserve, gallons above reserve, and estimated gallons per shower.
-- **shower_in_progress** estimates whether the current draw is a likely shower
-  and returns its first observed sample, duration, and volume.
+- **showers_available** estimates full showers and shared baths as alternative
+  uses of the same gallons above reserve. Each shared bath counts as one
+  estimated 30-gallon fill. The shower estimate defaults to 10 gallons. Use
+  `baths_available` for the single bath count and `showers_after_one_bath`
+  for a mixed budget. The latter is unavailable when a full bath will not fit.
+  `/state.json` carries both counts and `/sentence?question=showers_available`
+  speaks the budget.
+- **shower_in_progress** returns the first flowing sample, estimated duration
+  and volume, and whether a shower or bath fill is likely. Both this tool and
+  **flow_events** use the sustained shower rule and give bath fills precedence
+  for evening runs (4 p.m. to midnight Pacific) with at least 30 estimated
+  gallons between flowing samples. The logger samples about every five
+  minutes, so it can miss short draws and blur the start or end of a fill.
 - **hot_water_running** reports whether the latest sample shows a draw and
   returns its flow rate.
+- **will_it_last** answers whether the remaining evening hot water is likely
+  to fit above reserve. The estimate assumes the PG&E EV2-A off-peak window
+  of midnight to 3 p.m. Pacific every day. This is a tariff window, and actual
+  Pod charge timing is unavailable. From the tank's observation time to
+  midnight, it uses the largest draw for the corresponding part of the
+  evening among the last seven completed evenings (4 p.m. to midnight),
+  rounded up to whole gallons. At least three evenings need continuous flow
+  measurements, including zero readings, with gaps under 7.5 minutes.
+  The estimate treats one logged hot-water gallon as one equivalent tank
+  gallon and assumes similar hot water use with no space heating or standby
+  losses. The tool reports when the cheap window is already open or when
+  the reading or evening history is insufficient. The same answer appears
+  in `/state.json` and at `/sentence?question=will_it_last`.
 
 ## Understand (analytics from the measured truth library)
 
@@ -64,9 +86,10 @@ Every tool ships with the normal-English versions too. These utterances are part
 | "When did we use hot water today?" / "How long was that shower?" | flow_events |
 | "What schedule is it on, and how much hot water is it holding back?" | schedule_read |
 | "Is everything ok with the system?" | system_health |
-| "How many showers could I take?" | showers_available |
+| "How many showers could I take?" / "Can we do a bath and showers tonight?" / "How many baths are left?" | showers_available |
 | "Is someone in the shower?" | shower_in_progress |
 | "Is the hot water running?" | hot_water_running |
+| "Will it last until the next cheap charge?" | will_it_last |
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |

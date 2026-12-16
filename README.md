@@ -20,7 +20,7 @@ data.
 
 **Ask your agent about the house.** How much hot water is there? Is the heat
 pump running? Did hot water move while we were away? The Homebridge child
-bridge hosts 13 read-only tools over the Model Context Protocol (MCP). Apple
+bridge hosts 14 read-only tools over the Model Context Protocol (MCP). Apple
 Home, Siri, and the companion app read the same telemetry.
 
 ![Thermal Battery vessel at 32 percent charge and 49 equivalent gallons](docs/images/thermal-battery.png)
@@ -165,8 +165,8 @@ uses the same presentation for its planned map and scorecard.
 
 ## Ask in plain English
 
-This build exposes the first 13 Ask tools below. The other entries describe
-planned work. `flow_events` uses logger history.
+This build exposes the first 14 Ask tools below. The other entries describe
+planned work. `flow_events` and `will_it_last` use logger history.
 `last_night_recovery` and `cost_truth` use a paired analysis export.
 `energy_report`, full optimization intervals, and reserve report
 unavailable pending the vendor response contracts.
@@ -184,6 +184,10 @@ unavailable pending the vendor response contracts.
 | "When did we use hot water today?" / "How long was that shower?" | `flow_events` |
 | "What schedule is it on, and how much hot water is it holding back?" | `schedule_read` |
 | "Is everything ok with the system?" | `system_health` |
+| "How many showers could I take?" / "Can we do a bath and showers tonight?" / "How many baths are left?" | `showers_available` |
+| "Is someone in the shower?" | `shower_in_progress` |
+| "Is the hot water running?" | `hot_water_running` |
+| "Will it last until the next cheap charge?" | `will_it_last` |
 | "How's our morning warm-up doing this winter?" | `recovery_grade` |
 | "How do we hold up through the expensive hours?" | `coast_grade` |
 | "How much cooling did the night air give us free?" | `free_cooling_share` |

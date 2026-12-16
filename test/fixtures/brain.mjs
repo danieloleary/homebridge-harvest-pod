@@ -23,3 +23,28 @@ export const openTankProperties = {
     },
   },
 }
+
+export const familyTime = Date.UTC(2026, 0, 5, 2) // January 4 at 6 p.m. Pacific.
+const day = 24 * 60 * minute
+const familyMidnight = familyTime + 6 * 60 * minute
+
+export function sampledEvening(daysAgo, gallons) {
+  const start = familyMidnight - daysAgo * day - 8 * 60 * minute
+  return Array.from({ length: 97 }, (_, index) => ({
+    ...midCharge,
+    time: start + index * 5 * minute,
+    // Put a large early draw before the current charge reading's matching time.
+    draw: index === 12 ? 10 : index === 36 ? gallons / 5 : 0,
+  }))
+}
+
+export const familyRows = [
+  ...sampledEvening(3, 35), ...sampledEvening(2, 30), ...sampledEvening(1, 40),
+  { ...midCharge, time: familyTime - 15 * minute, draw: 0 },
+  { ...midCharge, time: familyTime - 10 * minute, draw: 3 },
+  { ...midCharge, time: familyTime - 5 * minute, draw: 3 },
+  { ...midCharge, time: familyTime, draw: 3 },
+]
+
+export const familyCapacitySentence = 'An estimated 5 showers or 1 shared bath. One shared bath leaves room for an estimated 2 showers. About 50 gallons above the 60-gallon estimated default reserve, using estimates of 10 gallons per shower and 30 gallons per shared bath.'
+export const familyForecastSentence = 'Yes, the estimate leaves the reserve intact at the assumed EV2-A cheap window at midnight Pacific, with 110 gallons in the tank, a 60-gallon estimated default reserve, and up to 40 gallons of hot water expected from 3 sampled evenings, assuming similar use and no space heating or standby losses.'

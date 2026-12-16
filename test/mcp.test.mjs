@@ -10,13 +10,14 @@ import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
-import { sustainedDrawRows } from './fixtures/brain.mjs'
+import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime, midCharge,
+  minute, sampledEvening } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch } from './support.mjs'
 
-test('MCP lists the 10 original Ask tools and three additions with catalog utterances and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and four additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 13)
-  assert.equal(expected.length, 13)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 14)
+  assert.equal(expected.length, 14)
   assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
     'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
     'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
@@ -111,9 +112,9 @@ test('recovery and priced electricity use paired evidence with observation age a
   assert.equal((await askTools(state)('cost_truth', { from, to })).reason, 'no_priced_heating_intervals')
 })
 
-test('local Streamable HTTP authenticates an SDK client and all four answers match the HTTP state and sentences', async (t) => {
-  let clock = fixtureTime
-  const { path } = loggerFixture(t, { rows: sustainedDrawRows })
+test('local Streamable HTTP authenticates an SDK client and family answers match the HTTP state and sentences', async (t) => {
+  let clock = familyTime
+  const { path } = loggerFixture(t, { rows: familyRows })
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
   await state.refresh()
   const key = randomBytes(24).toString('hex')
@@ -137,7 +138,7 @@ test('local Streamable HTTP authenticates an SDK client and all four answers mat
   t.after(() => client.close())
   assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 13)
+  assert.equal(listing.tools.length, 14)
   const read = async (route) => {
     const response = await fetch(`${base}${route}`, { headers })
     assert.equal(response.status, 200)
@@ -160,6 +161,25 @@ test('local Streamable HTTP authenticates an SDK client and all four answers mat
   const water = await client.callTool({ name: 'hot_water_now' })
   assert.deepEqual(water.structuredContent.shower_in_progress, snapshot.answers.shower_in_progress)
 
+  // The household shares a single bath, so the mixed budget deducts one fill.
+  const { showers_available: capacity, will_it_last: forecast } = snapshot.answers
+  assert.equal(capacity.sentence, familyCapacitySentence)
+  assert.equal(capacity.showers_after_one_bath, 2)
+  assert.equal(capacity.baths_available, 1)
+  assert.equal(forecast.sentence, familyForecastSentence)
+  assert.equal(forecast.lasts_to_next_charge, true)
+  assert.equal(forecast.estimated_draw_gal, 40)
+  assert.equal(forecast.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
+
+  const bath = water.structuredContent.shower_in_progress
+  assert.equal(bath.likely_bath, true)
+  assert.equal(bath.likely_shower, false)
+  assert.match(bath.sentence, /^Likely a bath fill[.].*About 10 minutes and 30 gallons.*every 5 minutes/)
+  const events = await client.callTool({ name: 'flow_events', arguments: {
+    from: iso(familyTime - 15 * minute), to: iso(familyTime + minute),
+  } })
+  assert.equal(events.structuredContent.events[0].classification, 'likely_bath')
+
   for (const status of ['fresh', 'stale']) {
     const { meta, answers } = await read('/state.json')
     assert.equal(meta.status, status)
@@ -172,5 +192,70 @@ test('local Streamable HTTP authenticates an SDK client and all four answers mat
     }
     clock += FRESHNESS_MS + 60_000
   }
+  // Guests belong to the later planning surface and have no callable tool in this candidate.
+  assert.equal(listing.tools.some(({ name }) => name === 'guest_ready'), false)
+  const guests = await client.callTool({ name: 'guest_ready' })
+  assert.equal(guests.isError, true)
+  assert.equal(guests.structuredContent.reason, 'unknown_tool')
   assert.equal((await client.callTool({ name: 'set_reserve' })).isError, true)
+})
+
+test('the forecaster rejects gapped, missing, and old evening data before judging reserve', async (t) => {
+  const rows = [
+    ...sampledEvening(8, 90), ...sampledEvening(5, 90).map((row, index) => index === 24 ? { ...row, draw: null } : row),
+    ...sampledEvening(4, 90).filter((_, index) => index !== 25),
+    ...sampledEvening(2, 35), ...sampledEvening(1, 40),
+    { ...midCharge, time: familyTime, gallons: 99 },
+  ]
+  const { path, write } = loggerFixture(t, { rows })
+  let clock = familyTime
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock })
+  const ask = askTools(state)
+  await state.refresh()
+  const thin = await ask('will_it_last')
+  assert.equal(thin.reason, 'insufficient_evening_history')
+  assert.equal(thin.complete_evenings, 2)
+  assert.equal(thin.lasts_to_next_charge, null)
+  assert.equal(thin.estimated_draw_gal, null)
+  assert.equal(thin.sentence, "I don't have enough evening flow history to estimate whether the tank will last to midnight Pacific, with 2 of the last 7 evenings fully sampled and at least 3 needed.")
+
+  for (const row of sampledEvening(3, 30)) write(row)
+  clock += minute
+  write({ ...midCharge, time: clock, gallons: 99 })
+  await state.refresh()
+  const short = await ask('will_it_last')
+  assert.equal(short.estimated_draw_gal, 40)
+  assert.equal(short.gallons_above_reserve, 39)
+  assert.equal(short.lasts_to_next_charge, false)
+  assert.match(short.sentence, /^No, the estimate puts the tank below reserve/)
+  write({ ...midCharge, time: clock, gallons: 100 })
+  await state.refresh()
+  assert.equal((await ask('will_it_last')).lasts_to_next_charge, true)
+  write({ ...midCharge, time: clock, gallons: null })
+  await state.refresh()
+  assert.equal((await ask('will_it_last')).reason, 'tank_gallons_unavailable')
+})
+
+test('Pacific cheap windows follow daylight saving time and can open before the tank reading expires', async (t) => {
+  let clock = Date.UTC(2026, 10, 2, 7, 55) // 11:55 p.m. Pacific Standard Time.
+  const { path, write } = loggerFixture(t, { rows: [{ ...midCharge, time: clock }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock })
+  const ask = askTools(state)
+  await state.refresh()
+  const waiting = await ask('will_it_last')
+  assert.equal(waiting.cheap_window_starts_at, '2026-11-02T08:00:00.000Z')
+  assert.equal(waiting.cheap_window_open, false)
+  clock += 5 * minute
+  const open = await ask('will_it_last')
+  assert.equal(open.cheap_window_starts_at, waiting.cheap_window_starts_at)
+  assert.equal(open.cheap_window_open, true)
+  assert.equal(open.reason, 'cheap_window_open')
+  assert.equal(open.observedAt, waiting.observedAt)
+
+  clock = Date.UTC(2026, 2, 8, 22) // 3 p.m. Pacific Daylight Time.
+  write({ ...midCharge, time: clock })
+  await state.refresh()
+  const summer = await ask('will_it_last')
+  assert.equal(summer.cheap_window_open, false)
+  assert.equal(summer.cheap_window_starts_at, '2026-03-09T07:00:00.000Z')
 })
