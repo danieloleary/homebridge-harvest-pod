@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { copyFileSync, existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, siriState, transportFor } from '../packages/core/index.mjs'
 import { mapNative } from '../packages/core/model.mjs'
@@ -54,6 +55,55 @@ test('logger and authenticated native snapshots produce the same instruments', a
   assert.equal((await logger.history(iso(fixtureTime - 1), iso(fixtureTime))).length, 0)
 })
 
+test('all three logger reads see committed WAL rows and leave external files byte-for-byte intact', async (t) => {
+  const liveDirectory = scratch(t)
+  const { path, write } = loggerFixture(t, { directory: liveDirectory })
+  const writer = new DatabaseSync(path)
+  try {
+    assert.equal(writer.prepare('PRAGMA journal_mode = WAL').get().journal_mode, 'wal')
+    writer.exec('PRAGMA wal_autocheckpoint = 0;')
+    const checkpointed = readFileSync(path)
+    const withoutIndex = scratch(t)
+    const detached = join(withoutIndex, 'fixture.db')
+    const first = fixtureTime + 60_000
+    const second = first + 60_000
+    write({ time: first, draw: 1.25 }, writer)
+    write({ time: second, charge: 74, mixed: 121 }, writer)
+
+    // Only the WAL contains the new rows. The second source starts without
+    // a shared-memory index, so a direct SQLite read would leave a sidecar.
+    assert.deepEqual(readFileSync(path), checkpointed)
+    copyFileSync(path, detached)
+    copyFileSync(path + '-wal', detached + '-wal')
+    assert.ok(existsSync(path + '-shm'))
+    assert.equal(existsSync(detached + '-shm'), false)
+
+    const contents = (directory) => readdirSync(directory).sort().map((name) =>
+      [name, readFileSync(join(directory, name))],
+    )
+    for (const [source, directory] of [[path, liveDirectory], [detached, withoutIndex]]) {
+      const baseline = contents(directory)
+      const logger = transportFor({ dbPath: source })
+      const latest = await logger.latest()
+      assert.equal(latest.time, second)
+      assert.equal(latest.ThermalBattery.percent, 74)
+      assert.equal(latest.HotWaterTemp.fahrenheit, 121)
+      assert.deepEqual(contents(directory), baseline)
+
+      const history = await logger.history(iso(first), iso(second + 1))
+      assert.deepEqual(history.map(({ time }) => time), [first, second])
+      assert.equal(history[0].WaterFlow.gallonsPerMinute, 1.25)
+      assert.deepEqual(contents(directory), baseline)
+
+      const flow = [...logger.flowBefore(iso(second))]
+      assert.deepEqual(flow, [{ time: first, gpm: 1.25 }, { time: fixtureTime, gpm: 0 }])
+      assert.deepEqual(contents(directory), baseline)
+    }
+  } finally {
+    writer.close()
+  }
+})
+
 test('a legacy logger without protocol rows keeps zero readings and missing temperatures distinct', async (t) => {
   const { path } = loggerFixture(t, { protocol: false, rows: [{ power: 0, charge: 0, gallons: 0 }] })
   const result = await transportFor({ dbPath: path }).latest()
@@ -62,7 +112,7 @@ test('a legacy logger without protocol rows keeps zero readings and missing temp
   assert.equal(result.HeatPump.running, false)
   assert.equal(result.WaterFlow.active, false)
   const absent = join(scratch(t), 'absent.db')
-  await assert.rejects(transportFor({ dbPath: absent }).latest(), { code: 'ERR_SQLITE_ERROR' })
+  await assert.rejects(transportFor({ dbPath: absent }).latest(), { code: 'logger_unavailable' })
   assert.equal(existsSync(absent), false)
 })
 
@@ -97,4 +147,10 @@ test('missing sensor, invalid timestamp and unknown property data never become f
   assert.equal(partial.HeatCall.active, null)
   assert.throws(() => mapNative({ snapshot: { TS: null } }), { code: 'api_drift' })
   assert.throws(() => transportFor({ host: 'example.invalid', labelPassword: syntheticLabel }), { code: 'invalid_config' })
+})
+
+test('transport setup rejects malformed settings with a safe error', () => {
+  for (const config of [null, 'native', [], { transport: 'unexpected' }, { dbPath: '/invalid\0.db' }]) {
+    assert.throws(() => transportFor(config), { code: 'invalid_config' })
+  }
 })

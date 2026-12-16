@@ -9,6 +9,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { syntheticLabel } from '../packages/fake-pod/server.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
+import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { sustainedDrawRows } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch } from './support.mjs'
@@ -122,13 +123,20 @@ test('local Streamable HTTP authenticates an SDK client and all four answers mat
   t.after(() => server.close())
   const base = `http://127.0.0.1:${server.address().port}`
   const headers = { Authorization: `Bearer ${key}` }
+  const icon = await fetch(`${base}/homebridge-harvest-pod.png`)
+  assert.equal(icon.status, 200)
+  assert.equal(icon.headers.get('content-type'), 'image/png')
+  assert.deepEqual(Buffer.from(await icon.arrayBuffer()), readFileSync(
+    join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public', 'homebridge-harvest-pod.png'),
+  ))
   assert.equal((await fetch(`${base}/state.json`)).status, 401)
   assert.equal((await fetch(`${base}/sentence`)).status, 401)
   assert.equal((await fetch(`${base}/tank.json`, { headers: { ...headers, Origin: 'https://example.invalid' } })).status, 403)
-  const client = new Client({ name: 'local-test', version: '1.0.0' })
+  const client = new Client({ name: 'local-test', version: '0.0.0' })
   const transport = new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } })
   await client.connect(transport)
   t.after(() => client.close())
+  assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
   assert.equal(listing.tools.length, 13)
   const read = async (route) => {

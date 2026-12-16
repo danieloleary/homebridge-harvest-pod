@@ -1,8 +1,79 @@
+import { copyFileSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { mapLogger, PodError } from './model.mjs'
 
 export const MAX_HISTORY_DAYS = 31
 const MAX_ROWS = 50_000
+const SNAPSHOT_ATTEMPTS = 3
+
+function fileState(path) {
+  const stat = statSync(path, { bigint: true, throwIfNoEntry: false })
+  if (!stat) return null
+  if (!stat.isFile()) throw new PodError('logger_unreadable', 'The logger database and its sidecars must be regular files.')
+  return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':')
+}
+
+function copySnapshot(path, destination) {
+  // Keep a hot rollback journal with legacy databases so SQLite can detect
+  // an interrupted write. WAL databases carry their committed pages in -wal.
+  const files = ['', '-wal', '-journal']
+  for (let attempt = 0; attempt < SNAPSHOT_ATTEMPTS; attempt++) {
+    const before = files.map((suffix) => fileState(path + suffix))
+    if (before[0] === null) break
+    try {
+      for (const [index, suffix] of files.entries()) {
+        if (before[index] === null) rmSync(destination + suffix, { force: true })
+        else copyFileSync(path + suffix, destination + suffix)
+      }
+    } catch (error) {
+      if (error.code === 'ENOENT') continue
+      throw error
+    }
+    // A checkpoint or truncation can race a copy. Retry if either file set changed.
+    if (files.every((suffix, index) => fileState(path + suffix) === before[index])) return
+  }
+  throw new PodError('logger_unavailable', 'The logger database changed or disappeared while it was being copied.')
+}
+
+function openSnapshot(path) {
+  // SQLite rebuilds the WAL index in private scratch space. Opening the source
+  // directly could create or change its shared-memory sidecar even in read-only mode.
+  let source
+  try {
+    source = realpathSync(path)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    throw new PodError('logger_unavailable', 'The logger database could not be found.', { cause: error })
+  }
+  const sourceDirectory = dirname(source)
+  const tempRoot = realpathSync(tmpdir())
+  const scratchRoot = sourceDirectory === tempRoot ? realpathSync(homedir()) : tempRoot
+  if (scratchRoot === sourceDirectory) {
+    throw new PodError('logger_unavailable', 'A scratch directory outside the logger directory is required.')
+  }
+  const directory = mkdtempSync(join(scratchRoot, 'harvest-logger-'))
+  const destination = join(directory, 'logger.db')
+  const remove = () => rmSync(directory, { recursive: true, force: true })
+  let db
+  const close = () => {
+    try {
+      db?.close()
+    } finally {
+      remove()
+    }
+  }
+  try {
+    copySnapshot(source, destination)
+    db = new DatabaseSync(destination, { readOnly: true, allowExtension: false })
+    db.exec('PRAGMA query_only = ON; PRAGMA trusted_schema = OFF; PRAGMA temp_store = MEMORY;')
+    return { db, close }
+  } catch (error) {
+    close()
+    throw error
+  }
+}
 
 export function timeRange(from, to) {
   const isoTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
@@ -15,22 +86,12 @@ export function timeRange(from, to) {
 }
 
 export function loggerTransport(path) {
-  const openDb = () => {
-    const db = new DatabaseSync(path, { readOnly: true, allowExtension: false })
-    try {
-      db.exec('PRAGMA query_only = ON; PRAGMA trusted_schema = OFF;')
-      return db
-    } catch (error) {
-      db.close()
-      throw error
-    }
-  }
   const withDb = (read) => {
-    const db = openDb()
+    const { db, close } = openSnapshot(path)
     try {
       return read(db)
     } finally {
-      db.close()
+      close()
     }
   }
 
@@ -55,13 +116,13 @@ export function loggerTransport(path) {
       })
     },
     *flowBefore(observedAt) {
-      const db = openDb()
+      const { db, close } = openSnapshot(path)
       try {
         const rows = db.prepare(`SELECT timestamp, hot_water_gpm FROM pod_status
           WHERE timestamp < ? ORDER BY timestamp DESC`).iterate(observedAt)
         for (const row of rows) yield { time: Date.parse(row.timestamp), gpm: row.hot_water_gpm }
       } finally {
-        db.close()
+        close()
       }
     },
     async history(from, to) {

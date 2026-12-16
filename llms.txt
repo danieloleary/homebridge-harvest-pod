@@ -22,7 +22,7 @@ Pod and apply both Muse gates for live changes and public release.
 - [OpenAPI draft](docs/openapi.yaml): Observed contracts and app-discovered operations.
 - [MCP catalog](docs/HARVEST-POD-MCP-CATALOG.md): Tools in owner language.
 - [Acceptance questions](docs/HARVEST-POD-MCP-TEST-CASES.md): Historical case grading and open evidence.
-- [Builder prompts](docs/BUILDER-PROMPTS.md): Local, fixture-first tasks.
+- [Builder prompts](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/BUILDER-PROMPTS.md): Local, fixture-first tasks.
 
 ## Review
 

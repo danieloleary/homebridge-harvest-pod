@@ -8,6 +8,11 @@
       "lowCharge": "#FFB03A",
       "highCharge": "#FF6B35"
     },
+    "waterGradient": {
+      "surface": "#8ECDF5",
+      "middle": "#3E9BE0",
+      "deep": "#1668B4"
+    },
     "cool": "#5B8DEF",
     "muted": "#8A9199"
   },
@@ -59,7 +64,7 @@
   },
   "vessel": {
     "fillHeight": "chargePercent",
-    "fill": "heatGradient",
+    "fill": "waterGradient",
     "meniscus": true,
     "readouts": [
       "equivalentGallons",

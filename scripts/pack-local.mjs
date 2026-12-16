@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -21,7 +21,12 @@ export function stagePackage(destination) {
   }
   mkdirSync(join(destination, 'assets'), { recursive: true })
   cpSync(join(root, 'assets', 'logo.svg'), join(destination, 'assets', 'logo.svg'))
-  cpSync(join(root, 'docs'), join(destination, 'docs'), { recursive: true })
+  // Keep repository-only Markdown out of the published package.
+  const repoOnlyDocs = new Set(['docs/BUILDER-PROMPTS.md', 'docs/PAIRED-ANALYSIS.md'])
+  cpSync(join(root, 'docs'), join(destination, 'docs'), {
+    recursive: true,
+    filter: (source) => !repoOnlyDocs.has(relative(root, source).split(sep).join('/')),
+  })
   writeJson(join(destination, 'config.schema.json'), schema)
   writeJson(join(destination, 'package.json'), {
     ...manifest, main: './packages/homebridge/index.mjs',
@@ -37,7 +42,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     stagePackage(staging)
     const result = spawnSync('npm', [
       'pack', staging, '--pack-destination', artifacts, '--cache', join(artifacts, 'npm'),
-      '--ignore-scripts', '--json',
+      '--ignore-scripts', '--json', ...process.argv.slice(2),
     ], { cwd: root, encoding: 'utf8' })
     if (result.status !== 0) throw new Error(result.stderr || 'Local packing failed.')
     console.log(result.stdout.trim())
