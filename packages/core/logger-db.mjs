@@ -15,10 +15,19 @@ export function timeRange(from, to) {
 }
 
 export function loggerTransport(path) {
-  const withDb = (read) => {
+  const openDb = () => {
     const db = new DatabaseSync(path, { readOnly: true, allowExtension: false })
     try {
       db.exec('PRAGMA query_only = ON; PRAGMA trusted_schema = OFF;')
+      return db
+    } catch (error) {
+      db.close()
+      throw error
+    }
+  }
+  const withDb = (read) => {
+    const db = openDb()
+    try {
       return read(db)
     } finally {
       db.close()
@@ -44,6 +53,16 @@ export function loggerTransport(path) {
         const row = db.prepare(`${select(db)} ORDER BY status.timestamp DESC LIMIT 1`).get()
         return row ? mapLogger(row) : null
       })
+    },
+    *flowBefore(observedAt) {
+      const db = openDb()
+      try {
+        const rows = db.prepare(`SELECT timestamp, hot_water_gpm FROM pod_status
+          WHERE timestamp < ? ORDER BY timestamp DESC`).iterate(observedAt)
+        for (const row of rows) yield { time: Date.parse(row.timestamp), gpm: row.hot_water_gpm }
+      } finally {
+        db.close()
+      }
     },
     async history(from, to) {
       const { start, end } = timeRange(from, to)

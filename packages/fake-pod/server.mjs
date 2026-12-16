@@ -54,13 +54,13 @@ function log(level, event, fields) {
 
 export function fakePod({
   scenario = 'normal', now = Date.now, authenticated = false, label = syntheticLabel, sessionless = false,
+  properties = fixture('open-properties'),
 } = {}) {
   const snapshot = fixture('open-snapshot')
   const observation = snapshot.data.snapshot
   Object.assign(observation, scenarios.get(scenario), {
     TS: now() - (scenario === 'stale' ? staleAgeMs : 0),
   })
-  const properties = fixture('open-properties')
   const tank = properties.data.tank
   const profile = fixture('system-profile')
   const requests = []
@@ -68,7 +68,7 @@ export function fakePod({
   let latestSecret
   let loginCount = 0
   let dropped = false
-  const charge = () => Math.round(100 * observation.SOC / (tank.primary.volume * tank.soc_multiplier))
+  const charge = () => Math.round(100 * observation.SOC / (tank.primary.volume * (tank.soc_multiplier || 1.84)))
   const observedAt = () => new Date(observation.TS).toISOString()
 
   const routes = new Map([

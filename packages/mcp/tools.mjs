@@ -1,4 +1,4 @@
-import { timeRange, KNOWN_FIRMWARE, PodError, safeError, tankSummary } from '../core/index.mjs'
+import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
 import { instruments } from '../core/presentation.mjs'
 import { costReport, heatRuntime, observedFlow, privateEvidence, recoveryReport } from './history.mjs'
 
@@ -16,12 +16,12 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 })
 
 const tools = [
-  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, and readiness.',
-    ['How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
+  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, tank and hot water temperatures, and readiness.',
+    ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
       plannedGallons: { type: 'number', minimum: 1, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
   makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read mixed hot water temperature and domestic flow.',
-    ['Is the hot water hot right now?', 'Is someone in the shower?'], ['HotWaterTemp', 'WaterFlow']),
+    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow']),
   makeTool('heat_pump_state', instruments[5].name, 'Read run state, watts and observed logger runtime. The default runtime window starts at midnight UTC.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
   makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
@@ -40,6 +40,12 @@ const tools = [
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness.',
     ['Is everything ok with the system?']),
+  makeTool('showers_available', 'Showers available', 'Estimate how many full showers the tank can cover and show the reserve, gallons above reserve, and gallons per shower.',
+    ['How many showers could I take?'], ['ThermalBattery']),
+  makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower is likely. Include the first flowing sample, observed duration, and estimated gallons.',
+    ['Is someone in the shower?'], ['WaterFlow']),
+  makeTool('hot_water_running', 'Hot water running', 'Answer yes or no from the latest hot water flow in gallons per minute when a fresh sample is available.',
+    ['Is the hot water running?'], ['WaterFlow']),
 ]
 
 export const toolDefinitions = tools.map(({ definition }) => definition)
@@ -69,26 +75,27 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const tool = tools.find(({ definition }) => definition.name === name)
     if (!tool) return unavailable('unknown_tool')
     checkInput(tool.definition, args)
-    const { observation, meta, reachable, failure, software } = state.read()
+    const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
+    const { observation, meta, reachable, failure, software, answers } = state.read({ plannedGallons: demand })
     const present = meta.status !== 'unavailable' ? observation : null
     const source = {
       ...meta,
       instruments: instruments.filter(({ field }) => tool.fields.includes(field))
         .map(({ name, icon }) => ({ name, icon })),
     }
-    const tank = present?.ThermalBattery
     const pump = present?.HeatPump
     const call = present?.HeatCall
 
     switch (name) {
-    case 'tank_state': {
-      const summary = tankSummary(present, meta, args.plannedGallons ?? plannedGallons)
-      return { ...source, ...tank, ...summary, trend: await state.trend() ?? summary.trend,
-        availability: availability(tank?.percent ?? tank?.equivalentGallons), equivalentAtFahrenheit: 110 }
-    }
+    case 'tank_state':
+    case 'showers_available':
+    case 'shower_in_progress':
+    case 'hot_water_running':
+      return { ...source, ...answers[name] }
     case 'hot_water_now':
       return { ...source, temperatureF: present?.HotWaterTemp.fahrenheit ?? null,
-        ...present?.WaterFlow, availability: availability(present?.HotWaterTemp.fahrenheit ?? present?.WaterFlow.gallonsPerMinute) }
+        ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
+        availability: availability(present?.HotWaterTemp.fahrenheit ?? present?.WaterFlow.gallonsPerMinute) }
     case 'heat_pump_state': {
       const today = new Date(now())
       const start = new Date(today).setUTCHours(0, 0, 0, 0)

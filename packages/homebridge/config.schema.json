@@ -24,7 +24,9 @@
       "listenerPort": { "type": "integer", "title": "Local service port", "default": 8932, "minimum": 1024, "maximum": 65535 },
       "agentToken": { "type": "string", "format": "password", "title": "Owner access key", "minLength": 32, "maxLength": 256 },
       "pairedDataPath": { "type": "string", "title": "Paired analysis export path" },
-      "plannedGallons": { "type": "number", "title": "Planned hot water (equivalent gal)", "minimum": 1 }
+      "plannedGallons": { "type": "number", "title": "Planned hot water (equivalent gal)", "minimum": 1 },
+      "galPerShower": { "type": "number", "title": "Hot water per shower (equivalent gal)", "exclusiveMinimum": 0, "default": 10 },
+      "reserveGallons": { "type": "number", "title": "Shower estimate reserve override (equivalent gal)", "minimum": 0 }
     }
   },
   "layout": [
@@ -32,6 +34,6 @@
     { "key": "labelPassword", "type": "password" },
     "dbPath", "pollIntervalSeconds", "listenerEnabled", "listenerAddress", "listenerPort",
     { "key": "agentToken", "type": "password" },
-    "pairedDataPath", "plannedGallons"
+    "pairedDataPath", "plannedGallons", "galPerShower", "reserveGallons"
   ]
 }

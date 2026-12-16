@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
+import { syntheticLabel } from '../packages/fake-pod/server.mjs'
+import { midCharge, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
+import { fake, fixtureTime, iso, loggerFixture } from './support.mjs'
+
+test('a mid-charge tank covers five showers and reports the arithmetic', async (t) => {
+  const { path } = loggerFixture(t, { rows: sustainedDrawRows })
+  const before = readFileSync(path)
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  const { answers } = await state.refresh()
+  assert.equal(state.read().answers, answers)
+  const { tank_state: tank, showers_available: showers, shower_in_progress: shower, hot_water_running: running } = answers
+
+  assert.equal(tank.percent, 50)
+  assert.equal(tank.equivalentGallons, 110)
+  assert.equal(tank.tank_temp_f, 140)
+  assert.equal(tank.hot_water_temp_f, 118)
+  assert.match(tank.sentence, /50 percent.*110 gallons.*tank temperature is 140.*hot water temperature is 118/)
+  assert.deepEqual(showers, {
+    availability: 'available', showers_available: 5, soc_gal: 110, reserve_gal: 60,
+    reserve_source: 'default', gallons_above_reserve: 50, gal_per_shower: 10,
+    sentence: 'An estimated 5 showers. About 50 gallons above the 60-gallon default reserve, at 10 gallons per shower.',
+  })
+
+  assert.equal(running.in_use, true)
+  assert.equal(running.hot_water_gpm, 2)
+  assert.equal(shower.in_use, true)
+  assert.equal(shower.sustained, true)
+  assert.equal(shower.likely_shower, true)
+  assert.equal(shower.draw_started_at, iso(fixtureTime - 10 * minute))
+  assert.equal(shower.minutes_so_far, 10)
+  assert.equal(shower.approximate_gallons, 10) // 0.5 gpm × 5 min + 1.5 gpm × 5 min.
+  assert.equal(shower.flow_samples, 3)
+  assert.equal(shower.nominal_sample_minutes, 5)
+  assert.match(shower.sentence, /^Likely a shower\..*About 10 minutes and 10 gallons.*every 5 minutes/)
+  assert.deepEqual(readFileSync(path), before)
+})
+
+test('a faucet blip is running, and the shower estimate waits for three observed minutes', async (t) => {
+  const { path, write } = loggerFixture(t, { rows: [
+    { time: fixtureTime - 5 * minute, draw: 0 },
+    { time: fixtureTime, draw: 0.3 },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime + 4 * minute })
+  const { answers } = await state.refresh()
+  assert.equal(answers.hot_water_running.in_use, true)
+  assert.equal(answers.shower_in_progress.likely_shower, false)
+  assert.equal(answers.shower_in_progress.sustained, false)
+  assert.equal(answers.shower_in_progress.draw_started_at, iso(fixtureTime))
+  assert.equal(answers.shower_in_progress.minutes_so_far, 0)
+  assert.equal(answers.shower_in_progress.approximate_gallons, null)
+  assert.match(answers.shower_in_progress.sentence, /^Hot water is running\..*need a second flowing sample/)
+
+  write({ time: fixtureTime + 2 * minute, draw: 0.75 })
+  const short = (await state.refresh()).answers.shower_in_progress
+  assert.equal(short.sustained, true)
+  assert.equal(short.likely_shower, false)
+  assert.equal(short.minutes_so_far, 2)
+  assert.equal(short.approximate_gallons, 0.6)
+
+  write({ time: fixtureTime + 3 * minute, draw: 1 })
+  const sustained = (await state.refresh()).answers.shower_in_progress
+  assert.equal(sustained.likely_shower, true)
+  assert.equal(sustained.minutes_so_far, 3)
+  assert.equal(sustained.approximate_gallons, 1.35)
+})
+
+test('logger draw continuity ends at a missed sample or missing flow measurement', async (t) => {
+  for (const interveningRows of [[], [{ time: fixtureTime - 5 * minute, draw: null }]]) {
+    const { path } = loggerFixture(t, { rows: [
+      { time: fixtureTime - 10 * minute, draw: 1.5 }, ...interveningRows, { draw: 1.5 },
+    ] })
+    const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+    const { shower_in_progress: shower } = (await state.refresh()).answers
+    assert.equal(shower.draw_started_at, iso(fixtureTime))
+    assert.equal(shower.flow_samples, 1)
+    assert.equal(shower.approximate_gallons, null)
+    assert.equal(shower.likely_shower, false)
+  }
+})
+
+test('zero flow, flow below the draw threshold, and a missing rate are distinct', async (t) => {
+  const { path, write } = loggerFixture(t, { rows: [{ draw: 0 }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  const { answers } = await state.refresh()
+  assert.deepEqual(answers.hot_water_running, {
+    availability: 'available', in_use: false, hot_water_gpm: 0, sentence: 'No. The latest hot water flow is 0 gpm.',
+  })
+  assert.equal(answers.shower_in_progress.draw_started_at, null)
+  assert.equal(answers.shower_in_progress.likely_shower, false)
+  write({ draw: 0.2999 })
+  const low = (await state.refresh()).answers.hot_water_running
+  assert.equal(low.in_use, false)
+  assert.equal(low.hot_water_gpm, 0.2999)
+  assert.equal(low.sentence, 'No. The latest hot water flow is 0.2999 gpm.')
+  write({ draw: null })
+  const missing = (await state.refresh()).answers
+  assert.equal(missing.hot_water_running.in_use, null)
+  assert.equal(missing.hot_water_running.hot_water_gpm, null)
+  assert.equal(missing.shower_in_progress.likely_shower, null)
+})
+
+test('stale observations keep the last tank reading and withhold current shower and flow values', async (t) => {
+  let clock = fixtureTime
+  const { path } = loggerFixture(t, { rows: sustainedDrawRows })
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock })
+  await state.refresh()
+  clock += FRESHNESS_MS
+  assert.equal(state.read().meta.status, 'fresh')
+  clock += minute
+
+  const { meta, answers } = state.read()
+  assert.equal(meta.status, 'stale')
+  assert.equal(meta.observedAt, iso(fixtureTime))
+  assert.equal(meta.ageSeconds, 16 * 60)
+  assert.equal(answers.tank_state.equivalentGallons, 110)
+  assert.match(answers.tank_state.sentence, /last Thermal Battery reading was.*16 minutes ago.*tank temperature was/)
+  assert.equal(answers.showers_available.showers_available, null)
+  assert.equal(answers.showers_available.gallons_above_reserve, null)
+  assert.equal(answers.shower_in_progress.likely_shower, null)
+  assert.equal(answers.shower_in_progress.approximate_gallons, null)
+  assert.equal(answers.hot_water_running.in_use, null)
+  assert.equal(answers.hot_water_running.hot_water_gpm, null)
+  for (const name of ['showers_available', 'shower_in_progress', 'hot_water_running']) {
+    assert.equal(answers[name].availability, 'unavailable')
+    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 16 minutes old/)
+  }
+  clock += minute
+  assert.match(state.read().answers.hot_water_running.sentence, /17 minutes old/)
+})
+
+test('native properties, configured overrides, and zero gallons above reserve feed the same calculation', async (t) => {
+  const now = () => fixtureTime
+  const { host, pod } = await fake(t, { authenticated: true, now, properties: openTankProperties })
+  pod.observe(midChargeSnapshot)
+  const transport = transportFor({ host, labelPassword: syntheticLabel })
+  const state = podState(transport, { now })
+  const { answers } = await state.refresh()
+  assert.equal(answers.tank_state.capacityEquivalentGallons, 119 * 1.84)
+  assert.equal(answers.tank_state.percent, 50)
+  assert.equal(answers.tank_state.tank_temp_f, 140)
+  assert.equal(answers.tank_state.hot_water_temp_f, 118)
+  assert.equal(answers.showers_available.reserve_source, 'pod_properties')
+  assert.equal(answers.showers_available.reserve_gal, 64)
+  assert.equal(answers.showers_available.gallons_above_reserve, 46)
+  assert.equal(answers.showers_available.showers_available, 4)
+  const configured = podState(transport, { now, reserveGallons: 0, galPerShower: 12 })
+  const override = (await configured.refresh()).answers.showers_available
+  assert.equal(override.reserve_source, 'configured')
+  assert.equal(override.reserve_gal, 0)
+  assert.equal(override.gal_per_shower, 12)
+  assert.equal(override.showers_available, 9)
+  const reserved = podState(transport, { now, reserveGallons: 120 })
+  const belowReserve = (await reserved.refresh()).answers.showers_available
+  assert.equal(belowReserve.gallons_above_reserve, 0)
+  assert.equal(belowReserve.showers_available, 0)
+})
+
+test('native draw estimates use distinct Pod timestamps and reset across idle samples', async (t) => {
+  let clock = fixtureTime
+  const now = () => clock
+  const { host, pod } = await fake(t, { authenticated: true, now, properties: openTankProperties })
+  pod.observe({ ...midChargeSnapshot, DF1: 0.75 })
+  const state = podState(transportFor({ host, labelPassword: syntheticLabel }), { now })
+  await state.refresh()
+  clock += 3 * minute
+  const duplicate = (await state.refresh()).answers.shower_in_progress
+  assert.equal(duplicate.flow_samples, 1)
+  assert.equal(duplicate.minutes_so_far, 0)
+  assert.equal(duplicate.likely_shower, false)
+  pod.observe({ TS: clock, DF1: 1 })
+  const sustained = (await state.refresh()).answers.shower_in_progress
+  assert.equal(sustained.flow_samples, 2)
+  assert.equal(sustained.minutes_so_far, 3)
+  assert.equal(sustained.approximate_gallons, 4.5)
+  assert.equal(sustained.likely_shower, true)
+
+  clock += minute
+  pod.observe({ TS: clock, DF1: 0 })
+  assert.equal((await state.refresh()).answers.shower_in_progress.in_use, false)
+  clock += minute
+  pod.observe({ TS: clock, DF1: 1 })
+  const restarted = (await state.refresh()).answers.shower_in_progress
+  assert.equal(restarted.draw_started_at, iso(clock))
+  assert.equal(restarted.flow_samples, 1)
+})

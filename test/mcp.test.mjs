@@ -10,12 +10,17 @@ import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs
 import { syntheticLabel } from '../packages/fake-pod/server.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
+import { sustainedDrawRows } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch } from './support.mjs'
 
-test('MCP lists exactly the 10 Ask tools with each catalog utterance and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and three additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 10)
-  assert.equal(expected.length, 10)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 13)
+  assert.equal(expected.length, 13)
+  assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
+    'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
+    'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
+  ])
   assert.deepEqual(toolDefinitions.map(({ name }) => name), expected.map(([, , name]) => name))
   for (const [index, [, phrases]] of expected.entries()) {
     const utterances = [...phrases.matchAll(/"([^"]+)"/g)].map(([, question]) => question)
@@ -106,9 +111,10 @@ test('recovery and priced electricity use paired evidence with observation age a
   assert.equal((await askTools(state)('cost_truth', { from, to })).reason, 'no_priced_heating_intervals')
 })
 
-test('local Streamable HTTP authenticates an SDK client and the same tank sentence reaches Siri', async (t) => {
-  const { path } = loggerFixture(t)
-  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+test('local Streamable HTTP authenticates an SDK client and all four answers match the HTTP state and sentences', async (t) => {
+  let clock = fixtureTime
+  const { path } = loggerFixture(t, { rows: sustainedDrawRows })
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock })
   await state.refresh()
   const key = randomBytes(24).toString('hex')
   const server = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 })
@@ -117,17 +123,47 @@ test('local Streamable HTTP authenticates an SDK client and the same tank senten
   const base = `http://127.0.0.1:${server.address().port}`
   const headers = { Authorization: `Bearer ${key}` }
   assert.equal((await fetch(`${base}/state.json`)).status, 401)
+  assert.equal((await fetch(`${base}/sentence`)).status, 401)
   assert.equal((await fetch(`${base}/tank.json`, { headers: { ...headers, Origin: 'https://example.invalid' } })).status, 403)
   const client = new Client({ name: 'local-test', version: '1.0.0' })
   const transport = new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } })
   await client.connect(transport)
   t.after(() => client.close())
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 10)
-  const { structuredContent } = await client.callTool({ name: 'tank_state' })
-  const siri = await (await fetch(`${base}/tank.json`, { headers })).json()
-  assert.equal(siri.sentence, structuredContent.sentence)
+  assert.equal(listing.tools.length, 13)
+  const read = async (route) => {
+    const response = await fetch(`${base}${route}`, { headers })
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  const snapshot = await read('/state.json')
+  assert.deepEqual(await read('/state'), snapshot)
+  const siri = await read('/tank.json')
+  assert.equal(siri.sentence, snapshot.answers.tank_state.sentence)
+  assert.equal((await read('/sentence')).sentence, siri.sentence)
   assert.match(siri.sentence, /covers your planned hot water/)
-  assert.equal(siri.tank_charge_pct, 32)
+  assert.equal(siri.tank_charge_pct, 50)
+  assert.equal(siri.tank_gal, 110)
+  assert.equal(siri.tank_temp_f, 140)
+  assert.equal(siri.hot_water_temp_f, 118)
+  assert.equal((await fetch(`${base}/sentence?question=unknown`, { headers })).status, 400)
+
+  const planned = await client.callTool({ name: 'tank_state', arguments: { plannedGallons: 120 } })
+  assert.match(planned.structuredContent.sentence, /planned hot water use is above the current reading/)
+  const water = await client.callTool({ name: 'hot_water_now' })
+  assert.deepEqual(water.structuredContent.shower_in_progress, snapshot.answers.shower_in_progress)
+
+  for (const status of ['fresh', 'stale']) {
+    const { meta, answers } = await read('/state.json')
+    assert.equal(meta.status, status)
+    for (const [question, answer] of Object.entries(answers)) {
+      const response = await client.callTool({ name: question })
+      assert.equal(response.isError, false)
+      const { instruments: _instruments, ...content } = response.structuredContent
+      assert.deepEqual(content, { ...meta, ...answer })
+      assert.deepEqual(await read(`/sentence?question=${question}`), { ...meta, question, sentence: answer.sentence })
+    }
+    clock += FRESHNESS_MS + 60_000
+  }
   assert.equal((await client.callTool({ name: 'set_reserve' })).isError, true)
 })
