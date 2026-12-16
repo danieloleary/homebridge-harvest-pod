@@ -18,6 +18,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Guard the credential documentation scrub
+        shell: bash
+        run: |
+          removed_phrase="$(printf '%s %s' 'factory' 'default')"
+          if git grep -ialF -e "$removed_phrase" HEAD --; then
+            echo "The retired credential claim appears in the tracked tree."
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 1
+          fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node }}
