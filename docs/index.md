@@ -19,6 +19,7 @@ use the same read-only telemetry.
 
 ## Guides and specifications
 
+- [Companion app design](app-design.md)
 - [Master plan](HARVEST-POD-MASTER-PLAN.md) and [design language](HARVEST-POD-DESIGN.md)
 - [MCP tool catalog](HARVEST-POD-MCP-CATALOG.md) and [25 acceptance questions](HARVEST-POD-MCP-TEST-CASES.md)
 - [API census](API-CENSUS.md) and [OpenAPI specification](openapi.yaml)

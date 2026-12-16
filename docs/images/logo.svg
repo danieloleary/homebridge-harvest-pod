@@ -1,12 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Harvest Pod logo">
   <defs>
     <linearGradient id="liquid" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFB03A"/>
-      <stop offset="1" stop-color="#FF6B35"/>
-    </linearGradient>
-    <linearGradient id="grain" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0" stop-color="#FF6B35"/>
-      <stop offset="1" stop-color="#FFB03A"/>
+      <stop offset="0" stop-color="#8ECDF5"/>
+      <stop offset="0.5" stop-color="#3E9BE0"/>
+      <stop offset="1" stop-color="#1668B4"/>
     </linearGradient>
     <clipPath id="vesselClip">
       <rect x="52" y="28" width="136" height="184" rx="26"/>
@@ -18,7 +15,7 @@
     <ellipse cx="86" cy="86" rx="34" ry="10" fill="#FFFFFF" opacity="0.35" transform="rotate(-18 86 86)"/>
   </g>
   <line x1="120" y1="132" x2="120" y2="52" stroke="#101418" stroke-width="6" stroke-linecap="round"/>
-  <g fill="url(#grain)">
+  <g fill="#101418">
     <path d="M120 58 C 112 48, 112 40, 120 33 C 128 40, 128 48, 120 58 Z"/>
     <path d="M120 76 C 103 74, 94 62, 95 48 C 109 49, 119 60, 120 72 Z"/>
     <path d="M120 76 C 137 74, 146 62, 145 48 C 131 49, 121 60, 120 72 Z"/>
