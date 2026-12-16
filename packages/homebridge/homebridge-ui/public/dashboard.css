@@ -1,127 +1,273 @@
 .harvest {
-  color-scheme: light dark;
+  --ink: #101418;
+  --paper: #F7F4EF;
+  --water-light: #8ECDF5;
+  --water-mid: #3E9BE0;
+  --water-deep: #1668B4;
+  --surface: #FFFCF7;
+  --glass: #EDF5FA;
+  --divider: #10141824;
+  --secondary: #4E5A63;
+  --water-ink: #15558F;
+  --water-tint: #E4F1FA;
+  --heat-ink: #8E3D16;
+  --focus: var(--water-deep);
+  --grid: 8px;
+  --card-radius: 24px;
+  --inner-radius: 16px;
+  --chip-radius: 999px;
+  --vessel-radius: 22px;
+  color-scheme: light;
   box-sizing: border-box;
-  max-width: 54rem;
+  container-type: inline-size;
+  max-width: 50rem;
   margin: 0 auto;
-  padding: var(--grid, 8px);
-  color: var(--ink, #101418);
-  background: var(--paper, #F7F4EF);
+  padding: clamp(10px, 3vw, 24px);
+  border-radius: var(--card-radius);
+  background: var(--paper);
+  color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
-  border-radius: var(--card-radius, 24px);
-  container-type: inline-size;
 }
 
 .harvest *, .harvest *::before, .harvest *::after { box-sizing: inherit; }
 .harvest [hidden] { display: none !important; }
-.harvest p { margin: 0 0 var(--grid, 8px); }
-.harvest h1, .harvest h2 { margin: 0 0 var(--grid, 8px); font-weight: 600; }
-.harvest h1 { font-size: 1.25rem; }
-.harvest h2 { font-size: 1.13rem; }
+.harvest p, .harvest h1, .harvest h2 { margin: 0; }
+.harvest h2 { margin-bottom: 12px; font-size: 1.15rem; font-weight: 650; }
+.harvest .material p + p { margin-top: var(--grid); }
 
-.harvest .material, .harvest .instruments, .harvest .vessel-card {
-  border-radius: var(--card-radius);
-  border: var(--hairline-width) solid var(--hairline);
-  background: var(--surface);
-  box-shadow: var(--soft-shadow);
-  backdrop-filter: var(--backdrop);
-  -webkit-backdrop-filter: var(--backdrop);
-  margin: 0 0 calc(var(--grid) * 2);
+.harvest .masthead, .harvest .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--grid);
 }
+.harvest .masthead {
+  justify-content: space-between;
+  margin-bottom: calc(var(--grid) * 2);
+}
+.harvest .brand { font-weight: 675; }
+.harvest .brand img { display: block; border-radius: 9px; }
+.harvest .settings-link, .harvest .text-button {
+  color: var(--water-ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+}
+.harvest .settings-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--chip-radius);
+  text-decoration: none;
+}
+.harvest .settings-link:hover, .harvest .text-button:hover { background: var(--water-tint); }
 
 .harvest .vessel-card {
   display: grid;
-  grid-template-columns: minmax(88px, 0.8fr) minmax(0, 1.45fr);
+  grid-template-columns: minmax(96px, 0.85fr) minmax(0, 1.3fr);
   align-items: center;
-  gap: calc(var(--grid) * 2);
-  min-height: 230px;
+  gap: calc(var(--grid) * 2) calc(var(--grid) * 3);
   padding: calc(var(--grid) * 3);
-  color: var(--paper);
-  background: radial-gradient(ellipse at 18% 92%, var(--heat-glow), transparent 55%), var(--dark-surface);
+  margin: 0 0 calc(var(--grid) * 2);
+  border: 1px solid var(--divider);
+  border-radius: var(--card-radius);
+  background: radial-gradient(ellipse at 22% 110%, var(--water-tint), transparent 68%), var(--surface);
+  box-shadow: 0 7px 22px #1014180C;
+  backdrop-filter: var(--backdrop);
+  -webkit-backdrop-filter: var(--backdrop);
 }
 
-.harvest .gauge { justify-self: center; width: 98px; max-width: 100%; }
+.harvest .gauge {
+  position: relative;
+  justify-self: center;
+  width: clamp(88px, 19cqw, 130px);
+  max-width: calc(100% - 14px);
+}
+.harvest .gauge::after {
+  content: "";
+  position: absolute;
+  inset: 13px -14px 13px auto;
+  width: 7px;
+  background: repeating-linear-gradient(to bottom, var(--divider) 0 1px, transparent 1px 25%);
+}
 .harvest .gauge[data-status="stale"] { filter: var(--frost); }
-.harvest .gauge[data-status="unavailable"] { opacity: 0.62; }
+.harvest .gauge[data-status="unavailable"] { opacity: 0.6; }
 .harvest .vessel {
   position: relative;
   isolation: isolate;
-  height: 148px;
+  height: clamp(118px, 27cqw, 170px);
   overflow: hidden;
-  border: var(--hairline-width) solid var(--hairline);
+  border: 2px solid var(--water-ink);
   border-radius: var(--vessel-radius);
-  background: linear-gradient(120deg, #ffffff21 0%, #ffffff05 55%, #ffffff16 100%);
-  box-shadow: inset 0 1px 7px #ffffff23, 0 14px 27px #00000036;
+  background: linear-gradient(130deg, #FFFFFF80, transparent 54%), var(--glass);
+  box-shadow: inset 0 1px 7px #FFFFFF50, 0 10px 20px #1668B424;
 }
-
 .harvest .vessel::after {
   content: "";
   position: absolute;
-  top: 12px;
-  left: 10px;
+  inset: 12px auto 13px 9px;
   width: 8px;
-  height: 64%;
   border-radius: var(--chip-radius);
-  background: linear-gradient(var(--liquid-highlight), transparent);
+  background: linear-gradient(#FFFFFFA0, transparent);
   pointer-events: none;
 }
 .harvest .liquid {
   position: absolute;
   inset: auto 0 0;
   height: var(--fill, 0%);
-  background: linear-gradient(155deg, var(--heat-low), var(--heat-high));
-  border-radius: 48% 50% 0 0 / 12px 10px 0 0;
-  transition: height var(--liquid-motion);
+  overflow: hidden;
+  border-radius: 52% 55% 0 0 / 8px 9px 0 0;
+  background: linear-gradient(154deg, var(--water-light) 0%, var(--water-mid) 42%, var(--water-deep) 100%);
+  transition: height var(--liquid-motion, 750ms ease);
 }
 .harvest .liquid::before {
   content: "";
   position: absolute;
   inset: 1px 3px auto;
-  height: 5px;
+  height: 4px;
   border-radius: 50%;
-  background: var(--liquid-highlight);
-  filter: var(--liquid-highlight-filter);
+  background: #FFFFFF8A;
+}
+
+.harvest .readout { min-width: 0; }
+.harvest h1 {
+  margin-bottom: 5px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  letter-spacing: var(--tracking, 0.08em);
+  text-transform: uppercase;
+  color: var(--secondary);
 }
 .harvest .charge {
-  font-size: clamp(var(--hero-min), 10cqw, var(--hero-max));
-  font-weight: var(--hero-weight);
-  letter-spacing: -0.06em;
-  line-height: 0.98;
+  font-size: clamp(2.75rem, 11.5cqw, 5.25rem);
+  font-weight: var(--hero-weight, 600);
+  letter-spacing: -0.065em;
+  line-height: 1;
 }
-.harvest .equivalent { font-size: 0.98rem; color: var(--paper); }
+.harvest .equivalent {
+  margin-top: 5px;
+  color: var(--secondary);
+  font-size: 0.94rem;
+  font-weight: 550;
+}
+.harvest .reading-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px var(--grid);
+  margin-top: 10px;
+}
 .harvest .age {
-  display: inline-block;
-  border-radius: var(--chip-radius);
-  padding: 4px 10px;
+  position: relative;
+  width: max-content;
   max-width: 100%;
-  margin: var(--grid) 0 0;
-  background: #ffffff17;
-  color: var(--paper);
-  font-size: 0.8rem;
+  padding: 4px 8px 4px 20px;
+  border-radius: var(--chip-radius);
+  background: var(--water-tint);
+  color: var(--water-ink);
+  font-size: 0.77rem;
+  font-weight: 600;
 }
-.harvest .instruments { padding: calc(var(--grid) * 0.5) calc(var(--grid) * 2); }
+.harvest .age::before {
+  content: "";
+  position: absolute;
+  top: calc(4px + 0.725em - 3px);
+  left: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.harvest .age:not([data-status="fresh"]) {
+  background: var(--glass);
+  color: var(--secondary);
+}
+.harvest .sentence {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.harvest .instruments {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--grid);
+  margin: 0 0 calc(var(--grid) * 2);
+}
+.harvest .instruments:empty { display: none; }
 .harvest .instrument {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-column: span 2;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-content: center;
   align-items: center;
-  gap: var(--grid);
-  min-height: 40px;
-  padding: 5px 0;
+  gap: 2px var(--grid);
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 1px solid var(--divider);
+  border-radius: var(--inner-radius);
+  background: var(--surface);
 }
-.harvest .instrument + .instrument { border-top: var(--hairline-width) solid var(--divider); }
-.harvest .instrument dt { font-variant-caps: small-caps; font-size: var(--label-size); letter-spacing: var(--tracking); }
-.harvest .instrument dd { margin: 0; font-size: 0.94rem; }
-.harvest .instrument svg { color: var(--secondary); }
-.harvest .instruments[data-status="stale"] .instrument { filter: var(--frost); }
-.harvest .material { padding: calc(var(--grid) * 2); }
-.harvest form, .harvest .fields { display: grid; gap: var(--grid); }
+.harvest .instrument svg {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 9px;
+  background: var(--water-tint);
+  color: var(--water-ink);
+}
+.harvest .instrument[data-field^="Heat"] { grid-column: span 3; }
+.harvest .instrument[data-field^="Heat"] svg { background: var(--glass); color: var(--secondary); }
+.harvest .instrument[data-active="true"] svg {
+  background: color-mix(in srgb, var(--heat-high, #FF6B35) 15%, var(--surface));
+  color: var(--heat-ink);
+}
+.harvest .instrument dt {
+  min-width: 0;
+  color: var(--secondary);
+  font-size: 0.78rem;
+  font-weight: 550;
+  line-height: 1.2;
+}
+.harvest .instrument dd {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.harvest .wattage {
+  display: inline-block;
+  margin-inline-start: 4px;
+  color: var(--secondary);
+  font-size: 0.82em;
+  white-space: nowrap;
+}
+.harvest .instruments[data-status="stale"] svg { filter: var(--frost); }
+.harvest .instruments[data-status="stale"] dd { color: var(--secondary); }
+
+.harvest .material {
+  margin: 0 0 calc(var(--grid) * 2);
+  padding: clamp(14px, 4cqw, 22px);
+  border: 1px solid var(--divider);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.harvest .material:last-child { margin-bottom: 0; }
+.harvest form, .harvest .fields { display: grid; gap: var(--grid); min-width: 0; }
+.harvest .fields + .actions { margin-top: 4px; }
 .harvest label { font-size: 0.9rem; font-weight: 600; }
 .harvest input:not([type="checkbox"]), .harvest select {
   width: 100%;
-  min-height: 40px;
+  min-height: 42px;
   border: 1px solid var(--divider);
-  border-radius: var(--inner-radius);
+  border-radius: 10px;
   padding: var(--grid) calc(var(--grid) * 1.5);
   background: var(--surface);
   color: inherit;
@@ -135,43 +281,68 @@
 }
 .harvest .key-field input { flex: 1 1 12rem; }
 .harvest button {
+  min-height: 40px;
   width: fit-content;
   padding: var(--grid) calc(var(--grid) * 2);
   border: 1px solid transparent;
   border-radius: var(--chip-radius);
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--water-deep);
+  color: white;
   font: inherit;
-  font-weight: 600;
+  font-weight: 650;
   cursor: pointer;
 }
+.harvest button:hover { filter: brightness(1.1); }
 .harvest button:disabled { opacity: 0.55; cursor: progress; }
-.harvest :focus-visible { outline: 2px solid var(--heat-high); outline-offset: 2px; }
-.harvest details { padding-top: var(--grid); }
-.harvest summary { cursor: pointer; font-weight: 600; }
-.harvest details .fields { margin-top: var(--grid); }
-.harvest .hint, .harvest #connection-result { color: var(--secondary); font-size: 0.9rem; }
-.harvest #connection-result { margin: 0; }
-.harvest .pairing img { display: block; margin: var(--grid) 0; border-radius: var(--inner-radius); }
-.harvest .sentence { font-weight: 600; }
+.harvest #generate-key { background: var(--water-tint); color: var(--water-ink); }
+.harvest .text-button {
+  min-height: 32px;
+  padding: 2px 8px;
+  background: transparent;
+}
+.harvest :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.harvest details { border-top: 1px solid var(--divider); }
+.harvest details:first-of-type { margin-top: var(--grid); }
+.harvest summary { padding: 9px 0; cursor: pointer; font-size: 0.9rem; font-weight: 650; }
+.harvest details .fields { padding-bottom: var(--grid); }
+.harvest .hint, .harvest #connection-result { color: var(--secondary); font-size: 0.87rem; }
+.harvest .pairing img {
+  display: block;
+  margin: var(--grid) 0;
+  border-radius: var(--inner-radius);
+}
 .harvest code { color: inherit; overflow-wrap: anywhere; }
 .harvest ol { margin: var(--grid) 0; padding-left: 1.3rem; }
 .harvest li + li { margin-top: var(--grid); }
+
 .harvest.dark {
-  color: var(--paper);
+  --surface: #1D252B;
+  --glass: #25333D;
+  --divider: #F7F4EF29;
+  --secondary: #B9C7D2;
+  --water-ink: var(--water-light);
+  --water-tint: #203747;
+  --heat-ink: #FFC29C;
+  --focus: var(--water-light);
   background: var(--ink);
-  --surface: var(--dark-surface);
-  --divider: #ffffff30;
-  --secondary: #bac1c8;
+  color: var(--paper);
   color-scheme: dark;
 }
-.harvest.dark button { background: var(--paper); color: var(--ink); }
+.harvest.dark .vessel { background: linear-gradient(130deg, #FFFFFF24, transparent 54%), var(--glass); }
 
-@container (max-width: 390px) {
-  .harvest .vessel-card { padding: calc(var(--grid) * 2); min-height: 206px; }
-  .harvest .gauge { width: 80px; }
-  .harvest .vessel { height: 120px; }
+@container (max-width: 425px) {
+  .harvest .vessel-card { padding: calc(var(--grid) * 2); column-gap: calc(var(--grid) * 2); }
+  .harvest .instruments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .harvest .instrument, .harvest .instrument[data-field^="Heat"] { grid-column: span 1; padding: 8px; }
+  .harvest .instrument dd { font-size: 0.9rem; }
+  .harvest .instrument[data-field="WaterFlow"] {
+    grid-column: 1 / -1;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    min-height: 46px;
+  }
+  .harvest .instrument[data-field="WaterFlow"] svg { grid-row: auto; }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .harvest .liquid { transition: none; }
 }

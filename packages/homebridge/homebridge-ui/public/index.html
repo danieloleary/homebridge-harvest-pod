@@ -2,18 +2,30 @@
 <title>Harvest Pod</title>
 <link rel="stylesheet" href="dashboard.css">
 <main class="harvest" aria-label="Harvest Pod">
+  <header class="masthead">
+    <div class="brand">
+      <img src="homebridge-harvest-pod.png" alt="" width="36" height="36">
+      <span>Harvest Pod</span>
+    </div>
+    <a class="settings-link" id="settings-link" href="#settings" hidden>Settings <span aria-hidden="true">↓</span></a>
+  </header>
+
   <section class="vessel-card" aria-labelledby="vessel-title">
     <div class="gauge" data-status="unavailable" aria-hidden="true">
       <div class="vessel"><div class="liquid"></div></div>
     </div>
-    <div>
+    <div class="readout">
       <h1 id="vessel-title">Thermal Battery</h1>
       <p class="charge" id="charge">—</p>
       <p class="equivalent" id="gallons">Equivalent gallons unavailable</p>
-      <p class="age" id="age" role="status">Waiting for an observation</p>
+      <div class="reading-meta">
+        <p class="age" id="age" data-status="unavailable" role="status">Waiting for an observation</p>
+        <button class="text-button" id="return-live" type="button" hidden>Back to live</button>
+      </div>
     </div>
+    <p id="sentence" class="sentence" aria-live="polite">Waiting for a tank reading.</p>
   </section>
-  <dl class="instruments" id="instruments"></dl>
+  <dl class="instruments" id="instruments" aria-label="Tank readings"></dl>
 
   <section class="material" id="unlock" hidden>
     <h2>Connect to your Pod</h2>
@@ -24,8 +36,8 @@
     </form>
   </section>
 
-  <section class="material" id="settings" hidden>
-    <h2>Connection</h2>
+  <section class="material" id="settings" aria-labelledby="settings-title" hidden>
+    <h2 id="settings-title" tabindex="-1">Connection</h2>
     <form id="settings-form">
       <label for="transport">Connection type</label>
       <select id="transport" name="transport">
@@ -35,7 +47,7 @@
       <div class="fields" id="native-fields">
         <p class="hint">Take a private photo of the label on the underside of your Pod so you can read it here.</p>
         <label for="pod-host">Pod address</label>
-        <input name="host" id="pod-host" placeholder="harvestpod0000.local" autocapitalize="none" spellcheck="false">
+        <input name="host" id="pod-host" placeholder="pod.example" autocapitalize="none" spellcheck="false">
         <label for="label-password">Label password</label>
         <input name="labelPassword" type="password" id="label-password" autocomplete="off" spellcheck="false">
       </div>
@@ -93,7 +105,6 @@
 
   <section class="material" id="siri" hidden>
     <h2>Siri</h2>
-    <p id="sentence" class="sentence" aria-live="polite">Connect to see what Siri will say.</p>
     <p>In Shortcuts, add these actions in order.</p>
     <ol>
       <li>Add <strong>URL</strong> and enter <code id="siri-url">the local app address ending in /tank.json</code>.</li>

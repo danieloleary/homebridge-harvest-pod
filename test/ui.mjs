@@ -19,6 +19,7 @@ const publicRoot = join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public
 const css = readFileSync(join(publicRoot, 'dashboard.css'))
 const js = readFileSync(join(publicRoot, 'dashboard.js'))
 const html = readFileSync(join(publicRoot, 'index.html'), 'utf8')
+const logo = readFileSync(join(publicRoot, 'homebridge-harvest-pod.png'))
 
 async function closeServer(server) {
   await new Promise((resolve) => server.close(resolve))
@@ -111,6 +112,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
     if (request.url === '/settings') response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(`<!doctype html>${html}`)
     else if (request.url === '/dashboard.css') response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(css)
     else if (request.url === '/dashboard.js') response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(js)
+    else if (request.url === '/homebridge-harvest-pod.png') response.writeHead(200, { 'Content-Type': 'image/png' }).end(logo)
     else response.writeHead(404).end()
   })
   hostServer.listen(0, '127.0.0.1')

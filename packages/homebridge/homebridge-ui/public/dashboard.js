@@ -7,6 +7,7 @@
   const form = byId('settings-form')
   const absent = 'Unavailable'
   const activeRows = new Map()
+  const age = byId('age')
   let appKey
 
   const icons = {
@@ -17,35 +18,25 @@
     'heat-pump': 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm7 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 5c-2 0-2-3-1-3s1 2 1 3Zm0 0c1-1 4 0 3 1s-2 0-3-1Zm0 0c1 2-1 4-2 3s1-2 2-3Z',
   }
 
-  function color(value, opacity) {
-    const channels = value.slice(1).match(/../g).map((pair) => parseInt(pair, 16))
-    return `rgb(${channels.join(' ')} / ${opacity})`
+  function setText(element, value) {
+    if (element.textContent !== value) element.textContent = value
   }
 
   function applyPresentation({ tokens, instruments }) {
     const { material, radiusPx, freshness, spacingGridPt, motion, type } = tokens
     const { ink, paper, heatGradient } = tokens.color
-    const { cardSurface, darkSurface, backdrop, hairline, shadow, liquidHighlight } = material
+    const { backdrop } = material
     const css = {
       ink, paper,
-      'heat-low': heatGradient.lowCharge, 'heat-high': heatGradient.highCharge,
-      'heat-glow': color(heatGradient.highCharge, 0.28),
+      'heat-high': heatGradient.highCharge,
       'vessel-radius': `${radiusPx.vessel}px`, 'card-radius': `${radiusPx.card}px`,
       'inner-radius': `${radiusPx.cardMinimum}px`, 'chip-radius': `${radiusPx.chip}px`,
       grid: `${spacingGridPt}px`,
-      'hero-min': `${type.hero.sizePt.min}pt`, 'hero-max': `${type.hero.sizePt.max}pt`,
-      'hero-weight': type.hero.weight, 'label-size': `${type.label.sizePt}pt`,
+      'hero-weight': type.hero.weight,
       tracking: `${type.label.trackingEm}em`,
-      surface: color(tokens.color[cardSurface.color], cardSurface.opacity),
-      'dark-surface': color(tokens.color[darkSurface.color], darkSurface.opacity),
       backdrop: `saturate(${backdrop.saturation}) blur(${backdrop.blurPx}px)`,
-      hairline: color(hairline.color, hairline.opacity), 'hairline-width': `${hairline.widthPx}px`,
-      'soft-shadow': `${shadow.offsetXPx}px ${shadow.offsetYPx}px ${shadow.blurPx}px ${color(tokens.color[shadow.color], shadow.opacity)}`,
-      'liquid-highlight': color(liquidHighlight.color, liquidHighlight.opacity),
-      'liquid-highlight-filter': liquidHighlight.blurred ? 'blur(1.5px)' : 'none',
       'liquid-motion': `${(motion.durationMs.min + motion.durationMs.max) / 2}ms ${motion.easing}`,
       frost: `saturate(${freshness.stale.saturation}) opacity(${freshness.stale.opacity})`,
-      divider: color(ink, 0.17), secondary: color(ink, 0.78),
     }
     for (const [name, value] of Object.entries(css)) root.style.setProperty(`--${name}`, value)
     for (const instrument of instruments) {
@@ -55,6 +46,7 @@
       }
       const row = document.createElement('div')
       row.className = 'instrument'
+      row.dataset.field = instrument.field
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
       svg.setAttribute('viewBox', '0 0 24 24')
       svg.setAttribute('width', '20')
@@ -70,11 +62,19 @@
       svg.append(path)
       const name = document.createElement('dt')
       name.textContent = instrument.name
-      const value = document.createElement('dd')
-      value.textContent = absent
-      row.append(svg, name, value)
+      const reading = document.createElement('dd')
+      const value = document.createTextNode(absent)
+      reading.append(value)
+      let wattage
+      if (instrument.field === 'HeatPump') {
+        wattage = document.createElement('span')
+        wattage.className = 'wattage'
+        wattage.hidden = true
+        reading.append(wattage)
+      }
+      row.append(svg, name, reading)
       rows.append(row)
-      activeRows.set(instrument.field, value)
+      activeRows.set(instrument.field, { row, value, wattage })
     }
   }
 
@@ -87,37 +87,53 @@
     return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
   }
 
-  function render(reading) {
+  function render(reading, { preview = false, unavailable = 'Waiting for an observation' } = {}) {
     const { observation, meta, siri } = reading ?? {}
     const status = meta?.status ?? 'unavailable'
-    gauge.dataset.status = rows.dataset.status = status
-    const instruments = status === 'unavailable' ? null : observation
-    const percent = instruments?.ThermalBattery.percent
-    const gallons = instruments?.ThermalBattery.equivalentGallons
-    gauge.style.setProperty('--fill', `${percent ?? 0}%`)
-    byId('charge').textContent = percent === null || percent === undefined ? '–' : `${Math.round(percent)}%`
-    byId('gallons').textContent = Number.isFinite(gallons) ? `${Math.round(gallons)} gal equivalent` : 'Equivalent gallons unavailable'
-    const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source]
-    const words = status === 'unavailable' ? 'Waiting for an observation'
-      : `${status === 'stale' ? 'Stale · ' : ''}${source} · ${ageWords(meta.ageSeconds)}`
-    byId('age').textContent = words
-    byId('age').title = meta?.observedAt ?? ''
+    gauge.dataset.status = rows.dataset.status = age.dataset.status = status
+    const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } =
+      (status === 'unavailable' ? null : observation) ?? {}
+    const percent = ThermalBattery?.percent
+    const gallons = ThermalBattery?.equivalentGallons
+    const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
+    gauge.style.setProperty('--fill', `${fill}%`)
+    setText(byId('charge'), Number.isFinite(percent) ? `${Math.round(percent)}%` : '—')
+    setText(byId('gallons'), Number.isFinite(gallons) ? `${Math.round(gallons)} gal equivalent` : 'Equivalent gallons unavailable')
+    const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
+    const words = status === 'unavailable' ? unavailable
+      : `${preview ? 'Preview · ' : ''}${status === 'stale' ? 'Stale · ' : ''}${source} · ${ageWords(meta.ageSeconds)}`
+    setText(age, words)
+    age.title = meta?.observedAt ?? ''
     const temperature = (item) => Number.isFinite(item?.fahrenheit) ? `${item.fahrenheit.toFixed(1)} °F` : absent
-    const flow = instruments?.WaterFlow.gallonsPerMinute
-    const call = instruments?.HeatCall
-    const pump = instruments?.HeatPump
+    const flow = WaterFlow?.gallonsPerMinute
+    const pumpRunning = HeatPump?.running
     const display = {
-      TankTemp: temperature(instruments?.TankTemp), HotWaterTemp: temperature(instruments?.HotWaterTemp),
+      TankTemp: temperature(TankTemp), HotWaterTemp: temperature(HotWaterTemp),
       WaterFlow: Number.isFinite(flow) ? `${flow.toFixed(2)} gpm` : absent,
-      HeatCall: call?.active === true ? 'Heating requested' : call?.label ?? absent,
-      HeatPump: pump?.running === true ? `Running · ${Math.round(pump.watts)} W` : pump?.running === false ? 'Idle' : absent,
+      HeatCall: HeatCall?.active === true ? 'Heating requested' : HeatCall?.label ?? absent,
+      HeatPump: pumpRunning === true ? 'Running' : pumpRunning === false ? 'Idle' : absent,
     }
-    for (const [key, value] of activeRows) value.textContent = display[key] ?? absent
-    byId('sentence').textContent = siri?.sentence ?? 'Connect to see what Siri will say.'
+    for (const [key, { row, value, wattage }] of activeRows) {
+      setText(value, display[key] ?? absent)
+      if (wattage) {
+        const hasWatts = pumpRunning === true && Number.isFinite(HeatPump.watts)
+        setText(wattage, hasWatts ? ` ${Math.round(HeatPump.watts)} W` : '')
+        wattage.hidden = !hasWatts
+      }
+      const heating = (key === 'HeatCall' && HeatCall?.active === true) || (key === 'HeatPump' && pumpRunning === true)
+      row.dataset.active = String(status === 'fresh' && heating)
+    }
+    setText(byId('sentence'), siri?.sentence ?? 'Waiting for a tank reading.')
   }
 
   async function settings() {
     byId('settings').hidden = byId('pairing').hidden = byId('siri').hidden = false
+    const settingsLink = byId('settings-link')
+    settingsLink.hidden = false
+    settingsLink.addEventListener('click', (event) => {
+      event.preventDefault()
+      byId('settings-title').focus()
+    })
     const blocks = await ui.getPluginConfig()
     const saved = blocks[0] ?? { platform: 'HarvestPod', name: 'Harvest Pod' }
     for (const input of form.querySelectorAll('[name]')) {
@@ -127,7 +143,9 @@
     }
     form.elements.transport.value = saved.transport ?? (saved.dbPath ? 'logger-db' : 'native')
     let update = Promise.resolve()
-    let previewing = false
+    let checking = false
+    let showingPreview = false
+    const returnLive = byId('return-live')
     const values = () => {
       const config = { ...saved }
       for (const input of form.querySelectorAll('[name]')) {
@@ -169,30 +187,41 @@
     byId('test-connection').addEventListener('click', async (event) => {
       if (!form.reportValidity()) return
       const button = event.currentTarget
-      button.disabled = previewing = true
-      byId('connection-result').textContent = 'Reading the Pod…'
+      button.disabled = checking = true
+      const source = form.elements.transport.value === 'logger-db' ? 'the logger' : 'the Pod'
+      byId('connection-result').textContent = `Reading ${source}…`
       try {
         const reading = await ui.request('/preview', values())
-        render(reading)
+        if (reading.observation) {
+          showingPreview = true
+          returnLive.hidden = !saved.listenerEnabled
+          render(reading, { preview: true })
+        }
         byId('connection-result').textContent = reading.failure?.message ??
           (reading.observation ? 'Observation received. Save in Homebridge to keep your settings.' : 'No observation yet.')
       } catch {
         byId('connection-result').textContent = 'Could not complete the connection check.'
       } finally {
-        button.disabled = false
+        button.disabled = checking = false
       }
     })
     const refresh = async () => {
-      if (previewing || !saved.listenerEnabled) return
-      try {
-        const reading = await ui.request('/dashboard', saved)
-        if (!previewing) render(reading)
-      } catch {
-        // Connection testing remains available if the running listener is down.
-      }
+      if (checking || showingPreview || !saved.listenerEnabled) return
+      const reading = await ui.request('/dashboard', saved).catch(() => null)
+      if (!checking && !showingPreview) render(reading, { unavailable: 'Live readings unavailable' })
     }
-    void refresh()
-    setInterval(refresh, 15_000)
+    returnLive.addEventListener('click', () => {
+      showingPreview = false
+      returnLive.hidden = true
+      render(null)
+      void refresh()
+    })
+    if (saved.listenerEnabled) {
+      void refresh()
+      setInterval(refresh, 15_000)
+    } else {
+      render(null, { unavailable: 'Test Connection to load a reading' })
+    }
     try {
       const pairing = await ui.request('/pairing')
       if (pairing.status === 'ready') {

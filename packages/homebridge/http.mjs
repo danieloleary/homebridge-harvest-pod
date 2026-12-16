@@ -10,6 +10,7 @@ const assets = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/dashboard.js': ['dashboard.js', 'text/javascript; charset=utf-8'],
   '/dashboard.css': ['dashboard.css', 'text/css; charset=utf-8'],
+  '/homebridge-harvest-pod.png': ['homebridge-harvest-pod.png', 'image/png'],
 }
 const digest = (value) => createHash('sha256').update(value).digest()
 
