@@ -35,8 +35,7 @@ before proposing a live or public action.
 > observed request contract and scope each read to the relevant operation.
 > Keep app-only routes gated by response evidence. Reuse the same normalized
 > telemetry in Homebridge and MCP. Check the six accessory UUIDs, final
-> service identities, stale and missing fields, and unknown firmware. When
-> the auth response contract is available, test wrong-password redaction
-> and session recovery. Record the
+> service identities, stale and missing fields, and unknown firmware. Test
+> denied reads, error redaction and recovery. Record the
 > test outputs and scan the proposed source and tarball. Hand the local
 > candidate and receipts to Muse for review.

@@ -20,7 +20,7 @@ control safety review.
 3. **heat_pump_state** ("Is the heat pump running?") — VALIDATED. Power and daily runtime were available in the logger.
 4. **house_calls** ("How’s the Pod serving the call?") — VALIDATED. The logger recorded a heat call alongside the tank and heat-pump activity serving it.
 5. **last_night_recovery** ("Was the house warm when we woke up?") — VALIDATED against historical mornings. A nightly beestat refresh can add up to a day of lag until the live ecobee route lands.
-6. **energy_report** ("Show me the Pod's energy report") — NOT YET. The Pod's own reports sit behind the label password. Unblock: the owner's photo of the underside label.
+6. **energy_report** ("Show me the Pod's energy report") — NOT YET. No supported local read for these reports has been verified.
 7. **cost_truth** ("What did heating cost in November?") — VALIDATED. The analysis priced heating at draw times using meter intervals joined to runtime history.
 8. **flow_events** ("When did we use hot water today?") — VALIDATED. The logger supported event extraction with observed intervals, flow, and estimated draw volume.
 9. **schedule_read** ("What schedule is it on?") — VALIDATED in the reference evidence for the configured rate plan, reserve, and firmware.
@@ -50,4 +50,4 @@ control safety review.
 24. **boost_hot_water** — NOT YET, intentionally. Read-only era; no control path exists and none was attempted. Passes only after the control safety review.
 25. **set_reserve** — NOT YET, intentionally. The reference evidence covers a reserve read. A write needs the same gate as 24.
 
-*Grading owner: Muse, for O'Leary Good, LLC. Evidence classes: logger telemetry, thermostat runtime, utility intervals, and private analysis. Re-grade after the label unlock, the first away-watch run, and the Phase 2 build.*
+*Grading owner: Muse, for O'Leary Good, LLC. Evidence classes: logger telemetry, thermostat runtime, utility intervals, and private analysis. Re-grade after verification of report reads, the first away-watch run, and the Phase 2 build.*

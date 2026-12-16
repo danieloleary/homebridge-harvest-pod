@@ -7,8 +7,8 @@ denominator as unavailable.
 
 | Metric | Definition | Evidence |
 | --- | --- | --- |
-| Native onboarding completion | Successful authenticated status reads divided by eligible first-time native setup attempts. Count one outcome per setup and record invalid configuration, unreachable Pod, rejected password, and unsupported auth separately. | Fake Pod test receipt and later authorized native canary |
-| Session recovery | Successful status reads after the first refresh divided by simulated or observed expiry events. Count duplicate logins and authentication attempts independently. | Fixture or authorized owner session |
+| Native onboarding completion | Successful local status reads divided by eligible first-time native setup attempts. Count one outcome per setup and record invalid configuration, unreachable Pod, denied access, and unsupported responses separately. | Fake Pod test receipt and later authorized native canary |
+| Poll recovery | Check that the normal interval resumes after an outage. | Synthetic outage and recovery |
 | Read coverage | Verified supported operations divided by applicable operations in the agreed product scope. Track actual HTTP results separately from static app references and categorize by firmware and variant. | API census and sanitized capability receipts |
 | Data freshness | Fresh observed samples divided by eligible poll ticks. For valid observations report median and p95 age between the device observation timestamp and the read. Count stale, missing, malformed, and duplicate observations. | Logger and transport diagnostics |
 | Transport parity | Matching normalized fields divided by comparable field pairs at the same device timestamp. Compare units, availability, and activity mapping. Treat an absent sensor as inapplicable for value comparison and test its availability explicitly. | Shared synthetic fixture and optional canary |

@@ -50,8 +50,8 @@ implementation. Homebridge loads both from the plugin package and serves
 MCP from the child bridge process.
 
 In the workspace, run `npm run fake-pod -- --scenario normal` to serve the
-synthetic routes on loopback. Add `--auth` to exercise a simulated owner
-session. [Fake Pod routes and scenarios](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/fake-pod/README.md)
+synthetic routes on loopback.
+[Fake Pod routes and scenarios](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/fake-pod/README.md)
 
 ## Apple Home accessories
 
@@ -77,25 +77,13 @@ Control Center, and Lock Screen on your device.
 1. In Homebridge, open Harvest Pod's **Child Bridge Config** and enable the
    child bridge. Preserve its identity and storage when upgrading.
 2. In plugin settings, choose **Native Pod** for a directly reachable Pod.
-   Enter its local address and the password on its underside label. Take a
-   private photo to read the label while setting up Homebridge.
-3. Click **Test Connection**. A supported login and observation fill the
+   Enter its local address.
+3. Click **Test Connection**. A current reading fills the
    vessel. Save the settings in Homebridge.
 4. Apply the settings and restart the child bridge when prompted. In Apple
    Home, tap **Add Accessory** and scan the child bridge QR in plugin settings
    or Homebridge's pairing panel. Use the numeric code when scanning is
    unavailable. [Homebridge child bridges](https://github.com/homebridge/homebridge/wiki/Child-Bridges)
-
-Photograph the label from underneath. This sketch shows the view to look for.
-
-```text
-   Bottom face of Pod
-   ┌──────────────────┐
-   │  [Product label]  │
-   └──────────────────┘
-            ↑
-          Camera
-```
 
 For a segmented network, choose **Segmented network** and point the plugin
 at the local Harvest logger SQLite database using `dbPath`. The logger
@@ -104,10 +92,11 @@ database read-only and uses the same six accessories and freshness contract.
 An observation more than 15 minutes old is **Stale**. Its source and age
 remain visible in the app and MCP. HomeKit measurements fault while stale.
 
-Keep it private
-and keep the Pod on a trusted local subnet. Keep the Pod and the optional app
-listener off the public internet. Native session behavior has fixture evidence
-and still needs a supported login response captured from hardware.
+Homebridge polls every five minutes by default. Each failed poll doubles the
+wait up to one hour. A successful read restores your usual interval. If you
+already set `pollIntervalSeconds`, Homebridge keeps that setting.
+
+Keep the Pod and optional app listener on a trusted local network, off the public internet.
 
 ## Open the app, connect an agent, or set up Siri
 
@@ -206,9 +195,9 @@ unavailable pending the vendor response contracts.
 
 The release suite verifies software HomeKit pairing, accessory identity
 across restarts and reinstalls, stale faults, and recovery on a disposable
-Homebridge 2.5.1 child bridge. Tests use a simulated native session and a
+Homebridge 2.5.1 child bridge. Tests use a loopback Pod and a
 read-only SQLite logger fixture and cover the dashboard, Siri response, and
-owner-local Streamable HTTP. Native login on hardware and Apple Home camera
+owner-local Streamable HTTP. Local reads on hardware and Apple Home camera
 pairing still need client evidence.
 
 ### What is a goal

@@ -17,7 +17,7 @@ export class HarvestPodPlatform {
     this.logEvent = (level, event, fields = {}) => log[level](JSON.stringify({ level, event, ...fields }))
     api.on('didFinishLaunching', () => this.start())
     api.on('shutdown', () => {
-      clearInterval(this.pollTimer)
+      this.stopPolling?.()
       this.server?.close()
     })
   }
@@ -46,15 +46,31 @@ export class HarvestPodPlatform {
       if (localEndpoint(config)) this.server = localHttpServer(state, config, this.logEvent)
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })
     }
-    const configuredInterval = config.pollIntervalSeconds
-    const interval = Number.isInteger(configuredInterval) && configuredInterval >= 5 && configuredInterval <= 3600
-      ? configuredInterval : 60
-    const poll = async () => {
-      await state.refresh()
-      refreshHomeKit()
-    }
     refreshHomeKit()
-    void poll()
-    this.pollTimer = setInterval(poll, interval * 1000)
+    this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds)
+  }
+}
+
+export function startPolling(state, refreshHomeKit, seconds) {
+  const base = Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600 ? seconds : 300
+  let delay = base
+  let timer
+  let stopped = false
+
+  async function poll() {
+    // A stale observation can still be a successful read. Only back off on failure.
+    const { reachable } = await state.refresh()
+    if (stopped) return
+    delay = reachable ? base : Math.min(delay * 2, 3600)
+    // Schedule after completion so slow reads never overlap.
+    timer = setTimeout(poll, delay * 1000)
+    refreshHomeKit()
+  }
+
+  void poll()
+  return () => {
+    // A read in flight during shutdown must not restart the timer.
+    stopped = true
+    clearTimeout(timer)
   }
 }

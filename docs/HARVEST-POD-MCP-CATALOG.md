@@ -9,7 +9,7 @@
 3. **heat_pump_state**: running or idle, power draw, stage, runtime so far.
 4. **house_calls**: the current thermostat call and how the Pod is serving it (tank discharge, SANCO2 run, or A/C supplement).
 5. **last_night_recovery**: did the house make its morning target, per room where paired ecobee data exists (logger mode).
-6. **energy_report**: the Pod's own Energy Usage Reports for any range (label-auth route).
+6. **energy_report**: the Pod's own Energy Usage Reports for any range.
 7. **cost_truth**: a period priced at actual draw times, split by TOU window.
 8. **flow_events**: every hot-water draw event: when, how long, estimated gallons. Showers are visible in this data.
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
