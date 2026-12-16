@@ -1,6 +1,7 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import plugin from '../homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions, toolError } from './tools.mjs'
 
 export { askTools, toolDefinitions }
@@ -9,7 +10,7 @@ export function mcpHandler(state, options) {
   const ask = askTools(state, options)
   return async (request, response) => {
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true })
-    const server = new Server({ name: 'harvest-pod', version: '0.5.0' }, { capabilities: { tools: {} } })
+    const server = new Server({ name: 'harvest-pod', version: plugin.version }, { capabilities: { tools: {} } })
     server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: toolDefinitions }))
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
       let data

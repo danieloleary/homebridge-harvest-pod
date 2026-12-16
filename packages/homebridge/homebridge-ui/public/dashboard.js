@@ -18,17 +18,21 @@
     'heat-pump': 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm7 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 5c-2 0-2-3-1-3s1 2 1 3Zm0 0c1-1 4 0 3 1s-2 0-3-1Zm0 0c1 2-1 4-2 3s1-2 2-3Z',
   }
 
+  // Avoid repeated announcements from live regions when a reading is unchanged.
   function setText(element, value) {
     if (element.textContent !== value) element.textContent = value
   }
 
   function applyPresentation({ tokens, instruments }) {
     const { material, radiusPx, freshness, spacingGridPt, motion, type } = tokens
-    const { ink, paper, heatGradient } = tokens.color
+    const { ink, paper, heatGradient, waterGradient } = tokens.color
     const { backdrop } = material
     const css = {
       ink, paper,
       'heat-high': heatGradient.highCharge,
+      'water-light': waterGradient.surface,
+      'water-mid': waterGradient.middle,
+      'water-deep': waterGradient.deep,
       'vessel-radius': `${radiusPx.vessel}px`, 'card-radius': `${radiusPx.card}px`,
       'inner-radius': `${radiusPx.cardMinimum}px`, 'chip-radius': `${radiusPx.chip}px`,
       grid: `${spacingGridPt}px`,
@@ -145,6 +149,7 @@
     let update = Promise.resolve()
     let checking = false
     let showingPreview = false
+    let liveRequest = 0
     const returnLive = byId('return-live')
     const values = () => {
       const config = { ...saved }
@@ -188,6 +193,8 @@
       if (!form.reportValidity()) return
       const button = event.currentTarget
       button.disabled = checking = true
+      // Discard any live response started before this connection preview.
+      liveRequest++
       const source = form.elements.transport.value === 'logger-db' ? 'the logger' : 'the Pod'
       byId('connection-result').textContent = `Reading ${source}…`
       try {
@@ -207,8 +214,9 @@
     })
     const refresh = async () => {
       if (checking || showingPreview || !saved.listenerEnabled) return
+      const request = ++liveRequest
       const reading = await ui.request('/dashboard', saved).catch(() => null)
-      if (!checking && !showingPreview) render(reading, { unavailable: 'Live readings unavailable' })
+      if (request === liveRequest) render(reading, { unavailable: 'Live readings unavailable' })
     }
     returnLive.addEventListener('click', () => {
       showingPreview = false

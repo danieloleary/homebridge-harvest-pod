@@ -20,12 +20,12 @@ data.
 
 **Ask your agent about the house.** How much hot water is there? Is the heat
 pump running? Did hot water move while we were away? The Homebridge child
-bridge hosts 10 read-only tools over the Model Context Protocol (MCP). Apple
+bridge hosts 13 read-only tools over the Model Context Protocol (MCP). Apple
 Home, Siri, and the companion app read the same telemetry.
 
 ![Thermal Battery vessel at 32 percent charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
-[Companion app design](https://danieloleary.github.io/homebridge-harvest-pod/app-design.html)
+[Harvest Thermal](https://www.harvest-thermal.com/) · [Companion app design](https://danieloleary.github.io/homebridge-harvest-pod/app-design.html)
 
 ## Install Harvest Pod
 
@@ -165,12 +165,12 @@ uses the same presentation for its planned map and scorecard.
 
 ## Ask in plain English
 
-The first 10 rows are the Ask tools exposed by this build. The rest are
-catalog entries for later work. `flow_events` uses logger history.
+This build exposes the first 13 Ask tools below. The other entries describe
+planned work. `flow_events` uses logger history.
 `last_night_recovery` and `cost_truth` use a paired analysis export.
 `energy_report`, full optimization intervals, and reserve report
 unavailable pending the vendor response contracts.
-[Paired export format](docs/PAIRED-ANALYSIS.md)
+[Paired export format](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PAIRED-ANALYSIS.md)
 
 | Human says | MCP tool |
 | --- | --- |

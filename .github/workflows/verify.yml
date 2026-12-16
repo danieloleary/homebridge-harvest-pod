@@ -23,10 +23,10 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --ignore-scripts
-      - name: Run the fixture suite
+      - name: Run the fixture suite and enforce coverage
         run: |
           mkdir -p .local-build
-          HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log" npm test
+          HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log" npm run test:coverage
       - name: Pack and install in a disposable prefix
         run: |
           npm run pack:local

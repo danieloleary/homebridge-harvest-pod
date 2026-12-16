@@ -30,5 +30,7 @@ test('design v2 material and vessel tokens remain aligned with the revised autho
     liquidHighlight: { color: '#FFFFFF', opacity: 0.35, blurred: true },
   })
   assert.deepEqual(designTokens.color.heatGradient, { lowCharge: '#FFB03A', highCharge: '#FF6B35' })
+  assert.deepEqual(designTokens.color.waterGradient, { surface: '#8ECDF5', middle: '#3E9BE0', deep: '#1668B4' })
+  assert.equal(designTokens.vessel.fill, 'waterGradient')
   assert.deepEqual(designTokens.freshness.stale, { saturation: 0.2, opacity: 0.55, showAgeInWords: true })
 })

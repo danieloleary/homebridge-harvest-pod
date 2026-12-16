@@ -28,8 +28,8 @@ export class HarvestPodPlatform {
 
   start() {
     const config = this.config
-    const source = config.transport === 'logger-db' || (config.transport === undefined && config.dbPath)
-      ? 'logger-db' : 'native'
+    const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
+    const source = ['native', 'logger-db'].includes(mode) ? mode : 'unknown'
     this.logEvent('info', 'startup', { source })
     let transport
     try {
@@ -39,7 +39,9 @@ export class HarvestPodPlatform {
       return
     }
     const state = podState(transport, { ...config, onEvent: this.logEvent })
-    const refreshHomeKit = configureAccessories({ api: this.api, cache: this.cache, state, plugin, platform })
+    const refreshHomeKit = configureAccessories({
+      api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
+    })
     if (config.listenerEnabled) {
       if (localEndpoint(config)) this.server = localHttpServer(state, config, this.logEvent)
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })

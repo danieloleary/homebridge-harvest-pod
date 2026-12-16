@@ -8,9 +8,12 @@ export { CLOCK_SKEW_MS, FRESHNESS_MS, KNOWN_FIRMWARE, LOW_CHARGE_PERCENT, PodErr
 export { timeRange } from './logger-db.mjs'
 
 export function transportFor(config, dependencies = {}) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new PodError('invalid_config', 'Harvest Pod settings must be a configuration object.')
+  }
   const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
   if (mode === 'native') return nativeTransport({ ...config, ...dependencies })
-  if (mode === 'logger-db' && typeof config.dbPath === 'string' && isAbsolute(config.dbPath)) {
+  if (mode === 'logger-db' && typeof config.dbPath === 'string' && isAbsolute(config.dbPath) && !config.dbPath.includes('\0')) {
     return loggerTransport(config.dbPath)
   }
   throw new PodError('invalid_config', 'Select Native Pod or enter an absolute SQLite path for Segmented network.')

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.1
+
+- Show a redesigned Thermal Battery dashboard and a new plugin icon. Label
+  connection previews and make it easier to return to live readings.
+- Explain what to enter for each connection type and report invalid settings
+  during setup. Keep the other HomeKit instruments updating if one fails.
+- Read the logger's latest committed data, including readings still in SQLite's
+  write-ahead log, without creating files beside the logger database.
+- Report the installed plugin version to MCP clients and document all 13
+  read-only tools. Link to Harvest Thermal from the README.
+- Add issue templates and keep internal planning and paired analysis Markdown
+  out of the npm package.
+
 ## 1.0.0
 
 - View thermal battery charge and five supporting readings on a Homebridge

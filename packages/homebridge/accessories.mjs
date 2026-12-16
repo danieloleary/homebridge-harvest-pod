@@ -1,4 +1,4 @@
-import { LOW_CHARGE_PERCENT } from '../core/index.mjs'
+import { LOW_CHARGE_PERCENT, safeError } from '../core/index.mjs'
 import { instruments } from '../core/presentation.mjs'
 
 function celsius(instrument) {
@@ -22,7 +22,7 @@ const sampleCharacteristics = {
   HeatPump: { On: (item) => item?.running ?? null },
 }
 
-export function configureAccessories({ api, cache, state, plugin, platform }) {
+export function configureAccessories({ api, cache, state, plugin, platform, onEvent = () => {} }) {
   const { Characteristic, Service, HapStatusError, HAPStatus, uuid } = api.hap
   const offline = () => new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE)
   const created = []
@@ -54,6 +54,14 @@ export function configureAccessories({ api, cache, state, plugin, platform }) {
       service.setCharacteristic(Characteristic.IsConfigured, Characteristic.IsConfigured.CONFIGURED)
     }
 
+    // A failed HAP update should leave the other instruments and future polls running.
+    const updateHomeKit = (apply) => {
+      try {
+        apply()
+      } catch (error) {
+        onEvent('error', 'homekit_update_failed', { accessory: row.name, ...safeError(error) })
+      }
+    }
     const characteristics = sampleCharacteristics[row.field]
     const readers = Object.entries(characteristics).map(([name, measure]) => {
       const value = () => {
@@ -69,7 +77,8 @@ export function configureAccessories({ api, cache, state, plugin, platform }) {
       if (name === 'On' || name === 'Active') {
         characteristic.onSet(() => {
           if (value() === null) throw offline()
-          setImmediate(() => characteristic.updateValue(value() ?? offline()))
+          // Send the measured value after HomeKit has processed the owner's write.
+          setImmediate(() => updateHomeKit(() => characteristic.updateValue(value() ?? offline())))
         })
       }
       return { value, characteristic }
@@ -89,11 +98,11 @@ export function configureAccessories({ api, cache, state, plugin, platform }) {
       updates.push({ value: faultValue, characteristic: fault })
     }
 
-    update.push(() => {
+    update.push(() => updateHomeKit(() => {
       const firmware = state.read().observation?.firmware
       if (firmware) info.updateCharacteristic(Characteristic.FirmwareRevision, firmware)
       for (const { value, characteristic } of updates) characteristic.updateValue(value() ?? offline())
-    })
+    }))
     if (existing) restored.push(accessory)
     else created.push(accessory)
   }

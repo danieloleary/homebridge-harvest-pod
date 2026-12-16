@@ -34,12 +34,12 @@ export function loggerFixture(t, { protocol = true, directory = scratch(t), rows
     air_handler_va REAL, hpac_va REAL
   )`)
   if (protocol) db.exec('CREATE TABLE pod_protocol_status (observed_at TEXT PRIMARY KEY, snapshot_json TEXT)')
-  const write = (data) => {
+  const write = (data, writer) => {
     const row = {
       time: fixtureTime, charge: 32, gallons: 48.6, call: 'Off', power: 1, circulation: 0, draw: 0,
       output: 0, air: 0, cooling: 0, tank: 138.2, mixed: 120.1, outdoor: 54.8, ...data,
     }
-    const connection = new DatabaseSync(path)
+    const connection = writer ?? new DatabaseSync(path)
     try {
       connection.exec('BEGIN')
       connection.prepare('INSERT OR REPLACE INTO pod_status VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -50,11 +50,14 @@ export function loggerFixture(t, { protocol = true, directory = scratch(t), rows
           .run(iso(row.time), JSON.stringify({ T1: row.tank, T10: row.mixed, OUTDOOR_TEMP: row.outdoor }))
       }
       connection.exec('COMMIT')
+    } catch (error) {
+      if (connection.isTransaction) connection.exec('ROLLBACK')
+      throw error
     } finally {
-      connection.close()
+      if (!writer) connection.close()
     }
   }
   db.close()
-  rows.forEach(write)
+  for (const row of rows) write(row)
   return { path, write }
 }
