@@ -1,4 +1,3 @@
-import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
@@ -13,8 +12,7 @@ const scenarios = new Map([
   ['shower-event', { ...idle, DF1: 1.7 }],
 ])
 const staleAgeMs = 16 * 60_000
-const usage = 'Usage: node server.mjs [--scenario normal|stale|heat-call|shower-event] [--port 0-65535] [--auth]'
-export const syntheticLabel = ['fixture', 'label', 'only'].join('-')
+const usage = 'Usage: node server.mjs [--scenario normal|stale|heat-call|shower-event] [--port 0-65535]'
 
 function fixture(name) {
   return JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -53,7 +51,7 @@ function log(level, event, fields) {
 }
 
 export function fakePod({
-  scenario = 'normal', now = Date.now, authenticated = false, label = syntheticLabel, sessionless = false,
+  scenario = 'normal', now = Date.now,
   properties = fixture('open-properties'),
 } = {}) {
   const snapshot = fixture('open-snapshot')
@@ -64,9 +62,6 @@ export function fakePod({
   const tank = properties.data.tank
   const profile = fixture('system-profile')
   const requests = []
-  let session
-  let latestSecret
-  let loginCount = 0
   let dropped = false
   const charge = () => Math.round(100 * observation.SOC / (tank.primary.volume * (tank.soc_multiplier || 1.84)))
   const observedAt = () => new Date(observation.TS).toISOString()
@@ -89,38 +84,9 @@ export function fakePod({
     ['/get-software-status', json(fixture('software-status'))],
   ])
 
-  const server = createServer(async (request, response) => {
+  const server = createServer( (request, response) => {
     const pathname = request.url.split('?', 1)[0]
-    requests.push({ method: request.method, path: pathname, mode: request.headers['mode-source'] })
-    if (authenticated && pathname === '/api/installer-login' && request.method === 'POST') {
-      loginCount += 1
-      try {
-        const chunks = []
-        let size = 0
-        for await (const chunk of request) {
-          size += chunk.length
-          if (size > 2048) {
-            send(response, 413, json({ error: 'Fixture request too large' }))
-            return
-          }
-          chunks.push(chunk)
-        }
-        const body = JSON.parse(Buffer.concat(chunks).toString())
-        if (request.headers['mode-source'] === '5' && body.password === label) {
-          latestSecret = randomBytes(24).toString('hex')
-          session = `fixture_session=${latestSecret}`
-          send(response, 200, json({ success: true }), sessionless ? {} : {
-            'Set-Cookie': `${session}; HttpOnly; SameSite=Strict; Path=/`,
-          })
-        } else {
-          // Deliberately echo bad input to test that the native client drops response bodies on errors.
-          send(response, 403, json({ error: body.password }))
-        }
-      } catch {
-        send(response, 400, json({ error: 'Invalid fixture login' }))
-      }
-      return
-    }
+    requests.push({ method: request.method, path: pathname })
     if (request.method !== 'GET') {
       send(response, 405, json({ error: 'Method not allowed' }), { Allow: 'GET' })
       return
@@ -130,15 +96,9 @@ export function fakePod({
       send(response, 503, json({ error: 'Fixture unavailable' }))
       return
     }
-    if (authenticated && (pathname.startsWith('/api/') || pathname.startsWith('/get-') || pathname === '/charging-evaluator')) {
-      if (!session || session !== request.headers.cookie || request.headers['mode-source'] !== '5') {
-        send(response, 401, json({ error: 'Fixture session required' }))
-        return
-      }
-      if (request.url === '/charging-evaluator?api_path=/api/v1/settings/tou-rate') {
-        send(response, 200, json({ value: 'Example TOU' }))
-        return
-      }
+    if (request.url === '/charging-evaluator?api_path=/api/v1/settings/tou-rate') {
+      send(response, 200, json({ value: 'Example TOU' }))
+      return
     }
     const body = routes.get(pathname)
     if (body) send(response, 200, typeof body === 'function' ? body() : body)
@@ -148,11 +108,8 @@ export function fakePod({
   return {
     server,
     requests,
-    get loginCount() { return loginCount },
-    get sessionSecret() { return latestSecret },
     observe(fields) { Object.assign(observation, fields) },
     firmware(version) { profile.version = version },
-    expire() { session = undefined },
     drop(value) { dropped = value },
   }
 }
@@ -164,7 +121,6 @@ function main() {
       options: {
         scenario: { type: 'string', default: 'normal' },
         port: { type: 'string', default: '8787' },
-        auth: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h' },
       },
     }).values
@@ -174,7 +130,7 @@ function main() {
     return
   }
 
-  const { scenario, port: portArg, help, auth } = options
+  const { scenario, port: portArg, help } = options
   if (help) {
     console.log(usage)
     return
@@ -187,7 +143,7 @@ function main() {
     return
   }
 
-  const { server } = fakePod({ scenario, authenticated: auth })
+  const { server } = fakePod({ scenario })
   server.once('error', (error) => {
     log('error', 'fake_pod_start_failed', { message: error.message })
     process.exitCode = 1

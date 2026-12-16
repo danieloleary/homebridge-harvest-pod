@@ -2,6 +2,8 @@
 
 ## 1.0.1
 
+- Native Pod now needs only the local address. Remove any old Pod password from saved settings.
+- Poll every five minutes by default and wait longer after failed reads, up to one hour.
 - Show a redesigned Thermal Battery dashboard and a new plugin icon. Label
   connection previews and make it easier to return to live readings.
 - Explain what to enter for each connection type and report invalid settings
@@ -18,12 +20,12 @@
 - View thermal battery charge and five supporting readings on a Homebridge
   child bridge. Read them in Apple Home or the local dashboard, ask a local
   agent through 10 read-only MCP tools, or ask Siri for a tank summary.
-- Use the local Pod connection with a supported session, or read the SQLite
+- Use the local Pod connection, or read the SQLite
   logger across a segmented network. Readings more than 15 minutes old fault
   in HomeKit and show their age in the app and MCP.
 - Pair with the child bridge QR in Homebridge. Preserve storage and the
   existing bridge identity when upgrading.
-- Native login is fixture-tested and needs a supported response from hardware.
+- Local reads still need hardware verification.
   Home Assistant and Matter remain compatibility goals.
 
 [Setup and compatibility](README.md)

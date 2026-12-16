@@ -7,7 +7,6 @@ import test from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
-import { syntheticLabel } from '../packages/fake-pod/server.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
@@ -32,10 +31,10 @@ test('MCP lists the 10 original Ask tools and three additions with catalog utter
   }
 })
 
-test('authenticated native Ask cases cover tank, water, heat pump, calls, schedule limits, and health', async (t) => {
+test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and health', async (t) => {
   let clock = fixtureTime
-  const { host, pod } = await fake(t, { authenticated: true, scenario: 'heat-call', now: () => clock })
-  const state = podState(transportFor({ host, labelPassword: syntheticLabel }), { now: () => clock })
+  const { host, pod } = await fake(t, { scenario: 'heat-call', now: () => clock })
+  const state = podState(transportFor({ host }), { now: () => clock })
   const ask = askTools(state, { now: () => clock })
   await state.refresh()
   const tank = await ask('tank_state', { plannedGallons: 30 })

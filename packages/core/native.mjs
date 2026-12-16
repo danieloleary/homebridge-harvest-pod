@@ -6,7 +6,6 @@ const knownReadRoutes = new Set([
   '/api/installer-data', '/api/properties', '/get-system-profile', '/get-software-status',
   '/charging-evaluator?api_path=/api/v1/settings/tou-rate',
 ])
-const authStatus = (status) => status === 401 || status === 403
 
 export function podOrigin(host) {
   try {
@@ -50,27 +49,17 @@ async function jsonBody(response, operation) {
   }
 }
 
-function cookiePairs(headers) {
-  return headers.getSetCookie().map((header) => header.split(';', 1)[0])
-    .filter((pair) => /^[!#$%&'*+.^_`|~\w-]+=[^\x00-\x20\x22\x2c\x3b\x5c\x7f]+$/.test(pair))
-}
-
-export function nativeTransport({ host, labelPassword, request = fetch, onEvent = () => {} }) {
+export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
   const origin = podOrigin(host)
-  if (typeof labelPassword !== 'string' || labelPassword.length === 0) {
-    throw new PodError('invalid_config', 'Enter the password printed on the underside label.')
-  }
-  let cookie
-  let pendingLogin
   let lastFirmware
   let lastSoftware
 
-  async function send(route, options = {}) {
-    const { headers, ...rest } = options
+  async function send(route) {
     try {
       return await request(new URL(route, origin), {
-        ...rest,
-        headers: { 'Mode-source': '5', Accept: 'application/json', ...headers },
+        method: 'GET',
+        credentials: 'omit',
+        headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(8_000),
         redirect: 'error',
       })
@@ -81,55 +70,12 @@ export function nativeTransport({ host, labelPassword, request = fetch, onEvent 
     }
   }
 
-  async function authenticate() {
-    try {
-      const response = await send('/api/installer-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: labelPassword }),
-      })
-      const pairs = cookiePairs(response.headers)
-      if (!response.ok) {
-        await response.body?.cancel()
-        throw new PodError(authStatus(response.status) ? 'auth_rejected' : 'auth_contract',
-          `Label login returned HTTP ${response.status}.`)
-      }
-      const body = await jsonBody(response, 'Label login')
-      if (body?.success === false || body?.data?.success === false || body?.error) {
-        throw new PodError('auth_rejected', 'The Pod rejected the label login.')
-      }
-      if (!pairs.length) {
-        throw new PodError('auth_contract', 'The label-login response did not supply a supported session cookie.')
-      }
-      cookie = pairs.join('; ')
-      onEvent('info', 'auth_success', { source: 'native' })
-      return cookie
-    } catch (error) {
-      onEvent('warn', 'auth_failure', { source: 'native', code: error.code, message: error.message })
-      throw error
-    }
-  }
-
-  async function session() {
-    if (cookie) return cookie
-    pendingLogin ??= authenticate().finally(() => { pendingLogin = undefined })
-    return pendingLogin
-  }
-
   async function read(route) {
     if (!knownReadRoutes.has(route)) throw new PodError('invalid_route', 'Unsupported read operation.')
-    let activeCookie = await session()
-    let response = await send(route, { headers: { Cookie: activeCookie } })
-    if (authStatus(response.status)) {
-      await response.body?.cancel()
-      if (activeCookie === cookie) cookie = undefined
-      activeCookie = await session()
-      response = await send(route, { headers: { Cookie: activeCookie } })
-    }
+    const response = await send(route)
     if (!response.ok) {
       await response.body?.cancel()
-      if (authStatus(response.status) && activeCookie === cookie) cookie = undefined
-      throw new PodError(authStatus(response.status) ? 'auth_rejected' : 'api_drift',
+      throw new PodError('api_drift',
         `${route.split('?')[0]} returned HTTP ${response.status}.`)
     }
     return jsonBody(response, route.split('?')[0])

@@ -43,7 +43,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 
 ### Homebridge settings UI (ours, make it beautiful)
 - First screen is the vessel, live, with the Pod's state in one line ("Charging from the heat pump, ready for the evening peak").
-- Auth flow: the underside photo, one field for the label password, one for the Pod address, a Test Connection button that answers with the vessel filling for the first time. That fill animation is the product's handshake.
+- Native setup asks for the local Pod address. Test Connection fills the vessel when a reading is available.
 - Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
 - Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.
 

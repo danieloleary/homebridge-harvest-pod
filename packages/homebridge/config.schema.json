@@ -16,9 +16,8 @@
         ]
       },
       "host": { "type": "string", "title": "Pod address", "description": "For Native Pod, enter the local address of your Harvest Pod." },
-      "labelPassword": { "type": "string", "format": "password", "title": "Label password", "description": "For Native Pod, use the password printed on the Pod label." },
       "dbPath": { "type": "string", "title": "Logger database path", "description": "For Segmented network, use the absolute path to the existing SQLite logger database." },
-      "pollIntervalSeconds": { "type": "integer", "title": "Polling interval (seconds)", "default": 60, "minimum": 5, "maximum": 3600 },
+      "pollIntervalSeconds": { "type": "integer", "title": "Polling interval (seconds)", "default": 300, "minimum": 5, "maximum": 3600 },
       "listenerEnabled": { "type": "boolean", "title": "Enable local app, MCP, and Siri", "default": false },
       "listenerAddress": { "type": "string", "title": "Local service address", "description": "Keep the loopback address for clients on this host. To use Siri or an agent on another device, use a trusted local interface.", "default": "127.0.0.1" },
       "listenerPort": { "type": "integer", "title": "Local service port", "default": 8932, "minimum": 1024, "maximum": 65535 },
@@ -31,7 +30,6 @@
   },
   "layout": [
     "name", "transport", "host",
-    { "key": "labelPassword", "type": "password" },
     "dbPath", "pollIntervalSeconds", "listenerEnabled", "listenerAddress", "listenerPort",
     { "key": "agentToken", "type": "password" },
     "pairedDataPath", "plannedGallons", "galPerShower", "reserveGallons"

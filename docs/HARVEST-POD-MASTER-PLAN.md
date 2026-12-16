@@ -22,7 +22,7 @@ The end state those builders want is **a Palantir for the smart home.** One fusi
 
 - The Pod is the brain; SANCO2, tank, and air handler are instruments. Tank charge % is the headline number.
 - The Home App is the API. No public cloud API exists. Local-first is not a preference, it is the only route.
-- Auth is the password on the underside label. The trusted local subnet is the security boundary.
+- Use only reads available without credentials on the trusted local subnet.
 - A Pod may be reachable only from its own subnet. The native API and a read-only logger database support both direct and segmented installations.
 - Firmware can update automatically. Check for version and route changes during maintenance.
 - Night Cooling is the ecobee's ventilator, not a Pod feature. Knowing where the system boundary is, is the credibility.
@@ -55,7 +55,7 @@ A thermal system does not live in a house, it lives in a microclimate on a rate 
 - **API-CENSUS.md**: every Pod route, evidence tier (verified / documented / reported / unknown), firmware version where behavior was observed. Updated by the drift lane, versioned with the repo.
 - **OpenAPI spec**: generated from the census, so Lovable, Claude, and Codex can scaffold against the Pod API without reading prose.
 - **llms.txt and LLM-first docs**: the full docs in the shapes agents ingest best. If an owner's builder agent cannot understand our integration in one context load, the docs are wrong.
-- **The underside page**: one page, one photo, "your password is under your Pod," because that will be support question #1 forever.
+- Explain where to enter the local address and when to choose the logger database.
 - **Owner-truth docs**: the measured-truth library (Section 3) published as plain-language guides. This is the content moat: nobody else can write "what a Harvest system actually does in February" from joined meter data, because nobody else has the data pipeline. We do, on day one.
 
 ## 6. Builder-first distribution
@@ -88,7 +88,7 @@ One board, every system, nothing pretending to be fresher than it is.
 - Matter compatibility is a stated goal (Owner, Dec 14, 2026): near-term via Home Assistant's Matter bridge (tested end to end), Homebridge's own Matter support watched by the maintenance lane, native Matter via matter.js as the v2 goal. The README says what works today versus what is a goal, in those words.
 - The owner's own use cases are the acceptance tests (Owner, Dec 14, 2026): away-watch leak signal, morning recovery grading, evening coast visibility, warm evenings as a deliberate priced choice, one-glance tank state. Agent integration is a headline feature: the MCP markets on the README's first screen, and success means an owner's agent answers "tank state, heat pump running, hot water events while we were away" without the owner opening an app.
 - Child bridge test suite is a release gate: pairing, identity persistence across restarts and reinstalls (no forced re-pair), stale faulting, restart recovery.
-- Logging is a feature: structured, leveled, real error text, covering startup, auth, polls, stale transitions, and drift. Secrets never appear in logs, and automated tests assert both the log lines and their cleanliness; a secret scan over sample logs runs in CI.
+- Logging is a feature: structured, leveled, real error text, covering startup, denied reads, polls, stale transitions, and drift. Secrets never appear in logs, and automated tests assert both the log lines and their cleanliness; a secret scan over sample logs runs in CI.
 - Maintenance (Codex lanes, Muse gates): weekly drift replay against the canary, dependency and platform watch, issue triage drafts, scorecard definition stewardship. Status words exact everywhere: staged, verified, live.
 - The Harvest relationship: when v1.0 ships, the publisher owns any partnership outreach to Harvest. The integration and measured-truth library support that conversation.
 

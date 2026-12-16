@@ -32,16 +32,9 @@ sparse snapshot is available as a standalone fixture for missing-sensor tests.
 | `/api/properties` | Synthetic Open properties JSON. |
 | `/get-system-profile` | Minimal synthetic JSON with a firmware version field. |
 | `/get-software-status` | Synthetic software status JSON. |
+| `/charging-evaluator?api_path=/api/v1/settings/tou-rate` | Synthetic rate selector. |
 
-Unknown paths return `404`. Methods other than GET return `405`. The
-browser pages reflect the census paths. The four JSON operations follow
-the OpenAPI draft's observed-read envelopes. App references for auth,
-timezone, schedule, and reports still need response evidence.
+Unknown paths return `404`. Methods other than GET return `405`. Use
+`drop(true)` to simulate an outage and `drop(false)` to restore reads.
 
-Use `--auth` for the synthetic session. It adds the label-login POST,
-requires its synthetic cookie for JSON telemetry, and serves the fixture
-rate selector. The test fixture can expire its session, reject credentials,
-and change observation time without touching a Pod. The source exports the
-synthetic label as `syntheticLabel`. This mode models a possible cookie
-contract while hardware evidence is pending.
 [Census](../../docs/API-CENSUS.md) · [OpenAPI draft](../../docs/openapi.yaml)

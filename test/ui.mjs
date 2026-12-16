@@ -9,7 +9,6 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
-import { syntheticLabel } from '../packages/fake-pod/server.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
 
@@ -74,7 +73,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
   assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth), 390)
 
-  const { host } = await fake(t, { authenticated: true })
+  const { host } = await fake(t)
   const storage = scratch(t)
   const uiProcess = fork(join(publicRoot, '..', 'server.js'), {
     cwd: repo, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
@@ -120,9 +119,6 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   t.after(() => closeServer(hostServer))
   await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
   await settings.page.getByLabel('Pod address').fill(host)
-  const password = settings.page.getByLabel('Label password')
-  assert.equal(await password.getAttribute('type'), 'password')
-  await password.fill(syntheticLabel)
   await settings.page.getByText('Local app, agents, and Siri', { exact: true }).click()
   const perShower = settings.page.getByLabel('Hot water per shower (equivalent gal)')
   await perShower.fill('0')

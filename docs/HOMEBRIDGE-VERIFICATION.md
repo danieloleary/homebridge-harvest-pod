@@ -8,22 +8,19 @@ Homebridge acceptance.
 
 - [x] Prove dynamic platform `HarvestPod` starts on a disposable child
   bridge with standard Homebridge flags and isolated storage.
-- [x] Verify the custom settings tokens, underside guidance, password mask,
-  and Test Connection in WebKit with the Homebridge UI service over
+- [x] Verify the custom settings tokens, Pod address,
+  and Test Connection in Chromium with the Homebridge UI service over
   disposable IPC. The child suite validates the generated QR payload.
-- [x] Check Native Pod defaults and absent settings. The fake Pod exercises
-  label login, sanitized wrong-password failure, and session renewal. An
-  unconfigured plugin starts no polls.
-- [ ] Verify a supported label-login response and session recovery on
-  authorized hardware.
+- [x] Check that a denied native read stops after one request and an unconfigured plugin starts no polls.
+- [ ] Verify local reads on authorized hardware.
 - [x] Verify legacy logger configuration and read-only database access. Check
   both transports against the same six-instrument mapping.
 - [x] Pair a software HAP client to the disposable child bridge using the code
   decoded from its QR payload. Verify identity across restart and reinstall,
   stale faults after 15 minutes, and fresh readback after recovery. Apple Home
   camera pairing is a separate client check.
-- [x] Check structured log content for startup, failed auth, stale fault,
-  and recovery using fixtures. Verify synthetic credentials stay out of
+- [x] Check structured log content for startup, denied reads, stale fault,
+  and recovery using fixtures. Verify the synthetic error body stays out of
   the sample.
 - [ ] Confirm the sample log and package scans pass on hosted CI.
 - [ ] Grade the MCP against all 25 catalog questions. Require evidence for

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
-import { syntheticLabel } from '../packages/fake-pod/server.mjs'
 import { midCharge, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture } from './support.mjs'
 
@@ -134,9 +133,9 @@ test('stale observations keep the last tank reading and withhold current shower 
 
 test('native properties, configured overrides, and zero gallons above reserve feed the same calculation', async (t) => {
   const now = () => fixtureTime
-  const { host, pod } = await fake(t, { authenticated: true, now, properties: openTankProperties })
+  const { host, pod } = await fake(t, { now, properties: openTankProperties })
   pod.observe(midChargeSnapshot)
-  const transport = transportFor({ host, labelPassword: syntheticLabel })
+  const transport = transportFor({ host })
   const state = podState(transport, { now })
   const { answers } = await state.refresh()
   assert.equal(answers.tank_state.capacityEquivalentGallons, 119 * 1.84)
@@ -162,9 +161,9 @@ test('native properties, configured overrides, and zero gallons above reserve fe
 test('native draw estimates use distinct Pod timestamps and reset across idle samples', async (t) => {
   let clock = fixtureTime
   const now = () => clock
-  const { host, pod } = await fake(t, { authenticated: true, now, properties: openTankProperties })
+  const { host, pod } = await fake(t, { now, properties: openTankProperties })
   pod.observe({ ...midChargeSnapshot, DF1: 0.75 })
-  const state = podState(transportFor({ host, labelPassword: syntheticLabel }), { now })
+  const state = podState(transportFor({ host }), { now })
   await state.refresh()
   clock += 3 * minute
   const duplicate = (await state.refresh()).answers.shower_in_progress

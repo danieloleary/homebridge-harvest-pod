@@ -33,7 +33,7 @@ static assets, and capabilities with no known path.
 | S3 | Captured 2.5.22 app modules `lib-api.js`, `lib-configuration.js`, `lib-data.js`, `lib-helpers.js`, `lib-tabs.js`, `lib-ui.js`, plus selected Data-module lines and the captured HTML. These provide static call and response-use evidence. |
 | S4 | Historical logger evidence names the `/user/status` and `/user/data` browser routes. |
 
-## Data, authentication, and diagnostics
+## Data and diagnostics
 
 | Operation | Tier | Evidence and read contract |
 | --- | --- | --- |
@@ -45,18 +45,11 @@ static assets, and capabilities with no known path.
 | `GET /charging-evaluator?api_path=/api/v1/settings/tou-rate` | verified | S3, app call. The Data page reads the returned `value` and displays a rate name. This establishes a rate selector, with the interval schedule and tariff details still unconfirmed. The query's inner path is part of the known request. |
 | `unknown /htphysics/control-state` | verified | S3, app reference. The UI caches a control-state response locally. The module does not establish its method or which fields, if any, represent reserve. |
 | `GET /htapi/sync-status` | verified | S3, app call. Customer sync status. Outside v1 telemetry. |
-| `POST /api/installer-login` | verified | S3, app call used by the user and installer UI. The app submits the label password in JSON and sets a local browser flag after success. The login response, session artifact, server enforcement, and expiry are unobserved. |
 | `unknown /api/snapshots` | guessed | S3, an error log comment references the path. The current call uses `/api/installer-data`. Leave the old name out of clients. |
 
-The app and direct reader send the same `Mode-source` request header. Match
-the authenticated owner flow when proving native onboarding. A successful
-telemetry read by itself cannot establish a successful owner login. The
-captured landing and Data responses carry no session cookie, and their
-headers do not establish what a login response will return. Keep the
-label password in local settings and any confirmed session material in
-process memory. Treat the Pod's trusted local subnet as the security boundary and keep it off
-the public internet. The candidate's cookie handling is verified against a
-synthetic session. A real login response still needs a sanctioned capture.
+Native Pod reads only what the Pod makes available on the local network.
+If the snapshot is blocked, use a read-only logger database where available.
+Keep the Pod off the public internet.
 [Harvest Classic Home App manual](https://docs.harvest-thermal.com/classic/user/user-manual/the-harvest-home-app/)
 
 ## Browser navigation
@@ -202,11 +195,8 @@ inventory omits bodies and operational parameters.
 1. Record the hardware family, system variant, firmware version, and which
    user-mode screens are available. Keep host, serial, account, home network,
    and household observations private.
-2. Use the owner's normal **User Settings, Data & Control** entry point on
-   the Pod subnet. The owner enters the label password directly. Observe
-   the successful login's method, path, HTTP status, and whether it sets
-   session state. Record the state mechanism and expiry behavior without
-   recording headers, credential values, request bodies, or browser storage.
+2. Check which reads are available on the trusted subnet. Record denied
+   access without trying to bypass it.
 3. Observe the app's existing requests during ordinary viewing of **Pod
    Status**, **Settings**, and **Data**. In Settings, read the selected rate
    and reserve without clicking Save. Identify which read, if any, supplies

@@ -48,14 +48,14 @@ async function boot(t, scenario) {
 }
 
 async function getJson(request, route) {
-  const response = await request(route, { headers: { 'Mode-source': '5' } })
+  const response = await request(route)
   assert.equal(response.status, 200)
   assert.match(response.headers.get('content-type'), /^application\/json\b/)
   assert.equal(response.headers.get('cache-control'), 'no-store')
   return response.json()
 }
 
-test('normal boots on loopback and serves the seven fixture routes', async (t) => {
+test('normal boots on loopback and serves the fixture routes', async (t) => {
   const { request, startedAt } = await boot(t, 'normal')
   const current = await getJson(request, '/api/installer-data')
   const observedAt = current.data.snapshot.TS
@@ -96,7 +96,7 @@ test('normal boots on loopback and serves the seven fixture routes', async (t) =
     assert.deepEqual(await response.json(), { error: 'Fixture route not found' })
   }
 
-  for (const route of ['/api/properties', '/api/installer-login']) {
+  for (const route of ['/api/properties', '/api/installer-data']) {
     const response = await request(route, { method: 'POST' })
     assert.equal(response.status, 405)
     assert.equal(response.headers.get('allow'), 'GET')
