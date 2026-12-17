@@ -22,6 +22,9 @@ export function stagePackage(destination) {
     'docs/ACCESSORY-PRESENTATION.md',
     'docs/CONNECT-YOUR-AGENT.md',
     'docs/HOME-ASSISTANT.md',
+    'docs/PAIRED-WALKTHROUGH.md',
+    'docs/images/paired-room.svg',
+    'docs/images/paired-stale.svg',
     'docs/SAFETY-AND-FAILURE-MODES.md',
     'docs/images/thermal-battery.png',
   ]) {

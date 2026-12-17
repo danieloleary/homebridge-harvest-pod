@@ -1,0 +1,87 @@
+# From setup to the Harvest room
+
+I’m Harv. I can tell you how much heat is stored and what’s running.
+I can’t start the pump or turn off the water.
+
+Both screenshots are synthetic illustrations using logger fixtures and
+example UTC times. Apple Home decides which tiles, groups, units and
+warnings you see. Real Apple Home, Siri, Shortcuts and Home Assistant
+client evidence is still owed.
+
+## Get the first reading
+
+1. In Homebridge, install `homebridge-harvest-pod` and enable **Child Bridge
+   Config**. Already paired? Keep that bridge and its storage. Skip adding
+   it again.
+2. Choose **Native Pod** and enter the local Pod address. No installer
+   login is needed. On a segmented network, choose **Segmented network**
+   and point to the local logger database.
+3. Choose **Test Connection**. Check the source and observation time in
+   the preview, save in Homebridge and restart the child when prompted.
+   Look for the running child and first fresh reading in **Setup progress**.
+   Native waits at least 300 seconds between cycles. Repeating the test
+   can reuse a reading without making it younger.
+4. For a new bridge, open **Home → + → Add Accessory** and scan the child
+   bridge QR privately from plugin settings. Choose **Check bridge and
+   pairing** in Homebridge. A fresh preview alone doesn’t confirm pairing.
+
+## Gather the six tiles
+
+In the right home, check **Garage**, **Default Room** and **Climate →
+Temperature** if a reading seems missing. Open an individual accessory’s
+settings, choose **Room** and select **Harvest**. Create that room if
+needed. Repeat for all six, then reopen **Harvest**. If available, add
+**Thermal Battery** to Favorites and move it first.
+
+![Synthetic Harvest room showing six fresh fixture readings at 12:00 UTC](images/paired-room.svg)
+
+| Accessory | Example | What I’m measuring |
+| --- | --- | --- |
+| Thermal Battery | 25% | Stored heat. If the Battery tile is missing or says **Not Supported**, open **Tank Temp** details for the same percentage. The dashboard also shows equivalent gallons. |
+| Tank Temp | 59 °C | Temperature inside the tank. The second battery reading counts the same stored heat once. |
+| Hot Water Temp | 48.9 °C | Mixed outlet temperature. Water in the pipes can cool before it reaches you. |
+| Water Flow | In use | The valve’s InUse signal means water is moving. It doesn’t tell you how much is left. |
+| Heat Call | Open | The thermostat is asking for heat. |
+| Heat Pump | On | The pump is drawing more than 100 W. It can run independently of a heat call. |
+
+Open sensors for details. If Home offers a toggle for **Water Flow** or
+**Heat Pump**, a tap may briefly change its appearance. I return the
+measured state on the next read. In this example both stay on. No command
+goes to the Pod.
+
+## When a reading stops changing
+
+![Synthetic stale display at 12:16 UTC showing the age and failed reads](images/paired-stale.svg)
+
+- **12:00 UTC** · The logger observes the tank. A successful poll of the
+  same row leaves the clock at 12:00. At 12:15 the reading is still fresh.
+- **12:16 UTC** · It’s over 15 minutes old. I fault all six HomeKit
+  readings, including the extra copy of charge. Home may show **No
+  Response** or keep an old value on screen. Check **Reading health**
+  and the dashboard’s frosted **Stale** values before trusting a number.
+  A fault doesn’t mean zero charge or an idle pump.
+- **12:20 UTC** · Suppose a new, fresh observation arrives with 44% charge.
+  After the next successful read, check the newer time and both copies of
+  charge. The age fault clears automatically. If the time hasn’t advanced,
+  check Pod reachability or whether the logger is writing new rows. Leave
+  the bridge paired. At one hour without fresh data the dashboard marks
+  the old reading **Expired** and hides its values.
+
+## Ask for the right temperature
+
+In the December 17, 2026 family test from **Garage**, native Siri failed
+on “How much hot water is there?”, “What’s the hot water temperature?”
+and “How’s the Harvest Thermal?” The cause is unknown. Grouping in
+**Harvest** gives you a specific room to test. No native phrase is verified.
+
+Give **Hot Water Temp** a unique Home name such as **Outlet Probe**.
+Try “What’s the temperature of Outlet Probe in Harvest?” Compare with the
+individual outlet reading, not the room average or tank temperature.
+
+For my tank summary, [set up a separate Shortcut](CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
+on a trusted network. Use its own household key with **Get Contents of URL**
+for `GET /tank.json`, extract `sentence` with **Get Dictionary Value** and
+pass it to **Speak Text**. Run it manually first, then try saying the
+Shortcut’s name. Use the whole sentence so you hear freshness warnings.
+Keep the key private. The fixture checks the response. Spoken delivery
+still needs a device test.
