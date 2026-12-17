@@ -36,14 +36,14 @@ click **Install**, then follow [setup](#setup).
 
 ## What you get in Apple Home
 
-| Accessory | Shows |
-| --- | --- |
-| Thermal Battery | Charge percent. Low below 25%. |
-| Tank Temp | Tank temperature, plus charge in its details. |
-| Hot Water Temp | Hot water temperature. |
-| Water Flow | On while hot water is running. |
-| Heat Call | Open while the thermostat asks for heat. |
-| Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
+| Order | Accessory | Shows |
+| --- | --- | --- |
+| 1 | Thermal Battery | Charge percent. Low below 25%. |
+| 2 | Tank Temp | Tank temperature, plus charge in its details. |
+| 3 | Hot Water Temp | Hot water temperature. |
+| 4 | Water Flow | On while hot water is running. |
+| 5 | Heat Call | Open while the thermostat asks for heat. |
+| 6 | Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
 
 Keep them in one room, such as **Garage**. If Thermal Battery says
 **Not Supported**, that is Apple Home being Apple Home about a standalone
@@ -58,7 +58,7 @@ temperature?", "Is the heat pump on?"
    child bridge.
 2. In plugin settings, choose **Native Pod** and enter the Pod's local
    address. Click **Test Connection**, check the preview, save.
-3. Restart the child bridge when prompted. In Apple Home, tap
+3. Restart the child bridge when prompted. For Home Assistant, [continue here](#home-assistant). For Apple Home, tap
    **Add Accessory** and scan the QR code in plugin settings.
 
 Pod on a different network segment than Homebridge? Choose
@@ -68,6 +68,12 @@ instead. Same accessories, same freshness rules.
 Polling is every five minutes by default and never faster for a Native
 Pod. Failed polls back off up to an hour. A reading older than 15 minutes
 is marked **Stale** and HomeKit reports a fault until a fresh one lands.
+
+## Home Assistant
+
+[Pair the child bridge with Home Assistant](docs/HOME-ASSISTANT.md)
+to see your Thermal Battery charge and check what’s running. The guide
+includes a read-only Glance card.
 
 ## Dashboard, agents, and the Shortcut
 
@@ -159,6 +165,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+See [CONTRIBUTING.md](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md). MIT license.
 
 **O'Leary Good, LLC**
