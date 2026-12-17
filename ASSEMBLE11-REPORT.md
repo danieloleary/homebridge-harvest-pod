@@ -1,10 +1,10 @@
 # Harvest Pod 1.1.0 assembly
 
 **Ready for ship review.** The pushed candidate commit on v1.1-ship is
-`02b02c542590dc926f78e48f95970058cc74eb52`. The following commit adds
+`2c4111e6eb001c9b8cf67509edd921cd124d9786`. The following commit adds
 only this report. Resolve the report commit with `git log -1 --format=%H -- ASSEMBLE11-REPORT.md`.
 All evidence is local to Linux and Node 24.22.3 with synthetic data.
-Hosted CI and live clients remain unverified. Main, tags and publication are untouched.
+Hosted CI and live clients remain unverified. This assembly did not push main, tag or publish.
 
 ## Integration
 
@@ -14,7 +14,9 @@ Started at origin/main (5592719), the shipped 1.0.2 with address-only native rea
 2. Merged origin/refill-time-11 (ec02e28) in dbfa679 without conflicts. The refill estimator shares the charging check with the tank summary.
 3. Merged origin/harv-voice-11 (5edc817) in 2dbdc56. In the design document, retained both the family refill question and the Harv voice guidance. In packages/core/model.mjs, retained tankCharging so both answers require the same evidence, and used Harv’s spoken charging line.
 
-Git combined test/mcp.test.mjs and the catalog cleanly. Verified address-only native setup, new tool assertions, utterances and read-only hints. The changelog had no conflict. Added one 1.1.0 section above 1.0.2 and aligned the manifest and lockfile. Extended Harv to refill answers and updated the MCP and desktop sentence fixtures. Reworded two retired identifiers in the historical Pierre report.
+Git combined test/mcp.test.mjs and the catalog cleanly. Verified address-only native setup, new tool assertions, utterances and read-only hints. The initial three merges left the changelog unchanged. Added one 1.1.0 section above 1.0.2 and aligned the manifest and lockfile. Extended Harv to refill answers and updated the MCP and desktop sentence fixtures. Reworded two retired identifiers in the historical Pierre report.
+
+During assembly, origin/v1.1-ship appeared at 56b2779 and remote main also advanced to that commit. The first push was rejected. Merged the parallel ship branch in 2c4111e to preserve both histories. The only conflict was CHANGELOG.md. Combined the family bath example, household charging rate, reserve forecast and MCP and app voice notes into the single 1.1.0 section. Only those notes changed relative to the first local assembly. Repeated the coverage suite, canary, package build and scans after reconciliation.
 
 ## Read-only MCP catalog · 15 tools
 
