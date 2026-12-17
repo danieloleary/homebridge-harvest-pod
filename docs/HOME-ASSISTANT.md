@@ -3,10 +3,11 @@
 Open the Harvest Pod child bridge QR in Homebridge. For Home Assistant,
 you’ll use the pairing code beside it. Leave the QR unscanned in Apple Home.
 
-**Untested in live Home Assistant.** The steps follow the
-[HomeKit Device guide](https://www.home-assistant.io/integrations/homekit_controller/).
-The table pairs verified plugin behavior with expectations from Home Assistant
-Core 2026.1.0. Use the checks below to see what your version shows.
+Home Assistant pairs to the child bridge through **HomeKit Device**. The
+disposable proof below used Home Assistant Core 2026.12.1 and synthetic
+readings. Follow the pairing steps for your setup and use the entity IDs
+Home Assistant gives you.
+[HomeKit Device guide](https://www.home-assistant.io/integrations/homekit_controller/)
 
 ## Pair the child bridge
 
@@ -37,29 +38,35 @@ Put Home Assistant and Homebridge on the same local network, check that
 Zeroconf is enabled and that multicast DNS and the child bridge port can
 pass between them. The Pod itself can stay on the logger side.
 
-## What to look for
+## What Home Assistant shows
 
-| Accessory | What Homebridge sends | Expected HA entity | Device class | Native unit |
-| --- | --- | --- | --- | --- |
-| Thermal Battery | Battery · rounded `BatteryLevel`, `ChargingState` and `StatusLowBattery` | Diagnostic `sensor` | `battery` | % |
-| Tank Temp | Temperature Sensor · `CurrentTemperature` plus a second Battery service | `sensor` plus possible duplicate charge sensor | `temperature`, `battery` | °C, % |
-| Hot Water Temp | Temperature Sensor · `CurrentTemperature` | `sensor` | `temperature` | °C |
-| Water Flow | Generic Valve · `InUse` and `Active` both follow draw above zero | `switch` from `Active`, with `in_use` from `InUse` | No explicit class | On/off, unitless |
-| Heat Call | Contact Sensor · `ContactSensorState` is 1 for a heat request | `binary_sensor` · on means open | `opening` | On/off, unitless |
-| Heat Pump | Status Switch · `On` when power exceeds 100 W | `switch` | No explicit class | On/off, unitless |
+These are the entity IDs, values, and classes from the metric disposable
+instance. Your IDs can differ.
 
-Check temperatures against the plugin preview after converting units if
-needed. Run a hot tap through a fresh observation and compare Water Flow
-and `in_use` while water runs and again after it stops. Check Heat Call
-against a thermostat request and Heat Pump against measured power. A call
-for heat and a running pump are two different readings.
+| Harvest accessory | Entity ID from the proof | Fresh reading | Device class |
+| --- | --- | --- | --- |
+| Thermal Battery | `sensor.thermal_battery` | 25% | `battery` |
+| Tank Temp | `sensor.tank_temp_tank_temperature` | 59 °C | `temperature` |
+| Hot Water Temp | `sensor.hot_water_temp_hot_water_temperature` | 48.9 °C | `temperature` |
+| Water Flow | `switch.water_flow` | On, `in_use: true` | None |
+| Heat Call | `binary_sensor.heat_call` | On (open) | `opening` |
+| Heat Pump | `switch.heat_pump` | On | None |
 
-**Charge can appear twice or be hard to find.** Standalone Battery
-rendering is untested. Look under both Thermal Battery and Tank Temp.
-If both show charge, compare them on the same sample and pick one.
-If neither appears, use the Harvest Pod dashboard. Low charge uses the
-unrounded calculation below 25%. The referenced integration skips a
-separate low-battery binary sensor when the level is present.
+**Charge shows up twice in this run.** Both the standalone Thermal Battery
+and `sensor.tank_temp_battery` were enabled battery diagnostics and read
+25% on the same sample. Pick either for your card. Home Assistant also
+registered five Problem diagnostics, one for each of the other accessories.
+
+A call for heat and a running pump are two different readings. Home
+Assistant exposes Water Flow and Heat Pump as switches. Keep them out of
+control automations. Harvest Pod restores the measured HomeKit state and
+sends no command to the Pod.
+
+With draw and pump power steady, an HA turn-off action showed **Off** for
+both switches immediately. Heat Pump was back **On** at the three-second
+check. Water Flow still showed **Off** at that check, with `in_use: true`.
+Use `in_use` for measured water flow and check the reading's age in
+Harvest Pod.
 
 ## A Glance card for charge first
 
@@ -89,25 +96,47 @@ matching sensors with reliable freshness checks. Replace both IDs and set
 Check the preview against the dashboard before saving. Read left to right
 as charge (%), equivalent gallons (gal), then baths tonight (count).
 
-## Check the limits on a disposable setup
+## Disposable Home Assistant proof
 
-These Home Assistant display checks are **untested**. Use a disposable
-child bridge with synthetic readings and no linked automations.
+On 2026-12-17 UTC, Home Assistant Core 2026.12.1 paired through HomeKit
+Device with a Harvest Pod 1.4.1 child bridge fed by a synthetic logger.
+The runner held the source timestamp fixed as the reading aged past
+15 minutes. Home Assistant still showed its last values about 12 seconds
+after the bridge faulted. All five Problem diagnostics showed **On**.
+After reloading the integration while the same sample was stale, HA
+reported all seven readings as `unavailable`. The Problem diagnostics
+stayed **On**.
 
-- **Switches only report status.** While measurements are steady, toggle
-  Heat Pump and Water Flow once each. The plugin restores measured `On`
-  and `Active` after a fresh write and sends no command to the Pod. Compare
-  States with the measurements and check whether each tile snaps back
-  immediately or needs a refresh. Keep both out of control automations.
-- **Old readings can linger on screen.** Hold the source timestamp fixed
-  for more than 15 minutes while polling continues. A duplicate never
-  renews it. Check States and the card after the next poll, then reload
-  the integration to compare a new read. Record whether HA retains a
-  value, shows a fault or marks it unavailable. A visible number alone
-  can’t prove freshness. Check the source age in Harvest Pod.
-- **Recovery.** Supply a newer, current sample with changed values. Check
-  that the entities and card follow it after the next successful poll.
-  Stale or missing measurements fail HomeKit reads with
-  `SERVICE_COMMUNICATION_FAILURE`. Non-Battery services also expose
-  `StatusFault`. Battery relies on failed reads. Treat missing data as
-  unknown, even if a client still shows zero or off.
+**Check the source age in Harvest Pod.** A number, switch state, or
+`in_use` value can linger in HA after the reading expires. The separate
+Problem sensors raise a fault for the non-Battery services. Both Battery
+services rely on failed HomeKit reads.
+
+A newer source sample reached the bridge on its next scheduled poll.
+Both temperatures recovered to 60 °C and 43.3 °C, Water Flow went Off
+with `in_use: false`, and Heat Call and Heat Pump went Off. The Problem
+diagnostics cleared. Both charge sensors recovered to 44% about 52 seconds
+after the bridge recovered. All seven kept their entity IDs, and recovery
+required no further reload or re-pairing.
+
+The evidence covers the metric entity registry and States API on an
+isolated network. Glance rendering, household network discovery, Apple
+Home, Siri, and Matter remain unverified by this run.
+
+### Run the proof yourself
+
+From the repository checkout, with a supported Node version and a running
+Linux Docker engine, run the fixture below. Allow about six minutes after
+the first bridge reading, plus image downloads and Home Assistant startup.
+
+```sh
+npm ci --ignore-scripts
+bash scripts/ha-proof/run.sh
+```
+
+The runner pairs a fresh Home Assistant instance with a synthetic child
+bridge on an internal Docker network. It prints UTC evidence from Home
+Assistant's entity registry and States API. It generates disposable pairing
+material and a local Home Assistant owner account in Docker volumes, then
+removes the containers, network, and volumes when it exits. Everything
+runs against the fixture and the instance created for this proof.
