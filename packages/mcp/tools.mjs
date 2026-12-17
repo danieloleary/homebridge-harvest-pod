@@ -1,5 +1,6 @@
 import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
 import { instruments } from '../core/presentation.mjs'
+import { costSentence, flowSentence, healthSentence, houseSentence, pumpSentence, recoverySentence, waterSentence } from './sentences.mjs'
 import { costReport, heatRuntime, observedFlow, privateEvidence, recoveryReport } from './history.mjs'
 
 const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
@@ -72,12 +73,13 @@ function checkInput(tool, args) {
 }
 
 const availability = (value) => value === null || value === undefined ? 'unavailable' : 'available'
-const unavailable = (reason) => ({ availability: 'unavailable', reason })
+const unavailable = (reason, sentence) => ({ availability: 'unavailable', reason, sentence })
+const unknownTool = () => unavailable('unknown_tool', "I don't know how to answer that one yet.")
 
 export function askTools(state, { evidencePath, plannedGallons, now = Date.now } = {}) {
   return async (name, args = {}) => {
     const tool = tools.find(({ definition }) => definition.name === name)
-    if (!tool) return unavailable('unknown_tool')
+    if (!tool) return unknownTool()
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
     const { observation, meta, reachable, failure, software, answers } = state.read({ plannedGallons: demand })
@@ -99,7 +101,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'time_to_full':
       return { ...source, ...answers[name] }
     case 'hot_water_now':
-      return { ...source, temperatureF: present?.HotWaterTemp.fahrenheit ?? null,
+      return { ...source, sentence: waterSentence(meta, present), temperatureF: present?.HotWaterTemp.fahrenheit ?? null,
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
         availability: availability(present?.HotWaterTemp.fahrenheit ?? present?.WaterFlow.gallonsPerMinute) }
     case 'heat_pump_state': {
@@ -110,37 +112,46 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const runtime = state.history && (args.from || today.valueOf() > start)
         ? heatRuntime(await state.history(from, to)) : null
       return { ...source, ...pump, availability: availability(pump?.running ?? runtime),
-        stage: null, runtime, runtimeWindow: runtime ? { from, to } : null }
+        sentence: pumpSentence(meta, pump, runtime), stage: null, runtime, runtimeWindow: runtime ? { from, to } : null }
     }
     case 'house_calls':
       return { ...source, availability: availability(call?.label), call: call?.label ?? null,
+        sentence: houseSentence(meta, call?.label, present?.tankDeliveringHeat),
         heatRequested: call?.active ?? null, tankDeliveringHeat: present?.tankDeliveringHeat ?? null,
         heatPumpRunning: pump?.running ?? null, coolingApparentVA: present?.coolingVA ?? null }
     case 'last_night_recovery': {
       const recovery = recoveryReport(await privateEvidence(evidencePath), args.date, now())
-      return recovery ? { source: 'paired-thermostat-export', availability: 'available', ...recovery }
-        : { source: 'paired-thermostat-export', ...unavailable('no_paired_morning') }
+      return recovery ? { source: 'paired-thermostat-export', availability: 'available', ...recovery, sentence: recoverySentence(recovery) }
+        : { source: 'paired-thermostat-export',
+          ...unavailable('no_paired_morning', "I don't have a morning reading that pairs the room temperature with its target.") }
     }
     case 'energy_report':
-      return { ...source, ...unavailable('vendor_report_contract_uncaptured') }
+      return { ...source,
+        ...unavailable('vendor_report_contract_uncaptured', "I can't get the energy report from the Pod yet.") }
     case 'cost_truth': {
       const cost = costReport(await privateEvidence(evidencePath), args.from, args.to)
-      return cost ? { source: 'paired-meter-and-tariff-export', availability: 'available', ...cost }
-        : { source: 'paired-meter-and-tariff-export', ...unavailable('no_priced_heating_intervals') }
+      return cost ? { source: 'paired-meter-and-tariff-export', availability: 'available', ...cost, sentence: costSentence(cost) }
+        : { source: 'paired-meter-and-tariff-export',
+          ...unavailable('no_priced_heating_intervals', "I don't have heating readings paired with rates for that stretch.") }
     }
     case 'flow_events': {
       const { from, to } = args
-      if (!state.history) return { ...source, ...unavailable('logger_history_required') }
+      if (!state.history) return { ...source,
+        ...unavailable('logger_history_required', "I need the logger's history to see when you used hot water.") }
       const observations = await state.history(from, to)
       const events = observedFlow(observations)
       const samples = observations.filter((row) => row.WaterFlow.active !== null).length
       return { ...source, from, to, events, samples, availability: samples ? 'available' : 'unavailable',
+        sentence: flowSentence(events, samples),
         method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }
     }
     case 'schedule_read': {
       const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
       const firmware = observation?.firmware ?? null
       return { ...source, ...settings, firmware, availability: availability(settings.ratePlan ?? firmware),
+        sentence: settings.ratePlan
+          ? `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
+          : "I can't read the rate plan, schedule or reserve yet.",
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health':
@@ -149,14 +160,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         loggerReadable: meta.source === 'logger-db' ? reachable : null,
         firmware: observation?.firmware ?? null,
         firmwareKnown: observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null,
-        software, failure }
+        sentence: healthSentence(meta, reachable), software, failure }
     default:
-      return unavailable('unknown_tool')
+      return unknownTool()
     }
   }
 }
 
 export function toolError(error) {
   const { code, message } = safeError(error)
-  return { availability: 'unavailable', reason: code, message }
+  return { ...unavailable(code, "I couldn't get that answer for you."), message }
 }

@@ -13,7 +13,7 @@ For a segmented network, select `logger-db` to read SQLite in read-only mode, or
 ## 1. Address-only setup
 
 Removed the installer request, session storage, cookie handling and renewal
-from `packages/core/native.mjs`. Removed **`labelPassword`** from
+from `packages/core/native.mjs`. Removed the obsolete password field from
 `packages/homebridge/config.schema.json` and
 `packages/homebridge/homebridge-ui/public/index.html`. Owners upgrading
 should remove that obsolete field from saved settings. The plugin ignores
@@ -35,7 +35,7 @@ Updated `README.md`, `CHANGELOG.md` and these files under `docs/` —
 
 ## 2. Plain local reads
 
-Removed the Mode-source header from `packages/core/native.mjs`, request
+Removed the custom source header from `packages/core/native.mjs`, request
 recording in `packages/fake-pod/server.mjs`, the smoke fixture in
 `packages/fake-pod/test/smoke.test.mjs`, `docs/API-CENSUS.md` and
 `docs/openapi.yaml`. The core fixture verifies that the only header the
