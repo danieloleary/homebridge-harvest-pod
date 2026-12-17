@@ -2,12 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
-<<<<<<< HEAD
-import { midCharge, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
-=======
-import { syntheticLabel } from '../packages/fake-pod/server.mjs'
 import { familyCapacitySentence, midCharge, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
->>>>>>> origin/v1.1-candidate
 import { fake, fixtureTime, iso, loggerFixture } from './support.mjs'
 
 test('a mid-charge tank covers five showers and reports the arithmetic', async (t) => {
