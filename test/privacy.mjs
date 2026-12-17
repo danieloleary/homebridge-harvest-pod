@@ -28,6 +28,7 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
   const config = { host, listenerEnabled: true, listenerPort, agentToken: randomBytes(24).toString('hex'),
     pollIntervalSeconds: 5 }
   const api = new HomebridgeAPI()
+  api.user.setStoragePath(storage)
   let polls = 0
   const completed = [Promise.withResolvers(), Promise.withResolvers()]
   t.mock.timers.enable({ apis: ['setTimeout'] })

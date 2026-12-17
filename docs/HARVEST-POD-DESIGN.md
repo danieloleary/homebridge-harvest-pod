@@ -46,6 +46,9 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Native setup asks for the local Pod address. Test Connection fills the vessel when a reading is available.
 - Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
 - Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.
+- Show a new household key once and list active keys by name. Use explicit
+  Generate, Revoke, and Show key actions. Put the HTTP cleartext warning next
+  to the local access switch.
 
 ### README and docs site (the storefront)
 - Hero: the vessel at a real charge level, dark background, one line: "Your thermal battery, beautifully visible." Then install. Beauty first, but the install command is never more than one screen away.
