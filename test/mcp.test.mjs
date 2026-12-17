@@ -284,10 +284,11 @@ test('refill needs no history at 98 percent but still expires after 15 minutes',
   const full = { charge: 98, gallons: 196 }
   const answer = await refill(full, FRESHNESS_MS)
   assert.equal(answer.minutes_to_full, 0)
-  assert.equal(answer.sentence, "At 98 percent the tank is already full, so there's nothing to refill.")
+  assert.equal(answer.sentence, "I'm already full at 98 percent. No refill needed.")
   const stale = await refill(full, FRESHNESS_MS + 1)
   assert.equal(stale.reason, 'stale')
   assert.equal(stale.minutes_to_full, null)
+  assert.equal(stale.sentence, "My last tank reading is 15 minutes old, so it's stale. I need a fresh reading to estimate refill time.")
 })
 
 test('refill pools net gains over charging time, including plateaus and the latest sample', async (t) => {
@@ -297,7 +298,7 @@ test('refill pools net gains over charging time, including plateaus and the late
   assert.equal(answer.charge_gal_per_hour, 40)
   assert.equal(answer.gallons_to_full, 40)
   assert.equal(answer.minutes_to_full, 60)
-  assert.equal(answer.sentence, 'The tank is charging at an estimated 40 equivalent gallons per hour and should be full in about 60 minutes.')
+  assert.equal(answer.sentence, "I'm charging at an estimated 40 equivalent gallons per hour. I should be full in about 60 minutes.")
 })
 
 test('idle refill separates charging time from the wait for cheap power', async (t) => {
@@ -305,7 +306,7 @@ test('idle refill separates charging time from the wait for cheap power', async 
   const answer = await refill({})
   assert.equal(answer.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
   assert.equal(answer.minutes_to_full, 100)
-  assert.equal(answer.sentence, 'The assumed EV2-A cheap window starts at midnight Pacific, and refilling should take about 100 minutes once charging starts at 24 equivalent gallons per hour.')
+  assert.equal(answer.sentence, 'The assumed EV2-A cheap window starts at midnight Pacific. Once I start charging at an estimated 24 equivalent gallons per hour, I should be full in about 100 minutes.')
   const morning = familyTime + 8 * 60 * minute
   const open = refillFixture(t, run(60, [100, 102, 104], morning), morning)
   assert.match((await open({})).sentence, /already open/)

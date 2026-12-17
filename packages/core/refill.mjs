@@ -52,11 +52,11 @@ export function refillAnswer(observation, meta, window, measurement) {
   }
   if (meta.status === 'stale') {
     return { ...result, reason: 'stale',
-      sentence: "I can't estimate refill time because the last tank reading is over 15 minutes old." }
+      sentence: `My last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale. I need a fresh reading to estimate refill time.` }
   }
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
-      sentence: `At ${percent} percent the tank is already full, so there's nothing to refill.` }
+      sentence: `I'm already full at ${percent} percent. No refill needed.` }
   }
   // Logger snapshots have no capacity field. A zero reading cannot establish
   // the scale between percent and equivalent gallons.
@@ -80,8 +80,8 @@ export function refillAnswer(observation, meta, window, measurement) {
   const speed = `${Number(rate.toPrecision(3))} equivalent gallons per hour`
   const timing = window.open ? 'is already open' : 'starts at midnight Pacific'
   const sentence = charging
-    ? `The tank is charging at an estimated ${speed} and should be full in ${duration}.`
-    : `The assumed EV2-A cheap window ${timing}, and refilling should take ${duration} once charging starts at ${speed}.`
+    ? `I'm charging at an estimated ${speed}. I should be full in ${duration}.`
+    : `The assumed EV2-A cheap window ${timing}. Once I start charging at an estimated ${speed}, I should be full in ${duration}.`
   return { ...result, availability: 'available', reason: null, minutes_to_full: minutes,
     charge_gal_per_hour: rate, charging_episodes: episodes, sentence }
 }
