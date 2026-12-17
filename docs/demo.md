@@ -1,0 +1,56 @@
+---
+title: Meet Harv, live demo
+---
+
+# The unofficial UI for Harvest: HARV
+
+Harvest for Humans. How much hot water is left, answered at a glance.
+
+<video controls playsinline muted loop width="360" src="images/harvest-app-demo.mp4"></video>
+
+*The app through a day: morning charge, bath time, a shower, refill.
+Synthetic readings, real Harv.*
+
+## Try the glance
+
+Drag the charge. Baths and showers use the same math as the plugin:
+60-gallon reserve, 30 gallons a shared bath, 10 a shower, 218.96
+equivalent gallons at full.
+
+<div style="max-width:420px;margin:1rem 0;padding:1rem;border:1px solid #d8d2c4;border-radius:24px;background:#F7F4EF;color:#101418">
+  <div style="font-size:2.2rem;font-weight:700"><span id="pct">79</span>% full</div>
+  <div id="gal" style="opacity:.75"></div>
+  <input id="charge" type="range" min="0" max="100" value="79" style="width:100%">
+  <div style="display:flex;gap:1rem;justify-content:space-between;text-align:center">
+    <div><div id="left" style="font-size:1.4rem;font-weight:700"></div><div>Gallons left</div></div>
+    <div><div id="baths" style="font-size:1.4rem;font-weight:700"></div><div>Baths tonight</div></div>
+    <div><div id="showers" style="font-size:1.4rem;font-weight:700"></div><div>Showers</div></div>
+  </div>
+  <p id="sentence" style="margin:.8rem 0 0"></p>
+</div>
+
+<script>
+const CAP=218.96, RES=60;
+function render(){
+  const pct=+document.getElementById('charge').value;
+  const gal=CAP*pct/100, left=Math.max(0,gal-RES);
+  const baths=Math.floor(left/30), showers=Math.floor(left/10);
+  document.getElementById('pct').textContent=pct;
+  document.getElementById('gal').textContent='about '+gal.toFixed(0)+' equivalent gallons';
+  document.getElementById('left').textContent=left.toFixed(0);
+  document.getElementById('baths').textContent=baths;
+  document.getElementById('showers').textContent=showers;
+  document.getElementById('sentence').textContent = baths>0
+    ? "I'm at "+pct+" percent. That's "+baths+" shared bath"+(baths>1?"s":"")+" or "+showers+" showers tonight."
+    : "I'm at "+pct+" percent and near my reserve. Give me time to refill.";
+}
+document.getElementById('charge').addEventListener('input',render); render();
+</script>
+
+## Get your own
+
+[Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
+· [Meet Harv](meet-harv.html) · [Harvest Thermal](https://www.harvest-thermal.com/)
+
+Unofficial, with love. Thank you to the Harvest team for the smartest
+device in our house.
