@@ -19,6 +19,16 @@ Tests wait for both setup requests before checking refreshed state.
 Browser diagnostics identify the engine and version, and form-action
 errors redact generated access keys.
 
+## Hosted gate evidence
+
+GitHub Actions tested commit `6485dbb`. On Ubuntu
+24.04 with Node 24.22.2, both Chromium and WebKit installed and passed
+the same synthetic settings and dashboard tests. The Linux job passed
+both the generated SQLite canary and the full disposable child bridge
+suite. The macOS Node 24.22.2 coverage job and the Linux ARM64 packed
+worker job also passed.
+[GitHub Actions run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50178295974)
+
 ## Local gate evidence
 
 Cloud Linux x64, Debian 13, Node 24.22.3, npm 11.19.1, and UTC.
@@ -34,9 +44,6 @@ The final fixture runs used `npm ci --ignore-scripts`.
 | Read-only contracts | **Verified.** The catalog fixtures exercised all 20 MCP tool names. The loopback privacy fixture confirmed the 300-second Native floor and the four allowed read routes. Harv wording and stale-source behavior passed their existing checks. |
 | Workflow, docs, and package | **Verified.** Actionlint 1.7.12 and `npm run check:docs` passed. The packaged plugin installed in a disposable prefix and read fixture logger history through its worker. |
 | Privacy | **Verified.** Checksum-verified Gitleaks 8.30.1 found no leaks in the candidate history, synthetic sample logs, or packed archive. |
-
-Hosted runner receipts are tracked on the branch workflow.
-[GitHub Actions](https://github.com/danieloleary/homebridge-harvest-pod/actions/workflows/verify.yml?query=branch%3Afirstrun-ci-14)
 
 ## Client evidence
 
