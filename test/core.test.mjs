@@ -25,13 +25,15 @@ test('concurrent native refreshes share one set of local reads', async (t) => {
   assert.equal(state.read().software.rebootPending, false)
 })
 
-test('a denied snapshot stops after one plain GET', async () => {
+test('a denied snapshot with legacy settings stops after one plain GET', async () => {
   const requests = []
   const request = async (url, options) => {
     requests.push(options)
     return new Response(null, { status: 403 })
   }
-  await assert.rejects(transportFor({ host: 'pod.local' }, { request }).latest(), /HTTP 403/)
+  const legacy = { host: 'pod.local', labelPassword: crypto.randomUUID(), pollIntervalSeconds: 60 }
+  await assert.rejects(transportFor(legacy, { request }).latest(), /HTTP 403/)
+  assert.equal(requests[0]?.body, undefined)
   assert.equal(requests.length, 1)
   assert.equal(requests[0].method, 'GET')
   assert.equal(requests[0].credentials, 'omit')
