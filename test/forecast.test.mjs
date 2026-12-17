@@ -70,3 +70,41 @@ test('85% coverage and a 45-minute gap are inclusive, including at midnight', as
   assert.equal(result.evenings[0].coverage_percent, 85)
   assert.equal(result.estimated_draw_gal, 43)
 })
+
+test('an extra second beyond either evening limit removes the third evening', async (t) => {
+  const second = 1 / 60
+  for (const gaps of [[[0, 27 + second], [435, 480]], [[435 - second, 480]], [[0, 45 + second]]]) {
+    const answer = await forecast(t, { gaps })
+    assert.equal(answer.complete_evenings, 2)
+    assert.equal(answer.reason, 'insufficient_evening_history')
+    assert.equal(answer.lasts_to_next_charge, null)
+  }
+})
+
+test('a null endpoint cancels the preceding draw while a measured zero closes it', async (t) => {
+  const unknown = await forecast(t, { nulls: [185] })
+  assert.equal(unknown.evenings[0].coverage_percent, 470 / 480 * 100)
+  assert.equal(unknown.estimated_draw_gal, 25)
+  assert.match(unknown.sentence, /partial evenings/)
+  const zero = await forecast(t)
+  assert.equal(zero.estimated_draw_gal, 36)
+})
+
+test('a partial evening counts only the remaining fraction of a draw at observation time', async (t) => {
+  // The reading lands two minutes into a five-minute draw. At 90% coverage
+  // the remaining 3 × 2 gallons become 6.67, rounded up to seven.
+  const evening = sampledEvening(1, 10).slice(5, 92)
+
+  // Leave 23 minutes at the start and 25 at the end uncovered.
+  evening.unshift({ time: evening[0].time - 2 * minute, draw: 0 })
+  const time = familyTime + 62 * minute
+  const { path } = loggerFixture(t, { rows: [
+    ...sampledEvening(3, 0), ...sampledEvening(2, 0), ...evening, { time, gallons: 66 },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => time + 5 * minute })
+  await state.refresh()
+  const answer = await askTools(state)('will_it_last')
+  assert.equal(answer.evenings[0].coverage_percent, 90)
+  assert.equal(answer.estimated_draw_gal, 7)
+  assert.equal(answer.lasts_to_next_charge, false)
+})
