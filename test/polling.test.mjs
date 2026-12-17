@@ -4,8 +4,8 @@ import { startPolling } from '../packages/homebridge/index.mjs'
 
 test('polling doubles after failures, caps at one hour and resets on success', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const results = [true, false, false, false, false, false, true, true]
-  const refresh = t.mock.fn(async () => ({ reachable: results.shift() }))
+  const results = ['fresh', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'unavailable', 'stale', 'fresh']
+  const refresh = t.mock.fn(async () => ({ meta: { status: results.shift() } }))
   const stop = startPolling({ refresh }, () => {})
   await Promise.resolve()
   let calls = 1
@@ -23,7 +23,7 @@ test('polling doubles after failures, caps at one hour and resets on success', a
 
 test('shutdown during a refresh cancels future work', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const refresh = t.mock.fn(async () => ({ reachable: true }))
+  const refresh = t.mock.fn(async () => ({ meta: { status: 'fresh' } }))
   const update = t.mock.fn()
   const stop = startPolling({ refresh }, update, 5)
   stop()

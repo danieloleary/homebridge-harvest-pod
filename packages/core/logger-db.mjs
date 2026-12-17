@@ -1,8 +1,8 @@
-import { copyFileSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs'
+import { closeSync, copyFileSync, mkdtempSync, openSync, readSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { mapLogger, PodError } from './model.mjs'
+import { flowRate, mapLogger, PodError } from './model.mjs'
 
 export const MAX_HISTORY_DAYS = 31
 const MAX_ROWS = 50_000
@@ -37,16 +37,34 @@ function copySnapshot(path, destination) {
   throw new PodError('logger_unavailable', 'The logger database changed or disappeared while it was being copied.')
 }
 
-function openSnapshot(path) {
-  // SQLite rebuilds the WAL index in private scratch space. Opening the source
-  // directly could create or change its shared-memory sidecar even in read-only mode.
-  let source
+function usesWal(path) {
+  // The database header marks the file-format write and read versions at 18 and 19.
+  const fd = openSync(path, 'r')
   try {
-    source = realpathSync(path)
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error
-    throw new PodError('logger_unavailable', 'The logger database could not be found.', { cause: error })
+    const versions = Buffer.alloc(2)
+    return readSync(fd, versions, 0, versions.length, 18) === versions.length && versions.includes(2)
+  } finally {
+    closeSync(fd)
   }
+}
+
+function openReadOnly(path, rollback = false) {
+  const db = new DatabaseSync(path, { readOnly: true, allowExtension: false })
+  try {
+    // If the writer switches to WAL after we inspect the header, exclusive
+    // locking mode keeps SQLite from opening a shared-memory file on the source.
+    if (rollback) db.exec('PRAGMA locking_mode = EXCLUSIVE')
+    db.exec('PRAGMA query_only = ON; PRAGMA trusted_schema = OFF; PRAGMA temp_store = MEMORY;')
+    return db
+  } catch (error) {
+    db.close()
+    throw error
+  }
+}
+
+function openSnapshot(source, { requireWal = false } = {}) {
+  // Rebuild the WAL index in private scratch space without touching the
+  // logger's sidecars. Rollback-mode reads below use SQLite's actual locks.
   const sourceDirectory = dirname(source)
   const tempRoot = realpathSync(tmpdir())
   const scratchRoot = sourceDirectory === tempRoot ? realpathSync(homedir()) : tempRoot
@@ -66,12 +84,44 @@ function openSnapshot(path) {
   }
   try {
     copySnapshot(source, destination)
-    db = new DatabaseSync(destination, { readOnly: true, allowExtension: false })
-    db.exec('PRAGMA query_only = ON; PRAGMA trusted_schema = OFF; PRAGMA temp_store = MEMORY;')
+    if (requireWal && !usesWal(destination)) {
+      close()
+      return null
+    }
+    db = openReadOnly(destination)
     return { db, close }
   } catch (error) {
     close()
     throw error
+  }
+}
+
+function openRollback(source) {
+  const db = openReadOnly(source, true)
+  return { db, close: () => db.close() }
+}
+
+function openLogger(path, { retainSnapshot = false } = {}) {
+  try {
+    const source = realpathSync(path)
+    if (fileState(source) === null) throw new PodError('logger_unavailable', 'The logger database could not be found.')
+    if (usesWal(source)) {
+      const wal = openSnapshot(source, { requireWal: true })
+      if (wal) return wal
+    }
+    const rollback = openRollback(source)
+    if (!retainSnapshot) return rollback
+    try {
+      // Hold a real SQLite read lock while copying the committed database.
+      // History requests use the private copy between polls.
+      rollback.db.exec('BEGIN; PRAGMA schema_version;')
+      return openSnapshot(source)
+    } finally {
+      rollback.close()
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    throw new PodError('logger_unavailable', 'The logger database could not be found.', { cause: error })
   }
 }
 
@@ -99,12 +149,17 @@ export function loggerTransport(path, { retainSnapshot = false } = {}) {
   // The running bridge owns one read-only snapshot per poll. Client queries
   // must never create scratch files, including before the first good poll.
   let snapshot
+  const close = () => {
+    const previous = snapshot
+    snapshot = undefined
+    previous?.close()
+  }
   const withDb = (read) => {
     if (retainSnapshot) {
       if (!snapshot) throw new PodError('logger_unavailable', 'Waiting for a logger snapshot.')
       return read(snapshot.db)
     }
-    const { db, close } = openSnapshot(path)
+    const { db, close } = openLogger(path)
     try {
       return read(db)
     } finally {
@@ -113,9 +168,13 @@ export function loggerTransport(path, { retainSnapshot = false } = {}) {
   }
 
   const select = (db) => {
-    const hasProtocol = db.prepare(
-      "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'pod_protocol_status'",
-    ).get()
+    const tables = db.prepare(
+      "SELECT name FROM sqlite_schema WHERE type = 'table' AND name IN ('pod_status', 'pod_protocol_status')",
+    ).all().map(({ name }) => name)
+    if (!tables.includes('pod_status')) {
+      throw new PodError('logger_unreadable', 'The logger database has no pod_status table.')
+    }
+    const hasProtocol = tables.includes('pod_protocol_status')
     const join = hasProtocol ? 'LEFT JOIN pod_protocol_status AS protocol ON protocol.observed_at = status.timestamp' : ''
     const snapshot = hasProtocol ? "CASE WHEN json_valid(protocol.snapshot_json) THEN protocol.snapshot_json END" : 'NULL'
     return `SELECT status.*, json_extract(${snapshot}, '$.T1') AS tank_temp_f,
@@ -126,28 +185,29 @@ export function loggerTransport(path, { retainSnapshot = false } = {}) {
 
   return {
     source: 'logger-db',
-    close() {
-      snapshot?.close()
-      snapshot = undefined
-    },
+    close,
     async latest() {
       if (retainSnapshot) {
-        const next = openSnapshot(path)
-        snapshot?.close()
-        snapshot = next
+        close()
+        snapshot = openLogger(path, { retainSnapshot })
       }
-      return withDb((db) => {
-        const row = db.prepare(`${select(db)} ORDER BY status.timestamp DESC LIMIT 1`).get()
-        return row ? mapLogger(row) : null
-      })
+      try {
+        return withDb((db) => {
+          const row = db.prepare(`${select(db)} ORDER BY status.timestamp DESC LIMIT 1`).get()
+          return row ? mapLogger(row) : null
+        })
+      } catch (error) {
+        close()
+        throw error
+      }
     },
     *flowBefore(observedAt) {
       if (retainSnapshot && !snapshot) return
-      const { db, close } = snapshot ?? openSnapshot(path)
+      const { db, close } = snapshot ?? openLogger(path)
       try {
         const rows = db.prepare(`SELECT timestamp, hot_water_gpm FROM pod_status
           WHERE timestamp < ? ORDER BY timestamp DESC`).iterate(observedAt)
-        for (const row of rows) yield { time: Date.parse(row.timestamp), gpm: row.hot_water_gpm }
+        for (const row of rows) yield { time: Date.parse(row.timestamp), gpm: flowRate(row.hot_water_gpm) }
       } finally {
         if (!retainSnapshot) close()
       }

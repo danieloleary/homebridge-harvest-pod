@@ -136,7 +136,7 @@ test('freshness comes from observation time and survives duplicate polls and rea
   await state.refresh()
   assert.equal(state.read().reachable, false)
   assert.equal(state.read().meta.observedAt, iso(fixtureTime))
-  assert.match(siriState(state.read()).sentence, /last Thermal Battery reading/)
+  assert.match(siriState(state.read()).sentence, /can't see a Thermal Battery reading/)
   pod.drop(false)
   pod.observe({ TS: clock - 1, SOC: 0, P1: 0 })
   await state.refresh()

@@ -65,10 +65,11 @@ export function startPolling(state, refreshHomeKit, seconds, source) {
   let stopped = false
 
   async function poll() {
-    // A stale observation can still be a successful read. Only back off on failure.
-    const { reachable } = await state.refresh()
+    // Stale telemetry still proves the source can supply a reading. An
+    // empty result does not restore coverage or reset the retry interval.
+    const { meta } = await state.refresh()
     if (stopped) return
-    delay = reachable ? base : Math.min(delay * 2, 3600)
+    delay = meta.status === 'unavailable' ? Math.min(delay * 2, 3600) : base
     // Schedule after completion so slow reads never overlap.
     timer = setTimeout(poll, delay * 1000)
     refreshHomeKit()
