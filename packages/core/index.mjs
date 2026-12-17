@@ -152,7 +152,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   }
 
   async function pollOnce() {
-    const restored = reachable !== null && !covered
+    const restored = !covered && (reachable !== null || failure !== null)
     transition()
     let reached = false
     try {
@@ -247,6 +247,15 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       return getMeta(time).status === 'fresh' ? current.time + FRESHNESS_MS + 1 - time : null
     },
     checkFreshness: transition,
+    faultPolling(phase) {
+      // Keep the last observation time for provenance and withdraw its values.
+      covered = false
+      reachable = null
+      lastStatus = 'unavailable'
+      // Unexpected callback errors may contain owner data in any field.
+      failure = { code: 'poll_callback_failed', message: 'A telemetry callback failed.' }
+      onEvent('error', 'poll_callback_failed', { source: transport.source, phase, ...failure })
+    },
     refresh() {
       // Concurrent refresh callers share even a slow read. Clear failures too
       // so the next scheduled poll can recover.

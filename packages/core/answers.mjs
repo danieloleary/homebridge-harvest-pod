@@ -128,7 +128,7 @@ function heatPumpAnswer(observation, meta, failure) {
   }
   if (pump?.running == null) {
     let why = "I don't have a current power reading."
-    if (failure) {
+    if (failure && failure.code !== 'poll_callback_failed') {
       if (meta.source === 'logger-db') why = "I can't read the logger to check."
       else why = failure.code === 'network_error' ? "I can't reach the Pod to check." : "I can't read usable telemetry from the Pod."
     }
