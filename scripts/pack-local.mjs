@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -16,17 +16,13 @@ export function stagePackage(destination) {
   for (const name of ['core', 'homebridge', 'mcp']) {
     cpSync(join(root, 'packages', name), join(destination, 'packages', name), { recursive: true })
   }
-  for (const name of ['design-tokens.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'MAINTENANCE.md', 'llms.txt']) {
-    cpSync(join(root, name), join(destination, name))
+  // Pages uses the full docs tree. Only stage owner references and their assets for npm.
+  for (const file of [
+    'LICENSE', 'README.md', 'CHANGELOG.md', 'design-tokens.json', 'assets/logo.svg',
+    'docs/ACCESSORY-PRESENTATION.md', 'docs/images/thermal-battery.png',
+  ]) {
+    cpSync(join(root, file), join(destination, file))
   }
-  mkdirSync(join(destination, 'assets'), { recursive: true })
-  cpSync(join(root, 'assets', 'logo.svg'), join(destination, 'assets', 'logo.svg'))
-  // Keep repository-only Markdown out of the published package.
-  const repoOnlyDocs = new Set(['docs/BUILDER-PROMPTS.md', 'docs/PAIRED-ANALYSIS.md'])
-  cpSync(join(root, 'docs'), join(destination, 'docs'), {
-    recursive: true,
-    filter: (source) => !repoOnlyDocs.has(relative(root, source).split(sep).join('/')),
-  })
   writeJson(join(destination, 'config.schema.json'), schema)
   writeJson(join(destination, 'package.json'), {
     ...manifest, main: './packages/homebridge/index.mjs',
