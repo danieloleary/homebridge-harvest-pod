@@ -16,6 +16,7 @@ const guides = [
 ]
 const githubServiceRoutes = new Set(['/issues', '/releases', '/security/advisories/new'])
 const githubVersionRelease = /^\/releases\/tag\/v\d+\.\d+\.\d+$/
+const githubActionsRun = /^\/actions\/runs\/\d+(?:\/job\/\d+)?$/
 
 function* descendants(node) {
   for (const child of node.childNodes ?? []) {
@@ -64,7 +65,7 @@ function destination(source, link) {
     const revisionPath = route.match(/^\/(?:blob|tree)\/main\/(.+)$/)
     if (revisionPath) return { path: revisionPath[1], fragment }
     // These GitHub service pages have no file in the checkout.
-    if (!fragment && (githubServiceRoutes.has(route) || githubVersionRelease.test(route))) return {}
+    if (!fragment && (githubServiceRoutes.has(route) || githubVersionRelease.test(route) || githubActionsRun.test(route))) return {}
     throw new Error('unknown repository URL')
   }
   const siteRoute = routeWithin(url, site)
