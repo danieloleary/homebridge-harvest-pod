@@ -1,6 +1,6 @@
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
-The first review graded whether available data could answer each catalog question. **Validated** means the data supported an answer. **Partial** identifies a missing input or run. **Not yet** identifies a blocker. A release that regresses a validated case does not ship. The historical grades describe data feasibility. The shipped MCP exposes the 10 Ask tools.
+The first review graded whether available data could answer each catalog question. **Validated** means the data supported an answer. **Partial** identifies a missing input or run. **Not yet** identifies a blocker. A release that regresses a validated case does not ship. The historical grades describe data feasibility. The MCP exposes the 10 original Ask tools and five additions. See the [1.3 fixture grades](../RESERVE-MODEL-13-REPORT.md#fixture-grades) for current build coverage.
 
 Score at first grading, Dec 14, 2026: **17 validated, 4 partial, 4 not yet.**
 

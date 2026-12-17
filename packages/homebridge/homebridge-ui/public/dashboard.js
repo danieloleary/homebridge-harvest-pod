@@ -167,8 +167,9 @@
       const native = form.elements.transport.value === 'native'
       byId('native-fields').hidden = !native
       byId('logger-fields').hidden = native
-      const perShower = form.elements.galPerShower
-      perShower.setCustomValidity(perShower.valueAsNumber === 0 ? 'Enter an amount greater than zero.' : '')
+      for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
+        input.setCustomValidity(input.valueAsNumber === 0 ? 'Enter an amount greater than zero.' : '')
+      }
       const data = values()
       byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
     }

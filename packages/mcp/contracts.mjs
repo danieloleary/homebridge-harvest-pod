@@ -1,0 +1,134 @@
+// A missing measurement may be null. Optional keys are reserved for fields
+// omitted by older transports or payloads that require historical evidence.
+const string = { type: 'string' }
+const flag = { type: ['boolean', 'null'] }
+const text = { type: ['string', 'null'] }
+const timestamp = { ...string, format: 'date-time' }
+const nullable = schema => ({ anyOf: [schema, { type: 'null' }] })
+const list = items => ({ type: 'array', items })
+const record = properties => ({
+  type: 'object', properties, additionalProperties: false,
+  required: Object.keys(properties),
+})
+const quantity = description => ({ type: ['number', 'null'], description })
+const seconds = quantity('Seconds')
+const minutes = quantity('Minutes')
+const gallons = quantity('US gallons equivalent at 110 °F')
+const flow = quantity('US gallons per minute')
+const temperature = quantity('Degrees Fahrenheit')
+const percent = quantity('Percent')
+const count = { type: ['integer', 'null'], minimum: 0 }
+const answer = {
+  availability: { type: 'string', enum: ['available', 'unavailable'] },
+  sentence: string,
+}
+const budget = {
+  soc_gal: gallons, reserve_gal: gallons, gallons_above_reserve: gallons,
+  reserve_source: { enum: ['configured', 'pod_properties', 'default'] },
+}
+const confidence = { enum: ['moderate', 'low', 'unavailable'], description: 'Confidence in the above-reserve budget' }
+const running = {
+  measured_flow: { ...flag, description: 'Any positive flow' },
+  in_use: { ...flag, description: 'Inferred draw at or above 0.3 US gallons per minute' },
+  hot_water_gpm: flow,
+}
+const shower = {
+  ...running, sustained: flag, likely_shower: flag, likely_bath: flag, draw_started_at: nullable(timestamp),
+  minutes_so_far: minutes, approximate_gallons: quantity('US gallons'), flow_samples: count, nominal_sample_minutes: minutes,
+}
+const window = { cheap_window_starts_at: timestamp, cheap_window_open: flag, assumed_rate_plan: string, reason: text }
+const range = { from: timestamp, to: timestamp }
+const cost = quantity('Amount in the reported currency')
+const kwh = quantity('Kilowatt-hours')
+const payloads = {
+  tank_state: {
+    ...budget, confidence, planned_gal: gallons, enough_for_plan: flag, percent, exactPercent: percent,
+    equivalentGallons: gallons, capacityEquivalentGallons: gallons, capacitySource: text, trend: text,
+    equivalentAtFahrenheit: temperature, tank_temp_f: temperature, hot_water_temp_f: temperature,
+  },
+  hot_water_now: { temperatureF: temperature, active: flag, gallonsPerMinute: flow, shower_in_progress: record({ ...answer, ...shower }) },
+  heat_pump_state: {
+    watts: quantity('Watts'), running: flag, stage: { type: 'null' }, runtimeWindow: nullable(record(range)),
+    runtime: nullable(record({ runtimeSeconds: seconds, coveredSeconds: seconds })),
+  },
+  house_calls: { call: text, heatRequested: flag, tankDeliveringHeat: flag, heatPumpRunning: flag, coolingApparentVA: quantity('Volt-amperes') },
+  last_night_recovery: {
+    reason: string, date: string, rooms: list(record({ room: string, observedAt: timestamp, ageSeconds: seconds,
+      targetF: temperature, actualF: temperature, differenceF: temperature, metTarget: flag })),
+  },
+  energy_report: { reason: string },
+  cost_truth: {
+    ...range, reason: string, cost, currency: string, requestedSeconds: seconds, coveredSeconds: seconds,
+    windows: list(record({ window: string, cost, kwh })),
+  },
+  flow_events: {
+    ...range, reason: string, method: string, samples: count,
+    events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
+      samples: count, partial: flag, classification: text })),
+  },
+  schedule_read: { ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string) },
+  system_health: {
+    sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
+    failure: nullable(record({ code: string, message: string })),
+    software: nullable(record({ rebootPending: flag, running: list(record({ component: string, running: flag })) })),
+  },
+  showers_available: {
+    ...budget, confidence, showers_available: count, baths_available: count, showers_after_one_bath: count,
+    gal_per_shower: gallons, gal_per_shared_bath: gallons,
+  },
+  hot_water_running: running,
+  shower_in_progress: shower,
+  will_it_last: {
+    ...budget, ...window, lasts_to_next_charge: flag, estimated_draw_gal: quantity('US gallons'),
+    complete_evenings: count, lookback_evenings: count, minimum_evenings: count,
+    evenings: list(record({ ends_at: timestamp, coverage_percent: percent, estimated: flag })),
+  },
+  time_to_full: {
+    ...window, charge_percent: percent, soc_gal: gallons, charging: flag, gallons_to_full: gallons,
+    minutes_to_full: minutes, charge_gal_per_hour: quantity('110 °F equivalent US gallons per hour'), charging_episodes: count,
+  },
+}
+
+const optional = {
+  tank_state: ['percent', 'exactPercent', 'equivalentGallons', 'capacityEquivalentGallons', 'capacitySource'],
+  hot_water_now: ['active', 'gallonsPerMinute'],
+  heat_pump_state: ['watts', 'running'],
+}
+
+// Derive the wire units from the same definitions clients see on tools/list.
+// Nested evidence (rooms, events, windows) carries units in its item schema.
+export function unitsFor(name) {
+  const fields = { ageSeconds: seconds, ...payloads[name] }
+  return Object.fromEntries(Object.entries(fields)
+    .filter(([, field]) => field.type?.[0] === 'number')
+    .map(([key, field]) => [key, field.description]))
+}
+
+export function outputSchema(name) {
+  const common = {
+    ...answer, source: text, observedAt: nullable(timestamp), ageSeconds: seconds,
+    status: { enum: ['fresh', 'stale', 'unavailable', 'historical'] },
+    units: { type: 'object', const: unitsFor(name) },
+  }
+  const fields = payloads[name]
+  const required = Object.keys(fields).filter(key => !optional[name]?.includes(key))
+  // Reports can be unavailable without a payload. A successful report
+  // must still carry the evidence the agent needs to interpret it.
+  const report = ['last_night_recovery', 'cost_truth', 'flow_events'].includes(name)
+  return {
+    type: 'object', additionalProperties: false,
+    properties: {
+      ...common, instruments: list(record({ name: string, icon: string })),
+      reason: string, message: string, ...fields,
+    },
+    required: Object.keys(common),
+    // The SDK validates structured errors even for calls rejected before a read.
+    if: { required: ['message'] },
+    then: { required: ['reason'], properties: { availability: { const: 'unavailable' } } },
+    else: report ? {
+      if: { properties: { availability: { const: 'available' } } },
+      then: { required: required.filter(key => key !== 'reason') },
+      else: { required: name === 'flow_events' ? [] : ['reason'] },
+    } : { required },
+  }
+}

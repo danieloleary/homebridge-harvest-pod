@@ -25,13 +25,14 @@
       "pairedDataPath": { "type": "string", "title": "Paired analysis export path", "description": "Optional absolute path to the JSON export used for recovery and cost questions." },
       "plannedGallons": { "type": "number", "title": "Planned hot water (equivalent gal)", "minimum": 1 },
       "galPerShower": { "type": "number", "title": "Hot water per shower (equivalent gal)", "exclusiveMinimum": 0, "default": 10 },
-      "reserveGallons": { "type": "number", "title": "Shower estimate reserve override (equivalent gal)", "minimum": 0 }
+      "galPerBath": { "type": "number", "title": "Hot water per shared bath (equivalent gal)", "exclusiveMinimum": 0, "default": 30 },
+      "reserveGallons": { "type": "number", "title": "Hot water reserve override (equivalent gal)", "minimum": 0 }
     }
   },
   "layout": [
     "name", "transport", "host",
     "dbPath", "pollIntervalSeconds", "listenerEnabled", "listenerAddress", "listenerPort",
     { "key": "agentToken", "type": "password" },
-    "pairedDataPath", "plannedGallons", "galPerShower", "reserveGallons"
+    "pairedDataPath", "plannedGallons", "galPerShower", "galPerBath", "reserveGallons"
   ]
 }

@@ -54,7 +54,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await desktop.page.locator('#unlock').getByLabel('Owner access key').fill(key)
   await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
   await desktop.page.getByText('32%', { exact: true }).waitFor()
-  await desktop.page.getByText(/enough for the hot water you planned to use/).waitFor()
+  await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
@@ -131,7 +131,12 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await perShower.dispatchEvent('change')
   assert.equal(await perShower.evaluate((input) => input.validity.customError), true)
   await perShower.fill('12')
-  await settings.page.getByLabel('Shower estimate reserve override (equivalent gal)').fill('0')
+  const perBath = settings.page.getByLabel('Hot water per shared bath (equivalent gal)')
+  await perBath.fill('0')
+  await perBath.dispatchEvent('change')
+  assert.equal(await perBath.evaluate(input => input.validity.customError), true)
+  await perBath.fill('24')
+  await settings.page.getByLabel('Hot water reserve override (equivalent gal)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   await settings.page.getByText('32%', { exact: true }).waitFor()
   // Loading an old config must preserve child settings without forwarding the retired field.
@@ -142,6 +147,8 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
     bridge: window.stagedConfig._bridge,
   })), { forwarded: false, retained: false, interval: 60, bridge: { name: 'Scratch Child' } })
   assert.equal(preview.answers.showers_available.gal_per_shower, 12)
+  assert.equal(preview.answers.showers_available.gal_per_shared_bath, 24)
+  assert.equal(preview.answers.showers_available.baths_available, 2)
   assert.equal(preview.answers.showers_available.reserve_gal, 0)
   assert.equal(preview.answers.showers_available.showers_available, 4)
   await settings.page.getByText(/scan its QR code/).waitFor()

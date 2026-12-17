@@ -46,5 +46,5 @@ export const familyRows = [
   { ...midCharge, time: familyTime, draw: 3 },
 ]
 
-export const familyCapacitySentence = "I'd budget for an estimated 5 showers or 1 shared bath. After one shared bath, I'd have room for an estimated 2 showers. I've got about 50 gallons above the 60-gallon estimated default reserve. I use estimates of 10 gallons per shower and 30 gallons per shared bath."
+export const familyCapacitySentence = "I'd budget for an estimated 5 showers or 1 shared bath. After one shared bath, I'd have room for an estimated 2 showers. I've got about 50 gallons above the 60-gallon estimated default reserve. I use estimates of 10 gallons per shower and 30 gallons per shared bath. I'm less certain because I'm assuming the reserve."
 export const familyForecastSentence = "Yes, I estimate we'll have our reserve tucked away when the assumed EV2-A cheap window opens at midnight Pacific. I've got 110 gallons in the tank and a 60-gallon estimated default reserve. From 3 sampled evenings, I'd expect up to 40 gallons of hot water use, assuming similar use and no space heating or standby losses."
