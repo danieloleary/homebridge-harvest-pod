@@ -63,13 +63,16 @@ test('canary capacity counts complete shared baths using the same usable gallons
   const result = await ask('showers_available')
   const usable = Math.max(0, result.soc_gal - result.reserve_gal)
   assert.equal(result.soc_gal, replay.answers.tank_state.equivalentGallons)
-  assert.equal(result.gallons_above_reserve, usable)
+  assert.ok(Math.abs(result.gallons_above_reserve - usable) < 1e-9)
+  const tank = await ask('tank_state', { plannedGallons: result.gal_per_shower })
+  assert.equal(tank.gallons_above_reserve, result.gallons_above_reserve)
+  assert.equal(tank.enough_for_plan, result.showers_available > 0)
   assert.equal(result.baths_available, Math.floor(usable / result.gal_per_shared_bath))
 })
 
 test('canary forecaster uses the current snapshot and withholds estimates when evidence is thin', async () => {
   const result = await ask('will_it_last')
-  const { instruments: _instruments, ...answer } = result
+  const { instruments: _instruments, units: _units, ...answer } = result
   assert.deepEqual(answer, { ...replay.meta, ...replay.answers.will_it_last })
   assert.ok(Number.isFinite(Date.parse(result.cheap_window_starts_at)))
   if (result.availability === 'available') {
@@ -81,7 +84,7 @@ test('canary forecaster uses the current snapshot and withholds estimates when e
 })
 
 test('canary refill time requires a measured rate for a nonzero estimate', async () => {
-  const { instruments: _instruments, ...answer } = await ask('time_to_full')
+  const { instruments: _instruments, units: _units, ...answer } = await ask('time_to_full')
   assert.deepEqual(answer, { ...replay.meta, ...replay.answers.time_to_full })
   if (answer.charge_percent >= 98) {
     assert.equal(answer.minutes_to_full, 0)

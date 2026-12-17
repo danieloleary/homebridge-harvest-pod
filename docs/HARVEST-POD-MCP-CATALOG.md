@@ -15,11 +15,27 @@
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
 10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
 
+Each of the 15 Ask definitions publishes an `outputSchema`. Read `status`,
+`source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
+for the requested answer. A stale tank can describe its last observation.
+It cannot answer a current readiness question. Paired reports use
+`historical` with null top-level time and age. Use the room observations
+or billed interval coverage instead. The `units` map describes top-level
+measurements. Nested measurements have units in their property descriptions.
+
+For `tank_state`, compare `planned_gal` with `gallons_above_reserve` through
+`enough_for_plan`. A missing plan or missing fresh gallons yields null.
+Both tank and capacity answers give `confidence` in that budget. It is
+`moderate` for a known reserve and a reading under five minutes old,
+`low` for an assumed reserve or older fresh sample, and `unavailable`
+without fresh gallons. Counts use the same budget.
+
 The Ask section also includes five tools for the owner's hot water questions.
 
 - **showers_available** estimates full showers and shared baths as alternative
   uses of the same gallons above reserve. Each shared bath counts as one
-  estimated 30-gallon fill. The shower estimate defaults to 10 gallons. Use
+  fill. The defaults are 30 equivalent gallons per shared bath (`galPerBath`)
+  and 10 per shower (`galPerShower`). Use
   `baths_available` for the single bath count and `showers_after_one_bath`
   for a mixed budget. The latter is unavailable when a full bath will not fit.
   `/state.json` carries both counts and `/sentence?question=showers_available`
@@ -30,8 +46,10 @@ The Ask section also includes five tools for the owner's hot water questions.
   for evening runs (4 p.m. to midnight Pacific) with at least 30 estimated
   gallons between flowing samples. The logger samples about every five
   minutes, so it can miss short draws and blur the start or end of a fill.
-- **hot_water_running** reports whether the latest sample shows a draw and
-  returns its flow rate.
+- **hot_water_running** reports `hot_water_gpm`, `measured_flow` for any
+  positive rate and `in_use` for inferred draws at or above 0.3 gpm.
+  A trickle can therefore have true measured flow and false inferred use.
+  The same fields appear in **shower_in_progress**.
 - **will_it_last** answers whether the remaining evening hot water is likely
   to fit above reserve. The estimate assumes the PG&E EV2-A off-peak window
   of midnight to 3 p.m. Pacific every day. This is a tariff window, and actual

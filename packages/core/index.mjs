@@ -38,7 +38,7 @@ export function safeError(error) {
 // Each platform shares one observation and its derived answers. The poller
 // calls refresh() to advance them. HomeKit, REST and MCP can call read() as
 // often as needed without starting another telemetry request.
-export function podState(transport, { now = Date.now, onEvent = () => {}, plannedGallons, reserveGallons, galPerShower } = {}) {
+export function podState(transport, { now = Date.now, onEvent = () => {}, plannedGallons, reserveGallons, galPerShower, galPerBath } = {}) {
   let current = null
   let previous = null
   let draw = null
@@ -67,16 +67,16 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     const meta = getMeta(time)
     const observation = meta.status === 'fresh' || meta.status === 'stale' ? current : null
     const window = ev2aWindow(time)
-    const agedMinutes = meta.status === 'stale' || meta.status === 'dead' ? Math.floor(meta.ageSeconds / 60) : null
-    // A quiet source can cross the stale boundary or a tariff boundary between
-    // polls. Reuse the wording only while its time and demand inputs still match.
+    const ageMinutes = Math.floor(meta.ageSeconds / 60)
+    // Age can change reserve confidence, expiry wording, or the tariff window
+    // between polls. Reuse answers while their time and demand inputs match.
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
-        answerSnapshot.agedMinutes !== agedMinutes || answerSnapshot.demand !== demand ||
+        answerSnapshot.ageMinutes !== ageMinutes || answerSnapshot.demand !== demand ||
         answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
       answerSnapshot = {
-        status: meta.status, agedMinutes, demand, windowStart: window.start, windowOpen: window.open,
+        status: meta.status, ageMinutes, demand, windowStart: window.start, windowOpen: window.open,
         answers: ownerAnswers(observation, meta, draw, measuredTrend, {
-          plannedGallons: demand, reserveGallons, galPerShower, window,
+          plannedGallons: demand, reserveGallons, galPerShower, galPerBath, window,
           ...(observation ? historySummary : emptyHistory),
         }),
       }
