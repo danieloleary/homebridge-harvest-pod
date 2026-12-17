@@ -97,8 +97,9 @@ An observation more than 15 minutes old is **Stale**. Its source and age
 remain visible in the app and MCP. HomeKit measurements fault while stale.
 
 Homebridge polls every five minutes by default. Each failed poll doubles the
-wait up to one hour. A successful read restores your usual interval. If you
-already set `pollIntervalSeconds`, Homebridge keeps that setting.
+wait up to one hour. A successful read restores your usual interval. Native polling accepts
+300–3600 seconds. Shorter settings fall back to 300 seconds. For local logger
+reads as frequent as every five seconds, set `pollIntervalSeconds`.
 
 Keep the Pod and optional app listener on a trusted local network, off the public internet.
 

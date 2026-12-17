@@ -19,6 +19,7 @@ export class HarvestPodPlatform {
     api.on('shutdown', () => {
       this.stopPolling?.()
       this.server?.close()
+      this.transport?.close?.()
     })
   }
 
@@ -33,26 +34,32 @@ export class HarvestPodPlatform {
     this.logEvent('info', 'startup', { source })
     let transport
     try {
-      transport = transportFor(config, { onEvent: this.logEvent })
+      transport = transportFor(config, { onEvent: this.logEvent, retainSnapshot: true })
     } catch (error) {
       this.logEvent('warn', 'setup_required', safeError(error))
       return
     }
-    const state = podState(transport, { ...config, onEvent: this.logEvent })
+    this.transport = transport
+    const state = podState(transport, {
+      onEvent: this.logEvent, plannedGallons: config.plannedGallons,
+      reserveGallons: config.reserveGallons, galPerShower: config.galPerShower,
+    })
     const refreshHomeKit = configureAccessories({
       api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
     })
-    if (config.listenerEnabled) {
+    if (config.listenerEnabled === true) {
       if (localEndpoint(config)) this.server = localHttpServer(state, config, this.logEvent)
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })
     }
     refreshHomeKit()
-    this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds)
+    this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds, source)
   }
 }
 
-export function startPolling(state, refreshHomeKit, seconds) {
-  const base = Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600 ? seconds : 300
+export function startPolling(state, refreshHomeKit, seconds, source) {
+  // The local database can support faster reads without touching the Pod.
+  const minimum = source === 'logger-db' ? 5 : 300
+  const base = Number.isInteger(seconds) && seconds >= minimum && seconds <= 3600 ? seconds : 300
   let delay = base
   let timer
   let stopped = false

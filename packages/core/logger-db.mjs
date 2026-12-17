@@ -75,18 +75,35 @@ function openSnapshot(path) {
   }
 }
 
+// Date.parse normalizes impossible days and 24:00 to the next day.
+export function calendarDate(value) {
+  const time = Date.parse(value + 'T00:00:00Z')
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value
+}
+
 export function timeRange(from, to) {
-  const isoTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
+  const isoTime = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
   const start = typeof from === 'string' && isoTime.test(from) ? Date.parse(from) : NaN
   const end = typeof to === 'string' && isoTime.test(to) ? Date.parse(to) : NaN
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start ||
+      !calendarDate(from.slice(0, 10)) || !calendarDate(to.slice(0, 10))) {
     throw new PodError('invalid_range', 'Use ISO timestamps with offsets and put the end after the start.')
+  }
+  if (end - start > MAX_HISTORY_DAYS * 86_400_000) {
+    throw new PodError('history_limit', 'Request up to 31 days at a time.')
   }
   return { start, end }
 }
 
-export function loggerTransport(path) {
+export function loggerTransport(path, { retainSnapshot = false } = {}) {
+  // The running bridge owns one read-only snapshot per poll. Client queries
+  // must never create scratch files, including before the first good poll.
+  let snapshot
   const withDb = (read) => {
+    if (retainSnapshot) {
+      if (!snapshot) throw new PodError('logger_unavailable', 'Waiting for a logger snapshot.')
+      return read(snapshot.db)
+    }
     const { db, close } = openSnapshot(path)
     try {
       return read(db)
@@ -109,27 +126,34 @@ export function loggerTransport(path) {
 
   return {
     source: 'logger-db',
+    close() {
+      snapshot?.close()
+      snapshot = undefined
+    },
     async latest() {
+      if (retainSnapshot) {
+        const next = openSnapshot(path)
+        snapshot?.close()
+        snapshot = next
+      }
       return withDb((db) => {
         const row = db.prepare(`${select(db)} ORDER BY status.timestamp DESC LIMIT 1`).get()
         return row ? mapLogger(row) : null
       })
     },
     *flowBefore(observedAt) {
-      const { db, close } = openSnapshot(path)
+      if (retainSnapshot && !snapshot) return
+      const { db, close } = snapshot ?? openSnapshot(path)
       try {
         const rows = db.prepare(`SELECT timestamp, hot_water_gpm FROM pod_status
           WHERE timestamp < ? ORDER BY timestamp DESC`).iterate(observedAt)
         for (const row of rows) yield { time: Date.parse(row.timestamp), gpm: row.hot_water_gpm }
       } finally {
-        close()
+        if (!retainSnapshot) close()
       }
     },
     async history(from, to) {
       const { start, end } = timeRange(from, to)
-      if (end - start > MAX_HISTORY_DAYS * 86_400_000) {
-        throw new PodError('history_limit', 'Request up to 31 days of logger history at a time.')
-      }
       const lowerBound = new Date(start).toISOString().slice(0, 19)
       const upperBound = new Date(Math.ceil(end / 1000) * 1000).toISOString().slice(0, 19)
       return withDb((db) => {

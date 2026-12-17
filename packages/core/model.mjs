@@ -167,7 +167,7 @@ export function tankSummary(observation, meta, plannedGallons) {
   }
   const trend = tankCharging(observation) ? 'charging' : null
   let judgment = trend === 'charging' ? ' The heat pump is charging me up.' : ''
-  if (equivalentGallons !== null && plannedGallons > 0) {
+  if (equivalentGallons !== null && Number.isFinite(plannedGallons) && plannedGallons > 0) {
     judgment += equivalentGallons >= plannedGallons
       ? " I've got enough for the hot water you planned to use."
       : " I'm short of the hot water you planned to use."
