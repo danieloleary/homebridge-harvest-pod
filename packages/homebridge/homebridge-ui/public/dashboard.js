@@ -275,6 +275,7 @@
     for (const input of form.querySelectorAll('[name]')) {
       const value = saved[input.name]
       if (input.type === 'checkbox') input.checked = value === true
+      else if (input.name === 'pollIntervalSeconds' && Number.isInteger(value) && value < 300) input.value = 300
       else if (value !== undefined) input.value = value
     }
     form.elements.transport.value = saved.transport ?? (saved.dbPath ? 'logger-db' : 'native')

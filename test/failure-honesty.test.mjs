@@ -32,7 +32,7 @@ const stop = (server) => new Promise((resolve) => {
   server.closeAllConnections()
 })
 
-async function bridge(t, settings, now = () => fixtureTime) {
+async function bridge(t, settings, now = () => fixtureTime, transportOptions = {}) {
   const file = join(scratch(t), 'config.json')
   writeFileSync(file, JSON.stringify({ platforms: [{
     platform: 'HarvestPod', ...settings, listenerPort: 0, agentToken: randomBytes(24).toString('hex'),
@@ -40,7 +40,8 @@ async function bridge(t, settings, now = () => fixtureTime) {
   const [config] = JSON.parse(readFileSync(file)).platforms
   const events = []
   const stateOptions = { now, onEvent: (level, event, fields) => events.push({ level, event, ...fields }) }
-  const state = podState(transportFor(config, stateOptions), stateOptions)
+  const transport = transportFor(config, { ...stateOptions, ...transportOptions })
+  const state = podState(transport, stateOptions)
   const accessories = []
   const update = configureAccessories({
     api: { hap, platformAccessory: hap.Accessory,
@@ -56,6 +57,7 @@ async function bridge(t, settings, now = () => fixtureTime) {
   t.after(async () => {
     await client.close()
     await stop(server)
+    await transport.close?.()
   })
   await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
   const { Characteristic } = hap
@@ -432,7 +434,7 @@ test('real logger failures double the interval and a recovered reading resets it
   const stopPolling = startPolling({ refresh }, () => {
     fixture.update()
     updates.emit('poll')
-  }, 5, 'logger-db')
+  }, 5)
   t.after(stopPolling)
   await once(updates, 'poll')
   assert.equal(fixture.state.read().reachable, false)
@@ -447,23 +449,23 @@ test('real logger failures double the interval and a recovered reading resets it
     await polled
   }
 
-  await nextPoll(10)
+  await nextPoll(600)
   assert.equal(fixture.state.read().reachable, false)
   const logger = loggerFixture(t, { directory, rows: [] })
-  await nextPoll(20)
+  await nextPoll(1200)
   assert.equal(fixture.state.read().reachable, true)
   assert.equal(fixture.state.read().meta.status, 'unavailable')
   clock += 70_000
   logger.write({ time: clock, charge: 44 })
-  await nextPoll(40)
+  await nextPoll(2400)
   assert.equal((await fixture.hap()).values[0], 44)
   assert.equal((await fixture.get('/sentence')).status, 'fresh')
   assert.equal((await fixture.ask('tank_state')).percent, 44)
   clock += 5_000
   logger.write({ time: clock, charge: 45 })
-  await nextPoll(5)
+  await nextPoll(300)
   assert.equal((await fixture.ask('tank_state')).percent, 45)
-  t.diagnostic('Observed 10 s, 20 s and 40 s retry delays, then 5 s after recovery.')
+  t.diagnostic('Observed 600 s, 1200 s and 2400 s retry delays, then 300 s after recovery.')
 })
 
 test('optional metadata timeout and per-route failures leave a good Pod sample on every surface', { timeout: 20_000 }, async (t) => {
@@ -522,11 +524,11 @@ test('optional metadata timeout and per-route failures leave a good Pod sample o
   }
 })
 
-test('a logger rollback requires a distinct advancing observation and resumes below the old head', async (t) => {
+test('a logger worker requires a distinct advancing observation after rollback and resumes below the old head', async (t) => {
   const old = fixtureTime - 5 * minute
   const logger = loggerFixture(t, { rows: [{ time: old, gallons: 50, draw: 2 }, { draw: 2 }] })
   let clock = fixtureTime
-  const fixture = await bridge(t, { dbPath: logger.path }, () => clock)
+  const fixture = await bridge(t, { dbPath: logger.path }, () => clock, { retainSnapshot: true, storagePath: scratch(t) })
   const initial = await observe(t, fixture)
   assert.equal(initial.tank.status, 'fresh')
   assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 2)

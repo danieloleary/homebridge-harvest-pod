@@ -5,18 +5,23 @@ import { localEndpoint } from '../http.mjs'
 
 // A preview runs in the settings process, outside the bridge poller.
 // One cooldown covers all names and addresses, including failed attempts.
-export function previewHandler(now = Date.now) {
+export function previewHandler(now = Date.now, storagePath) {
   let next = 0
   return async (config) => {
     try {
-      const transport = transportFor(config)
-      if (transport.source === 'native') {
-        if (now() < next) return { failure: { code: 'busy', message: 'Wait five minutes between Pod checks.' } }
-        next = now() + 300_000
+      const mode = config?.transport ?? (config?.dbPath ? 'logger-db' : 'native')
+      const transport = transportFor(config, { storagePath, retainSnapshot: mode === 'logger-db' && Boolean(storagePath) })
+      try {
+        if (transport.source === 'native') {
+          if (now() < next) return { failure: { code: 'busy', message: 'Wait five minutes between Pod checks.' } }
+          next = now() + 300_000
+        }
+        const { plannedGallons, reserveGallons, galPerShower, galPerBath } = config
+        const reading = await podState(transport, { now, plannedGallons, reserveGallons, galPerShower, galPerBath }).refresh()
+        return { ...reading, siri: siriState(reading) }
+      } finally {
+        await transport.close?.()
       }
-      const { plannedGallons, reserveGallons, galPerShower, galPerBath } = config
-      const reading = await podState(transport, { plannedGallons, reserveGallons, galPerShower, galPerBath }).refresh()
-      return { ...reading, siri: siriState(reading) }
     } catch (error) {
       return { failure: safeError(error) }
     }
