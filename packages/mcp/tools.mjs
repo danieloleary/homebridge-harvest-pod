@@ -48,6 +48,8 @@ const tools = [
     ['Is the hot water running?'], ['WaterFlow']),
   makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent logger history.',
     ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
+  makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent logger measurements and give the assumed EV2-A cheap window when idle.',
+    ['How long is it going to take to refill the tank?'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
 ]
 
 export const toolDefinitions = tools.map(({ definition }) => definition)
@@ -94,6 +96,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'shower_in_progress':
     case 'hot_water_running':
     case 'will_it_last':
+    case 'time_to_full':
       return { ...source, ...answers[name] }
     case 'hot_water_now':
       return { ...source, temperatureF: present?.HotWaterTemp.fahrenheit ?? null,

@@ -1,3 +1,4 @@
+import { refillAnswer } from './refill.mjs'
 import { forecastAnswer } from './forecast.mjs'
 import { tankSummary } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
@@ -123,6 +124,7 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
       hot_water_temp_f: reading?.HotWaterTemp.fahrenheit ?? null,
     },
     showers_available: capacity,
+    time_to_full: refillAnswer(reading, meta, options.window, options.charging),
     will_it_last: forecastAnswer({ capacity, reserveLabel: reserveLabels[capacity.reserve_source],
       meta, observation: reading, window: options.window, evenings: options.evenings }),
     ...drawAnswers(reading, meta, draw),

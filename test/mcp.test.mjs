@@ -14,10 +14,10 @@ import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime,
   minute, sampledEvening } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch } from './support.mjs'
 
-test('MCP lists the 10 original Ask tools and four additions with catalog utterances and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and five additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 14)
-  assert.equal(expected.length, 14)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 15)
+  assert.equal(expected.length, 15)
   assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
     'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
     'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
@@ -138,7 +138,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   t.after(() => client.close())
   assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 14)
+  assert.equal(listing.tools.length, 15)
   const read = async (route) => {
     const response = await fetch(`${base}${route}`, { headers })
     assert.equal(response.status, 200)
@@ -258,4 +258,73 @@ test('Pacific cheap windows follow daylight saving time and can open before the 
   const summer = await ask('will_it_last')
   assert.equal(summer.cheap_window_open, false)
   assert.equal(summer.cheap_window_starts_at, '2026-03-09T07:00:00.000Z')
+})
+
+function refillFixture(t, rows, time = familyTime) {
+  const logger = loggerFixture(t, { rows })
+  let clock = time
+  const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })
+  const ask = askTools(state)
+  return async (row, age = 0) => {
+    clock = time + age
+    logger.write({ time, charge: 80, gallons: 160, power: 0, ...row })
+    await state.refresh()
+    const answer = await ask('time_to_full')
+    assert.equal(answer.sentence, state.read().answers.time_to_full.sentence)
+    return answer
+  }
+}
+
+const run = (minutesAgo, readings, time = familyTime) => readings.map((gallons, index) => ({
+  time: time - (minutesAgo - 5 * index) * minute, power: 1200, gallons, charge: gallons / 2,
+}))
+
+test('refill needs no history at 98 percent but still expires after 15 minutes', async (t) => {
+  const refill = refillFixture(t, [])
+  const full = { charge: 98, gallons: 196 }
+  const answer = await refill(full, FRESHNESS_MS)
+  assert.equal(answer.minutes_to_full, 0)
+  assert.equal(answer.sentence, "At 98 percent the tank is already full, so there's nothing to refill.")
+  const stale = await refill(full, FRESHNESS_MS + 1)
+  assert.equal(stale.reason, 'stale')
+  assert.equal(stale.minutes_to_full, null)
+})
+
+test('refill pools net gains over charging time, including plateaus and the latest sample', async (t) => {
+  const refill = refillFixture(t, [...run(90, [90, 90, 96]), ...run(20, [146, 150, 149, 156])])
+  const answer = await refill({ power: 1200 })
+  assert.equal(answer.charging_episodes, 2)
+  assert.equal(answer.charge_gal_per_hour, 40)
+  assert.equal(answer.gallons_to_full, 40)
+  assert.equal(answer.minutes_to_full, 60)
+  assert.equal(answer.sentence, 'The tank is charging at an estimated 40 equivalent gallons per hour and should be full in about 60 minutes.')
+})
+
+test('idle refill separates charging time from the wait for cheap power', async (t) => {
+  const refill = refillFixture(t, run(60, [100, 102, 104]))
+  const answer = await refill({})
+  assert.equal(answer.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
+  assert.equal(answer.minutes_to_full, 100)
+  assert.equal(answer.sentence, 'The assumed EV2-A cheap window starts at midnight Pacific, and refilling should take about 100 minutes once charging starts at 24 equivalent gallons per hour.')
+  const morning = familyTime + 8 * 60 * minute
+  const open = refillFixture(t, run(60, [100, 102, 104], morning), morning)
+  assert.match((await open({})).sentence, /already open/)
+  assert.equal((await open({ power: null })).reason, 'charging_unknown')
+})
+
+test('refill withholds estimates for thin or interrupted history and unknown capacity', async (t) => {
+  const rows = [...run(8 * 24 * 60, [90, 99, 105]), ...run(180, [120, 120, 119]), ...run(20, [120, 125])]
+  for (const [index, interruption] of [{ draw: 1 }, { call: 'heat' }, { circulation: 1 },
+    { power: 0 }, { gallons: null }].entries()) {
+    const samples = run(150 - index * 25, [100, 105, 110])
+    Object.assign(samples[1], interruption)
+    rows.push(...samples)
+  }
+  const refill = refillFixture(t, rows)
+  const answer = await refill({ power: 1200 })
+  assert.equal(answer.charge_gal_per_hour, null)
+  assert.equal(answer.minutes_to_full, null)
+  assert.equal(answer.sentence, "I don't have enough recent charging history to measure the refill rate.")
+  assert.equal((await refill({ charge: 0, gallons: 0 })).reason, 'capacity_unavailable')
+  assert.equal((await refill({ gallons: null })).soc_gal, null)
 })
