@@ -24,10 +24,36 @@
         <button class="text-button" id="return-live" type="button" hidden>Back to live</button>
       </div>
     </div>
+    <dl class="outlook">
+      <div><dt>Refill time</dt><dd id="refill">Unavailable</dd></div>
+      <div><dt>Shared baths</dt><dd id="baths">Unavailable</dd></div>
+    </dl>
     <p id="sentence" class="sentence" aria-live="polite">Waiting for a tank reading.</p>
+  </section>
+  <section class="material" id="setup" hidden>
+    <h2>Setup progress</h2>
+    <ol class="steps">
+      <li>Connection test <span id="test-state">Untested here. Choose Test Connection.</span></li>
+      <li>Saved settings <span id="save-state">Checking…</span></li>
+      <li>Child bridge <span id="bridge-state">Checking…</span></li>
+      <li>First fresh reading <span id="fresh-state">Checking…</span></li>
+      <li>Apple Home <span id="pair-state">Checking…</span></li>
+    </ol>
+    <button class="text-button" id="check-setup" type="button">Check bridge and pairing</button>
   </section>
   <dl class="instruments" id="instruments" aria-label="Tank readings"></dl>
 
+  <section class="material" id="health" hidden>
+    <h2>Reading health</h2>
+    <dl class="diagnostics">
+      <div><dt>Sensor health</dt><dd id="sensors"></dd></div>
+      <div><dt>Source</dt><dd id="source"></dd></div>
+      <div><dt>Last good read</dt><dd id="last-good"></dd></div>
+      <div><dt>Reading age</dt><dd id="elapsed"></dd></div>
+      <div><dt>Recent answers</dt><dd id="quality"></dd></div>
+    </dl>
+    <p class="hint" id="next-action"></p>
+  </section>
   <section class="material" id="unlock" hidden>
     <h2>Connect to your Pod</h2>
     <form id="access-form">

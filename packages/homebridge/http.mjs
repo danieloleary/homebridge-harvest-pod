@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { basename } from 'node:path'
 import { isIPv4 } from 'node:net'
 import { siriState } from '../core/index.mjs'
 import { designTokens, instruments } from '../core/presentation.mjs'
@@ -125,7 +126,10 @@ export function localHttpServer(state, config, onEvent = () => {}, {
         await handleMcp(request, response, recordTool)
       } else if (request.method === 'GET' && (path === '/state.json' || path === '/state')) {
         const reading = read()
-        sendJson(response, 200, { ...reading, siri: siriState(reading) })
+        // Homebridge removes _bridge before handing configuration to a
+        // plugin. A persisted pairing alone cannot prove a child is running.
+        const childBridge = basename(process.argv[1] ?? '') === 'childBridgeFork.js'
+        sendJson(response, 200, { ...reading, childBridge, siri: siriState(reading) })
       } else if (tank) {
         sendJson(response, 200, siriState(read()))
       } else if (request.method === 'GET' && path === '/audit.json') {

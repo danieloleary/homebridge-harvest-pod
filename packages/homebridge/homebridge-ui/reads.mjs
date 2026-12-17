@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { networkInterfaces } from 'node:os'
 import { podState, safeError, siriState, transportFor } from '../../core/index.mjs'
 import { localEndpoint } from '../http.mjs'
@@ -47,4 +48,21 @@ export async function dashboard(config, request = fetch) {
   } catch {
     return null
   }
+}
+
+// The editor can hand back staged fields before Homebridge saves them.
+// Compare with disk and only contact the listener selected by the saved block.
+export async function setupView(path, draft, read = dashboard) {
+  const { platforms } = JSON.parse(await readFile(path, 'utf8'))
+  const saved = platforms?.find(item => ['HarvestPod', 'homebridge-harvest-pod.HarvestPod'].includes(item.platform))
+  if (!saved) return { saved: false }
+  const fields = ['host', 'dbPath', 'listenerAddress', 'listenerPort', 'agentToken', 'pairedDataPath',
+    'plannedGallons', 'reserveGallons', 'galPerShower', 'galPerBath', 'pollIntervalSeconds']
+  const mode = config => config.transport ?? (config.dbPath ? 'logger-db' : 'native')
+  const matches = fields.every(key => saved[key] === draft[key]) && mode(saved) === mode(draft) &&
+    Boolean(saved.listenerEnabled) === Boolean(draft.listenerEnabled)
+  const child = Boolean(saved._bridge?.username)
+  const access = saved.listenerEnabled === true
+  const reading = access ? await read(saved) : null
+  return { saved: matches, child, access, reading, source: mode(saved) }
 }

@@ -23,7 +23,7 @@
   border-radius: var(--card-radius);
   background: var(--paper);
   color: var(--ink);
-  font-family: -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+  font-family: var(--family, system-ui);
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
 }
@@ -71,7 +71,7 @@
   border: 1px solid var(--divider);
   border-radius: var(--card-radius);
   background: radial-gradient(ellipse at 22% 110%, var(--water-tint), transparent 68%), var(--surface);
-  box-shadow: 0 7px 22px #1014180C;
+  box-shadow: var(--shadow);
   backdrop-filter: var(--backdrop);
   -webkit-backdrop-filter: var(--backdrop);
 }
@@ -138,7 +138,7 @@
   color: var(--secondary);
 }
 .harvest .charge {
-  font-size: clamp(2.75rem, 11.5cqw, 5.25rem);
+  font-size: clamp(min(17cqw, var(--hero-min)), 12cqw, var(--hero-max));
   font-weight: var(--hero-weight, 600);
   letter-spacing: -0.065em;
   line-height: 1;
@@ -203,7 +203,7 @@
   align-content: center;
   align-items: center;
   gap: 2px var(--grid);
-  min-height: 68px;
+  min-height: calc(7 * var(--grid));
   padding: 10px 12px;
   border: 1px solid var(--divider);
   border-radius: var(--card-radius);
@@ -238,7 +238,7 @@
 .harvest .instrument dd {
   min-width: 0;
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.88rem;
   font-weight: 650;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -346,4 +346,40 @@
 
 @media (prefers-reduced-motion: reduce) {
   .harvest .liquid { transition: none; }
+}
+
+.harvest .outlook, .harvest .diagnostics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(2 * var(--grid));
+  margin: 0;
+}
+.harvest .outlook { grid-column: 1 / -1; text-align: center; }
+.harvest .outlook div + div { border-left: 1px solid var(--divider); }
+.harvest .outlook dt, .harvest .diagnostics dt {
+  color: var(--secondary);
+  font-size: var(--label);
+  font-weight: 500;
+}
+.harvest .outlook dd, .harvest .diagnostics dd { margin: 0; overflow-wrap: anywhere; }
+.harvest .outlook dd { font-size: 1.15rem; font-weight: var(--hero-weight); }
+.harvest .diagnostics, .harvest .steps { font-size: 0.88rem; }
+.harvest .diagnostics div:last-child { grid-column: 1 / -1; }
+.harvest #next-action:not(:empty) { margin-top: var(--grid); color: var(--heat-ink); }
+.harvest .steps li { font-weight: var(--hero-weight); }
+.harvest .steps span { display: inline-block; color: var(--secondary); font-weight: 400; }
+.harvest .steps span[data-state="complete"] { color: var(--water-ink); }
+.harvest .steps span[data-state="attention"] { color: var(--heat-ink); }
+@container (min-width: 520px) {
+  .harvest .steps span { float: right; width: 70%; }
+  .harvest .steps li::after { content: ""; display: block; clear: both; }
+}
+@container (max-width: 425px) {
+  .harvest .masthead { margin-bottom: var(--grid); }
+  .harvest .diagnostics div:nth-child(3) { grid-column: 1 / -1; }
+  .harvest .diagnostics div:nth-child(4) { grid-column: 1 / -1; }
+  .harvest .brand img { width: 24px; height: 24px; }
+  .harvest .settings-link { min-height: 32px; }
+  .harvest .steps span { display: block; }
+  .harvest h2 { font-size: 1rem; margin-bottom: var(--grid); }
 }

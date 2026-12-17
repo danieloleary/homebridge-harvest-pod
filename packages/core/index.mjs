@@ -39,6 +39,10 @@ export function safeError(error) {
 // calls refresh() to advance them. HomeKit, REST and MCP can call read() as
 // often as needed without starting another telemetry request.
 export function podState(transport, { now = Date.now, onEvent = () => {}, plannedGallons, reserveGallons, galPerShower, galPerBath } = {}) {
+  // Keep counts only. Reopening a dashboard or repeating a timestamp must
+  // never increase the weight of an observation in the recent sample.
+  let recentQuality = []
+  let firstFreshAt = null
   let current = null
   let previous = null
   let draw = null
@@ -85,6 +89,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       observation,
       meta,
       reachable,
+      firstFreshAt,
+      recentQuality,
       failure,
       software: transport.software?.() ?? null,
       metadata: transport.metadata?.() ?? null,
@@ -216,7 +222,16 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       if (failure.code === 'api_drift') onEvent('warn', 'api_drift', failure)
       onEvent('warn', 'poll_failure', { source: transport.source, ...failure, status: transition() })
     }
-    return read()
+    const reading = read()
+    if (reading.observation) {
+      const { observedAt, status } = reading.meta
+      if (status === 'fresh') firstFreshAt ??= observedAt
+      const answers = Object.values(reading.answers).filter(answer => Object.hasOwn(answer, 'availability'))
+      const available = status === 'fresh' ? answers.filter(answer => answer.availability === 'available').length : 0
+      recentQuality = [...recentQuality.filter(item => item.observedAt !== observedAt),
+        { observedAt, status, available, total: answers.length }].slice(-5)
+    }
+    return { ...reading, firstFreshAt, recentQuality }
   }
 
   return {
