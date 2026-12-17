@@ -1,6 +1,6 @@
 import { refillAnswer } from './refill.mjs'
 import { forecastAnswer } from './forecast.mjs'
-import { readingAge, tankSummary } from './model.mjs'
+import { agedReading, tankSummary } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
   MINUTE_MS, sampleDraw } from './flow.mjs'
 
@@ -58,8 +58,9 @@ function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
   const showers = fullUses(aboveReserve, perShower)
   const afterBath = baths > 0 ? fullUses(aboveReserve - GALLONS_PER_SHARED_BATH, perShower) : null
   let sentence = "I can't count showers or baths without a tank reading in gallons."
-  if (meta.status === 'stale') {
-    sentence = `My last tank reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I need a fresh reading to count showers and baths.`
+  const age = agedReading(meta, 'tank reading')
+  if (age) {
+    sentence = age + ' I need a fresh reading to count showers and baths.'
   } else if (baths !== null || showers !== null) {
     const counts = []
     if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
@@ -82,8 +83,8 @@ function drawAnswers(observation, meta, draw) {
   const roundedGpm = gpm === null ? null : round(gpm, 3)
   // Rounding just below the draw threshold could make a spoken “no” sound like a “yes”.
   const spokenGpm = isDraw(roundedGpm) === inUse ? roundedGpm : gpm
-  const stale = meta.status === 'stale' ? `My last flow reading is ${readingAge(meta.ageSeconds)} old, so it's stale.` : "I don't have a flow reading."
-  const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${stale}`
+  const missing = agedReading(meta, 'flow reading') ?? "I don't have a flow reading."
+  const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${missing}`
     : `${inUse ? "Yes, hot water's flowing." : 'No.'} My latest hot water flow reading is ${spokenGpm} gpm.`
   const run = inUse ? draw : null
   const minutes = run ? (run.through - run.start) / MINUTE_MS : null
@@ -93,7 +94,7 @@ function drawAnswers(observation, meta, draw) {
   const likelyBath = inUse === null ? null : classification === 'likely_bath'
   const gallons = sustained ? round(run.gallons, 2) : null
   const loggerSampling = meta.source === 'logger-db'
-  let showerSentence = inUse === null ? `I can't tell if someone is in the shower. ${stale}`
+  let showerSentence = inUse === null ? `I can't tell if someone is in the shower. ${missing}`
     : "I don't see a hot water draw in my latest reading."
   if (run) {
     const firstSeen = `I first saw flow at ${clock.format(run.start)}.`

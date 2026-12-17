@@ -28,9 +28,17 @@ MCP carries the name and icon key for clients with a display.
 - Show charge percent, equivalent gallons, and a unit on every measurement.
   Preserve sensor availability and valid zero readings. HomeKit receives
   Celsius and the client chooses display units. The dashboard uses Fahrenheit, equivalent US gallons and US gallons per minute.
-- Render each measurement's source and observation time. When a reading is more
-  than 15 minutes old, mark it stale and frost custom tiles. Fault stale HomeKit values. Use
-  **Unavailable** when the equipment supplies no measurement.
+- Render each measurement's source and observation time. At 5 minutes and
+  exactly 15 minutes the reading is fresh. Past 15 minutes, mark it **Stale**,
+  frost the last values and fault HomeKit from the observation's expiry.
+  At 60 minutes, show **Expired** with the age and withdraw the old values.
+  Use **Unavailable** when the source supplies no usable reading.
+- Tank and mixed hot-water temperatures come from separate sensors. The tank
+  supply temperature can differ from the water at the tap, especially after
+  the pipes have cooled. A missing sensor leaves its field unavailable.
+- If two logger records disagree on the same tank reading, charge is
+  unavailable. Independent readings such as hot-water flow can still update.
+  [Data quality details](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md#plugin-reading-contract)
 - Set the accessory firmware revision from a confirmed version. Keep
   reserve, optimization schedule, history, and energy reports in details
   where the source provides them.
