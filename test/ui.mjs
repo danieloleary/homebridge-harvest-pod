@@ -7,7 +7,7 @@ import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import test from 'node:test'
-import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
+import { FRESHNESS_MS, podState, siriState, transportFor } from '../packages/core/index.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
@@ -22,7 +22,10 @@ const html = readFileSync(join(publicRoot, 'index.html'), 'utf8')
 const logo = readFileSync(join(publicRoot, 'homebridge-harvest-pod.png'))
 
 async function closeServer(server) {
-  await new Promise((resolve) => server.close(resolve))
+  await new Promise(resolve => {
+    server.close(resolve)
+    server.closeAllConnections()
+  })
 }
 
 async function localPage(t, browser, viewport) {
@@ -112,6 +115,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   let requestId = 0
   let preview
   const settings = await localPage(t, browser, { width: 720, height: 900 })
+  await settings.page.clock.install()
   await settings.page.exposeFunction('customUiRequest', async (path, payload) => {
     const id = ++requestId
     const result = new Promise((resolve) => {
@@ -182,7 +186,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await perBath.dispatchEvent('change')
   assert.equal(await perBath.evaluate(input => input.validity.customError), true)
   await perBath.fill('24')
-  await settings.page.getByLabel('Hot water reserve override (equivalent gal)').fill('0')
+  await settings.page.getByLabel('Hot water estimate reserve override (equivalent gal)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   await settings.page.getByText('32%', { exact: true }).waitFor()
   // Loading an old config must preserve child settings without forwarding the retired field.
@@ -199,7 +203,10 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(preview.answers.showers_available.showers_available, 4)
   await settings.page.getByText(/scan its QR code/).waitFor()
   await settings.page.getByLabel('Connection type').selectOption('logger-db')
-  await settings.page.getByLabel('Logger database path').fill(path)
+  assert.equal(await settings.page.locator('#charge').textContent(), '—')
+  assert.match(await settings.page.locator('#save-state').textContent(), /Unsaved/)
+  const loggerPreview = loggerFixture(t, { rows: [{ time: Date.now() - FRESHNESS_MS - 60_000 }] })
+  await settings.page.getByLabel('Logger database path').fill(loggerPreview.path)
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   try {
     await settings.page.getByText(/Stale · Logger/).waitFor()
@@ -208,6 +215,35 @@ test('the companion app and custom settings render at desktop and mobile widths'
     t.diagnostic(await settings.page.locator('#connection-result').textContent())
     throw error
   }
+  assert.equal(await settings.page.locator('#baths').textContent(), 'Unavailable')
+  assert.equal(await settings.page.locator('#refill').textContent(), 'Unavailable')
+  assert.match(await settings.page.locator('#test-state').textContent(), /logger last wrote/)
+  await settings.page.clock.fastForward(45 * 60_000)
+  await settings.page.getByText(/Preview · Expired · Logger/).waitFor()
+  assert.equal(await settings.page.locator('#charge').textContent(), '—')
+  await settings.page.evaluate(() => {
+    const request = window.homebridge.request
+    window.homebridge.request = async (route, data) => route === '/preview'
+      ? { failure: { code: window.failure } } : request(route, data)
+  })
+  for (const [code, action] of Object.entries({
+    busy: /five minutes/, invalid_config: /full path/, network_error: /reach the Pod/,
+    logger_unavailable: /database path/, logger_unreadable: /pod_status/, sqlite_error: /readable Harvest/,
+    api_drift: /source timestamp/, read_failed: /recent row/,
+  })) {
+    await settings.page.evaluate(value => { window.failure = value }, code)
+    await settings.page.locator('#test-connection').click()
+    assert.match(await settings.page.locator('#test-state').textContent(), action)
+    assert.equal(await settings.page.locator('#charge').textContent(), '—')
+  }
+  await settings.page.evaluate(() => {
+    window.homebridge.request = () => new Promise(resolve => { window.finishTest = resolve })
+  })
+  await settings.page.locator('#test-connection').click()
+  await settings.page.locator('#db-path').fill('/edited.db')
+  await settings.page.evaluate(result => window.finishTest(result), preview)
+  assert.match(await settings.page.locator('#test-state').textContent(), /Changed/)
+  assert.equal(await settings.page.locator('#charge').textContent(), '—')
   for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
   if (process.env.HARVEST_UI_HERO) {
     mkdirSync(join(repo, 'docs', 'images'), { recursive: true })
@@ -219,5 +255,111 @@ test('the companion app and custom settings render at desktop and mobile widths'
     await desktop.page.locator('.vessel-card').screenshot({
       path: join(repo, 'docs', 'images', 'thermal-battery.png'), caret: 'initial',
     })
+  }
+})
+
+
+// Both layouts use the same synthetic charging run. Only the Homebridge
+// editor and pairing state are simulated. Dashboard reads go through HTTP.
+test('first-run evidence at phone and desktop widths', async t => {
+  const logger = loggerFixture(t, { rows: [] })
+  let clock = fixtureTime
+  const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })
+  for (let i = 0; i < 5; i++) {
+    clock += 300000
+    logger.write({ time: clock, gallons: 136 + i * 5, charge: 62 + i * 2.25, power: 840 })
+    await state.refresh()
+  }
+  const key = randomBytes(24).toString('hex')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: key })
+  await once(app, 'listening')
+  t.after(() => closeServer(app))
+  const base = `http://127.0.0.1:${app.address().port}`
+  const executablePath = process.env.HARVEST_CHROMIUM
+  const browser = executablePath ? await chromium.launch({ executablePath }) : await webkit.launch()
+  t.after(() => browser.close())
+  for (const surface of ['settings', 'dashboard']) {
+    const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
+    if (surface === 'settings') {
+      await page.exposeFunction('fixtureRead', async () => {
+        const reading = state.read()
+        return { ...reading, childBridge: true, siri: siriState(reading) }
+      })
+      await page.addInitScript(() => {
+        window.homebridge = {
+          getPluginConfig: async () => [{ transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true }],
+          request: async route => {
+            if (route === '/presentation') return (await fetch(route)).json()
+            if (route === '/pairing') return { status: 'paired' }
+            const reading = await window.fixtureRead()
+            if (route === '/preview') return reading
+            return { saved: true, child: true, source: 'logger-db', access: true, reading }
+          },
+        }
+      })
+    }
+    await page.goto(base)
+    if (surface === 'dashboard') {
+      await page.locator('#access-key').fill(key)
+      await page.locator('#access-form button').click()
+    } else {
+      await page.locator('#test-connection').click()
+      await page.locator('#return-live').click()
+      await page.locator('#setup [data-state=complete]').first().waitFor()
+      assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
+    }
+    await page.getByText('71%', { exact: true }).waitFor()
+    assert.match(await page.locator('#quality').textContent(), /23 of 30/)
+    assert.match(await page.locator('#refill').textContent(), /63 min/)
+    assert.match(await page.locator('#sentence').textContent(), scaldWording)
+    assert.match(await page.locator('#baths').textContent(), /[1-9]/)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const width of [390, 1024]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+      await page.evaluate(() => window.scrollTo(0, 0))
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      if (process.env.HARVEST_FIRST_RUN) {
+        // Stop before the local connection form and Shortcut URL.
+        const height = await page.locator('#health').evaluate(el => Math.ceil(el.getBoundingClientRect().bottom) + 8)
+        await page.screenshot({ path: join(repo, 'docs/images', `first-run-${surface}-${width}.png`),
+          fullPage: true, clip: { x: 0, y: 0, width, height } })
+      }
+    }
+    if (surface === 'settings') {
+      await page.evaluate(() => {
+        window.homebridge.request = async route => {
+          if (route === '/pairing') return { status: 'setup' }
+          return { saved: true, child: true, access: false }
+        }
+      })
+      await page.locator('#check-setup').click()
+      assert.match(await page.locator('#bridge-state').textContent(), /Enable local access/)
+      assert.match(await page.locator('#pair-state').textContent(), /Enable the child bridge/)
+      assert.match(await page.locator('#fresh-state').textContent(), /Waiting/)
+      await page.evaluate(() => {
+        window.homebridge.request = async route => {
+          if (route === '/pairing') return { status: 'pending' }
+          return { saved: true, child: true, access: true, source: 'logger-db',
+            reading: { childBridge: true, meta: { source: 'logger-db', status: 'unavailable' },
+              failure: { code: 'logger_unavailable' } } }
+        }
+      })
+      await page.locator('#check-setup').click()
+      assert.match(await page.locator('#bridge-state').textContent(), /Running/)
+      assert.match(await page.locator('#fresh-state').textContent(), /database path/)
+      assert.match(await page.locator('#pair-state').textContent(), /QR/)
+    } else {
+      clock += 300000
+      logger.write({ time: clock, gallons: 0, charge: 0, tank: null, mixed: null })
+      await state.refresh()
+      await page.reload()
+      await page.locator('#access-key').fill(key)
+      await page.locator('#access-form button').click()
+      await page.getByText('0%', { exact: true }).waitFor()
+      assert.equal(await page.locator('#baths').textContent(), '≈ 0')
+      assert.match(await page.locator('#sensors').textContent(), /4 of 6/)
+      assert.match(await page.locator('#gallons').textContent(), /^0 gal left/)
+    }
+    assert.deepEqual(errors, [])
   }
 })

@@ -61,6 +61,15 @@ temperature?", "Is the heat pump on?"
 3. Restart the child bridge when prompted. In Apple Home, tap
    **Add Accessory** and scan the QR code in plugin settings.
 
+**Setup progress** checks saved settings separately from the preview.
+Editing a field clears the preview. With local access enabled, settings
+can verify the child bridge and show its first fresh reading since startup.
+Choose **Check bridge and pairing** after scanning the QR code.
+
+**Reading health** shows which readings are available, when the source
+last observed them, and how many answers were available over the last
+five distinct observations. A preview covers only its own sample.
+
 Pod on a different network segment than Homebridge? Choose
 **Segmented network** and point the plugin at a local logger database
 instead. Same accessories, same freshness rules.

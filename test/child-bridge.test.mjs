@@ -13,6 +13,7 @@ import hap from 'hap-controller/lib/transport/ip/http-client.js'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
+import { setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
@@ -171,6 +172,10 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const first = await startBridge(t, storage, plugins, pairingPort, 'poll_success')
   assert.equal(await tankStatus(ownerKey), 200)
   assert.equal(await tankStatus(householdKey), 200)
+  const proof = await setupView(configPath, JSON.parse(readFileSync(configPath)).platforms[0])
+  assert.equal(proof.saved, true)
+  assert.equal(proof.reading?.childBridge, true)
+  assert.equal(proof.reading.firstFreshAt, new Date(observation).toISOString())
   const persisted = JSON.parse(readFileSync(join(storage, 'persist', `AccessoryInfo.${username.replaceAll(':', '')}.json`)))
   const uri = setupUri(persisted)
   assert.ok(uri?.startsWith('X-HM://'))
