@@ -1,4 +1,5 @@
 import { LOW_CHARGE_PERCENT, safeError } from '../core/index.mjs'
+import { tankCharging } from '../core/model.mjs'
 import { instruments } from '../core/presentation.mjs'
 
 function celsius(instrument) {
@@ -9,11 +10,13 @@ function celsius(instrument) {
 
 const numericState = (active) => typeof active === 'boolean' ? Number(active) : null
 
+const spokenServiceNames = { TankTemp: 'Tank Temperature', HotWaterTemp: 'Hot Water Temperature' }
+
 const sampleCharacteristics = {
   ThermalBattery: {
     BatteryLevel: (item) => Number.isFinite(item?.percent) ? Math.round(item.percent) : null,
     StatusLowBattery: (item) => Number.isFinite(item?.percent) ? Number(item.percent < LOW_CHARGE_PERCENT) : null,
-    ChargingState: (_item, observation) => numericState(observation?.HeatPump.running),
+    ChargingState: (_item, observation) => numericState(tankCharging(observation)),
   },
   TankTemp: { CurrentTemperature: celsius },
   HotWaterTemp: { CurrentTemperature: celsius },
@@ -33,21 +36,23 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
     const id = uuid.generate(`${plugin}:${row.key}`)
     const existing = cache.get(id)
     const accessory = existing ?? new api.platformAccessory(row.name, id)
-    accessory.displayName = row.name
     const type = Service[row.service]
-    const service = accessory.getService(type) ?? accessory.addService(type, row.name)
-    service.displayName = row.name
-    service.setCharacteristic(Characteristic.Name, row.name)
-    service.setPrimaryService()
-
-    for (const legacy of [Service.MotionSensor, ...(row.field === 'HeatPump' ? [Service.ContactSensor] : [])]) {
-      const obsolete = accessory.getService(legacy)
-      if (obsolete) accessory.removeService(obsolete)
+    const name = spokenServiceNames[row.field] ?? row.name
+    const service = accessory.getService(type) ?? accessory.addService(type, existing ? accessory.displayName : name)
+    // HAP seeds Name from the constructor. Leave cached names and services in
+    // place so an upgrade cannot overwrite labels or remove automation targets.
+    if (!existing) {
+      service.setPrimaryService()
+      service.addCharacteristic(Characteristic.ConfiguredName).updateValue(name)
+    }
+    if (service.testCharacteristic(Characteristic.ConfiguredName)) {
+      service.getCharacteristic(Characteristic.ConfiguredName).on('change', ({ oldValue, newValue }) => {
+        if (oldValue !== newValue) api.updatePlatformAccessories([accessory])
+      })
     }
 
     const info = accessory.getService(Service.AccessoryInformation)
-    info.setCharacteristic(Characteristic.Name, row.name)
-      .setCharacteristic(Characteristic.Manufacturer, 'O’Leary Good, LLC')
+    info.setCharacteristic(Characteristic.Manufacturer, 'O’Leary Good, LLC')
       .setCharacteristic(Characteristic.Model, 'Harvest Pod')
     if (row.service === 'Valve') {
       service.setCharacteristic(Characteristic.ValveType, Characteristic.ValveType.GENERIC_VALVE)
@@ -62,19 +67,18 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
         onEvent('error', 'homekit_update_failed', { accessory: row.name, ...safeError(error) })
       }
     }
-    const characteristics = sampleCharacteristics[row.field]
-    const readers = Object.entries(characteristics).map(([name, measure]) => {
+    const bindMeasurements = (target, field) => Object.entries(sampleCharacteristics[field]).map(([key, measure]) => {
       const value = () => {
         const { meta, observation } = state.read()
-        return meta.status === 'fresh' ? measure(observation[row.field], observation) : null
+        return meta.status === 'fresh' ? measure(observation[field], observation) : null
       }
-      const characteristic = service.getCharacteristic(Characteristic[name])
+      const characteristic = target.getCharacteristic(Characteristic[key])
       characteristic.onGet(() => {
         const measured = value()
         if (measured === null) throw offline()
         return measured
       })
-      if (name === 'On' || name === 'Active') {
+      if (key === 'On' || key === 'Active') {
         characteristic.onSet(() => {
           if (value() === null) throw offline()
           // Send the measured value after HomeKit has processed the owner's write.
@@ -84,6 +88,7 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
       return { value, characteristic }
     })
 
+    const readers = bindMeasurements(service, row.field)
     const updates = [...readers]
     // Battery signals a fault through failed reads of its measurements.
     if (row.service !== 'Battery') {
@@ -96,6 +101,13 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
         ? Characteristic.StatusFault.GENERAL_FAULT : Characteristic.StatusFault.NO_FAULT
       fault.onGet(faultValue)
       updates.push({ value: faultValue, characteristic: fault })
+    }
+
+    if (row.field === 'TankTemp') {
+      // Apple Home can show a secondary Battery in a supported sensor's details.
+      // Keep the original Battery and its IDs, and expose the same readings here.
+      const battery = accessory.getService(Service.Battery) ?? accessory.addService(Service.Battery)
+      updates.push(...bindMeasurements(battery, 'ThermalBattery'))
     }
 
     update.push(() => updateHomeKit(() => {
