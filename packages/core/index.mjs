@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path'
 import { currentDraw, ownerAnswers } from './answers.mjs'
 import { ev2aWindow, recentHistory } from './forecast.mjs'
-import { FRESHNESS_MS, freshness, PodError } from './model.mjs'
+import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { nativeTransport } from './native.mjs'
 
@@ -43,14 +43,20 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let historySummary = emptyHistory
   let answerSnapshot
   let reachable = null
+  let covered = false
   let lastStatus = 'unavailable'
   let pending
   let failure = null
 
-  const getMeta = (time = now()) => freshness(current, time, transport.source)
+  const getMeta = (time = now()) => {
+    const meta = freshness(current, time, transport.source)
+    // Keep the last timestamp for diagnostics when a poll withdraws coverage.
+    return covered ? meta : { ...meta, status: 'unavailable' }
+  }
   const read = ({ plannedGallons: demand = plannedGallons } = {}) => {
     const time = now()
     const meta = getMeta(time)
+    const observation = meta.status === 'unavailable' ? null : current
     const window = ev2aWindow(time)
     const staleMinutes = meta.status === 'stale' ? Math.floor(meta.ageSeconds / 60) : null
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
@@ -58,25 +64,28 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
       answerSnapshot = {
         status: meta.status, staleMinutes, demand, windowStart: window.start, windowOpen: window.open,
-        answers: ownerAnswers(current, meta, draw, measuredTrend, {
-          plannedGallons: demand, reserveGallons, galPerShower, window, ...historySummary,
+        answers: ownerAnswers(observation, meta, draw, measuredTrend, {
+          plannedGallons: demand, reserveGallons, galPerShower, window,
+          ...(observation ? historySummary : emptyHistory),
         }),
       }
     }
     return {
-      observation: current,
+      observation,
       meta,
       reachable,
       failure,
-      software: transport.software?.() ?? null,
+      software: observation ? transport.software?.() ?? null : null,
       answers: answerSnapshot.answers,
     }
   }
 
-  const transition = () => {
+  const transition = (restored = false) => {
     const next = getMeta().status
     if (next === 'stale' && lastStatus !== 'stale') onEvent('warn', 'stale_fault', { source: transport.source })
-    if (next === 'fresh' && lastStatus === 'stale') onEvent('info', 'recovery', { source: transport.source })
+    if (next === 'fresh' && (restored || lastStatus === 'stale')) {
+      onEvent('info', 'recovery', { source: transport.source })
+    }
     lastStatus = next
     return next
   }
@@ -109,7 +118,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   }
 
   async function pollOnce() {
-    const wasReachable = reachable
+    const restored = reachable !== null && !covered
     transition()
     try {
       const latest = await transport.latest()
@@ -117,11 +126,15 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       if (latest && status === 'unavailable') {
         throw new PodError('api_drift', 'The observation clock is more than 15 seconds ahead.')
       }
+      if (latest && !hasTelemetry(latest)) {
+        throw new PodError('api_drift', 'The observation has no usable telemetry.')
+      }
+      if (!latest) covered = false
       if (latest && (!current || latest.time >= current.time)) {
         const advanced = latest.time !== current?.time
         const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
         const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
-        const nextHistory = await forecastHistory(latest, status, advanced)
+        const nextHistory = await forecastHistory(latest, status, advanced || !covered)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
           previous = current
@@ -131,15 +144,14 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         draw = nextDraw
         measuredTrend = trend
         historySummary = nextHistory
+        covered = true
         answerSnapshot = undefined
       }
       reachable = true
       failure = null
-      if (wasReachable === false && getMeta().status === 'fresh' && lastStatus === 'fresh') {
-        onEvent('info', 'recovery', { source: transport.source })
-      }
-      onEvent('info', 'poll_success', { source: transport.source, status: transition(), sample: latest !== null })
+      onEvent('info', 'poll_success', { source: transport.source, status: transition(restored), sample: latest !== null })
     } catch (error) {
+      covered = false
       reachable = false
       failure = safeError(error)
       if (failure.code === 'api_drift') onEvent('warn', 'api_drift', failure)
@@ -161,14 +173,15 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
 
 export function siriState({ observation, meta, answers }) {
   const tank = answers.tank_state
+  const present = meta.status === 'fresh' ? observation : null
   return {
     ...meta,
     observed_at: meta.observedAt,
     age_seconds: meta.ageSeconds,
     tank_charge_pct: tank.percent ?? null,
     tank_gal: tank.equivalentGallons ?? null,
-    thermostat_call: observation?.HeatCall.label ?? null,
-    sanco2_w: observation?.HeatPump.watts ?? null,
+    thermostat_call: present?.HeatCall.label ?? null,
+    sanco2_w: present?.HeatPump.watts ?? null,
     hot_water_gpm: answers.hot_water_running.hot_water_gpm,
     tank_temp_f: tank.tank_temp_f,
     hot_water_temp_f: tank.hot_water_temp_f,

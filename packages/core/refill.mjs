@@ -1,5 +1,5 @@
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
-import { tankCharging } from './model.mjs'
+import { readingAge, tankCharging } from './model.mjs'
 
 const MIN_RUN_MS = 10 * MINUTE_MS
 
@@ -52,7 +52,11 @@ export function refillAnswer(observation, meta, window, measurement) {
   }
   if (meta.status === 'stale') {
     return { ...result, reason: 'stale',
-      sentence: "I can't estimate refill time because the last tank reading is over 15 minutes old." }
+      sentence: `My last tank reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I can't estimate refill time.` }
+  }
+  if (meta.status === 'unavailable') {
+    return { ...result, reason: 'capacity_unavailable',
+      sentence: "I can't see a current tank reading to estimate refill time." }
   }
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
