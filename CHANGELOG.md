@@ -26,6 +26,16 @@
 - The contributor guide shows how HomeKit, the dashboard, and agents share
   the same readings and estimates.
 
+## 1.1.3
+
+- New installs name the temperature sensors "Tank Temperature" and
+  "Hot Water Temperature" so spoken questions match. Upgrades keep your
+  existing names and pairing, and a name you set in Apple Home now survives
+  a restart.
+- Tank Temperature details in Apple Home now also show the tank charge,
+  charging state, and low-charge warning.
+- The readme thanks the Harvest team and links to Harvest Thermal.
+
 ## 1.1.2
 
 - Harv now estimates evening use across short logger gaps and tells you when the forecast relies on partial evenings.
