@@ -105,7 +105,7 @@ Keep LAN access on a trusted network. It uses unencrypted HTTP.
 
 ## Connect your agent
 
-Ask “How much hot water is there?” Harv's 15 read-only tools report the
+Ask “How much hot water is there?” Harv's 20 read-only tools report the
 source, observation time in UTC, and age. Current estimates require fresh
 readings. [Connect Muse, Codex, or another agent](docs/CONNECT-YOUR-AGENT.md)
 

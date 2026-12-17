@@ -74,7 +74,7 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
   const client = new Client({ name: 'fixture', version: '1' })
   t.after(() => client.close())
   await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
-  assert.equal((await client.listTools()).tools.length, 15)
+  assert.equal((await client.listTools()).tools.length, 20)
   for (const name of ['tank_state', 'schedule_read']) {
     const result = await client.callTool({ name, arguments: {} })
     assert.ok(result.structuredContent && !result.isError)

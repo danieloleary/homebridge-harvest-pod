@@ -9,7 +9,7 @@ import { localEndpoint, localHttpServer } from '../packages/homebridge/http.mjs'
 import { startPolling } from '../packages/homebridge/index.mjs'
 import { dashboard, previewHandler } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
-import { fake, fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
+import { fake, fixtureTime, iso, loggerFixture, scratch, toolArguments } from './support.mjs'
 
 const key = randomBytes(24).toString('hex')
 const range = { from: iso(fixtureTime), to: iso(fixtureTime + 1000) }
@@ -107,7 +107,7 @@ test('bridge history reads the poll snapshot without creating client scratch fil
 test('all tool schemas reject undeclared, inherited, invalid and out-of-range inputs before reading', async () => {
   const ask = askTools({ read: assert.fail })
   for (const { name, inputSchema } of toolDefinitions) {
-    const valid = inputSchema.required ? range : {}
+    const valid = toolArguments(inputSchema, range)
     for (const extra of ['path', '__proto__', 'prototype', 'constructor']) {
       await assert.rejects(ask(name, { ...valid, [extra]: {} }), { code: 'invalid_arguments' })
     }

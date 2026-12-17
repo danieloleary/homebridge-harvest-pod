@@ -61,3 +61,10 @@ export function loggerFixture(t, { protocol = true, directory = scratch(t), rows
   for (const row of rows) write(row)
   return { path, write }
 }
+
+// Supply the minimum valid input for each catalog-wide contract check.
+export function toolArguments({ required = [] }, range) {
+  if (required.includes('showers')) return { showers: 2 }
+  if (required.includes('hotGallons')) return { hotGallons: 5 }
+  return required.includes('from') ? range : {}
+}

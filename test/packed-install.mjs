@@ -23,7 +23,7 @@ test('the installed tarball registers Homebridge and reads logger history using 
   assert.equal(typeof platform, 'function')
   const { podState, transportFor } = await import(new URL('../core/index.mjs', entry))
   const { askTools, toolDefinitions } = await import(new URL('../mcp/index.mjs', entry))
-  assert.equal(toolDefinitions.length, 15)
+  assert.equal(toolDefinitions.length, 20)
 
   const storagePath = scratch(t)
   const { path, write } = loggerFixture(t)
