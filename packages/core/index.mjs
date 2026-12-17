@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path'
 import { currentDraw, ownerAnswers } from './answers.mjs'
-import { ev2aWindow, recentEvenings } from './forecast.mjs'
+import { ev2aWindow, recentHistory } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { nativeTransport } from './native.mjs'
@@ -39,7 +39,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let draw = null
   let previousDraw = null
   let measuredTrend = null
-  let evenings = []
+  const emptyHistory = { evenings: [], charging: null }
+  let historySummary = emptyHistory
   let answerSnapshot
   let reachable = null
   let lastStatus = 'unavailable'
@@ -58,7 +59,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       answerSnapshot = {
         status: meta.status, staleMinutes, demand, windowStart: window.start, windowOpen: window.open,
         answers: ownerAnswers(current, meta, draw, measuredTrend, {
-          plannedGallons: demand, reserveGallons, galPerShower, window, evenings,
+          plannedGallons: demand, reserveGallons, galPerShower, window, ...historySummary,
         }),
       }
     }
@@ -97,13 +98,13 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   }
 
   async function forecastHistory(latest, status, advanced) {
-    if (status !== 'fresh' || !transport.history) return []
-    if (!advanced) return evenings
+    if (status !== 'fresh' || !transport.history) return emptyHistory
+    if (!advanced) return historySummary
     try {
-      return await recentEvenings(transport.history, latest)
+      return await recentHistory(transport.history, latest)
     } catch {
       // A history failure should withhold the forecast without faulting the current tank reading.
-      return []
+      return emptyHistory
     }
   }
 
@@ -120,7 +121,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         const advanced = latest.time !== current?.time
         const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
         const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
-        const nextEvenings = await forecastHistory(latest, status, advanced)
+        const nextHistory = await forecastHistory(latest, status, advanced)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
           previous = current
@@ -129,7 +130,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         current = latest
         draw = nextDraw
         measuredTrend = trend
-        evenings = nextEvenings
+        historySummary = nextHistory
         answerSnapshot = undefined
       }
       reachable = true

@@ -60,6 +60,12 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 
 Owner language, engineer's precision. "The tank is at 30%, enough for tonight's showers and the morning warm-up." Not "Tank SOC low!!" Write like the manual Harvest should have shipped.
 
+## Family Question Set
+
+| Who | Question | MCP tool |
+| --- | --- | --- |
+| Dan | "How long is it going to take to refill the tank?" | `time_to_full` |
+
 ## Maintenance rule
 
 Design changes land here first, as token or principle edits, then Codex propagates them to surfaces in the next build lane. No surface invents its own styling. If a surface cannot express the language (Apple's tiles), we shape what we control (names, services, guidance) and say so.

@@ -79,3 +79,16 @@ test('canary forecaster uses the current snapshot and withholds estimates when e
     assert.equal(result.estimated_draw_gal, null)
   }
 })
+
+test('canary refill time requires a measured rate for a nonzero estimate', async () => {
+  const { instruments: _instruments, ...answer } = await ask('time_to_full')
+  assert.deepEqual(answer, { ...replay.meta, ...replay.answers.time_to_full })
+  if (answer.charge_percent >= 98) {
+    assert.equal(answer.minutes_to_full, 0)
+  } else if (answer.availability === 'available') {
+    assert.ok(answer.charging_episodes > 0 && answer.charge_gal_per_hour > 0)
+    assert.ok(Number.isFinite(answer.minutes_to_full) && answer.minutes_to_full > 0)
+  } else {
+    assert.equal(answer.minutes_to_full, null)
+  }
+})
