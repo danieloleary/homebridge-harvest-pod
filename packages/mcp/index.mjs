@@ -39,7 +39,7 @@ export function mcpHandler(state, options) {
         data = await ask(params.name, params.arguments)
         isError = data.reason === 'unknown_tool'
       } catch (error) {
-        data = toolError(error)
+        data = toolError(error, params.name)
         isError = true
       } finally {
         running = false

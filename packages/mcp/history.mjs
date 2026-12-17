@@ -83,7 +83,7 @@ export function recoveryReport(evidence, date, now) {
     const previous = rooms.get(row.room)
     if (previous && Date.parse(previous.observedAt) > Date.parse(row.observedAt)) continue
     rooms.set(row.room, {
-      room: row.room, observedAt: row.observedAt, actualF: row.actualF, targetF: row.targetF,
+      room: row.room, observedAt: iso(row.observedAt), actualF: row.actualF, targetF: row.targetF,
       ageSeconds: Math.floor((now - Date.parse(row.observedAt)) / 1000),
       metTarget: row.actualF >= row.targetF, differenceF: round(row.actualF - row.targetF),
     })

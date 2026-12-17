@@ -193,7 +193,40 @@ export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat
     ? true : null
 }
 
+// Ignore binary arithmetic noise at decimal boundaries (for example,
+// 70.1 minus 60). Never use the rounded spoken amount for a decision.
+export const budgetValue = value => Number(value.toPrecision(14))
+
+const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'estimated default' }
+
+// SOC and the reserve are already 110 °F equivalents. Never reconstruct
+// spendable gallons from a rounded percentage or spend the reserve twice.
+export function readiness(observation, meta, { plannedGallons, reserveGallons } = {}) {
+  const soc = meta.status === 'fresh' ? observation.ThermalBattery.equivalentGallons : null
+  const podReserve = observation?.reserveEquivalentGallons
+  const configured = Number.isFinite(reserveGallons) && reserveGallons >= 0
+  const reserve = configured ? reserveGallons : podReserve ?? 60
+  const source = configured ? 'configured' : podReserve != null ? 'pod_properties' : 'default'
+  const usable = soc === null ? null : budgetValue(Math.max(0, soc - reserve))
+  const demand = Number.isFinite(plannedGallons) && plannedGallons > 0 ? plannedGallons : null
+  // After a nominal sample period, unobserved draws make even a known
+  // reserve less informative. These are qualitative limits, not probabilities.
+  const aging = meta.ageSeconds >= 300
+  const confidence = usable === null ? 'unavailable' : aging || source === 'default' ? 'low' : 'moderate'
+  const caution = aging ? ` My reading is ${readingAge(meta.ageSeconds)} old, so I may have missed some use.`
+    : source === 'default' ? " I'm less certain because I'm assuming the reserve." : ''
+  return {
+    budget: { soc_gal: soc, reserve_gal: reserve, reserve_source: source, gallons_above_reserve: usable, confidence },
+    planned_gal: demand, enough_for_plan: usable === null || demand === null ? null : usable >= demand,
+    label: reserveLabels[source], caution,
+  }
+}
+
 export function tankSummary(observation, meta, plannedGallons) {
+  return describeTank(observation, meta, readiness(observation, meta, { plannedGallons }))
+}
+
+export function describeTank(observation, meta, plan) {
   const { percent, equivalentGallons } = observation?.ThermalBattery ?? { percent: null, equivalentGallons: null }
   if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
     const sentence = meta.status === 'stale'
@@ -218,10 +251,17 @@ export function tankSummary(observation, meta, plannedGallons) {
   }
   const trend = tankCharging(observation) ? 'charging' : null
   let judgment = trend === 'charging' ? ' The heat pump is charging me up.' : ''
-  if (equivalentGallons !== null && Number.isFinite(plannedGallons) && plannedGallons > 0) {
-    judgment += equivalentGallons >= plannedGallons
-      ? " I've got enough for the hot water you planned to use."
-      : " I'm short of the hot water you planned to use."
+  const { gallons_above_reserve: usable, reserve_gal: reserve } = plan.budget
+  if (usable !== null) {
+    judgment += ` I estimate about ${Math.round(usable)} gallons above the ${reserve}-gallon ${plan.label} reserve.`
+    if (plan.enough_for_plan !== null) {
+      judgment += plan.enough_for_plan
+        ? " I think I've got enough for the hot water you planned to use."
+        : " I think I'm short of the hot water you planned to use."
+    }
+    judgment += plan.caution
+  } else {
+    judgment += " I need a gallon reading to estimate what's left above reserve."
   }
   return { trend, sentence: `My Thermal Battery is at ${measures}.${temperatureSentence}${judgment}` }
 }

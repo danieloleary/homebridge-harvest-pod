@@ -36,14 +36,14 @@ click **Install**, then follow [setup](#setup).
 
 ## What you get in Apple Home
 
-| Accessory | Shows |
-| --- | --- |
-| Thermal Battery | Charge percent. Low below 25%. |
-| Tank Temp | Tank temperature, plus charge in its details. |
-| Hot Water Temp | Hot water temperature. |
-| Water Flow | On while hot water is running. |
-| Heat Call | Open while the thermostat asks for heat. |
-| Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
+| Order | Accessory | Shows |
+| --- | --- | --- |
+| 1 | Thermal Battery | Charge percent. Low below 25%. |
+| 2 | Tank Temp | Tank temperature, plus charge in its details. |
+| 3 | Hot Water Temp | Hot water temperature. |
+| 4 | Water Flow | On while hot water is running. |
+| 5 | Heat Call | Open while the thermostat asks for heat. |
+| 6 | Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
 
 Keep them in one room, such as **Garage**. If Thermal Battery says
 **Not Supported**, that is Apple Home being Apple Home about a standalone
@@ -114,9 +114,20 @@ keep the listener on your trusted network and off the public internet.
 | "Will it last until midnight?" | `will_it_last` |
 | "When will it be full?" | `time_to_full` |
 
-Every answer carries Harv's plain-English sentence plus the numbers, the
-source, and how old the reading is. Estimates say "estimated." Flow can
-suggest a shower or a bath; it cannot tell who used the water.
+Harv gives a sentence alongside the source and available measurements.
+A trickle counts as flow. Harv infers use at 0.3 gallons per minute or more.
+Flow can suggest a shower or bath, but it cannot identify who used the water.
+
+For planned use and shower counts, Harv first sets aside the Pod's reserve.
+If that reading is missing, Harv assumes 60 gallons. Set `reserveGallons`
+to override the estimate locally, including zero. Set `galPerShower` and
+`galPerBath` to positive amounts for your household. They default to 10
+and 30 US gallons of 110 °F equivalent hot water. A shared bath uses one fill.
+Choose an amount that reflects your usual shower length and temperature.
+
+Harv is less certain with an assumed reserve or a reading at least five
+minutes old. After 15 minutes or without a gallon reading, Harv withholds
+the estimate. Historical reports use their own evidence and time ranges.
 
 ## Troubleshooting
 
@@ -159,6 +170,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+See [CONTRIBUTING.md](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md). MIT license.
 
 **O'Leary Good, LLC**

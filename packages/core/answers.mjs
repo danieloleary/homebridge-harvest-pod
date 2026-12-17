@@ -1,10 +1,9 @@
 import { refillAnswer } from './refill.mjs'
 import { forecastAnswer } from './forecast.mjs'
-import { readingAge, tankSummary } from './model.mjs'
+import { budgetValue, describeTank, readingAge, readiness } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
   MINUTE_MS, sampleDraw } from './flow.mjs'
 
-const DEFAULT_RESERVE_GALLONS = 60
 const DEFAULT_GALLONS_PER_SHOWER = 10
 
 const round = (value, places) => Number(value.toFixed(places))
@@ -35,28 +34,21 @@ export function currentDraw(observation, earlierDraw, flowBefore) {
 }
 
 function fullUses(gallons, perUse) {
-  const count = gallons === null ? null : Math.floor(gallons / perUse)
+  const count = gallons === null ? null : Math.floor(budgetValue(gallons / perUse))
   return Number.isSafeInteger(count) ? count : null
 }
 
 const uses = (count, unit) => count === 1 ? unit : unit + 's'
-const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'estimated default' }
 
-// Budget complete uses above reserve. An explicit zero overrides the Pod,
-// and 60 equivalent gallons is the fallback when neither supplies a reserve.
-// At the default 10 gallons per shower, a 30-gallon shared bath spends three
-// showers from the same budget. Only the after-bath count combines the two.
-function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
-  const soc = meta.status === 'fresh' ? observation.ThermalBattery.equivalentGallons : null
-  const podReserve = observation?.reserveEquivalentGallons
-  const configured = Number.isFinite(reserveGallons) && reserveGallons >= 0
-  const reserve = configured ? reserveGallons : podReserve ?? DEFAULT_RESERVE_GALLONS
-  const reserveSource = configured ? 'configured' : podReserve != null ? 'pod_properties' : 'default'
+// Shower and bath counts are alternatives. Only the mixed count spends
+// a bath first. Household sizes do not change the flow classifier.
+function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
+  const { reserve_gal: reserve, gallons_above_reserve: aboveReserve } = plan.budget
+  const perBath = Number.isFinite(galPerBath) && galPerBath > 0 ? galPerBath : GALLONS_PER_SHARED_BATH
   const perShower = Number.isFinite(galPerShower) && galPerShower > 0 ? galPerShower : DEFAULT_GALLONS_PER_SHOWER
-  const aboveReserve = soc === null ? null : Math.max(0, soc - reserve)
-  const baths = fullUses(aboveReserve, GALLONS_PER_SHARED_BATH)
+  const baths = fullUses(aboveReserve, perBath)
   const showers = fullUses(aboveReserve, perShower)
-  const afterBath = baths > 0 ? fullUses(aboveReserve - GALLONS_PER_SHARED_BATH, perShower) : null
+  const afterBath = baths > 0 ? fullUses(budgetValue(aboveReserve - perBath), perShower) : null
   let sentence = "I can't count showers or baths without a tank reading in gallons."
   if (meta.status === 'stale') {
     sentence = `My last tank reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I need a fresh reading to count showers and baths.`
@@ -66,25 +58,28 @@ function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
     if (baths !== null) counts.push(`${baths} shared ${uses(baths, 'bath')}`)
     const capacity = counts.join(' or ')
     const together = afterBath === null ? '' : ` After one shared bath, I'd have room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
-    sentence = `I'd budget for an estimated ${capacity}.${together} I've got about ${round(aboveReserve, 2)} gallons above the ${reserve}-gallon ${reserveLabels[reserveSource]} reserve. I use estimates of ${perShower} gallons per shower and ${GALLONS_PER_SHARED_BATH} gallons per shared bath.`
+    sentence = `I'd budget for an estimated ${capacity}.${together} I've got about ${Math.round(aboveReserve)} gallons above the ${reserve}-gallon ${plan.label} reserve. I use estimates of ${perShower} gallons per shower and ${perBath} gallons per shared bath.${plan.caution}`
   } else if (aboveReserve !== null) {
     sentence = "Those shower and bath counts are too big for me to report."
   }
   return { availability: availability(baths ?? showers), showers_available: showers, baths_available: baths,
-    showers_after_one_bath: afterBath, soc_gal: soc, reserve_gal: reserve, reserve_source: reserveSource,
-    gallons_above_reserve: aboveReserve, gal_per_shower: perShower, gal_per_shared_bath: GALLONS_PER_SHARED_BATH, sentence }
+    showers_after_one_bath: afterBath, ...plan.budget,
+    gal_per_shower: perShower, gal_per_shared_bath: perBath, sentence }
 }
 
 function drawAnswers(observation, meta, draw) {
   const gpm = meta.status === 'fresh' ? observation.WaterFlow.gallonsPerMinute : null
   const inUse = gpm === null ? null : isDraw(gpm)
-  const current = { availability: availability(inUse), in_use: inUse, hot_water_gpm: gpm }
-  const roundedGpm = gpm === null ? null : round(gpm, 3)
-  // Rounding just below the draw threshold could make a spoken “no” sound like a “yes”.
-  const spokenGpm = isDraw(roundedGpm) === inUse ? roundedGpm : gpm
+  const flowing = meta.status === 'fresh' ? observation.WaterFlow.active : null
+  const current = { measured_flow: flowing, availability: availability(inUse), in_use: inUse, hot_water_gpm: gpm }
+  // Keep tiny positive rates distinct from zero and from a qualifying draw.
+  const rounded = gpm === null ? null : round(gpm, 3)
+  const spokenGpm = rounded > 0 && isDraw(rounded) === inUse ? rounded : gpm
   const stale = meta.status === 'stale' ? `My last flow reading is ${readingAge(meta.ageSeconds)} old, so it's stale.` : "I don't have a flow reading."
+  const trickle = flowing && !inUse ? "I see a trickle below the threshold for a likely draw." : null
+  const verdict = trickle ?? (inUse ? "Yes, hot water's flowing." : 'No.')
   const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${stale}`
-    : `${inUse ? "Yes, hot water's flowing." : 'No.'} My latest hot water flow reading is ${spokenGpm} gpm.`
+    : `${verdict} My latest hot water flow reading is ${spokenGpm} gpm.`
   const run = inUse ? draw : null
   const minutes = run ? (run.through - run.start) / MINUTE_MS : null
   const sustained = inUse === null ? null : (run?.sampleCount ?? 0) > 1
@@ -94,7 +89,7 @@ function drawAnswers(observation, meta, draw) {
   const gallons = sustained ? round(run.gallons, 2) : null
   const loggerSampling = meta.source === 'logger-db'
   let showerSentence = inUse === null ? `I can't tell if someone is in the shower. ${stale}`
-    : "I don't see a hot water draw in my latest reading."
+    : trickle ?? "I don't see a hot water draw in my latest reading."
   if (run) {
     const firstSeen = `I first saw flow at ${clock.format(run.start)}.`
     const duration = round(minutes, 2)
@@ -123,10 +118,12 @@ function drawAnswers(observation, meta, draw) {
 export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
   const reading = meta.status === 'unavailable' ? null : observation
   const tank = reading?.ThermalBattery
-  const summary = tankSummary(reading, meta, options.plannedGallons)
-  const capacity = hotWaterCapacity(reading, meta, options)
+  const plan = readiness(reading, meta, options)
+  const summary = describeTank(reading, meta, plan)
+  const capacity = hotWaterCapacity(meta, plan, options)
   return {
     tank_state: {
+      ...plan.budget, planned_gal: plan.planned_gal, enough_for_plan: plan.enough_for_plan,
       ...tank, ...summary, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
       availability: availability(tank?.percent ?? tank?.equivalentGallons ?? null),
       equivalentAtFahrenheit: 110,
@@ -135,7 +132,7 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
     },
     showers_available: capacity,
     time_to_full: refillAnswer(reading, meta, options.window, options.charging),
-    will_it_last: forecastAnswer({ capacity, reserveLabel: reserveLabels[capacity.reserve_source],
+    will_it_last: forecastAnswer({ capacity, reserveLabel: plan.label,
       meta, observation: reading, window: options.window, evenings: options.evenings }),
     ...drawAnswers(reading, meta, draw),
   }

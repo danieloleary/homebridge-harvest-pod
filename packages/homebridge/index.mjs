@@ -44,7 +44,7 @@ export class HarvestPodPlatform {
     // optional HTTP listener serves both REST and MCP from that state.
     const state = podState(transport, {
       onEvent: this.logEvent, plannedGallons: config.plannedGallons,
-      reserveGallons: config.reserveGallons, galPerShower: config.galPerShower,
+      reserveGallons: config.reserveGallons, galPerShower: config.galPerShower, galPerBath: config.galPerBath,
     })
     const refreshHomeKit = configureAccessories({
       api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
