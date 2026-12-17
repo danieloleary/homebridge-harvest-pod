@@ -1,6 +1,6 @@
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
-The first review graded whether available data could answer each catalog question. **Validated** means the data supported an answer. **Partial** identifies a missing input or run. **Not yet** identifies a blocker. A release that regresses a validated case does not ship. The historical grades describe data feasibility. The shipped MCP exposes the 10 Ask tools.
+The first review graded whether available data could answer each catalog question. **Validated** means the data supported an answer. **Partial** identifies a missing input or run. **Not yet** identifies a blocker. A release that regresses a validated case does not ship. The historical grades describe data feasibility. The shipped MCP exposes the 10 original Ask tools and five additional hot-water Ask tools.
 
 Score at first grading, Dec 14, 2026: **17 validated, 4 partial, 4 not yet.**
 
@@ -12,6 +12,13 @@ vendor report contract is verified. Case 9 returns the observed rate and
 firmware when available. Reserve and optimization intervals still need
 evidence. Cases 11–23 are roadmap work. Cases 24–25 remain gated behind the
 control safety review.
+
+Both transports exercise the storage floor, scald ceiling, zero readings,
+and missing or stale sensors for cases 1–3. Case 10 reports unreadable
+telemetry separately from an observed idle heat pump. Temperature guidance
+pairs the 140 °F Legionella storage floor (keep stored hot water above it)
+with the 120 °F scald ceiling for mixed water at fixtures.
+[Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
 
 ## Ask
 

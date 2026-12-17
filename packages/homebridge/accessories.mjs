@@ -69,7 +69,8 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
     }
     const bindMeasurements = (target, field) => Object.entries(sampleCharacteristics[field]).map(([key, measure]) => {
       // Recheck age on every HomeKit read. During backoff a sample can expire
-      // well before the next push. A fault keeps unknown distinct from off or zero.
+      // well before the next push. A fault keeps an unreadable pump or
+      // sensor distinct from measured idle or zero.
       const value = () => {
         const { meta, observation } = state.read()
         return meta.status === 'fresh' ? measure(observation[field], observation) : null

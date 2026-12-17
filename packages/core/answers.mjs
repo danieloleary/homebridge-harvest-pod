@@ -1,3 +1,4 @@
+import { temperatureSafety } from './temperature-safety.mjs'
 import { refillAnswer } from './refill.mjs'
 import { forecastAnswer } from './forecast.mjs'
 import { readingAge, tankSummary } from './model.mjs'
@@ -42,6 +43,9 @@ function fullUses(gallons, perUse) {
 const uses = (count, unit) => count === 1 ? unit : unit + 's'
 const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'estimated default' }
 
+// Read-only rule: reserve is a volume assumption for estimating capacity.
+// Never use it to advise changing reserve, temperature, or charge timing, or
+// to control the Pod, thermostat, or Homebridge.
 // Budget complete uses above reserve. An explicit zero overrides the Pod,
 // and 60 equivalent gallons is the fallback when neither supplies a reserve.
 // At the default 10 gallons per shower, a 30-gallon shared bath spends three
@@ -117,21 +121,56 @@ function drawAnswers(observation, meta, draw) {
   }
 }
 
+// Power can show operation or idle. Loss of a reading cannot identify an
+// equipment outage, and a readable logger cannot prove the pump is online.
+function heatPumpAnswer(observation, meta, failure) {
+  const pump = observation?.HeatPump
+  if (meta.status === 'stale') {
+    const age = readingAge(meta.ageSeconds)
+    const evidence = pump?.running == null
+      ? `My last telemetry reading is ${age} old, so it's stale. It had no heat pump power reading.`
+      : `My last heat pump reading is ${age} old, so it's stale.`
+    return { pump_status: 'stale', sentence: evidence + " I can't tell if the heat pump is running now." }
+  }
+  if (pump?.running == null) {
+    let why = "I don't have a current power reading."
+    if (failure) {
+      if (meta.source === 'logger-db') why = "I can't read the logger to check."
+      else why = failure.code === 'network_error' ? "I can't reach the Pod to check." : "I can't read usable telemetry from the Pod."
+    }
+    return { pump_status: 'unavailable', sentence: `I can't tell if the heat pump is running. ${why}` }
+  }
+  const power = `${pump.watts} ${pump.watts === 1 ? 'watt' : 'watts'}`
+  return pump.running
+    ? { pump_status: 'running', sentence: `Yes, the heat pump's running and drawing ${power}.` }
+    : { pump_status: 'idle', sentence: `No, the heat pump isn't running, and I'm seeing ${power}.` }
+}
+
 // A stale tank can still describe the past. Current activity and remaining
 // uses require fresh evidence. Keep each judgment with its sentence so Siri
 // and agents report the same limits as the dashboard.
-export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
+export function ownerAnswers(observation, meta, draw, measuredTrend, options, failure) {
   const reading = meta.status === 'unavailable' ? null : observation
   const tank = reading?.ThermalBattery
   const summary = tankSummary(reading, meta, options.plannedGallons)
   const capacity = hotWaterCapacity(reading, meta, options)
+  const pump = heatPumpAnswer(reading, meta, failure)
+  const tankF = reading?.TankTemp.fahrenheit ?? null
+  const mixedF = reading?.HotWaterTemp.fahrenheit ?? null
+  const safety = temperatureSafety(meta, tankF, mixedF)
+  const sentence = [summary.sentence]
+  if (pump.pump_status === 'unavailable') sentence.push(pump.sentence)
+  if (tankF !== null || mixedF !== null) sentence.push(safety.sentence)
   return {
+    heat_pump_state: pump,
     tank_state: {
-      ...tank, ...summary, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
+      ...tank, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
+      sentence: sentence.join(' '),
       availability: availability(tank?.percent ?? tank?.equivalentGallons ?? null),
       equivalentAtFahrenheit: 110,
-      tank_temp_f: reading?.TankTemp.fahrenheit ?? null,
-      hot_water_temp_f: reading?.HotWaterTemp.fahrenheit ?? null,
+      tank_temp_f: tankF,
+      hot_water_temp_f: mixedF,
+      temperature_safety: safety,
     },
     showers_available: capacity,
     time_to_full: refillAnswer(reading, meta, options.window, options.charging),

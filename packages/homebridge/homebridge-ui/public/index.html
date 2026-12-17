@@ -79,7 +79,8 @@
           <label for="gal-per-shower">Hot water per shower (equivalent gal)</label>
           <input name="galPerShower" id="gal-per-shower" type="number" min="0" step="any" placeholder="10">
           <label for="reserve-gallons">Shower estimate reserve override (equivalent gal)</label>
-          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" step="any" placeholder="Pod setting or 60">
+          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" step="any" placeholder="Pod setting or 60" aria-describedby="reserve-hint">
+          <p id="reserve-hint" class="hint">This volume only affects the shower, bath, and evening hot-water estimates.</p>
         </div>
       </details>
       <details>
