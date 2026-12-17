@@ -2,12 +2,33 @@ import { createHash } from 'node:crypto'
 import { closeSync, constants, existsSync, openSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import { isDeepStrictEqual } from 'node:util'
+import { normalizeObservation, PodError } from './model.mjs'
 import { MAX_HISTORY_DAYS, timeRange } from './logger-db.mjs'
 import { pluginStorage } from './storage.mjs'
 
+const SAMPLE_BYTES = 4096
 const RETENTION_MS = MAX_HISTORY_DAYS * 86_400_000
 export const HISTORY_MAX_ROWS = MAX_HISTORY_DAYS * 288
 export const HISTORY_BATCH_SIZE = 12
+
+// Rebuild derived fields from the stored measurements. A mismatched clock,
+// impossible reading or unexpected field invalidates the whole requested span.
+// Never skip a broken row and estimate flow across the resulting gap.
+function decode(time, encoded) {
+  const row = JSON.parse(encoded)
+  const tank = row.ThermalBattery
+  const normalized = normalizeObservation('native', {
+    time, gallons: tank.equivalentGallons, capacity: tank.capacityEquivalentGallons,
+    capacitySource: 'pod_properties', reserve: row.reserveEquivalentGallons,
+    tankTemp: row.TankTemp.fahrenheit, hotWaterTemp: row.HotWaterTemp.fahrenheit,
+    draw: row.WaterFlow.gallonsPerMinute, call: row.HeatCall.label, watts: row.HeatPump.watts,
+    circulation: row.circulationGpm, outdoor: row.outdoorF, heatOutput: row.heatOutputBtuPerHour,
+    airHandler: row.airHandlerVA, cooling: row.coolingVA, firmware: row.firmware,
+  })
+  if (!isDeepStrictEqual(row, normalized)) throw new Error('Invalid Native observation')
+  return normalized
+}
 
 export function nativeHistory(storagePath, host) {
   const pending = new Map()
@@ -21,6 +42,7 @@ export function nativeHistory(storagePath, host) {
   const open = () => {
     if (db) return db
     const path = file()
+    const initialize = !existsSync(path)
     // Create mode 0600 and refuse symlinks before SQLite opens the file.
     const fd = openSync(path, constants.O_NOFOLLOW | constants.O_CREAT | constants.O_RDWR, 0o600)
     closeSync(fd)
@@ -28,7 +50,13 @@ export function nativeHistory(storagePath, host) {
     try {
       connection.exec('PRAGMA busy_timeout = 1500; PRAGMA trusted_schema = OFF; PRAGMA temp_store = MEMORY;')
       connection.exec('PRAGMA page_size = 4096; PRAGMA journal_mode = DELETE; PRAGMA synchronous = NORMAL; PRAGMA max_page_count = 4096;')
-      connection.exec('CREATE TABLE IF NOT EXISTS observations (time INTEGER PRIMARY KEY, sample TEXT NOT NULL)')
+      if (initialize) connection.exec('CREATE TABLE IF NOT EXISTS observations (time INTEGER PRIMARY KEY, sample TEXT NOT NULL)')
+      // Refuse foreign or damaged databases instead of treating them as empty.
+      if (connection.prepare('PRAGMA page_size').get().page_size !== 4096 ||
+          connection.prepare('PRAGMA page_count').get().page_count > 4096 ||
+          connection.prepare('PRAGMA quick_check(1)').get().quick_check !== 'ok') {
+        throw new Error('Invalid Native history database')
+      }
       db = connection
       return db
     } catch (error) {
@@ -44,7 +72,7 @@ export function nativeHistory(storagePath, host) {
     try {
       const insert = connection.prepare(`INSERT INTO observations VALUES (?, ?)
         ON CONFLICT(time) DO UPDATE SET sample = excluded.sample WHERE observations.sample <> excluded.sample`)
-      for (const [time, sample] of pending) insert.run(time, JSON.stringify(sample))
+      for (const [time, sample] of pending) insert.run(time, sample)
       // Each writer enforces the same bounds, even when two bridge processes
       // share a source. Freed pages can be reused without rewriting the file.
       const latest = connection.prepare('SELECT max(time) AS time FROM observations').get().time
@@ -62,10 +90,13 @@ export function nativeHistory(storagePath, host) {
   return {
     record(sample, now) {
       const encoded = JSON.stringify(sample)
+      if (Buffer.byteLength(encoded) > SAMPLE_BYTES) {
+        throw new PodError('history_unavailable', "That reading is too large for my local history.")
+      }
       if (sample.time < newest || sample.time === newest && lastSample === encoded) return 0
       newest = sample.time
       lastSample = encoded
-      pending.set(sample.time, sample)
+      pending.set(sample.time, encoded)
       if (pending.size > HISTORY_BATCH_SIZE) pending.delete(pending.keys().next().value)
       lastFlush ??= now
       if (now < retryAt || (pending.size < HISTORY_BATCH_SIZE && now - lastFlush < 3_600_000)) return 0
@@ -81,16 +112,34 @@ export function nativeHistory(storagePath, host) {
     },
     history(from, to) {
       const { start, end } = timeRange(from, to)
-      const rows = db || existsSync(file())
-        ? open().prepare('SELECT sample FROM observations WHERE time >= ? AND time < ?').all(start, end) : []
-      const samples = new Map(rows.map(({ sample }) => {
-        const observation = JSON.parse(sample)
-        return [observation.time, observation]
-      }))
-      for (const [time, sample] of pending) {
-        if (start <= time && time < end) samples.set(time, sample)
+      try {
+        // Apply both caps before filtering the requested range. A pending
+        // correction replaces its disk key without consuming another slot.
+        if (!db && !existsSync(file())) {
+          return [...pending].filter(([time]) => time > newest - RETENTION_MS && start <= time && time < end)
+            .map(([time, encoded]) => decode(time, encoded))
+        }
+        // Use one SQLite snapshot even if a sibling bridge commits during a
+        // read. Limit keys first, then fetch only the requested payloads.
+        const rows = open().prepare(`
+          WITH batch AS (
+            SELECT CAST(key AS INTEGER) AS time, value AS sample FROM json_each(?)
+          ), retained AS (
+            SELECT time FROM observations UNION SELECT time FROM batch
+            ORDER BY time DESC LIMIT ?
+          )
+          SELECT retained.time, COALESCE(batch.sample,
+            CASE WHEN length(CAST(observations.sample AS BLOB)) <= ? THEN observations.sample END
+          ) AS sample
+          FROM retained LEFT JOIN batch USING (time) LEFT JOIN observations USING (time)
+          WHERE retained.time > (SELECT max(time) FROM retained) - ?
+            AND retained.time >= ? AND retained.time < ?
+          ORDER BY retained.time
+        `).all(JSON.stringify(Object.fromEntries(pending)), HISTORY_MAX_ROWS, SAMPLE_BYTES, RETENTION_MS, start, end)
+        return rows.map(({ time, sample }) => decode(time, sample))
+      } catch {
+        throw new PodError('history_unavailable', "I can't read my local Pod history.")
       }
-      return [...samples.values()].sort((left, right) => left.time - right.time)
     },
     close() {
       try {

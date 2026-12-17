@@ -79,7 +79,7 @@ function eveningIntervals(rows, end) {
   return { end, intervals, coverage }
 }
 
-export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings }) {
+export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings, historyUnavailable }) {
   // Compare the draw with a read-only reserve budget. This is not advice to
   // change reserve, setpoints, or schedules, and must never initiate control.
   const { soc_gal: charge, reserve_gal: reserve, gallons_above_reserve: usable } = capacity
@@ -105,6 +105,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   if (window.open) {
     // This answers the wait until cheap charging is available, not whether the Pod will charge.
     return { ...result, reason: 'cheap_window_open', sentence: 'Good news, the assumed EV2-A cheap-charge window is already open in Pacific time.' }
+  }
+  if (historyUnavailable) {
+    return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
   }
   if (evenings.length < MIN_EVENINGS) {
     return { ...result, reason: 'insufficient_evening_history',
