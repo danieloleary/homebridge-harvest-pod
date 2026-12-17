@@ -16,7 +16,7 @@ MCP carries the name and icon key for clients with a display.
 | 5 | Heat Call | Contact Sensor | Contact | Open pair of electrical contacts (`heat-call`) |
 | 6 | Heat Pump | Read-only Status Switch | Switch | Heat pump fan in a rounded housing (`heat-pump`) |
 
-[Runtime map](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/presentation.mjs) · [Design language](HARVEST-POD-DESIGN.md)
+[Runtime map](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/presentation.mjs) · [Design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md)
 
 - Lead with **Thermal Battery** in favorites and on the wall iPad. Apple
   Home renders battery and temperature values using the service type.
@@ -45,4 +45,4 @@ Use a disposable bridge for tests. Measure service and characteristic
 identity across a restart and reinstall, especially when migrating a legacy
 service to the canonical type. A later approved upgrade needs paired-client
 readback.
-[Verification checklist](HOMEBRIDGE-VERIFICATION.md)
+[Verification checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOMEBRIDGE-VERIFICATION.md)
