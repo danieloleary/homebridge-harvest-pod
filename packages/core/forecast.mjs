@@ -1,3 +1,4 @@
+import { measureCharging } from './refill.mjs'
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
 
 const HOUR_MS = 60 * MINUTE_MS
@@ -30,14 +31,16 @@ export function ev2aWindow(time) {
   return { start: pacificMidnight(open ? date : date + DAY_MS), open }
 }
 
-export async function recentEvenings(history, observation) {
+export async function recentHistory(history, observation) {
   const { date } = pacificDate(observation.time)
   const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
-  const from = new Date(ends.at(-1) - EVENING_MS - MAX_SAMPLE_GAP_MS).toISOString()
-  const to = new Date(Math.min(observation.time, ends[0] + MAX_SAMPLE_GAP_MS) + 1).toISOString()
+  const weekStart = observation.time - 7 * DAY_MS
+  const from = new Date(Math.min(weekStart, ends.at(-1) - EVENING_MS - MAX_SAMPLE_GAP_MS)).toISOString()
+  const to = new Date(observation.time + 1).toISOString()
   // Read only through the snapshot's observation time, even if the logger has newer rows.
   const rows = await history(from, to)
-  return ends.map((end) => eveningIntervals(rows, end)).filter((intervals) => intervals !== null)
+  const evenings = ends.map((end) => eveningIntervals(rows, end)).filter((intervals) => intervals !== null)
+  return { evenings, charging: measureCharging(rows, weekStart) }
 }
 
 function eveningIntervals(rows, end) {
