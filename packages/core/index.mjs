@@ -13,9 +13,9 @@ export function transportFor(config, dependencies = {}) {
     throw new PodError('invalid_config', 'Harvest Pod settings must be a configuration object.')
   }
   const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
-  if (mode === 'native') return nativeTransport({ ...config, ...dependencies })
+  if (mode === 'native') return nativeTransport({ host: config.host, ...dependencies })
   if (mode === 'logger-db' && typeof config.dbPath === 'string' && isAbsolute(config.dbPath) && !config.dbPath.includes('\0')) {
-    return loggerTransport(config.dbPath)
+    return loggerTransport(config.dbPath, dependencies)
   }
   throw new PodError('invalid_config', 'Select Native Pod or enter an absolute SQLite path for Segmented network.')
 }
@@ -44,6 +44,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let answerSnapshot
   let reachable = null
   let lastStatus = 'unavailable'
+  let settings
   let pending
   let failure = null
 
@@ -133,6 +134,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         historySummary = nextHistory
         answerSnapshot = undefined
       }
+      settings = undefined
       reachable = true
       failure = null
       if (wasReachable === false && getMeta().status === 'fresh' && lastStatus === 'fresh') {
@@ -155,7 +157,11 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       return pending
     },
     history: transport.history,
-    settings: transport.settings,
+    // Share even a failed request until the next successful poll.
+    settings: transport.settings && (() => {
+      if (!reachable) return { ratePlan: null, intervals: null, reserve: null }
+      return settings ??= transport.settings()
+    }),
   }
 }
 

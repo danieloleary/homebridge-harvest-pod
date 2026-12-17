@@ -15,9 +15,11 @@ const assets = {
 const digest = (value) => createHash('sha256').update(value).digest()
 
 export function localEndpoint(config, allowEphemeral = false) {
-  const host = config.listenerAddress || '127.0.0.1'
+  if (!config || typeof config !== 'object' || Array.isArray(config)) return null
+  const host = config.listenerAddress ?? '127.0.0.1'
   const port = config.listenerPort ?? 8932
-  const allowedHost = isIPv4(host) && /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)
+  const allowedHost = typeof host === 'string' && isIPv4(host) &&
+    /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host)
   const allowPort = Number.isInteger(port) && (allowEphemeral && port === 0 || port >= 1024 && port <= 65_535)
   if (!allowedHost || !allowPort || typeof config.agentToken !== 'string' ||
       !/^[A-Za-z\d_.~-]{32,256}$/.test(config.agentToken)) return null
@@ -33,30 +35,40 @@ export function localHttpServer(state, config, onEvent = () => {}) {
   const { host, port } = localEndpoint(config, true) ?? {}
   if (!host) return null
   const key = digest(`Bearer ${config.agentToken}`)
+  const files = new Map()
   const handleMcp = mcpHandler(state, { evidencePath: config.pairedDataPath, plannedGallons: config.plannedGallons })
   const read = () => state.read({ plannedGallons: config.plannedGallons })
 
-  const server = createServer(async (request, response) => {
+  const server = createServer({ requestTimeout: 15000, headersTimeout: 10000 }, async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('Referrer-Policy', 'no-referrer')
-    const allowedHost = request.headers.host === `${host}:${server.address().port}`
-    const allowedOrigin = !request.headers.origin || request.headers.origin === `http://${host}:${server.address().port}`
+    const authority = `${host}:${request.socket.localPort}`
+    const allowedHost = request.headers.host === authority
+    const allowedOrigin = !request.headers.origin || request.headers.origin === `http://${authority}`
     if (!allowedHost || !allowedOrigin) {
       sendJson(response, 403, { error: 'Local address required.' })
       return
     }
     const path = request.url
+    if (path.length > 256 || (request.method !== 'POST' &&
+        (request.headers['transfer-encoding'] || Number(request.headers['content-length']) > 0))) {
+      sendJson(response, 400, { error: 'Invalid request.' }, { Connection: 'close' })
+      return
+    }
     if (request.method === 'GET' && Object.hasOwn(assets, path)) {
       const [filename, contentType] = assets[path]
       try {
-        const file = await readFile(new URL(`homebridge-ui/public/${filename}`, import.meta.url))
+        // Only four immutable package assets. Share reads across slow clients.
+        if (!files.has(path)) files.set(path, readFile(new URL(`homebridge-ui/public/${filename}`, import.meta.url)))
+        const file = await files.get(path)
         const body = filename === 'index.html'
           ? `<!doctype html><html lang="en"><meta charset="utf-8">${file}</html>` : file
         response.writeHead(200, { 'Content-Type': contentType,
           'Content-Security-Policy': "default-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'" })
         response.end(body)
       } catch {
+        files.delete(path)
         sendJson(response, 500, { error: 'Dashboard asset unavailable.' })
       }
       return
@@ -79,6 +91,10 @@ export function localHttpServer(state, config, onEvent = () => {}) {
         sendJson(response, 200, siriState(read()))
       } else if (request.method === 'GET' && (path === '/sentence' || path.startsWith('/sentence?'))) {
         const query = new URLSearchParams(path.slice('/sentence'.length))
+        if (query.size && (query.size !== 1 || !query.has('question'))) {
+          sendJson(response, 400, { error: 'Expected one question.' })
+          return
+        }
         const question = query.get('question') ?? 'tank_state'
         const { answers, meta } = read()
         if (!Object.hasOwn(answers, question)) {
@@ -94,6 +110,9 @@ export function localHttpServer(state, config, onEvent = () => {}) {
       else response.end()
     }
   })
+  server.maxConnections = 32
+  server.maxRequestsPerSocket = 64
+  server.setTimeout(30000)
   server.on('error', (error) => {
     onEvent('warn', 'local_server_error', { code: error.code, message: 'The local MCP and app listener could not start.' })
   })
