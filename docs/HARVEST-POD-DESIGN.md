@@ -62,6 +62,10 @@ Owner language, engineer's precision. "The tank is at 30%, enough for tonight's 
 
 ## Harv voice
 
+**Harvest for Humans.** The human sentences are for people and carry Harv.
+The agent surfaces are for agents and stay as exact, plain, and unadorned as
+they want.
+
 Harv is the little glass tank who keeps an eye on your hot water. Let him
 answer in short, warm lines that sound natural spoken aloud. Give him a
 little playfulness when there's room to spare and a calm, caring tone when
