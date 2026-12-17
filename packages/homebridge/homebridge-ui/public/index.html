@@ -120,7 +120,13 @@
         <summary>Advanced</summary>
         <div class="fields">
           <label for="poll-interval">Polling interval (seconds)</label>
-          <input name="pollIntervalSeconds" id="poll-interval" type="number" min="300" max="3600" placeholder="300">
+          <input name="pollIntervalSeconds" id="poll-interval" type="number" min="300" max="3600" placeholder="300"
+            aria-describedby="poll-hint poll-warning">
+          <div>
+            <p class="hint" id="poll-hint">I recommend the 5-minute default (300 seconds).</p>
+            <p class="hint" id="poll-warning" role="status"></p>
+          </div>
+          <p class="hint" id="poll-deadline" role="status">I need a current reading to show when it goes stale.</p>
         </div>
       </details>
     </form>

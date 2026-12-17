@@ -9,6 +9,7 @@
   const activeRows = new Map()
   const age = byId('age')
   let appKey
+  let freshnessMs
 
   const icons = {
     'tank-thermometer': 'M11 4a2 2 0 0 0-4 0v9a4 4 0 1 0 4 0V4Zm-2 5v7m7-10h4v11h-4',
@@ -129,6 +130,20 @@
     setText(byId('next-action'), reading ? nextAction(reading, logger) : '')
   }
 
+  function showPollingDeadline(meta, preview) {
+    // Use the source observation even if a successful poll returns it again.
+    const deadline = new Date(Date.parse(meta?.observedAt) + freshnessMs)
+    const target = byId('poll-deadline')
+    if (meta?.status === 'unavailable' || !Number.isFinite(deadline.getTime())) {
+      setText(target, 'I need a current reading to show when it goes stale.')
+      return
+    }
+    const time = deadline.toISOString().replace('.000Z', 'Z').replace('T', ' ').replace('Z', ' UTC')
+    const reading = preview ? 'preview' : 'bridge reading'
+    const state = meta.status === 'fresh' ? 'stays fresh through' : 'went stale after'
+    setText(target, `My ${reading} ${state} ${time}.`)
+  }
+
   function render(reading, { preview = false, unavailable = 'Waiting for an observation' } = {}) {
     const { observation, meta, siri } = reading ?? {}
     const status = meta?.status ?? 'unavailable'
@@ -136,6 +151,7 @@
     age.dataset.status = status
     const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } =
       (status === 'fresh' || status === 'stale' ? observation : null) ?? {}
+    if (ui) showPollingDeadline(meta, preview)
     if (reading || !byId('health').hidden) health(reading, preview)
     const fresh = status === 'fresh'
     const refill = reading?.answers?.time_to_full
@@ -299,6 +315,10 @@
       for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
         input.setCustomValidity(input.valueAsNumber === 0 ? 'Enter an amount greater than zero.' : '')
       }
+      const warns = form.elements.pollIntervalSeconds.valueAsNumber >= freshnessMs / 1000
+      setText(byId('poll-warning'), warns
+        ? 'At this interval, my reading can go stale before the next poll. HomeKit can show No Response until a fresh reading arrives.'
+        : '')
       const data = values()
       byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
     }
@@ -395,7 +415,7 @@
           const display = () => {
             const ageSeconds = reading.meta.ageSeconds + Math.floor((performance.now() - started) / 1000)
             const expired = reading.meta.status === 'dead' || ageSeconds >= 3600
-            const stale = reading.meta.status === 'stale' || ageSeconds > 900
+            const stale = reading.meta.status === 'stale' || ageSeconds > freshnessMs / 1000
             const meta = { ...reading.meta, ageSeconds, status: expired ? 'dead' : stale ? 'stale' : 'fresh' }
             const siri = stale || expired ? {
               heat_pump_status: 'stale',
@@ -537,6 +557,7 @@
   applyTheme()
   const load = async () => {
     const presentation = ui ? await ui.request('/presentation') : await (await fetch('/presentation')).json()
+    freshnessMs = presentation.freshnessMs
     applyPresentation(presentation)
     if (ui) await settings()
     else await companion()

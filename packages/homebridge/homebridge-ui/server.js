@@ -1,5 +1,6 @@
 import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils'
 import { randomBytes } from 'node:crypto'
+import { FRESHNESS_MS } from '../../core/model.mjs'
 import { designTokens, instruments } from '../../core/presentation.mjs'
 import { openHouseholdKeys } from '../household-keys.mjs'
 import { dashboard, previewHandler, setupView } from './reads.mjs'
@@ -8,7 +9,7 @@ import { pairingView } from './pairing.mjs'
 class HarvestSettings extends HomebridgePluginUiServer {
   constructor() {
     super()
-    this.onRequest('/presentation', async () => ({ tokens: designTokens, instruments }))
+    this.onRequest('/presentation', async () => ({ tokens: designTokens, instruments, freshnessMs: FRESHNESS_MS }))
     this.onRequest('/pairing', () => pairingView(this.homebridgeStoragePath, this.homebridgeConfigPath))
     this.onRequest('/new-key', async () => randomBytes(24).toString('hex'))
     this.onRequest('/household-keys', () => this.withHouseholdKeys((keys) => keys.list()))
