@@ -2,17 +2,37 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { marked } from 'marked'
 import { designTokens, instruments } from '../packages/core/presentation.mjs'
 import { repo } from './support.mjs'
 
+function readmeInstrumentRows(readme) {
+  const tables = marked.lexer(readme).filter((token) => token.type === 'table' &&
+    token.header[0]?.text === 'Suggested order' && token.header[1]?.text === 'Accessory')
+  assert.equal(tables.length, 1, 'Expected one Apple Home accessory table in the README')
+  return tables[0].rows.map(([order, accessory]) => [order.text, accessory.text])
+}
+
+test('the README accessory table can follow a renamed heading', () => {
+  const readme = [
+    '## Readings', '',
+    '| Order | Other |', '| --- | --- |', '| 1 | Ignore this |', '',
+    '## Renamed section', '',
+    '| Suggested order | Accessory | Shows |', '| --- | --- | --- |',
+    '| 1 | Fixture Sensor | A reading |', '',
+    '```md', '| Suggested order | Accessory |', '| --- | --- |',
+    '| 1 | Ignore this example |', '```',
+  ].join('\r\n')
+  assert.deepEqual(readmeInstrumentRows(readme), [['1', 'Fixture Sensor']])
+  assert.throws(() => readmeInstrumentRows('## Apple Home'), /Expected one Apple Home accessory table/)
+})
+
 test('the canonical instruments agree with the README and the presentation guide order', () => {
   const readme = readFileSync(join(repo, 'README.md'), 'utf8')
-  const appleHome = readme.match(/^## What you get in Apple Home\n([\s\S]*?)(?=^## )/m)?.[1] ?? ''
-  const readmeRows = [...appleHome.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
   const presentation = readFileSync(join(repo, 'docs', 'ACCESSORY-PRESENTATION.md'), 'utf8')
   const guideRows = [...presentation.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
   const expected = instruments.map(({ name }) => name)
-  assert.deepEqual(readmeRows.map(([, name]) => name), expected)
+  assert.deepEqual(readmeInstrumentRows(readme), expected.map((name, index) => [String(index + 1), name]))
   assert.deepEqual(guideRows.map(([, name]) => name), expected)
   for (const { icon, name, appleIcon } of instruments) {
     const line = presentation.split('\n').find((row) => row.includes(`| ${name} |`))

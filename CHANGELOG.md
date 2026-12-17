@@ -1,11 +1,22 @@
 # Changelog
 
-Dates are npm publication dates in UTC.
+Dates use UTC. Published versions use their npm publication date.
 
-## Unreleased
+## 1.4.0 candidate (2026-12-17)
 
-- The issue chooser opens Setup. Troubleshooting explains how a stale
-  reading recovers and links to GitHub Issues and private security reporting.
+- Harv repairs the accessory names and main readings sent to Apple Home
+  while keeping your existing child bridge pairing. The setup guide shows
+  how to check rooms and sensor names in Home and use a Shortcut for gallons.
+- Harv leaves at least five minutes between reads of the same Native Pod,
+  even when Homebridge and the settings screen both ask for a reading.
+- If you choose a longer interval, settings warn when HomeKit might show
+  **No Response** between polls and show when a reading goes stale in UTC.
+- Harv keeps trying after a read or dashboard update fails. If the heat
+  pump reading is missing or stale, Harv says so.
+- Troubleshooting explains how to get fresh readings again and where to
+  ask for help. The issue chooser links directly to Setup.
+- The release checklist verifies the npm download and a clean install
+  before a version is listed as current.
 
 ## 1.3.0 — 2026-12-17
 

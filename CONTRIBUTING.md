@@ -39,6 +39,9 @@ npm test
 npm run pack:local
 ```
 
+Run `npm ci` again when the lockfile changes. This installs the pinned
+Markdown and YAML parsers used by the tests and `npm run check:docs`.
+
 The tarball lands in `.local-build`. `npm run fake-pod -- --scenario normal`
 serves synthetic Pod routes on loopback for development without hardware.
 

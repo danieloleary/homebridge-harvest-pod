@@ -25,6 +25,8 @@ test('documentation links resolve against the candidate tree and reject missing 
     '[guide]: ' + siteUrl + '/nested/guide.html#caf%C3%A9--recovery',
     '<img src="docs/image.svg" alt="Illustration">',
     '[Issues](' + repoUrl + '/issues).',
+    '[Releases](' + repoUrl + '/releases).',
+    '[Release notes](' + repoUrl + '/releases/tag/v1.2.3).',
     '`[Inline](missing.md)`',
     '```md', '## Example', '[Fenced](missing.md)', '```',
   ].join('\n'))
@@ -42,13 +44,15 @@ test('documentation links resolve against the candidate tree and reject missing 
     'AGENTS.md', 'CONTRIBUTING.md', 'MAINTENANCE.md', 'llms.txt',
     'docs/llms.txt', 'packages/fake-pod/README.md',
   ]) write(path)
-  assert.deepEqual(checkDocLinks(root), { checked: 7, problems: [] })
+  assert.deepEqual(checkDocLinks(root), { checked: 9, problems: [] })
 
   write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#homebridge-onboarding\n')
   write(guide, [
     '[Broken relative path](missing.md).',
     '[Broken rendered anchor](' + siteUrl + '/nested/guide.html#example).',
     '[Fenced headings cannot be targets](../../README.md#example).',
+    '[Incorrect release route](' + repoUrl + '/releases/tags/v1.2.3).',
+    '[Incomplete version](' + repoUrl + '/releases/tag/v1.2).',
   ].join('\n'))
   assert.deepEqual(checkDocLinks(root).problems, [
     chooser + ' → ' + repoUrl + '#homebridge-onboarding (missing anchor #homebridge-onboarding in README.md)',
@@ -57,5 +61,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     guide + ' → missing.md (missing target docs/nested/missing.md)',
     guide + ' → ' + siteUrl + '/nested/guide.html#example (missing anchor #example in docs/nested/guide.md)',
     guide + ' → ../../README.md#example (missing anchor #example in README.md)',
+    guide + ' → ' + repoUrl + '/releases/tags/v1.2.3 (unknown repository URL)',
+    guide + ' → ' + repoUrl + '/releases/tag/v1.2 (unknown repository URL)',
   ])
 })
