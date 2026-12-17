@@ -52,6 +52,10 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Native setup asks for the local Pod address. Test Connection fills the vessel when a reading is available.
 - Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
 - Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.
+- In Advanced settings, recommend the five-minute polling default and explain
+  that HomeKit can show No Response at intervals of 15 minutes or longer. Show
+  when the displayed live or preview reading goes stale, in UTC from its source
+  observation time. Use the existing settings text and status treatment.
 - Show a new household key once and list active keys by name. Use explicit
   Generate, Revoke, and Show key actions. Put the HTTP cleartext warning next
   to the local access switch.
