@@ -259,8 +259,8 @@ test('the companion app and custom settings render at desktop and mobile widths'
 })
 
 
-// Both layouts use the same synthetic charging run. Only the Homebridge
-// editor and pairing state are simulated. Dashboard reads go through HTTP.
+// Both layouts use the same synthetic charging run. The settings fixture
+// simulates Homebridge IPC. Dashboard reads go through HTTP.
 test('first-run evidence at phone and desktop widths', async t => {
   const logger = loggerFixture(t, { rows: [] })
   let clock = fixtureTime
@@ -291,6 +291,7 @@ test('first-run evidence at phone and desktop widths', async t => {
           request: async route => {
             if (route === '/presentation') return (await fetch(route)).json()
             if (route === '/pairing') return { status: 'paired' }
+            if (route === '/household-keys') return []
             const reading = await window.fixtureRead()
             if (route === '/preview') return reading
             return { saved: true, child: true, source: 'logger-db', access: true, reading }
