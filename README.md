@@ -154,7 +154,7 @@ still need Apple device evidence.
 
 The companion dashboard covers the Harvest Pod instruments. The Home Palantir
 uses the same presentation for its planned map and scorecard.
-[Scorecard definitions](docs/SCORECARD.md)
+[Scorecard definitions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SCORECARD.md)
 
 ## Ask in plain English
 
@@ -220,7 +220,7 @@ pairing still need client evidence.
 - **Official Homebridge verification.** The dynamic child bridge, settings
   UI, pairing and identity continuity, stale fault and recovery, and clean
   structured log tests are release checks.
-  [Verification checklist](docs/HOMEBRIDGE-VERIFICATION.md)
+  [Verification checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOMEBRIDGE-VERIFICATION.md)
 
 ## Source and builder references
 
@@ -230,8 +230,8 @@ pairing still need client evidence.
 | [Homebridge](packages/homebridge/package.json) | Dynamic child bridge, settings, and the local MCP host process. |
 | [MCP](packages/mcp/package.json) | Owner-local tool definitions over the shared core. |
 | [Fake Pod](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/fake-pod/README.md) | Runnable server and smoke tests in the source repository. |
-| [Docs index](llms.txt) | Evidence, design, tool catalog, and prompts for builders. |
+| [Docs index](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/llms.txt) | Evidence, design, tool catalog, and prompts for builders. |
 
-[Master plan](docs/HARVEST-POD-MASTER-PLAN.md) · [Design language](docs/HARVEST-POD-DESIGN.md) · [Design tokens](design-tokens.json) · [MIT license](LICENSE)
+[Master plan](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MASTER-PLAN.md) · [Design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md) · [Design tokens](design-tokens.json) · [MIT license](LICENSE)
 
 **O'Leary Good, LLC**
