@@ -29,7 +29,7 @@ Home, Siri, and the companion app read the same telemetry.
 
 ## Thank you, Harvest
 
-This plugin exists because the [Harvest](https://www.harvest-thermal.com/) team built a remarkable machine and then treated a customer like a partner. When our Pod dropped off WiFi, Pierre Delforge, Harvest's co-founder, answered the support email himself, told us exactly how to keep the Pod happy, and asked us to make this plugin a better citizen of his system. We did, and it is better for it. If you are here because you own a Harvest, you already know. If you are thinking about one: the people behind it are the real deal, and this house is a happy customer.
+This plugin exists because the [Harvest](https://www.harvest-thermal.com/) team built a remarkable piece of tech and then treated a customer like a partner. When our Pod dropped off WiFi, their support told us exactly what was wrong and exactly how to keep the Pod happy, and asked us to make this plugin a better citizen of their system. We did, and it is better for it. If you are here because you own a Harvest, you already know. If you are thinking about one: it is the smartest device in our house, and this family is a happy customer.
 
 ## Install Harvest Pod
 
