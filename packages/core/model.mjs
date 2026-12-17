@@ -139,7 +139,7 @@ export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat
 export function tankSummary(observation, meta, plannedGallons) {
   const { percent, equivalentGallons } = observation?.ThermalBattery ?? { percent: null, equivalentGallons: null }
   if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
-    return { trend: null, sentence: 'The Thermal Battery reading is unavailable.' }
+    return { trend: null, sentence: "I can't see a Thermal Battery reading right now." }
   }
   const measures = [
     percent === null ? null : `${Math.round(percent)} percent`,
@@ -149,19 +149,19 @@ export function tankSummary(observation, meta, plannedGallons) {
   const tankTemp = observation.TankTemp?.fahrenheit
   const hotWaterTemp = observation.HotWaterTemp?.fahrenheit
   const temperatures = [
-    Number.isFinite(tankTemp) ? `tank temperature ${verb} ${tankTemp} degrees Fahrenheit` : null,
-    Number.isFinite(hotWaterTemp) ? `hot water temperature ${verb} ${hotWaterTemp} degrees Fahrenheit` : null,
+    Number.isFinite(tankTemp) ? `tank ${verb} ${tankTemp} degrees Fahrenheit` : null,
+    Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${hotWaterTemp} degrees Fahrenheit` : null,
   ].filter(Boolean).join(' and the ')
-  const temperatureSentence = temperatures ? ` The ${temperatures}.` : ''
+  const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
   if (meta.status === 'stale') {
-    return { trend: null, sentence: `The last Thermal Battery reading was ${measures}, ${Math.floor(meta.ageSeconds / 60)} minutes ago.${temperatureSentence}` }
+    return { trend: null, sentence: `My last Thermal Battery reading is stale. It was ${measures}, ${Math.floor(meta.ageSeconds / 60)} minutes ago.${temperatureSentence}` }
   }
   const trend = tankCharging(observation) ? 'charging' : null
-  let judgment = trend === 'charging' ? ' The Heat Pump is charging the tank.' : ''
+  let judgment = trend === 'charging' ? ' The heat pump is charging me up.' : ''
   if (equivalentGallons !== null && plannedGallons > 0) {
     judgment += equivalentGallons >= plannedGallons
-      ? ' The reading covers your planned hot water use.'
-      : ' Your planned hot water use is above the current reading.'
+      ? " I've got enough for the hot water you planned to use."
+      : " I'm short of the hot water you planned to use."
   }
-  return { trend, sentence: `The Thermal Battery is at ${measures}.${temperatureSentence}${judgment}` }
+  return { trend, sentence: `My Thermal Battery is at ${measures}.${temperatureSentence}${judgment}` }
 }

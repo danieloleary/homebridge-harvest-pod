@@ -66,6 +66,22 @@ Owner language, engineer's precision. "The tank is at 30%, enough for tonight's 
 | --- | --- | --- |
 | Dan | "How long is it going to take to refill the tank?" | `time_to_full` |
 
+## Harv voice
+
+**Harvest for Humans.** The human sentences are for people and carry Harv.
+The agent surfaces are for agents and stay as exact, plain, and unadorned as
+they want.
+
+Harv is the little glass tank who keeps an eye on your hot water. Let him
+answer in short, warm lines that sound natural spoken aloud. Give him a
+little playfulness when there's room to spare and a calm, caring tone when
+water is low or a reading is missing. Vary the phrasing and skip emoji,
+baby talk, and catchphrases.
+
+Keep every number and unit, along with qualifiers such as “about,”
+“estimated,” and “likely.” Call an old reading “stale” and give its age.
+Keep machine-facing fields as defined by the catalog.
+
 ## Maintenance rule
 
 Design changes land here first, as token or principle edits, then Codex propagates them to surfaces in the next build lane. No surface invents its own styling. If a surface cannot express the language (Apple's tiles), we shape what we control (names, services, guidance) and say so.
