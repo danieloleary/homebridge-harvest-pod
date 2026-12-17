@@ -57,6 +57,24 @@ Past 15 minutes, HomeKit reports a fault and the dashboard shows **Stale**.
 At one hour the dashboard shows **Expired** and hides the readings.
 [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)
 
+## Native history
+
+I keep fresh readings in Homebridge storage so I can answer questions about
+water use, heat pump runtime and refill time without a separate logger.
+To estimate whether the tank will last until the next cheap window, I need
+enough readings from at least three of the last seven Pacific evenings.
+If I can't read the history, I'll tell you. A fresh tank reading still works.
+
+For each Native address, I keep up to 31 days from the latest observation
+and at most 8,928 readings. The SQLite database uses up to 16 MiB under
+`homebridge-harvest-pod/` in Homebridge storage. It contains household
+usage patterns, so keep that directory and its backups private.
+
+To limit SD card writes, I save a batch after 12 readings or on the next
+new reading after an hour. I also save pending readings on a normal shutdown.
+A sudden power loss can lose the pending batch. Asking a history question
+doesn't trigger a Pod read or flush the batch.
+
 ## What Harv sends to Apple Home
 
 [Walk through setup, six tiles and recovery](docs/PAIRED-WALKTHROUGH.md)
