@@ -580,9 +580,9 @@ test('a logger worker requires a distinct advancing observation after rollback a
   assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 2)
 })
 
-test('HomeKit pushes a stale fault at observation expiry between native polls', async (t) => {
+test('a Native stale fault survives a duplicate and clears on the next fresh poll', async (t) => {
   const endpoint = await fakeEndpoint(t)
-  let clock = fixtureTime + FRESHNESS_MS - 1_000
+  let clock = fixtureTime + FRESHNESS_MS - minute
   const fixture = await bridge(t, { host: endpoint.host }, () => clock)
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const refresh = t.mock.fn(fixture.state.refresh)
@@ -591,13 +591,13 @@ test('HomeKit pushes a stale fault at observation expiry between native polls', 
   const stopPolling = startPolling({ ...fixture.state, refresh }, () => {
     fixture.update()
     updates.emit('updated')
-  }, 300, 'native')
+  }, 300)
   t.after(stopPolling)
   await first
   assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
 
-  clock += 1_000
-  t.mock.timers.tick(1_000)
+  clock += minute
+  t.mock.timers.tick(minute)
   assert.equal(fixture.state.read().meta.status, 'fresh')
   assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
   clock++
@@ -607,17 +607,39 @@ test('HomeKit pushes a stale fault at observation expiry between native polls', 
   assert.equal(endpoint.pod.requests.filter(({ path }) => path === '/api/installer-data').length, 1)
   assert.ok(fixture.events.some(({ event }) => event === 'stale_fault'))
 
-  const repolled = once(updates, 'updated')
-  clock += 298_999
-  endpoint.pod.observe({ TS: clock })
-  t.mock.timers.tick(298_999)
-  await repolled
+  // The scheduled poll succeeds, but the Pod still serves its original sample.
+  const repeated = once(updates, 'updated')
+  clock += 4 * minute - 1
+  t.mock.timers.tick(4 * minute - 1)
+  await repeated
   assert.equal(refresh.mock.callCount(), 2)
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+  assert.equal(fixture.events.findLast(({ event }) => event === 'poll_success').status, 'stale')
+  assert.ok(!fixture.events.some(({ event }) => event === 'recovery'))
+  const stale = await fixture.ask('heat_pump_state')
+  assert.equal(stale.observedAt, iso(fixtureTime))
+  assert.equal(stale.ageSeconds, 19 * 60)
+  assert.equal(stale.sentence, "My last heat pump reading is 19 minutes old, so it's stale. I can't tell if the heat pump is running now.")
+  assert.equal((await fixture.get('/tank.json')).heat_pump_sentence, stale.sentence)
+
+  const repolled = once(updates, 'updated')
+  clock += 5 * minute
+  endpoint.pod.observe({ TS: clock })
+  t.mock.timers.tick(5 * minute)
+  await repolled
+  assert.equal(refresh.mock.callCount(), 3)
   assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.equal((await fixture.hap()).values[0], 32)
+  assert.equal((await fixture.get('/state.json')).meta.status, 'fresh')
+  const fresh = await fixture.ask('heat_pump_state')
+  assert.equal(fresh.status, 'fresh')
+  assert.equal(fresh.observedAt, iso(clock))
+  assert.equal(fresh.ageSeconds, 0)
+  assert.ok(fixture.events.some(({ event }) => event === 'recovery'))
 
   stopPolling()
   clock += FRESHNESS_MS + 1
   t.mock.timers.tick(FRESHNESS_MS + 1)
   assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
-  assert.equal(refresh.mock.callCount(), 2)
+  assert.equal(refresh.mock.callCount(), 3)
 })

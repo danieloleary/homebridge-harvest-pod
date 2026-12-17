@@ -78,6 +78,9 @@ Use the child bridge pairing code to try the six readings and Glance card.
 - If Homebridge can't reach your Pod, check its address in your router and
   choose **Test Connection**. For a logger, check the database path and
   when it last wrote a reading.
+- If a reading is stale, leave the child bridge running. The fault
+  clears when a scheduled poll gets a fresh, usable observation.
+  [See how a stale fault clears](docs/SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing)
 - The forecast needs usable readings from at least three recent evenings.
   Native keeps up to 31 days of observations in Homebridge storage. A new
   installation needs time to collect them.
@@ -85,6 +88,12 @@ Use the child bridge pairing code to try the six readings and Glance card.
   baths. The dashboard uses gallons and Fahrenheit. The temperature
   readings describe separate points in the system.
   [Hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md)
+
+If the problem persists, open a GitHub issue with your versions, connection
+type, and a short, redacted reproduction. Use the private form for security
+reports.
+[GitHub Issues](https://github.com/danieloleary/homebridge-harvest-pod/issues) ·
+[Report a vulnerability privately](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#report-a-vulnerability-privately)
 
 Thanks to the [Harvest Thermal team](https://www.harvest-thermal.com/) for
 helping us keep the Pod happy. [Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
