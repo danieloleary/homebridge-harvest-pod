@@ -70,17 +70,18 @@ test('native history records a day in 24 batches and applies age and row caps', 
   assert.deepEqual(readdirSync(pluginPath(storage)), [name])
 })
 
-test('native history merges pending corrections, flushes at an hour, and keeps live reads on storage failure', async (t) => {
+test('native history merges pending corrections, flushes at an hour, and withholds reads without safe spacing storage', async (t) => {
   const storagePath = scratch(t)
   let time = fixtureTime
   let data = { TS: time, SOC: 0, DF1: 0, P1: 0 }
   const request = async (url) => url.pathname === '/api/installer-data'
     ? Response.json({ data: { snapshot: data } }) : new Response(null, { status: 204 })
-  const options = { retainSnapshot: true, storagePath, request }
+  const options = { retainSnapshot: true, storagePath, request, now: () => time }
   let transport = transportFor({ host: 'pod.local' }, options)
   t.after(() => transport.close())
   const state = podState(transport, { now: () => time })
   assert.equal((await state.refresh()).observation.WaterFlow.gallonsPerMinute, 0)
+  time += step
   data = { ...data, DF1: null }
   await state.refresh()
   const from = iso(fixtureTime)
@@ -92,7 +93,8 @@ test('native history merges pending corrections, flushes at an hour, and keeps l
   time = fixtureTime + 3_600_000
   data = { ...data, TS: time, DF1: 0 }
   await state.refresh()
-  assert.equal(readdirSync(pluginPath(storagePath)).length, 1)
+  const historyFiles = readdirSync(pluginPath(storagePath)).filter(name => name.startsWith('native-'))
+  assert.equal(historyFiles.length, 1)
   await transport.close()
 
   transport = transportFor({ host: 'pod.local' }, options)
@@ -107,18 +109,25 @@ test('native history merges pending corrections, flushes at an hour, and keeps l
   const blocked = scratch(t)
   const outside = scratch(t)
   symlinkSync(outside, pluginPath(blocked), 'dir')
-  const events = []
   transport = transportFor({ host: 'pod.local' }, { ...options, storagePath: blocked })
-  const live = podState(transport, { now: () => time, onEvent: (_, event) => events.push(event) })
-  await live.refresh()
-  time += 3_600_000
-  data = { ...data, TS: time }
-  assert.equal((await live.refresh()).meta.status, 'fresh')
-  time += step
-  data = { ...data, TS: time }
-  assert.equal((await live.refresh()).meta.status, 'fresh')
-  assert.deepEqual(events.filter((event) => event === 'history_write_failed'), ['history_write_failed'])
-  await assert.rejects(transport.close(), { code: 'storage_unavailable' })
+  const live = podState(transport, { now: () => time })
+  assert.equal((await live.refresh()).failure.code, 'storage_unavailable')
+  await transport.close()
+
+  // A history-only failure must still leave the coordinated live read usable.
+  const partial = scratch(t)
+  fs.mkdirSync(pluginPath(partial))
+  symlinkSync(outside, join(pluginPath(partial), historyFiles[0]), 'dir')
+  const events = []
+  transport = transportFor({ host: 'pod.local' }, { ...options, storagePath: partial })
+  const active = podState(transport, { now: () => time, onEvent: (_, event) => events.push(event) })
+  for (const advance of [0, 3_600_000, step]) {
+    time += advance
+    data = { ...data, TS: time }
+    assert.equal((await active.refresh()).meta.status, 'fresh')
+  }
+  assert.deepEqual(events.filter(event => event === 'history_write_failed'), ['history_write_failed'])
+  await assert.rejects(transport.close())
   assert.deepEqual(readdirSync(outside), [])
 })
 

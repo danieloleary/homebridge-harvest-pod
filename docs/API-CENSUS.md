@@ -143,7 +143,7 @@ field by field. Valid zeroes remain measurements.
 A duplicate or a correction at the same timestamp preserves observation
 age. HomeKit publishes a fault at the first millisecond past the inclusive
 15-minute window, even when the next poll is scheduled much later.
-Scheduled native telemetry reads stay at least five minutes apart and
+Scheduled Native telemetry cycles stay at least five minutes apart and
 back off on unusable results. Segmented network polls read local SQLite.
 
 **Sensor agreement.** The logger can supply equivalent gallons in the

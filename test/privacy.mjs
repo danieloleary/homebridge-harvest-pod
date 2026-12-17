@@ -79,5 +79,10 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
     const result = await client.callTool({ name, arguments: {} })
     assert.ok(result.structuredContent && !result.isError)
   }
+  // Only the scheduler timer advanced. The real shared cooldown still
+  // covers the second poll, settings process and schedule question.
+  assert.deepEqual(Object.fromEntries(routes), {
+    '/api/installer-data': 1, '/api/properties': 1, '/get-system-profile': 1, '/get-software-status': 1,
+  })
   console.log('Pod reads', Object.fromEntries(routes))
 })

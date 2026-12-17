@@ -72,8 +72,9 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
 
   // Keep each GET on the configured origin. A timeout ends the attempt and
   // leaves the next request to the scheduler's backoff.
-  async function read(route) {
+  async function read(route, beforeRead) {
     if (!knownReadRoutes.has(route)) throw new PodError('invalid_route', 'Unsupported read operation.')
+    if (beforeRead) await beforeRead()
     const operation = route.split('?')[0]
     const signal = AbortSignal.timeout(8_000)
     try {
@@ -103,14 +104,15 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
 
   // Each endpoint owns its receipt clock. A failed attempt retains the last
   // successful timestamp for diagnostics and withdraws that endpoint's fields.
-  async function readMetadata(key, route, decode) {
+  async function readMetadata(beforeRead, key, route, decode) {
     try {
-      const value = decode(await read(route))
+      const value = decode(await read(route, beforeRead))
       if (value === null) throw new PodError('api_drift', route + ' returned no usable metadata.')
       const readAt = new Date(now()).toISOString()
       metadata[key] = { checkedAt: readAt, observedAt: readAt, failure: null }
       return value
     } catch (error) {
+      if (!(error instanceof PodError) || ['busy', 'storage_unavailable'].includes(error.code)) throw error
       const failure = { code: error.code, message: error.message }
       metadata[key] = {
         checkedAt: new Date(now()).toISOString(),
@@ -124,25 +126,25 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
 
   return {
     source: 'native',
-    async latest() {
+    async latest(beforeRead) {
       // Read serially to keep only one request from this poll on the Pod at
       // a time. The snapshot supplies the observation clock for the whole read.
-      const snapshot = await read('/api/installer-data')
-      const properties = await readMetadata('properties', '/api/properties', (result) => record(result?.data))
-      const firmware = await readMetadata('profile', '/get-system-profile', (result) => firmwareVersion(result?.version))
+      const snapshot = await read('/api/installer-data', beforeRead)
+      const properties = await readMetadata(beforeRead, 'properties', '/api/properties', (result) => record(result?.data))
+      const firmware = await readMetadata(beforeRead, 'profile', '/get-system-profile', (result) => firmwareVersion(result?.version))
       if (firmware && lastFirmware && firmware !== lastFirmware) {
         onEvent('warn', 'api_drift', { message: 'Firmware changed.', previous: lastFirmware, current: firmware })
       }
       lastFirmware = firmware ?? lastFirmware
-      lastSoftware = await readMetadata('software', '/get-software-status', softwareStatus)
+      lastSoftware = await readMetadata(beforeRead, 'software', '/get-software-status', softwareStatus)
       return mapNative(snapshot?.data, properties, firmware)
     },
     // Only an explicit schedule query needs this extra GET. Forecasts use
     // their own stated tariff assumption.
-    async settings() {
+    async settings(beforeRead) {
       let result
       try {
-        result = await read('/charging-evaluator?api_path=/api/v1/settings/tou-rate')
+        result = await read('/charging-evaluator?api_path=/api/v1/settings/tou-rate', beforeRead)
       } catch (error) {
         if (error.code !== 'api_drift') throw error
         onEvent('warn', 'api_drift', { code: error.code, message: error.message })
