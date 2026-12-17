@@ -2,7 +2,8 @@ import { outputSchema, unitsFor } from './contracts.mjs'
 import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
 import { calendarDate } from '../core/logger-db.mjs'
 import { instruments } from '../core/presentation.mjs'
-import { costSentence, flowSentence, healthSentence, houseSentence, pumpSentence, recoverySentence, waterSentence } from './sentences.mjs'
+import { temperatureSafety } from '../core/temperature-safety.mjs'
+import { costSentence, flowSentence, healthSentence, houseSentence, recoverySentence, waterSentence } from './sentences.mjs'
 import { costReport, heatRuntime, observedFlow, privateEvidence, recoveryReport } from './history.mjs'
 
 const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
@@ -112,6 +113,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     }
     const pump = present?.HeatPump
     const call = present?.HeatCall
+    const pumpAnswer = answers.heat_pump_state
 
     switch (name) {
     case 'tank_state':
@@ -121,10 +123,15 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'will_it_last':
     case 'time_to_full':
       return { ...source, ...answers[name] }
-    case 'hot_water_now':
-      return { ...source, sentence: waterSentence(meta, present), temperatureF: present?.HotWaterTemp.fahrenheit ?? null,
+    case 'hot_water_now': {
+      const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
+      const safety = temperatureSafety(meta, null, temperatureF)
+      const reading = waterSentence(meta, present)
+      const sentence = temperatureF === null ? reading : reading + ' ' + safety.sentence
+      return { ...source, sentence, temperatureF, temperature_safety: safety,
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
-        availability: availability(present?.HotWaterTemp.fahrenheit ?? present?.WaterFlow.gallonsPerMinute) }
+        availability: availability(temperatureF ?? present?.WaterFlow.gallonsPerMinute) }
+    }
     case 'heat_pump_state': {
       const today = new Date(now())
       const start = new Date(today).setUTCHours(0, 0, 0, 0)
@@ -133,8 +140,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const rows = state.history && (args.from || today.valueOf() > start)
         ? await loggerHistory(state, from, to) : null
       const runtime = rows ? heatRuntime(rows) : null
-      return { ...source, ...pump, availability: availability(pump?.running ?? runtime),
-        sentence: pumpSentence(meta, pump, runtime), stage: null, runtime,
+      const { pump_status, sentence: current } = pumpAnswer
+      // Runtime describes the requested historical window independently of
+      // whether there is enough evidence for a current operating state.
+      const sentence = pump_status === 'unavailable' && runtime
+        ? `${current} In that period, it ran for ${runtime.runtimeSeconds} of the ${runtime.coveredSeconds} seconds I observed.`
+        : current
+      return { ...source, ...pump, pump_status, availability: availability(pump?.running ?? runtime),
+        sentence, stage: null, runtime,
         runtimeWindow: runtime ? { from: new Date(from).toISOString(), to: new Date(to).toISOString() } : null }
     }
     case 'house_calls':
@@ -191,7 +204,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         loggerReadable: meta.source === 'logger-db' ? reachable : null,
         firmware: observation?.firmware ?? null,
         firmwareKnown: observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null,
-        sentence, software, metadata, failure }
+        pump_status: pumpAnswer.pump_status,
+        sentence: sentence + (present && pumpAnswer.pump_status === 'unavailable' ? ' ' + pumpAnswer.sentence : ''),
+        software, metadata, failure }
     }
     default:
       return unknownTool()

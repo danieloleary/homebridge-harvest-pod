@@ -40,6 +40,11 @@ const window = { cheap_window_starts_at: timestamp, cheap_window_open: flag, ass
 const range = { from: timestamp, to: timestamp }
 const failure = nullable(record({ code: string, message: string }))
 const metadataReceipt = record({ checkedAt: timestamp, observedAt: nullable(timestamp), failure })
+const temperatureSafety = record({
+  storage_floor_f: temperature, delivery_ceiling_f: temperature,
+  tank_at_or_below_floor: flag, mixed_above_ceiling: flag, sentence: string,
+})
+const pumpStatus = { enum: ['running', 'idle', 'stale', 'unavailable'] }
 const cost = quantity('Amount in the reported currency')
 const kwh = quantity('Kilowatt-hours')
 const payloads = {
@@ -47,10 +52,14 @@ const payloads = {
     ...budget, confidence, planned_gal: gallons, enough_for_plan: flag, percent, exactPercent: percent,
     equivalentGallons: gallons, capacityEquivalentGallons: gallons, capacitySource: text, trend: text,
     equivalentAtFahrenheit: temperature, tank_temp_f: temperature, hot_water_temp_f: temperature,
+    temperature_safety: temperatureSafety,
   },
-  hot_water_now: { temperatureF: temperature, active: flag, gallonsPerMinute: flow, shower_in_progress: record({ ...answer, ...shower }) },
+  hot_water_now: {
+    temperatureF: temperature, active: flag, gallonsPerMinute: flow,
+    temperature_safety: temperatureSafety, shower_in_progress: record({ ...answer, ...shower }),
+  },
   heat_pump_state: {
-    watts: quantity('Watts'), running: flag, stage: { type: 'null' }, runtimeWindow: nullable(record(range)),
+    watts: quantity('Watts'), running: flag, pump_status: pumpStatus, stage: { type: 'null' }, runtimeWindow: nullable(record(range)),
     runtime: nullable(record({ runtimeSeconds: seconds, coveredSeconds: seconds })),
   },
   house_calls: { call: text, heatRequested: flag, tankDeliveringHeat: flag, heatPumpRunning: flag, coolingApparentVA: quantity('Volt-amperes') },
@@ -71,7 +80,7 @@ const payloads = {
   schedule_read: { ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string) },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
-    failure,
+    failure, pump_status: pumpStatus,
     metadata: nullable({
       type: 'object', additionalProperties: false,
       properties: { properties: metadataReceipt, profile: metadataReceipt, software: metadataReceipt },

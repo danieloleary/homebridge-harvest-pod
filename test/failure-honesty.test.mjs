@@ -15,6 +15,7 @@ import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { startPolling } from '../packages/homebridge/index.mjs'
 import { fakePod } from '../packages/fake-pod/server.mjs'
 import { minute } from './fixtures/brain.mjs'
+import { pumpWording, safetyWording, scaldWording, temperatures } from './fixtures/safety-bounds.mjs'
 import { fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
 
 const restQuestions = ['tank_state', 'showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full']
@@ -90,8 +91,8 @@ async function bridge(t, settings, now = () => fixtureTime) {
   }
 }
 
-async function fakeEndpoint(t) {
-  const pod = fakePod({ now: () => fixtureTime })
+async function fakeEndpoint(t, now = () => fixtureTime) {
+  const pod = fakePod({ now })
   const [normal] = pod.server.listeners('request')
   pod.server.removeListener('request', normal)
   const injections = new Map()
@@ -151,6 +152,10 @@ test('native refuses a connection and times out on a stalled response after a fr
     const reading = await observe(t, fixture)
     assert.match(reading.state.failure.message, /ECONNREFUSED/)
     assert.equal(reading.tank.observedAt, iso(fixtureTime))
+    assert.equal(reading.state.siri.heat_pump_status, 'unavailable')
+    assert.equal(reading.state.siri.heat_pump_sentence, pumpWording.offline)
+    assert.ok(reading.rest.sentence.includes(pumpWording.offline))
+    assert.equal((await fixture.ask('heat_pump_state')).sentence, pumpWording.offline)
     noCurrent(reading)
   })
 
@@ -199,6 +204,7 @@ test('native rejects garbage data while preserving genuine zeroes in partial sna
       endpoint.inject((response) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(body))
       const reading = await observe(t, fixture)
       assert.match(reading.state.failure?.message ?? '', message)
+      assert.match(reading.state.siri.heat_pump_sentence, /can't read usable telemetry from the Pod/)
       noCurrent(reading)
     })
   }
@@ -260,6 +266,8 @@ test('logger failures withhold a cached tank reading and historical verdicts', {
       assert.match(flow.sentence, /don't have any flow readings|can't read the logger/)
       assert.equal(pump.availability, 'unavailable')
       assert.equal(pump.runtime, null)
+      assert.equal(pump.pump_status, 'unavailable')
+      assert.equal(pump.sentence, readable ? pumpWording.missing : pumpWording.loggerUnreadable)
       assert.match(pump.sentence, /can't tell if the heat pump is running/)
     })
     if (name === 'missing file') assert.equal(existsSync(path), false)
@@ -319,6 +327,15 @@ for (const source of ['native', 'logger-db']) {
         } else assert.match(reading.state.siri.sentence, /tank was/)
         assert.equal(reading.state.siri.sanco2_w, null)
         assert.equal(reading.state.siri.thermostat_call, null)
+        assert.equal(reading.state.siri.heat_pump_status, 'stale')
+        assert.equal(reading.state.siri.temperature_safety.tank_at_or_below_floor, null)
+        assert.equal(reading.state.siri.temperature_safety.mixed_above_ceiling, null)
+        assert.doesNotMatch(reading.rest.sentence, /My mixed-water reading is above/)
+        if (minutes === 16) {
+          assert.equal(reading.state.siri.heat_pump_sentence, pumpWording.stale)
+          assert.equal((await fixture.get('/sentence?question=heat_pump_state')).sentence, pumpWording.stale)
+          assert.equal((await fixture.ask('heat_pump_state')).sentence, pumpWording.stale)
+        }
         for (const name of liveQuestions) {
           const answer = await fixture.ask(name)
           t.diagnostic(name + ': ' + answer.sentence)
@@ -341,6 +358,66 @@ for (const source of ['native', 'logger-db']) {
     assert.equal(fresh.tank.observedAt, iso(clock))
     assert.equal(fresh.tank.percent, 43)
     assert.deepEqual(fresh.home.faults, [0, 0, 0, 0, 0])
+  })
+}
+
+
+for (const source of ['native', 'logger-db']) {
+  test(source + ' preserves the storage floor, delivery ceiling, and missing and zero readings', async (t) => {
+    let clock = fixtureTime
+    const native = source === 'native' ? await fakeEndpoint(t, () => clock) : null
+    const logger = native ? null : loggerFixture(t)
+    const fixture = await bridge(t, native ? { host: native.host } : { dbPath: logger.path }, () => clock)
+    for (const item of temperatures) {
+      await t.test(item.name, async () => {
+        clock += 5 * minute
+        const power = item.mixed === null ? null : 0
+        if (native) native.pod.observe({ TS: clock, T1: item.tank, T10: item.mixed, P1: power })
+        else logger.write({ time: clock, tank: item.tank, mixed: item.mixed, power })
+        await fixture.refresh()
+        const [siri, tank, water, pump, home] = await Promise.all([
+          fixture.get('/tank.json'), fixture.ask('tank_state'), fixture.ask('hot_water_now'),
+          fixture.ask('heat_pump_state'), fixture.hap(),
+        ])
+        assert.equal(siri.observed_at, iso(clock))
+        assert.equal(siri.tank_temp_f, item.tank)
+        assert.equal(water.temperatureF, item.mixed)
+        if (item.mixed === null) assert.match(water.sentence, /don't have a hot water temperature reading/)
+        assert.equal(siri.sanco2_w, power)
+        assert.equal(siri.heat_pump_sentence, power === null ? pumpWording.missing : pumpWording.zero)
+        assert.equal(pump.pump_status, power === null ? 'unavailable' : 'idle')
+        if (power === null) {
+          assert.ok(siri.sentence.includes(pumpWording.missing))
+          assert.equal(home.faults[4], 1)
+          assert.deepEqual(home.values[5], { status: -70402 })
+        } else {
+          assert.equal(home.faults[4], 0)
+          assert.equal(home.values[5], false)
+        }
+        assert.deepEqual(siri.temperature_safety, tank.temperature_safety)
+        assert.equal(tank.temperature_safety.storage_floor_f, 140)
+        assert.equal(tank.temperature_safety.delivery_ceiling_f, 120)
+        assert.equal(tank.temperature_safety.tank_at_or_below_floor, item.atOrBelowFloor)
+        assert.equal(tank.temperature_safety.mixed_above_ceiling, item.aboveCeiling)
+        assert.equal(water.temperature_safety.tank_at_or_below_floor, null)
+        assert.equal(water.temperature_safety.mixed_above_ceiling, item.aboveCeiling)
+        const temperatureSentences = []
+        if (item.tank !== null || item.mixed !== null) temperatureSentences.push(siri.sentence, tank.sentence)
+        if (item.mixed !== null) temperatureSentences.push(water.sentence)
+        for (const sentence of temperatureSentences) {
+          assert.match(sentence, safetyWording)
+          assert.match(sentence, scaldWording)
+        }
+        assert.equal(siri.sentence.includes('My tank reading is at or below'), item.atOrBelowFloor === true)
+        assert.equal(water.sentence.includes('My mixed-water reading is above'), item.aboveCeiling === true)
+      })
+    }
+    // The last sample was missing power. Aging it must not invent an older pump measurement.
+    clock += 16 * minute
+    const [siri, pump] = await Promise.all([fixture.get('/tank.json'), fixture.ask('heat_pump_state')])
+    assert.equal(siri.heat_pump_status, 'stale')
+    assert.equal(siri.heat_pump_sentence, pumpWording.staleMissing)
+    assert.equal(pump.sentence, pumpWording.staleMissing)
   })
 }
 

@@ -101,7 +101,8 @@ export function mapNative(data, properties, firmware) {
   // These probes measure different plumbing points. There is no model of tank
   // stratification or thermal recovery lag, and no probe substitutes for T10.
   // When T10 is unavailable, cap the mixing estimate at 125 °F and at the
-  // tank temperature. The Hot Water Temp field requires a valid T10 reading.
+  // tank temperature. This fallback is only for flow math. Temperature
+  // reporting and safety comparisons require a valid T10 reading.
   const mixed = waterTemperature(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
   const draw = flowRate(raw.DF1)
   const hydronic = flowRate(raw.DF2)
@@ -263,13 +264,19 @@ export function describeTank(observation, meta, plan) {
     equivalentGallons === null ? null : `about ${Math.round(equivalentGallons)} gallons of hot water equivalent`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
-  const tankTemp = observation.TankTemp?.fahrenheit
-  const hotWaterTemp = observation.HotWaterTemp?.fahrenheit
+  const tankTemp = observation?.TankTemp?.fahrenheit
+  const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
   const temperatures = [
     Number.isFinite(tankTemp) ? `tank ${verb} ${tankTemp} degrees Fahrenheit` : null,
     Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${hotWaterTemp} degrees Fahrenheit` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
+  if (percent === null && equivalentGallons === null) {
+    const sentence = meta.status === 'stale'
+      ? `My last telemetry reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
+      : "I can't see a Thermal Battery reading right now."
+    return { trend: null, sentence: sentence + temperatureSentence }
+  }
   if (meta.status === 'stale') {
     return { trend: null, sentence: `My last Thermal Battery reading is stale. It was ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
   }

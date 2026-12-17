@@ -6,7 +6,7 @@
 
 1. **tank_state**: charge %, gallons, trend, and the judgment ("enough for tonight's showers and the morning warm-up").
 2. **hot_water_now**: live DHW temperature and flow.
-3. **heat_pump_state**: running or idle, power draw, stage, runtime so far.
+3. **heat_pump_state**: current pump status, power draw, stage, and historical runtime.
 4. **house_calls**: the current thermostat call and how the Pod is serving it (tank discharge, SANCO2 run, or A/C supplement).
 5. **last_night_recovery**: did the house make its morning target, per room where paired ecobee data exists (logger mode).
 6. **energy_report**: the Pod's own Energy Usage Reports for any range.
@@ -29,6 +29,16 @@ Both tank and capacity answers give `confidence` in that budget. It is
 `moderate` for a known reserve and a reading under five minutes old,
 `low` for an assumed reserve or older fresh sample, and `unavailable`
 without fresh gallons. Counts use the same budget.
+
+Temperature guidance in `tank_state` and `hot_water_now` pairs a **140 °F
+storage floor** for Legionella control (stored hot water stays above it)
+with a **120 °F scald ceiling** at fixtures for mixed water. The structured
+`temperature_safety` fields give those thresholds and nullable comparisons
+for current readings. For `hot_water_now`, the tank comparison is unknown
+because it reports the mixed sensor. `pump_status` distinguishes running,
+idle, stale, and unavailable. Read-only reserve logic estimates volume and
+must never advise or issue changes to the Pod, thermostat, or Homebridge.
+[Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
 
 The Ask section also includes five tools for the owner's hot water questions.
 
@@ -93,7 +103,7 @@ metadata endpoint's last check, last successful receipt, and current failure.
 15. **compare_periods**: this month versus last, weather-normalized.
 16. **anomaly_scan**: long runs, odd flows, sensor disagreement flags (the multi-voice humidity rule).
 17. **carbon_mix**: run timing weighted by grid carbon intensity, estimated.
-18. **what_if**: simulate a setpoint or schedule change against logged history before touching the real house.
+18. **what_if**: simulate a room-temperature target or schedule change against logged history.
 
 ## Watch (agent standing jobs)
 

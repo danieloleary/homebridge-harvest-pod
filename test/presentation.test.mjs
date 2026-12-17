@@ -5,13 +5,15 @@ import test from 'node:test'
 import { designTokens, instruments } from '../packages/core/presentation.mjs'
 import { repo } from './support.mjs'
 
-test('the canonical instruments agree with the docs and README favorites order', () => {
-  for (const path of ['README.md', 'docs/ACCESSORY-PRESENTATION.md']) {
-    const read = readFileSync(join(repo, path), 'utf8')
-    const rows = [...read.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
-    assert.deepEqual(rows.map(([, name]) => name), instruments.map(({ name }) => name))
-  }
+test('the canonical instruments agree with the README and the presentation guide order', () => {
+  const readme = readFileSync(join(repo, 'README.md'), 'utf8')
+  const appleHome = readme.match(/^## What you get in Apple Home\n([\s\S]*?)(?=^## )/m)?.[1] ?? ''
+  const readmeRows = [...appleHome.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
   const presentation = readFileSync(join(repo, 'docs', 'ACCESSORY-PRESENTATION.md'), 'utf8')
+  const guideRows = [...presentation.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
+  const expected = instruments.map(({ name }) => name)
+  assert.deepEqual(readmeRows.map(([, name]) => name), expected)
+  assert.deepEqual(guideRows.map(([, name]) => name), expected)
   for (const { icon, name, appleIcon } of instruments) {
     const line = presentation.split('\n').find((row) => row.includes(`| ${name} |`))
     assert.ok(line?.includes(`\`${icon}\``) && line.includes(`| ${appleIcon} |`))

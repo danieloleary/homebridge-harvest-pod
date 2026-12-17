@@ -71,14 +71,14 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     // Age can change reserve confidence, expiry wording, or the tariff window
     // between polls. Reuse answers while their time and demand inputs match.
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
-        answerSnapshot.ageMinutes !== ageMinutes || answerSnapshot.demand !== demand ||
+        answerSnapshot.ageMinutes !== ageMinutes || answerSnapshot.demand !== demand || answerSnapshot.failure !== failure ||
         answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
       answerSnapshot = {
-        status: meta.status, ageMinutes, demand, windowStart: window.start, windowOpen: window.open,
+        status: meta.status, ageMinutes, demand, failure, windowStart: window.start, windowOpen: window.open,
         answers: ownerAnswers(observation, meta, draw, measuredTrend, {
           plannedGallons: demand, reserveGallons, galPerShower, galPerBath, window,
           ...(observation ? historySummary : emptyHistory),
-        }),
+        }, failure),
       }
     }
     return {
@@ -252,9 +252,12 @@ export function siriState({ observation, meta, answers }) {
     tank_gal: tank.equivalentGallons ?? null,
     thermostat_call: present?.HeatCall.label ?? null,
     sanco2_w: present?.HeatPump.watts ?? null,
+    heat_pump_status: answers.heat_pump_state.pump_status,
+    heat_pump_sentence: answers.heat_pump_state.sentence,
     hot_water_gpm: answers.hot_water_running.hot_water_gpm,
     tank_temp_f: tank.tank_temp_f,
     hot_water_temp_f: tank.hot_water_temp_f,
+    temperature_safety: tank.temperature_safety,
     sentence: tank.sentence,
   }
 }

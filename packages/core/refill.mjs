@@ -46,7 +46,8 @@ export function refillAnswer(observation, meta, window, measurement) {
   const tank = fresh ? observation.ThermalBattery : null
   const percent = tank?.exactPercent ?? null
   const gallons = tank?.equivalentGallons ?? null
-  const charging = fresh ? tankCharging(observation) : null
+  const hasPumpReading = fresh && observation.HeatPump.running !== null
+  const charging = hasPumpReading ? tankCharging(observation) : null
   const result = {
     availability: 'unavailable', charge_percent: percent, soc_gal: gallons, charging,
     gallons_to_full: null, minutes_to_full: null, charge_gal_per_hour: null, charging_episodes: 0,
@@ -75,6 +76,10 @@ export function refillAnswer(observation, meta, window, measurement) {
   // Keep the full capacity difference when estimating time.
   const missing = capacity - gallons
   result.gallons_to_full = Number(missing.toFixed(2))
+  if (!hasPumpReading) {
+    return { ...result, reason: 'charging_unknown',
+      sentence: "I can't estimate refill time without a current heat pump power reading." }
+  }
   if (!measurement) {
     return { ...result, reason: 'insufficient_charging_history',
       sentence: "I don't have enough recent charging history to measure the refill rate." }

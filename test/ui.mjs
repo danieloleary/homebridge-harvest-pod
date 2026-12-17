@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
@@ -11,9 +11,10 @@ import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs
 import { instruments } from '../packages/core/presentation.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
+import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
 
 const require = createRequire(import.meta.url)
-const { webkit } = require(process.env.HARVEST_PLAYWRIGHT ?? 'playwright')
+const { chromium, webkit } = require(process.env.HARVEST_PLAYWRIGHT ?? 'playwright')
 const publicRoot = join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public')
 const css = readFileSync(join(publicRoot, 'dashboard.css'))
 const js = readFileSync(join(publicRoot, 'dashboard.js'))
@@ -36,7 +37,7 @@ async function localPage(t, browser, viewport) {
   return { page, errors }
 }
 
-test('WebKit renders the companion app and custom settings at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
+test('the companion app and custom settings render at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
   let clock = fixtureTime + 10_000
   const { path } = loggerFixture(t)
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
@@ -45,7 +46,10 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   const app = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 })
   await once(app, 'listening')
   t.after(() => closeServer(app))
-  const browser = await webkit.launch({ headless: true })
+  // Use the built-in WebKit harness by default. An installed Chromium can
+  // run the same assertions on hosts that cannot fetch browser binaries.
+  const executablePath = process.env.HARVEST_CHROMIUM
+  const browser = executablePath ? await chromium.launch({ executablePath }) : await webkit.launch()
   t.after(() => browser.close())
   const base = `http://127.0.0.1:${app.address().port}`
   const desktop = await localPage(t, browser, { width: 1024, height: 900 })
@@ -55,6 +59,11 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
   await desktop.page.getByText('32%', { exact: true }).waitFor()
   await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
+  const desktopSentence = desktop.page.locator('#sentence')
+  const safety = await desktopSentence.textContent()
+  assert.match(safety, safetyWording)
+  assert.match(safety, scaldWording)
+  assert.match(safety, /My mixed-water reading is above the scald ceiling/)
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
@@ -64,6 +73,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   assert.deepEqual(radii, { card: '24px', vessel: '22px', backdrop: 'saturate(1.6) blur(18px)' })
 
   const mobile = await localPage(t, browser, { width: 390, height: 844 })
+  await mobile.page.clock.install()
   clock = fixtureTime + FRESHNESS_MS + 10_000
   await mobile.page.goto(base)
   await mobile.page.locator('#unlock').getByLabel('Owner access key').fill(key)
@@ -71,7 +81,24 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
   await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
+  const pumpRow = mobile.page.locator('[data-field="HeatPump"]')
+  await pumpRow.getByText('Status stale').waitFor()
+  assert.equal(await pumpRow.locator('.wattage').isHidden(), true)
+  assert.doesNotMatch(await mobile.page.locator('#sentence').textContent(), /My mixed-water reading is above/)
   assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth), 390)
+
+  const moved = path + '.saved'
+  renameSync(path, moved)
+  try {
+    await state.refresh()
+    await mobile.page.clock.fastForward(15_000)
+    await mobile.page.getByText('Logger telemetry unavailable').waitFor()
+    await pumpRow.getByText('Unavailable').waitFor()
+    assert.ok((await mobile.page.locator('#sentence').textContent()).includes(pumpWording.loggerUnreadable))
+  } finally {
+    renameSync(moved, path)
+    await state.refresh()
+  }
 
   const { host } = await fake(t)
   const storage = scratch(t)

@@ -5,22 +5,10 @@ export function waterSentence(meta, observation) {
   if (age) return age
   const temperature = observation?.HotWaterTemp.fahrenheit
   const flow = observation?.WaterFlow.gallonsPerMinute
-  const readings = []
-  if (Number.isFinite(temperature)) readings.push(`hot water at ${temperature} degrees Fahrenheit`)
-  if (Number.isFinite(flow)) readings.push(`a flow of ${flow} gpm`)
-  return readings.length ? `I'm seeing ${readings.join(' and ')}.` : "I can't read the hot water temperature or flow right now."
-}
-
-export function pumpSentence(meta, pump, runtime) {
-  const age = agedReading(meta, 'heat pump reading')
-  if (age) return age
-  if (pump?.running == null) {
-    if (!runtime) return "I can't tell if the heat pump is running right now."
-    return `I can't tell if the heat pump is running now, but it ran for ${runtime.runtimeSeconds} of the ${runtime.coveredSeconds} seconds I observed.`
-  }
-  const power = `${pump.watts} ${pump.watts === 1 ? 'watt' : 'watts'}`
-  return pump.running ? `Yes, the heat pump's running and drawing ${power}.`
-    : `No, the heat pump isn't running, and I'm seeing ${power}.`
+  if (temperature == null && flow == null) return "I can't read the hot water temperature or flow right now."
+  if (temperature == null) return `I'm seeing a flow of ${flow} gpm. I don't have a hot water temperature reading.`
+  if (flow == null) return `I'm seeing hot water at ${temperature} degrees Fahrenheit. I don't have a flow reading.`
+  return `I'm seeing hot water at ${temperature} degrees Fahrenheit and a flow of ${flow} gpm.`
 }
 
 export function houseSentence(meta, call, delivering) {
