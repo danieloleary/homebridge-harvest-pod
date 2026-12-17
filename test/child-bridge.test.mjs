@@ -12,6 +12,7 @@ import hapNodeJs from '@homebridge/hap-nodejs'
 import hap from 'hap-controller/lib/transport/ip/http-client.js'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
+import { setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
@@ -151,10 +152,15 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   writeFileSync(configPath, JSON.stringify({
     bridge: { name: 'Harvest Test Parent', username: mac(), port: await port(), pin, bind: [loopback] },
     platforms: [{ platform: 'HarvestPod', name: 'Harvest Pod', dbPath: logger.path,
+      listenerEnabled: true, listenerPort: await port(), agentToken: randomBytes(24).toString('hex'),
       _bridge: { username, port: pairingPort, pin, name: 'Harvest Test Child' } }],
   }), { mode: 0o600 })
 
   const first = await startBridge(t, storage, plugins, pairingPort, 'poll_success')
+  const proof = await setupView(configPath, JSON.parse(readFileSync(configPath)).platforms[0])
+  assert.equal(proof.saved, true)
+  assert.equal(proof.reading?.childBridge, true)
+  assert.equal(proof.reading.firstFreshAt, new Date(observation).toISOString())
   const persisted = JSON.parse(readFileSync(join(storage, 'persist', `AccessoryInfo.${username.replaceAll(':', '')}.json`)))
   const uri = setupUri(persisted)
   assert.ok(uri?.startsWith('X-HM://'))
