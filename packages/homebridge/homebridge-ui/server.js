@@ -11,6 +11,9 @@ class HarvestSettings extends HomebridgePluginUiServer {
     this.onRequest('/presentation', async () => ({ tokens: designTokens, instruments }))
     this.onRequest('/pairing', () => pairingView(this.homebridgeStoragePath, this.homebridgeConfigPath))
     this.onRequest('/new-key', async () => randomBytes(24).toString('hex'))
+    // A connection test can target unsaved settings, so give it a one-shot
+    // read isolated from the child bridge. Routine dashboard updates below
+    // use the bridge snapshot to avoid polling the Pod at UI refresh speed.
     this.onRequest('/preview', async (config) => {
       try {
         const state = podState(transportFor(config), config)

@@ -2,6 +2,8 @@ import tokens from '../../design-tokens.json' with { type: 'json' }
 
 export const designTokens = tokens
 
+// HomeKit derives persistent UUIDs from key, while field selects telemetry.
+// Keep keys stable across renames and preserve row order for MCP tool titles.
 export const instruments = [
   { key: 'tankCharge', field: 'ThermalBattery', name: 'Thermal Battery', service: 'Battery', appleIcon: 'Battery', icon: 'vessel' },
   { key: 'tankTemperature', field: 'TankTemp', name: 'Tank Temp', service: 'TemperatureSensor', appleIcon: 'Temperature', icon: 'tank-thermometer' },

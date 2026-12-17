@@ -19,6 +19,9 @@ export function firmwareVersion(value) {
   return typeof value === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value) ? value : null
 }
 
+// Both transports meet here. Without a source clock the whole sample is
+// unusable. A missing measurement only removes its own evidence, since
+// turning an unknown rate into zero would falsely report an idle system.
 export function normalizeObservation(source, fields) {
   if (!Number.isSafeInteger(fields.time) || fields.time <= 0 || fields.time >= 8.64e15) {
     throw new PodError('api_drift', 'Observation has no valid source timestamp.')
@@ -60,6 +63,10 @@ export function mapNative(data, properties, firmware) {
   if (!raw || !Object.hasOwn(raw, 'TS')) {
     throw new PodError('api_drift', 'Installer data is missing data.snapshot.TS.')
   }
+  // SOC already measures equivalent gallons of 110 °F water. The multiplier
+  // converts physical tank volume to the same scale for the denominator only.
+  // With the fixture’s 119 gallons and default 1.84, full is 218.96 equivalent
+  // gallons. SOC 110 then rounds to 50%. Keep SOC even if capacity is unknown.
   const tank = properties?.tank
   const primary = nonnegative(tank?.primary?.volume)
   const secondary = nonnegative(tank?.secondary?.volume ?? 0)
@@ -72,16 +79,25 @@ export function mapNative(data, properties, firmware) {
   const t1 = finite(raw.T1)
   const t2 = finite(raw.T2)
   const t3 = finite(raw.T3)
+  // When T10 is missing, cap the mixing estimate at 125 °F and at the tank
+  // temperature. Only an actual T10 can populate the hot water thermometer.
   const mixed = finite(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
   const draw = pulseRate(raw.DF1)
   const hydronic = pulseRate(raw.DF2)
+  // DF2 counts 64 pulses per gallon. Convert pulses per second to gpm for
+  // the heating loop, which can move water without anyone opening a tap.
   const circulation = hydronic === null ? null : hydronic * 60 / 64
+  // Mixing conserves heat. Each gallon from T1 carries (T1 − T2) degrees
+  // of rise above the inlet, so it supplies that rise divided by the rise
+  // at the tap. Fall back to DF1 when the correction cannot be made.
   const measuredDraw = draw !== null && draw > 0 && t1 !== null && t2 !== null && mixed > t2
     ? draw * (t1 - t2) / (mixed - t2) : draw
   let call = raw.DS === 0 ? null : data.thermostat_call_mapping?.[String(raw.CALL)]
   if (call === 'HEAT' && typeof raw.HEATER_BOOST !== 'undefined') {
     call = raw.HEATER_BOOST ? 'HEAT STAGE 2' : 'HEAT STAGE 1'
   }
+  // Water weighs about 8.34 lb/gal and releases about 1 BTU per lb per °F.
+  // The supply-to-return drop turns loop gpm into BTU/h after scaling by 60.
   const heat = circulation !== null && t1 !== null && t3 !== null
     ? circulation * (t1 - t3) * 8.34 * 60 : null
 
@@ -99,6 +115,8 @@ export function mapNative(data, properties, firmware) {
   })
 }
 
+// The logger already supplies charge and flow in display units. Applying
+// the native tank multiplier or mixing correction here would count it twice.
 export function mapLogger(row) {
   return normalizeObservation('logger-db', {
     time: Date.parse(row.timestamp),
@@ -117,6 +135,8 @@ export function mapLogger(row) {
   })
 }
 
+// Only the source clock dates the measurement. Allow 15 seconds of clock
+// skew and keep exactly 15 minutes fresh, even if the last poll failed.
 export function freshness(observation, now = Date.now(), source = observation?.source ?? null) {
   const ageMs = observation ? now - observation.time : null
   const status = ageMs === null || ageMs < -CLOCK_SKEW_MS
@@ -129,7 +149,9 @@ export function freshness(observation, now = Date.now(), source = observation?.s
   }
 }
 
-// A running pump alone does not establish that the tank is charging.
+// Pump power above 100 W indicates operation. To infer charging we also
+// need evidence that domestic water and space heating are both idle.
+// An unknown competing load leaves charging uncertain.
 export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat }) {
   if (HeatPump.running === false || WaterFlow.active || HeatCall.active || tankDeliveringHeat) return false
   return HeatPump.running && WaterFlow.active === false && HeatCall.active === false && tankDeliveringHeat === false

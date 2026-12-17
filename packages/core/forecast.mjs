@@ -29,12 +29,17 @@ function pacificMidnight(date) {
   return anchor - pacificDate(anchor).hour * HOUR_MS
 }
 
+// Assume EV2-A off-peak from midnight to 3 pm Pacific. This is a price
+// window, independent of whether the controller elects to run the pump.
 export function ev2aWindow(time) {
   const { date, hour } = pacificDate(time)
   const open = hour < 15
   return { start: pacificMidnight(open ? date : date + DAY_MS), open }
 }
 
+// One history read serves two clocks. Demand needs at least three of seven
+// completed Pacific evenings (4 pm to midnight) to avoid relying on one or
+// two nights. Refill uses a rolling seven days ending at the observation.
 export async function recentHistory(history, observation) {
   const { date } = pacificDate(observation.time)
   const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
@@ -102,11 +107,15 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
       sentence: `I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings with enough readings and need at least ${MIN_EVENINGS}.` }
   }
 
-  // Start at the charge reading, so a draw since that reading is still in the budget.
+  // Align nights by time before midnight. Start at the charge sample, not
+  // the time of the question, to include use since the sample. Between 3 and
+  // 4 pm the history still starts at 4 pm, leaving that first hour unmodeled.
   const from = observation.time - window.start
   const totals = evenings.map(({ intervals, coverage }) => {
     const observed = intervals.reduce((sum, interval) =>
       sum + Math.max(0, interval.to - Math.max(from, interval.from)) / MINUTE_MS * interval.rate, 0)
+    // Scale by whole-evening coverage, assuming missed time had similar use.
+    // Treating gaps as zero would make the remaining budget look safer.
     return observed / coverage
   })
   const caveat = result.evenings.some((evening) => evening.estimated)

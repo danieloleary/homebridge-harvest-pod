@@ -12,6 +12,8 @@ const minute = (minutes) => minutes === 1 ? 'minute' : 'minutes'
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 const availability = (value) => value === null ? 'unavailable' : 'available'
 
+// A native run can only reach back to samples this process saw. The logger
+// can reconstruct a run across restarts by walking backward to the first break.
 export function currentDraw(observation, earlierDraw, flowBefore) {
   const sample = sampleDraw(observation.time, observation.WaterFlow.gallonsPerMinute)
   if (!sample) return null
@@ -40,6 +42,10 @@ function fullUses(gallons, perUse) {
 const uses = (count, unit) => count === 1 ? unit : unit + 's'
 const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'estimated default' }
 
+// Budget complete uses above reserve. An explicit zero overrides the Pod,
+// and 60 equivalent gallons is the fallback when neither supplies a reserve.
+// At the default 10 gallons per shower, a 30-gallon shared bath spends three
+// showers from the same budget. Only the after-bath count combines the two.
 function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
   const soc = meta.status === 'fresh' ? observation.ThermalBattery.equivalentGallons : null
   const podReserve = observation?.reserveEquivalentGallons
@@ -74,6 +80,7 @@ function drawAnswers(observation, meta, draw) {
   const inUse = gpm === null ? null : isDraw(gpm)
   const current = { availability: availability(inUse), in_use: inUse, hot_water_gpm: gpm }
   const roundedGpm = gpm === null ? null : round(gpm, 3)
+  // Rounding just below the draw threshold could make a spoken “no” sound like a “yes”.
   const spokenGpm = isDraw(roundedGpm) === inUse ? roundedGpm : gpm
   const stale = meta.status === 'stale' ? `My last flow reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale.` : "I don't have a flow reading."
   const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${stale}`
@@ -110,6 +117,9 @@ function drawAnswers(observation, meta, draw) {
   }
 }
 
+// A stale tank can still describe the past. Current activity and remaining
+// uses require fresh evidence. Keep each judgment with its sentence so Siri
+// and agents report the same limits as the dashboard.
 export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
   const reading = meta.status === 'unavailable' ? null : observation
   const tank = reading?.ThermalBattery
