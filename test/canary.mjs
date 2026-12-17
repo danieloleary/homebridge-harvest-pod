@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
-import { scratch } from './support.mjs'
+import { fixtureTime, loggerFixture, scratch } from './support.mjs'
 
+// A compact five-minute logger series gives the canary both a confirmed draw
+// and covered pump runtime. Its observation clock is fixed in UTC.
 const path = process.env.HARVEST_CANARY_DB
-assert.ok(path, 'Set HARVEST_CANARY_DB to the existing read-only logger input.')
-const transport = transportFor({ transport: 'logger-db', dbPath: path }, { storagePath: scratch({ after }) })
+const fixture = path ? null : loggerFixture({ after }, { rows: [
+  { time: fixtureTime - 15 * 60_000 },
+  { time: fixtureTime - 10 * 60_000, draw: 1.2, power: 720 },
+  { time: fixtureTime - 5 * 60_000, draw: 1.4, power: 720 },
+  { time: fixtureTime, charge: 31, gallons: 47, power: 720, call: 'Heat Stage 2' },
+] })
+const originalBytes = fixture && readFileSync(fixture.path)
+const transport = transportFor({ transport: 'logger-db', dbPath: path || fixture.path }, { storagePath: scratch({ after }) })
 let ask
 let range
 let replay
@@ -96,3 +105,9 @@ test('canary refill time requires a measured rate for a nonzero estimate', async
     assert.equal(answer.minutes_to_full, null)
   }
 })
+
+if (fixture) {
+  test('canary leaves the synthetic SQLite source unchanged', () => {
+    assert.ok(originalBytes.equals(readFileSync(fixture.path)), 'Canary reads changed the database bytes.')
+  })
+}

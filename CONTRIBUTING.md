@@ -45,6 +45,24 @@ Markdown and YAML parsers used by the tests and `npm run check:docs`.
 The tarball lands in `.local-build`. `npm run fake-pod -- --scenario normal`
 serves synthetic Pod routes on loopback for development without hardware.
 
+## First-run checks
+
+CI runs the browser fixtures in Chromium and WebKit, and runs the synthetic
+SQLite canary and disposable Homebridge child bridge on Linux. To repeat
+those jobs locally after installing the locked dependencies, run:
+
+```sh
+npm exec -- playwright install --with-deps chromium webkit
+HARVEST_UI_BROWSER=chromium npm run test:ui
+HARVEST_UI_BROWSER=webkit npm run test:ui
+HARVEST_CANARY_DB= npm run test:canary
+node --test test/child-bridge.test.mjs
+```
+
+The canary creates its sample database in scratch storage. For an existing
+logger database you are authorized to read, set `HARVEST_CANARY_DB` to
+its path when running the canary locally.
+
 ## Adding a read-only tool
 
 Follow `showers_available` from tank to owner: the rule and Harv sentence go
