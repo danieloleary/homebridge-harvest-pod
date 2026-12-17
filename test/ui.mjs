@@ -15,6 +15,9 @@ import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-boun
 
 const require = createRequire(import.meta.url)
 const { chromium, webkit } = require(process.env.HARVEST_PLAYWRIGHT ?? 'playwright')
+const executablePath = process.env.HARVEST_CHROMIUM
+const browserName = process.env.HARVEST_UI_BROWSER ?? (executablePath ? 'chromium' : 'webkit')
+assert.ok(['chromium', 'webkit'].includes(browserName), 'Set HARVEST_UI_BROWSER to chromium or webkit.')
 const publicRoot = join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public')
 const css = readFileSync(join(publicRoot, 'dashboard.css'))
 const js = readFileSync(join(publicRoot, 'dashboard.js'))
@@ -28,8 +31,18 @@ async function closeServer(server) {
   })
 }
 
+async function launchBrowser(t) {
+  // CI uses the pinned engine. The executable override supports local Chromium installs.
+  const browser = browserName === 'chromium'
+    ? await chromium.launch({ executablePath })
+    : await webkit.launch()
+  t.diagnostic(`Browser: ${browserName} ${browser.version()}`)
+  t.after(() => browser.close())
+  return browser
+}
+
 async function localPage(t, browser, viewport) {
-  const page = await browser.newPage({ viewport, colorScheme: 'light' })
+  const page = await browser.newPage({ viewport, colorScheme: 'light', timezoneId: 'UTC' })
   page.setDefaultTimeout(5_000)
   t.after(() => page.close())
   const errors = []
@@ -38,6 +51,16 @@ async function localPage(t, browser, viewport) {
     if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
   })
   return { page, errors }
+}
+
+async function connectCompanion(page, key) {
+  try {
+    await page.locator('#unlock').getByLabel('Owner access key').fill(key)
+  } catch (error) {
+    // Playwright can include the form value in its action log on failure.
+    throw new Error(error.message.replaceAll(key, '[redacted]'))
+  }
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
 }
 
 test('the companion app and custom settings render at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
@@ -49,17 +72,12 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const app = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 })
   await once(app, 'listening')
   t.after(() => closeServer(app))
-  // Use the built-in WebKit harness by default. An installed Chromium can
-  // run the same assertions on hosts that cannot fetch browser binaries.
-  const executablePath = process.env.HARVEST_CHROMIUM
-  const browser = executablePath ? await chromium.launch({ executablePath }) : await webkit.launch()
-  t.after(() => browser.close())
+  const browser = await launchBrowser(t)
   const base = `http://127.0.0.1:${app.address().port}`
   const desktop = await localPage(t, browser, { width: 1024, height: 900 })
   await desktop.page.goto(base)
   assert.equal(await desktop.page.title(), 'Harvest Pod')
-  await desktop.page.locator('#unlock').getByLabel('Owner access key').fill(key)
-  await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await connectCompanion(desktop.page, key)
   await desktop.page.getByText('32%', { exact: true }).waitFor()
   await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
   const desktopSentence = desktop.page.locator('#sentence')
@@ -79,8 +97,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await mobile.page.clock.install()
   clock = fixtureTime + FRESHNESS_MS + 10_000
   await mobile.page.goto(base)
-  await mobile.page.locator('#unlock').getByLabel('Owner access key').fill(key)
-  await mobile.page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await connectCompanion(mobile.page, key)
   await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
   await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
@@ -266,7 +283,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
 
 // Both layouts use the same synthetic charging run. The settings fixture
 // simulates Homebridge IPC. Dashboard reads go through HTTP.
-test('first-run evidence at phone and desktop widths', async t => {
+test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, async (t) => {
   const logger = loggerFixture(t, { rows: [] })
   let clock = fixtureTime
   const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })
@@ -280,9 +297,7 @@ test('first-run evidence at phone and desktop widths', async t => {
   await once(app, 'listening')
   t.after(() => closeServer(app))
   const base = `http://127.0.0.1:${app.address().port}`
-  const executablePath = process.env.HARVEST_CHROMIUM
-  const browser = executablePath ? await chromium.launch({ executablePath }) : await webkit.launch()
-  t.after(() => browser.close())
+  const browser = await launchBrowser(t)
   for (const surface of ['settings', 'dashboard']) {
     const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
     if (surface === 'settings') {
@@ -308,8 +323,7 @@ test('first-run evidence at phone and desktop widths', async t => {
     }
     await page.goto(base)
     if (surface === 'dashboard') {
-      await page.locator('#access-key').fill(key)
-      await page.locator('#access-form button').click()
+      await connectCompanion(page, key)
     } else {
       await page.getByText('Advanced', { exact: true }).click()
       const interval = page.getByLabel('Polling interval (seconds)')
@@ -330,7 +344,7 @@ test('first-run evidence at phone and desktop widths', async t => {
       await deadline.getByText('My preview stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       await page.locator('#return-live').click()
       await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
-      await page.locator('#setup [data-state=complete]').first().waitFor()
+      await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
     }
     await page.getByText('71%', { exact: true }).waitFor()
@@ -351,12 +365,18 @@ test('first-run evidence at phone and desktop widths', async t => {
       }
     }
     if (surface === 'settings') {
+      const checkSetup = page.locator('#check-setup')
+      const refreshSetup = async () => {
+        await checkSetup.click()
+        // Settings waits for both the bridge reading and pairing response.
+        await page.locator('#check-setup:enabled').waitFor()
+      }
       clock += FRESHNESS_MS
       await state.refresh() // A fresh duplicate has the same freshness deadline.
-      await page.locator('#check-setup').click()
+      await refreshSetup()
       assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.')
       clock++
-      await page.locator('#check-setup').click()
+      await refreshSetup()
       assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:40:00 UTC.')
       assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
       clock -= FRESHNESS_MS + 1
@@ -366,7 +386,7 @@ test('first-run evidence at phone and desktop widths', async t => {
           return { saved: true, child: true, access: false }
         }
       })
-      await page.locator('#check-setup').click()
+      await refreshSetup()
       assert.match(await page.locator('#poll-deadline').textContent(), /I need a current reading/)
       assert.match(await page.locator('#bridge-state').textContent(), /Enable local access/)
       assert.match(await page.locator('#pair-state').textContent(), /Enable the child bridge/)
@@ -379,7 +399,7 @@ test('first-run evidence at phone and desktop widths', async t => {
               failure: { code: 'logger_unavailable' } } }
         }
       })
-      await page.locator('#check-setup').click()
+      await refreshSetup()
       assert.match(await page.locator('#bridge-state').textContent(), /Running/)
       assert.match(await page.locator('#fresh-state').textContent(), /database path/)
       assert.match(await page.locator('#pair-state').textContent(), /QR/)
@@ -388,8 +408,7 @@ test('first-run evidence at phone and desktop widths', async t => {
       logger.write({ time: clock, gallons: 0, charge: 0, tank: null, mixed: null })
       await state.refresh()
       await page.reload()
-      await page.locator('#access-key').fill(key)
-      await page.locator('#access-form button').click()
+      await connectCompanion(page, key)
       await page.getByText('0%', { exact: true }).waitFor()
       assert.equal(await page.locator('#baths').textContent(), '≈ 0')
       assert.match(await page.locator('#sensors').textContent(), /4 of 6/)
