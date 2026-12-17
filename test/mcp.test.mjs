@@ -66,7 +66,8 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   const tank = await ask('tank_state', { plannedGallons: 30 })
   assert.equal(tank.percent, 32)
   assert.equal(tank.equivalentGallons, 48.6)
-  assert.match(tank.sentence, /I've got enough for the hot water you planned to use\./)
+  assert.equal(tank.enough_for_plan, false)
+  assert.match(tank.sentence, /I'm short of the hot water you planned to use\./)
   const water = await ask('hot_water_now')
   assert.equal(water.temperatureF, 120.1)
   assert.equal(water.active, false)
@@ -238,7 +239,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     for (const [question, answer] of Object.entries(answers)) {
       const response = await client.callTool({ name: question })
       assert.equal(response.isError, false)
-      const { instruments: _instruments, ...content } = response.structuredContent
+      const { instruments: _instruments, units: _units, ...content } = response.structuredContent
       assert.deepEqual(content, { ...meta, ...answer })
       assert.deepEqual(await read(`/sentence?question=${question}`), { ...meta, question, sentence: answer.sentence })
     }
@@ -467,6 +468,7 @@ test('a lost logger withholds current readings and reports their last source age
   assert.equal(invalid.isError, true)
   assert.deepEqual(JSON.parse(invalid.content[0].text), invalid.structuredContent)
   assert.deepEqual(invalid.structuredContent, {
+    units: { ageSeconds: 'Seconds' }, source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
     availability: 'unavailable', reason: 'history_limit', sentence: "I couldn't get that answer for you.",
     message: 'Request up to 31 days at a time.',
   })

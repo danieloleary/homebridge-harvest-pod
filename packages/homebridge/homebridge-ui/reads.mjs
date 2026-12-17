@@ -13,8 +13,8 @@ export function previewHandler(now = Date.now) {
         if (now() < next) return { failure: { code: 'busy', message: 'Wait five minutes between Pod checks.' } }
         next = now() + 300_000
       }
-      const { plannedGallons, reserveGallons, galPerShower } = config
-      const reading = await podState(transport, { plannedGallons, reserveGallons, galPerShower }).refresh()
+      const { plannedGallons, reserveGallons, galPerShower, galPerBath } = config
+      const reading = await podState(transport, { plannedGallons, reserveGallons, galPerShower, galPerBath }).refresh()
       return { ...reading, siri: siriState(reading) }
     } catch (error) {
       return { failure: safeError(error) }

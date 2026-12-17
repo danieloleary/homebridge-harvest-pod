@@ -1,3 +1,4 @@
+import { outputSchema, unitsFor } from './contracts.mjs'
 import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
 import { calendarDate } from '../core/logger-db.mjs'
 import { instruments } from '../core/presentation.mjs'
@@ -11,6 +12,7 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
     name, title,
     description: `${description} People ask: ${utterances.map((phrase) => `"${phrase}"`).join(' / ')}`,
     inputSchema: { type: 'object', properties, additionalProperties: false, ...(required && { required }) },
+    outputSchema: outputSchema(name),
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { 'harvest/utterances': utterances },
   },
@@ -46,7 +48,7 @@ const tools = [
     ['How many showers could I take?', 'Can we do a bath and showers tonight?', 'How many baths are left?'], ['ThermalBattery']),
   makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower or an evening bath fill is likely. Include the first flowing sample, observed duration, and estimated gallons.',
     ['Is someone in the shower?'], ['WaterFlow']),
-  makeTool('hot_water_running', 'Hot water running', 'Answer yes or no from the latest hot water flow in gallons per minute when a fresh sample is available.',
+  makeTool('hot_water_running', 'Hot water running', 'Report any positive flow separately from inferred use at 0.3 gpm or more.',
     ['Is the hot water running?'], ['WaterFlow']),
   makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent logger history.',
     ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
@@ -74,6 +76,12 @@ function checkInput(tool, args) {
   if (Object.hasOwn(args, 'from') || Object.hasOwn(args, 'to')) timeRange(args.from, args.to)
 }
 
+// Paired exports have no Pod clock. Room ages belong to individual samples,
+// and a billing interval end cannot tell us when the export was observed.
+const exportMeta = (source, report) => ({
+  source, status: report ? 'historical' : 'unavailable', observedAt: null, ageSeconds: null,
+})
+
 const availability = (value) => value === null || value === undefined ? 'unavailable' : 'available'
 const unavailable = (reason, sentence) => ({ availability: 'unavailable', reason, sentence })
 const unknownTool = () => unavailable('unknown_tool', "I don't know how to answer that one yet.")
@@ -96,8 +104,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
     const { observation, meta, reachable, failure, software, metadata, answers } = state.read({ plannedGallons: demand })
     const present = meta.status === 'fresh' ? observation : null
+    const units = unitsFor(name)
     const source = {
-      ...meta,
+      ...meta, units,
       instruments: instruments.filter(({ field }) => tool.fields.includes(field))
         .map(({ name, icon }) => ({ name, icon })),
     }
@@ -125,7 +134,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         ? await loggerHistory(state, from, to) : null
       const runtime = rows ? heatRuntime(rows) : null
       return { ...source, ...pump, availability: availability(pump?.running ?? runtime),
-        sentence: pumpSentence(meta, pump, runtime), stage: null, runtime, runtimeWindow: runtime ? { from, to } : null }
+        sentence: pumpSentence(meta, pump, runtime), stage: null, runtime,
+        runtimeWindow: runtime ? { from: new Date(from).toISOString(), to: new Date(to).toISOString() } : null }
     }
     case 'house_calls':
       return { ...source, availability: availability(call?.label), call: call?.label ?? null,
@@ -134,8 +144,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         heatPumpRunning: pump?.running ?? null, coolingApparentVA: present?.coolingVA ?? null }
     case 'last_night_recovery': {
       const recovery = recoveryReport(await privateEvidence(evidencePath), args.date, now())
-      return recovery ? { source: 'paired-thermostat-export', availability: 'available', ...recovery, sentence: recoverySentence(recovery) }
-        : { source: 'paired-thermostat-export',
+      const evidence = { ...exportMeta('paired-thermostat-export', recovery), units }
+      return recovery ? { ...evidence, availability: 'available', ...recovery, sentence: recoverySentence(recovery) }
+        : { ...evidence,
           ...unavailable('no_paired_morning', "I don't have a morning reading that pairs the room temperature with its target.") }
     }
     case 'energy_report':
@@ -143,12 +154,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         ...unavailable('vendor_report_contract_uncaptured', "I can't get the energy report from the Pod yet.") }
     case 'cost_truth': {
       const cost = costReport(await privateEvidence(evidencePath), args.from, args.to)
-      return cost ? { source: 'paired-meter-and-tariff-export', availability: 'available', ...cost, sentence: costSentence(cost) }
-        : { source: 'paired-meter-and-tariff-export',
+      const evidence = { ...exportMeta('paired-meter-and-tariff-export', cost), units }
+      return cost ? { ...evidence, availability: 'available', ...cost, sentence: costSentence(cost) }
+        : { ...evidence,
           ...unavailable('no_priced_heating_intervals', "I don't have heating readings paired with rates for that stretch.") }
     }
     case 'flow_events': {
-      const { from, to } = args
+      const from = new Date(args.from).toISOString()
+      const to = new Date(args.to).toISOString()
       if (!state.history) return { ...source,
         ...unavailable('logger_history_required', "I need the logger's history to see when you used hot water.") }
       const observations = await loggerHistory(state, from, to)
@@ -186,7 +199,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
   }
 }
 
-export function toolError(error) {
+export function toolError(error, name) {
   const { code, message } = safeError(error)
-  return { ...unavailable(code, "I couldn't get that answer for you."), message }
+  return { units: unitsFor(name), source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
+    ...unavailable(code, "I couldn't get that answer for you."), message }
 }

@@ -116,9 +116,20 @@ keep the listener on your trusted network and off the public internet.
 | "Will it last until midnight?" | `will_it_last` |
 | "When will it be full?" | `time_to_full` |
 
-Every answer carries Harv's plain-English sentence plus the numbers, the
-source, and how old the reading is. Estimates say "estimated." Flow can
-suggest a shower or a bath; it cannot tell who used the water.
+Harv gives a sentence alongside the source and available measurements.
+A trickle counts as flow. Harv infers use at 0.3 gallons per minute or more.
+Flow can suggest a shower or bath, but it cannot identify who used the water.
+
+For planned use and shower counts, Harv first sets aside the Pod's reserve.
+If that reading is missing, Harv assumes 60 gallons. Set `reserveGallons`
+to override the estimate locally, including zero. Set `galPerShower` and
+`galPerBath` to positive amounts for your household. They default to 10
+and 30 US gallons of 110 °F equivalent hot water. A shared bath uses one fill.
+Choose an amount that reflects your usual shower length and temperature.
+
+Harv is less certain with an assumed reserve or a reading at least five
+minutes old. After 15 minutes or without a gallon reading, Harv withholds
+the estimate. Historical reports use their own evidence and time ranges.
 
 ## Troubleshooting
 
