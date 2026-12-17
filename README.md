@@ -36,14 +36,14 @@ click **Install**, then follow [setup](#setup).
 
 ## What you get in Apple Home
 
-| Accessory | Shows |
-| --- | --- |
-| Thermal Battery | Charge percent. Low below 25%. |
-| Tank Temp | Tank temperature, plus charge in its details. |
-| Hot Water Temp | Hot water temperature. |
-| Water Flow | On while hot water is running. |
-| Heat Call | Open while the thermostat asks for heat. |
-| Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
+| Suggested order | Accessory | Shows |
+| --- | --- | --- |
+| 1 | Thermal Battery | Charge percent. Low below 25%. |
+| 2 | Tank Temp | Tank temperature, plus charge in its details. |
+| 3 | Hot Water Temp | Hot water temperature. |
+| 4 | Water Flow | On while hot water is running. |
+| 5 | Heat Call | Open while the thermostat asks for heat. |
+| 6 | Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
 
 Keep them in one room, such as **Garage**. If Thermal Battery says
 **Not Supported**, that is Apple Home being Apple Home about a standalone
@@ -69,30 +69,26 @@ Polling is every five minutes by default and never faster for a Native
 Pod. Failed polls back off up to an hour. A reading older than 15 minutes
 is marked **Stale** and HomeKit reports a fault until a fresh one lands.
 
-## Dashboard, agents, and the Shortcut
+## Dashboard and Siri Shortcut
 
 In **Local app, agents, and Siri**, enable local access and generate an
-owner access key. Then:
+owner access key. Open `http://127.0.0.1:8932/` on the Homebridge computer
+for the dashboard.
 
-- **Dashboard:** open `http://127.0.0.1:8932/` on the Homebridge computer.
-  Charge, gallons, refill estimate, baths tonight, at a glance.
-- **Agents:** 15 read-only MCP tools at `http://127.0.0.1:8932/mcp` with
-  `Authorization: Bearer <your key>`. For Codex:
+To ask Siri “How much hot water is there?”, use the `/tank.json` URL
+shown in settings. In Shortcuts, add **Get Contents of URL** with an
+`Authorization` header set to `Bearer <your owner key>`, then **Get
+Dictionary Value** for `sentence` and **Speak Text**. Share the shortcut
+only with family you trust with the key.
 
-```toml
-[mcp_servers.harvest_pod]
-url = "http://127.0.0.1:8932/mcp"
-bearer_token_env_var = "HARVEST_OWNER_ACCESS_KEY"
-```
+## Connect your agent
 
-- **Shortcut:** build "How much hot water is there?" from the `/tank.json`
-  endpoint shown in settings: **Get Contents of URL** with your key in an
-  `Authorization` header, **Get Dictionary Value** for `sentence`, then
-  **Speak Text**. Share it only with family you trust with the key.
+Ask “How much hot water is there?” in the app where you already talk.
+Harv serves the same read-only answer to every local agent and says
+when a reading is stale. Keep the owner key private and use a trusted
+home network.
 
-To reach any of this from another device, set **Local service address** to
-the Homebridge computer's private IP. HTTP sends the key in clear text, so
-keep the listener on your trusted network and off the public internet.
+[Copy a client setup and check your first answer](docs/CONNECT-YOUR-AGENT.md).
 
 ## Ask in plain English
 
@@ -159,6 +155,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+See [CONTRIBUTING.md](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md). MIT license.
 
 **O'Leary Good, LLC**
