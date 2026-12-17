@@ -2,10 +2,10 @@
 
 ## 1.1.0
 
-- See how many showers or shared baths fit above reserve and how many showers remain after one shared bath. Sustained evening flow can flag a likely bath fill.
-- Ask the Forecaster (`will_it_last`) whether hot water will last until the next assumed cheap charging window.
-- Ask `time_to_full` how long a refill should take based on measured charging history.
-- Hear Harv in every human sentence with Harvest for Humans. Structured agent responses keep their existing fields and meanings.
+- See how many showers or shared baths fit above reserve and how many showers remain after the kids share one bath. Sustained evening flow can flag a likely bath fill.
+- Ask the Forecaster (`will_it_last`) whether the tank will stay above reserve until the next assumed cheap charging window.
+- Ask `time_to_full` how long a refill should take based on your home’s measured charging rate.
+- Hear Harv in every human sentence across MCP and the app feed. Harvest for Humans keeps structured agent data unchanged.
 
 ## 1.0.2
 
