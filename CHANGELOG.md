@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.4.2 (December 17, 2026)
+
+Paired-experience walkthrough with honest Siri guidance, first-run tests in CI, verification evidence closeout, bounded Native history for default installs, and a disposable Home Assistant proof.
+
 ## 1.4.1 (December 17, 2026)
 
 Harv learned five new answers: guests tonight, laundry okay, yesterday summary, week summary, and leak watch. Twenty tools now cover 97 family questions, with honest limits where data cannot answer.
