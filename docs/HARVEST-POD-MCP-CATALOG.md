@@ -15,7 +15,7 @@
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
 10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
 
-The Ask section also includes five tools for the owner's hot water questions.
+These five hot water tools bring the read-only Ask catalog to 15 tools.
 
 - **showers_available** estimates full showers and shared baths as alternative
   uses of the same gallons above reserve. Each shared bath counts as one
