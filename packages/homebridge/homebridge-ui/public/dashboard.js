@@ -136,6 +136,76 @@
     setText(byId('sentence'), siri?.sentence ?? 'Waiting for a tank reading.')
   }
 
+  async function householdSettings() {
+    const list = byId('household-keys')
+    const result = byId('household-result')
+    const label = byId('household-label')
+    const generate = byId('generate-household')
+    const issued = byId('issued-key')
+    const issuedField = byId('issued-household')
+    let issuedId
+    let keys = []
+    const hideIssued = () => {
+      issued.value = ''
+      issuedField.hidden = true
+      issuedId = undefined
+    }
+    byId('hide-issued-key').addEventListener('click', () => {
+      hideIssued()
+      generate.focus()
+    })
+    const renderKeys = () => {
+      list.replaceChildren(...keys.map(({ id, label: name }) => {
+        const row = document.createElement('li')
+        const revoke = document.createElement('button')
+        revoke.type = 'button'
+        revoke.className = 'text-button'
+        revoke.textContent = 'Revoke'
+        revoke.setAttribute('aria-label', `Revoke ${name}`)
+        revoke.addEventListener('click', () => change(async () => {
+          keys = await ui.request('/revoke-household-key', { id })
+          if (issuedId === id) hideIssued()
+          return 'Household key revoked.'
+        }))
+        const reference = document.createElement('code')
+        reference.textContent = id.slice(-8)
+        row.append(`${name} `, reference, ' ', revoke)
+        return row
+      }))
+    }
+    const change = async (operation) => {
+      generate.disabled = true
+      for (const button of list.querySelectorAll('button')) button.disabled = true
+      try {
+        result.textContent = await operation()
+      } catch (error) {
+        result.textContent = error?.message || 'Could not update household keys.'
+      } finally {
+        renderKeys()
+        generate.disabled = false
+      }
+    }
+    byId('household-form').addEventListener('submit', (event) => {
+      event.preventDefault()
+      if (generate.disabled) return
+      void change(async () => {
+        const { key, ...entry } = await ui.request('/new-household-key', { label: label.value.trim() })
+        keys.push(entry)
+        label.value = ''
+        issuedId = entry.id
+        issued.value = key
+        issuedField.hidden = false
+        issued.focus()
+        issued.select()
+        return 'Household key generated.'
+      })
+    })
+    await change(async () => {
+      keys = await ui.request('/household-keys')
+      return keys.length === 0 ? 'No household keys yet.' : ''
+    })
+  }
+
   async function settings() {
     byId('settings').hidden = byId('pairing').hidden = byId('siri').hidden = false
     const settingsLink = byId('settings-link')
@@ -148,6 +218,7 @@
     // Copy each block so opening settings alone never edits Homebridge's config.
     const blocks = (await ui.getPluginConfig()).map(({ labelPassword, ...config }) => config)
     const saved = blocks[0] ?? { platform: 'HarvestPod', name: 'Harvest Pod' }
+    void householdSettings()
     for (const input of form.querySelectorAll('[name]')) {
       const value = saved[input.name]
       if (input.type === 'checkbox') input.checked = value === true
@@ -184,18 +255,37 @@
       const config = values()
       update = update.catch(() => {}).then(() => ui.updatePluginConfig([config, ...blocks.slice(1)]))
       update.catch(() => { byId('connection-result').textContent = 'Settings could not be updated.' })
+      return update
     }
     showFields()
     form.addEventListener('change', stage)
     form.addEventListener('submit', (event) => event.preventDefault())
-    byId('generate-key').addEventListener('click', async () => {
+    const ownerKey = byId('owner-key')
+    const toggleKey = byId('toggle-key')
+    const showOwnerKey = (show) => {
+      ownerKey.type = show ? 'text' : 'password'
+      toggleKey.textContent = show ? 'Hide key' : 'Show key'
+    }
+    toggleKey.addEventListener('click', () => showOwnerKey(ownerKey.type === 'password'))
+    byId('generate-key').addEventListener('click', async (event) => {
+      const button = event.currentTarget
+      const result = byId('owner-key-result')
+      button.disabled = true
       try {
-        form.elements.agentToken.value = await ui.request('/new-key')
-        stage()
-        form.elements.agentToken.focus()
-        byId('connection-result').textContent = 'Access key generated. Save in Homebridge to apply it.'
+        ownerKey.value = await ui.request('/new-key')
+        const staged = stage()
+        if (!staged) {
+          result.textContent = 'Fix the highlighted settings before saving the new key.'
+          form.reportValidity()
+          return
+        }
+        await staged
+        ownerKey.focus()
+        result.textContent = 'Owner key generated. Save in Homebridge and restart the child bridge to apply it.'
       } catch {
-        byId('connection-result').textContent = 'Could not generate an access key.'
+        result.textContent = 'Could not prepare a new owner key.'
+      } finally {
+        button.disabled = false
       }
     })
     byId('test-connection').addEventListener('click', async (event) => {

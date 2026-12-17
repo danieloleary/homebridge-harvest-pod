@@ -22,11 +22,11 @@ maintainer privately which kind of credential was involved.
   Keep the Pod and optional HTTP listener on a trusted local network. The
   listener defaults to loopback. Paired HomeKit clients receive telemetry
   through Homebridge.
-- **Token-gated.** The optional local listener requires the owner access key
-  as a bearer token for MCP, dashboard telemetry, and Siri data. Static
-  dashboard assets and presentation metadata are available before unlock.
-  Treat anyone with the key as able to read the exposed data. Keep the HTTP
-  listener off the public internet.
+- **Token-gated.** The owner access key unlocks MCP and dashboard telemetry.
+  Household keys are separately revocable in Homebridge settings and open
+  only `GET /tank.json`. Static dashboard assets and presentation metadata
+  are available before unlock. HTTP carries the keys and readings in clear
+  text. [Discovery, authorization, rate limits, and query audit](README.md#local-discovery-and-access)
 - **Read-only to the Pod.** Native Pod uses local GET requests to read
   telemetry. Segmented network reads a local SQLite logger snapshot in
   read-only mode. HomeKit controls reflect measured state and writes snap

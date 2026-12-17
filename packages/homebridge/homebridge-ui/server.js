@@ -1,6 +1,7 @@
-import { HomebridgePluginUiServer } from '@homebridge/plugin-ui-utils'
+import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-utils'
 import { randomBytes } from 'node:crypto'
 import { designTokens, instruments } from '../../core/presentation.mjs'
+import { openHouseholdKeys } from '../household-keys.mjs'
 import { dashboard, previewHandler } from './reads.mjs'
 import { pairingView } from './pairing.mjs'
 
@@ -10,9 +11,25 @@ class HarvestSettings extends HomebridgePluginUiServer {
     this.onRequest('/presentation', async () => ({ tokens: designTokens, instruments }))
     this.onRequest('/pairing', () => pairingView(this.homebridgeStoragePath, this.homebridgeConfigPath))
     this.onRequest('/new-key', async () => randomBytes(24).toString('hex'))
+    this.onRequest('/household-keys', () => this.withHouseholdKeys((keys) => keys.list()))
+    this.onRequest('/new-household-key', ({ label }) => this.withHouseholdKeys((keys) => keys.generate(label)))
+    this.onRequest('/revoke-household-key', ({ id }) => this.withHouseholdKeys((keys) => keys.revoke(id)))
     this.onRequest('/preview', previewHandler())
     this.onRequest('/dashboard', (config) => dashboard(config))
     this.ready()
+  }
+
+  async withHouseholdKeys(operation) {
+    let keys
+    try {
+      keys = openHouseholdKeys(this.homebridgeStoragePath)
+      return operation(keys)
+    } catch (error) {
+      if (error instanceof RangeError) throw new RequestError(error.message, { status: 400 })
+      throw new RequestError('Household keys are unavailable.', { status: 503 })
+    } finally {
+      keys?.close()
+    }
   }
 }
 
