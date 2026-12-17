@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.0
+
+- Refill time uses the tank's capacity and unrounded charge. Logger readings
+  show when the plugin uses an assumed capacity.
+- Native Pod reads have a five-minute minimum interval. Local requests have
+  tighter limits, and history queries share one read-only logger snapshot
+  between polls.
+- If a read fails or comes back empty, current readings become unavailable
+  and HomeKit reports a fault. Stale readings still show their source time.
+- Saving the plugin settings drops the retired Pod password. The upgrade
+  guide covers keeping your existing Homebridge pairing and restoring a backup.
+- Expanded automated checks cover the 15 agent tools, forecast and refill
+  limits, and recovery after an outage.
+- The dashboard uses consistent blue water, heat accents, and card shapes.
+  Setup examples show the updated vessel.
+- The smaller npm download keeps the owner guide, accessory reference, and
+  artwork. The project site carries the full documentation.
+- The privacy report records which connections the plugin made with a
+  simulated Pod and explains how the optional local listener shares data.
+- Troubleshooting covers mesh Wi-Fi, stale readings, charge in Apple Home,
+  and the units used on each screen.
+- Support forms ask for short, redacted logs. Security reports have a
+  private intake path.
+- The contributor guide shows how HomeKit, the dashboard, and agents share
+  the same readings and estimates.
+
 ## 1.1.2
 
 - Harv now estimates evening use across short logger gaps and tells you when the forecast relies on partial evenings.
