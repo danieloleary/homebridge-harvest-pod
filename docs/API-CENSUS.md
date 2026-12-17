@@ -123,6 +123,72 @@ inventory omits bodies and operational parameters.
 | `unknown /connect-to-wifi` | verified | S3, route name in write logging rules. |
 | `unknown /prepare-network` | verified | S3, route name in write logging rules. |
 
+## Plugin reading contract
+
+The source observation clock determines age. Native uses the snapshot's
+`TS` in Unix milliseconds. Segmented network uses the logger row's
+`timestamp`. The plugin emits timestamps in UTC. A timestamp more than
+15 seconds ahead of the reader is unusable. Within that tolerance future
+age displays as zero. At least one supported measurement must also pass
+validation. Missing, nonnumeric, or out-of-range values are unavailable
+field by field. Valid zeroes remain measurements.
+
+| Source age | Structured status | Current reading and presentation |
+| --- | --- | --- |
+| Up to 15 minutes, including 5 and exactly 15 minutes | `fresh` | Valid fields drive accessories and current answers. Derived answers still require their own evidence. |
+| Over 15 minutes and under 60 minutes | `stale` | The dashboard and tank summary label the last measurements as stale. Current judgments and HomeKit reads fault or report unavailable. |
+| 60 minutes or more | `dead` | Current values are withdrawn and the dashboard shows Expired. Source, last observation time and age remain available. |
+| No usable observation from the latest read | `unavailable` | Current values are withdrawn. The last accepted timestamp and its age are retained when available. |
+
+A duplicate or a correction at the same timestamp preserves observation
+age. HomeKit publishes a fault at the first millisecond past the inclusive
+15-minute window, even when the next poll is scheduled much later.
+Scheduled native telemetry reads stay at least five minutes apart and
+back off on unusable results. Segmented network polls read local SQLite.
+
+**Sensor agreement.** The logger can supply equivalent gallons in the
+status row and raw Pod `SOC` in the protocol row at the exact same
+timestamp. Both are 110 °F equivalent gallons. The
+`tankGallonsAgreement` field reports `agree` within 0.1 gallon,
+`disagree` above that tolerance, `single` with one valid value, and
+`missing` with neither. With agreement the status-row value takes precedence.
+With disagreement both equivalent gallons and percent are withheld, and
+independent measurements remain eligible. The logger's percentage is a
+display value and may use a different capacity than the plugin's assumption.
+
+Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and mixed
+water (`T10`) measure different plumbing points, where temperatures can
+differ legitimately. The plugin has no stratification or thermal recovery
+lag model. Refill uses observed charge gain during active charging and
+reports its evidence limits. Native flow uses the mixing estimate when
+the temperatures support it, with raw domestic flow as fallback. The
+existing 125 °F mixing cap applies to the flow estimate when `T10` is
+absent. The Hot Water Temp reading requires its own `T10` probe.
+
+**Optional metadata.** The native poll reads properties, profile, and
+software serially after the snapshot. Each route has its own eight-second
+deadline for headers and body. The sample still advances on a metadata
+timeout, HTTP error, or invalid payload. Fields requiring that route's
+data become unavailable. In local state and `system_health`, each
+`metadata` entry contains `checkedAt` (last completed attempt),
+`observedAt` (last successful receipt), and `failure` (code and message,
+or null). An entry is null until its first attempt. A failed primary read
+leaves the metadata timestamps at their last attempt. Metadata receipt
+never renews the source observation age.
+
+**Clock recovery.** A backward source timestamp faults the current reading
+and reports `source_clock_reset`. A repeat of the rolled-back timestamp
+stays faulted. The next distinct, advancing, valid timestamp can restore
+fresh readings below the former head. An excessively future observation
+faults with `api_drift`. A different valid observation clears that fault,
+even if the rejected reading remains in the database. The reader rebuilds
+trend and active draw from accepted observations and keeps automatic
+logger history estimates outside the overlapping timestamp range.
+Explicit history requests remain timestamp-based. For ordinary append
+logs the last inserted row is the current candidate. A logger table
+without SQLite rowids uses timestamp order and can recover when the
+offending head is replaced or removed, or a valid observation overtakes it.
+
 ## Signal and feature behavior
 
 - **Tank charge.** The current logger uses `SOC` as equivalent hot-water
@@ -146,7 +212,7 @@ inventory omits bodies and operational parameters.
   power, real power, and report energy separate. (S1, S3.)
 - **Read timing.** Use the device's UTC snapshot time. S1 accepts a snapshot
   up to three minutes old and 15 seconds ahead. Phase 1 marks HomeKit
-  readings unavailable after 15 minutes. S3 anticipates roughly 64 seconds
+  readings unavailable after 15 minutes of source age. S3 anticipates roughly 64 seconds
   between sensor snapshots and a further publication delay. A freshly fetched
   duplicate does not reset observation time. (S1, S3.)
 - **Optimization schedule and reserve.** Both features are **documented**

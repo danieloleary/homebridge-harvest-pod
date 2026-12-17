@@ -47,7 +47,7 @@ export function loggerFixture(t, { protocol = true, directory = scratch(t), rows
           row.output, row.air, row.cooling)
       if (protocol) {
         connection.prepare('INSERT OR REPLACE INTO pod_protocol_status VALUES (?, ?)')
-          .run(iso(row.time), JSON.stringify({ T1: row.tank, T10: row.mixed, OUTDOOR_TEMP: row.outdoor }))
+          .run(iso(row.time), JSON.stringify({ T1: row.tank, T10: row.mixed, OUTDOOR_TEMP: row.outdoor, SOC: row.rawGallons }))
       }
       connection.exec('COMMIT')
     } catch (error) {

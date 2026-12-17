@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- HomeKit faults when the last reading passes 15 minutes old. At one hour
+  the dashboard marks the reading expired and hides its old values.
+- Pod readings keep updating when optional equipment or software details
+  are unavailable. System health reports when those details were last read.
+- Logger readings recover after a clock step. When paired tank readings
+  disagree, other measurements can still update.
+
 ## 1.2.1
 
 - Documentation only: shorter, owner-first readme. No behavior change.

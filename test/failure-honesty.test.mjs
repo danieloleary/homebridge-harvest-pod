@@ -9,7 +9,7 @@ import test from 'node:test'
 import hap from '@homebridge/hap-nodejs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { podState, transportFor } from '../packages/core/index.mjs'
+import { CLOCK_SKEW_MS, FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { startPolling } from '../packages/homebridge/index.mjs'
@@ -37,7 +37,9 @@ async function bridge(t, settings, now = () => fixtureTime) {
     platform: 'HarvestPod', ...settings, listenerPort: 0, agentToken: randomBytes(24).toString('hex'),
   }] }), { mode: 0o600 })
   const [config] = JSON.parse(readFileSync(file)).platforms
-  const state = podState(transportFor(config), { now })
+  const events = []
+  const stateOptions = { now, onEvent: (level, event, fields) => events.push({ level, event, ...fields }) }
+  const state = podState(transportFor(config, stateOptions), stateOptions)
   const accessories = []
   const update = configureAccessories({
     api: { hap, platformAccessory: hap.Accessory,
@@ -61,7 +63,10 @@ async function bridge(t, settings, now = () => fixtureTime) {
   const read = (service, key) => service.getCharacteristic(Characteristic[key]).handleGetRequest()
     .catch((status) => ({ status }))
   return {
-    state, update,
+    state, update, events,
+    pushedFaults() {
+      return primary.slice(1).map((service) => service.getCharacteristic(Characteristic.StatusFault).value)
+    },
     async refresh() {
       await state.refresh()
       update()
@@ -89,16 +94,18 @@ async function fakeEndpoint(t) {
   const pod = fakePod({ now: () => fixtureTime })
   const [normal] = pod.server.listeners('request')
   pod.server.removeListener('request', normal)
-  let inject
+  const injections = new Map()
   pod.server.on('request', (request, response) => {
     // Closing each connection ensures the refused mode opens a new TCP connection.
     response.setHeader('Connection', 'close')
-    if (inject && request.url === '/api/installer-data') inject(response)
+    const inject = injections.get(request.url)
+    if (inject) inject(response)
     else normal(request, response)
   })
   const port = await listen(pod.server)
   t.after(() => stop(pod.server))
-  return { pod, port, host: '127.0.0.1:' + port, inject(respond) { inject = respond } }
+  return { pod, port, host: '127.0.0.1:' + port,
+    inject(respond, route = '/api/installer-data') { injections.set(route, respond) } }
 }
 
 async function observe(t, fixture) {
@@ -287,24 +294,37 @@ for (const source of ['native', 'logger-db']) {
     const fixture = await bridge(t, native ? { host: native.host } : { dbPath: logger.path }, () => clock)
     await fixture.refresh()
     assert.equal((await fixture.hap()).values[0], 32)
-    for (const [minutes, age] of [[16, '16 minutes'], [120, '2 hours'], [1440, '1 day']]) {
+    for (const [minutes, age] of [[5, '5 minutes'], [15, '15 minutes'], [16, '16 minutes'],
+      [60, '1 hour'], [120, '2 hours'], [1440, '1 day']]) {
       await t.test(age, async (t) => {
         clock = fixtureTime + minutes * minute
         const reading = await observe(t, fixture)
-        faulted(reading.home)
         assert.equal(reading.state.meta.ageSeconds, minutes * 60)
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
+        if (minutes <= 15) {
+          assert.equal(reading.state.meta.status, 'fresh')
+          assert.deepEqual(reading.home.faults, [0, 0, 0, 0, 0])
+          assert.equal(reading.home.values[0], 32)
+          assert.equal(reading.tank.percent, 32)
+          return
+        }
+        faulted(reading.home)
+        const dead = minutes >= 60
         const pattern = new RegExp(age)
         assert.match(reading.rest.sentence, pattern)
-        assert.match(reading.state.siri.sentence, /tank was/)
+        if (dead) {
+          assert.equal(reading.state.observation, null)
+          assert.equal(reading.state.siri.tank_charge_pct, null)
+          assert.match(reading.state.siri.sentence, /expired/)
+        } else assert.match(reading.state.siri.sentence, /tank was/)
         assert.equal(reading.state.siri.sanco2_w, null)
         assert.equal(reading.state.siri.thermostat_call, null)
         for (const name of liveQuestions) {
           const answer = await fixture.ask(name)
           t.diagnostic(name + ': ' + answer.sentence)
-          assert.equal(answer.status, 'stale')
+          assert.equal(answer.status, dead ? 'dead' : 'stale')
           assert.match(answer.sentence, pattern, name)
-          if (['hot_water_now', 'heat_pump_state', 'house_calls'].includes(name)) {
+          if (dead || ['hot_water_now', 'heat_pump_state', 'house_calls'].includes(name)) {
             assert.equal(answer.availability, 'unavailable', name)
           }
           if (restQuestions.includes(name)) {
@@ -367,4 +387,158 @@ test('real logger failures double the interval and a recovered reading resets it
   await nextPoll(5)
   assert.equal((await fixture.ask('tank_state')).percent, 45)
   t.diagnostic('Observed 10 s, 20 s and 40 s retry delays, then 5 s after recovery.')
+})
+
+test('optional metadata timeout and per-route failures leave a good Pod sample on every surface', { timeout: 20_000 }, async (t) => {
+  const endpoint = await fakeEndpoint(t)
+  let clock = fixtureTime
+  const fixture = await bridge(t, { host: endpoint.host }, () => clock)
+  const first = await observe(t, fixture)
+  const routes = { properties: '/api/properties', profile: '/get-system-profile', software: '/get-software-status' }
+  for (const key of Object.keys(routes)) {
+    assert.deepEqual(first.health.metadata[key], { checkedAt: iso(clock), observedAt: iso(clock), failure: null })
+  }
+
+  let stalled = false
+  endpoint.inject((response) => {
+    stalled = true
+    response.writeHead(200, { 'Content-Type': 'application/json' })
+    response.write('{"data":')
+  }, routes.properties)
+  endpoint.inject((response) => response.writeHead(503).end(), routes.profile)
+  endpoint.inject((response) => response.end('{"data":{}}'), routes.software)
+  clock += 5 * minute
+  endpoint.pod.observe({ TS: clock, SOC: 0, P1: 0 })
+  const reading = await observe(t, fixture)
+  assert.equal(stalled, true)
+  assert.equal(reading.health.status, 'fresh')
+  assert.equal(reading.health.podReachable, true)
+  assert.equal(reading.health.failure, null)
+  assert.equal(reading.health.software, null)
+  assert.match(reading.health.sentence, /couldn't read some of the Pod's equipment or software details/)
+  assert.equal(reading.health.firmware, null)
+  assert.equal(reading.tank.observedAt, iso(clock))
+  assert.equal(reading.tank.equivalentGallons, 0)
+  assert.equal(reading.tank.percent, null)
+  assert.equal(reading.home.values[5], false)
+  assert.equal(reading.home.faults[4], 0)
+  for (const [key, message] of Object.entries({
+    properties: /timed out/, profile: /HTTP 503/, software: /no usable metadata/,
+  })) {
+    const metadata = reading.health.metadata[key]
+    assert.equal(metadata.checkedAt, iso(clock))
+    assert.equal(metadata.observedAt, iso(fixtureTime))
+    assert.match(metadata.failure.message, message)
+    assert.deepEqual(metadata, reading.state.metadata[key])
+  }
+  assert.equal(fixture.events.filter(({ event }) => event === 'metadata_failure').length, 3)
+
+  for (const route of Object.values(routes)) endpoint.inject(null, route)
+  clock += 5 * minute
+  const recovered = await observe(t, fixture)
+  assert.equal(recovered.tank.observedAt, reading.tank.observedAt)
+  assert.equal(recovered.tank.ageSeconds, 300)
+  assert.equal(recovered.tank.percent, 0)
+  assert.equal(recovered.health.software.rebootPending, false)
+  for (const key of Object.keys(routes)) {
+    assert.deepEqual(recovered.health.metadata[key], { checkedAt: iso(clock), observedAt: iso(clock), failure: null })
+  }
+})
+
+test('a logger rollback requires a distinct advancing observation and resumes below the old head', async (t) => {
+  const old = fixtureTime - 5 * minute
+  const logger = loggerFixture(t, { rows: [{ time: old, gallons: 50, draw: 2 }, { draw: 2 }] })
+  let clock = fixtureTime
+  const fixture = await bridge(t, { dbPath: logger.path }, () => clock)
+  const initial = await observe(t, fixture)
+  assert.equal(initial.tank.status, 'fresh')
+  assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 2)
+
+  // Simulate a restored database, then append a later row that is still older
+  // than the head the bridge originally accepted.
+  const db = new DatabaseSync(logger.path)
+  db.prepare('DELETE FROM pod_status WHERE timestamp = ?').run(iso(fixtureTime))
+  db.close()
+  const rollback = await observe(t, fixture)
+  assert.equal(rollback.health.loggerReadable, true)
+  assert.equal(rollback.health.failure.code, 'source_clock_reset')
+  noCurrent(rollback)
+  assert.equal((await observe(t, fixture)).health.failure.code, 'source_clock_reset')
+  assert.equal(fixture.events.filter(({ event }) => event === 'source_clock_reset').length, 1)
+
+  logger.write({ time: old + minute, gallons: 51, draw: 2 })
+  const recovered = await observe(t, fixture)
+  assert.equal(recovered.tank.observedAt, iso(old + minute))
+  assert.equal(recovered.health.failure, null)
+  assert.equal(recovered.tank.status, 'fresh')
+  assert.equal(recovered.tank.trend, null)
+  assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 1)
+  assert.deepEqual(recovered.home.faults, [0, 0, 0, 0, 0])
+  assert.ok(fixture.events.some(({ event }) => event === 'recovery'))
+
+  // The bad future row remains committed. A corrected append must take over.
+  logger.write({ time: clock + CLOCK_SKEW_MS + 1, gallons: 91 })
+  const ahead = await observe(t, fixture)
+  assert.equal(ahead.health.failure.code, 'api_drift')
+  noCurrent(ahead)
+  clock += CLOCK_SKEW_MS + 1
+  const repeatedFuture = await observe(t, fixture)
+  assert.match(repeatedFuture.health.failure.message, /waiting for a new observation/i)
+  noCurrent(repeatedFuture)
+  logger.write({ time: clock - 2 * minute, gallons: 0, power: 0, draw: 0 })
+  const corrected = await observe(t, fixture)
+  assert.equal(corrected.health.failure, null)
+  assert.equal(corrected.tank.equivalentGallons, 0)
+  assert.equal(corrected.tank.observedAt, iso(clock - 2 * minute))
+  assert.equal(corrected.home.values[5], false)
+
+  clock += 2 * minute
+  logger.write({ time: clock, gallons: 3, draw: 2 })
+  assert.equal((await observe(t, fixture)).tank.trend, 'rising')
+  clock += minute
+  logger.write({ time: clock, gallons: 4, draw: 2 })
+  assert.equal((await observe(t, fixture)).tank.trend, 'rising')
+  assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 2)
+})
+
+test('HomeKit pushes a stale fault at observation expiry between native polls', async (t) => {
+  const endpoint = await fakeEndpoint(t)
+  let clock = fixtureTime + FRESHNESS_MS - 1_000
+  const fixture = await bridge(t, { host: endpoint.host }, () => clock)
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const refresh = t.mock.fn(fixture.state.refresh)
+  const updates = new EventEmitter()
+  const first = once(updates, 'updated')
+  const stopPolling = startPolling({ ...fixture.state, refresh }, () => {
+    fixture.update()
+    updates.emit('updated')
+  }, 300, 'native')
+  t.after(stopPolling)
+  await first
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+
+  clock += 1_000
+  t.mock.timers.tick(1_000)
+  assert.equal(fixture.state.read().meta.status, 'fresh')
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  clock++
+  t.mock.timers.tick(1)
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+  assert.equal(refresh.mock.callCount(), 1)
+  assert.equal(endpoint.pod.requests.filter(({ path }) => path === '/api/installer-data').length, 1)
+  assert.ok(fixture.events.some(({ event }) => event === 'stale_fault'))
+
+  const repolled = once(updates, 'updated')
+  clock += 298_999
+  endpoint.pod.observe({ TS: clock })
+  t.mock.timers.tick(298_999)
+  await repolled
+  assert.equal(refresh.mock.callCount(), 2)
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+
+  stopPolling()
+  clock += FRESHNESS_MS + 1
+  t.mock.timers.tick(FRESHNESS_MS + 1)
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.equal(refresh.mock.callCount(), 2)
 })

@@ -5,7 +5,7 @@ import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { nativeTransport } from './native.mjs'
 
-export { CLOCK_SKEW_MS, FRESHNESS_MS, KNOWN_FIRMWARE, LOW_CHARGE_PERCENT, PodError, tankSummary } from './model.mjs'
+export { CLOCK_SKEW_MS, DEAD_MS, FRESHNESS_MS, KNOWN_FIRMWARE, LOW_CHARGE_PERCENT, PodError, tankSummary } from './model.mjs'
 export { timeRange } from './logger-db.mjs'
 
 export function transportFor(config, dependencies = {}) {
@@ -53,6 +53,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let settings
   let pending
   let failure = null
+  let resetCandidate = null
+  let rejectedFutureTime = null
+  let historyFloor = -Infinity
 
   const getMeta = (time = now()) => {
     const meta = freshness(current, time, transport.source)
@@ -62,16 +65,16 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   const read = ({ plannedGallons: demand = plannedGallons } = {}) => {
     const time = now()
     const meta = getMeta(time)
-    const observation = meta.status === 'unavailable' ? null : current
+    const observation = meta.status === 'fresh' || meta.status === 'stale' ? current : null
     const window = ev2aWindow(time)
-    const staleMinutes = meta.status === 'stale' ? Math.floor(meta.ageSeconds / 60) : null
+    const agedMinutes = meta.status === 'stale' || meta.status === 'dead' ? Math.floor(meta.ageSeconds / 60) : null
     // A quiet source can cross the stale boundary or a tariff boundary between
     // polls. Reuse the wording only while its time and demand inputs still match.
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
-        answerSnapshot.staleMinutes !== staleMinutes || answerSnapshot.demand !== demand ||
+        answerSnapshot.agedMinutes !== agedMinutes || answerSnapshot.demand !== demand ||
         answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
       answerSnapshot = {
-        status: meta.status, staleMinutes, demand, windowStart: window.start, windowOpen: window.open,
+        status: meta.status, agedMinutes, demand, windowStart: window.start, windowOpen: window.open,
         answers: ownerAnswers(observation, meta, draw, measuredTrend, {
           plannedGallons: demand, reserveGallons, galPerShower, window,
           ...(observation ? historySummary : emptyHistory),
@@ -83,27 +86,46 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       meta,
       reachable,
       failure,
-      software: observation ? transport.software?.() ?? null : null,
+      software: transport.software?.() ?? null,
+      metadata: transport.metadata?.() ?? null,
       answers: answerSnapshot.answers,
     }
   }
 
   const transition = (restored = false) => {
     const next = getMeta().status
-    if (next === 'stale' && lastStatus !== 'stale') onEvent('warn', 'stale_fault', { source: transport.source })
-    if (next === 'fresh' && (restored || lastStatus === 'stale')) {
+    if ((next === 'stale' || next === 'dead') && lastStatus !== 'stale' && lastStatus !== 'dead') {
+      onEvent('warn', 'stale_fault', { source: transport.source, status: next })
+    }
+    if (next === 'fresh' && (restored || lastStatus === 'stale' || lastStatus === 'dead')) {
       onEvent('info', 'recovery', { source: transport.source })
     }
     lastStatus = next
     return next
   }
 
+  const analysisHistory = transport.history && ((from, to) => {
+    if (historyFloor >= Date.parse(to)) return []
+    const start = historyFloor > Date.parse(from) ? new Date(historyFloor).toISOString() : from
+    return transport.history(start, to)
+  })
+
+  // Timestamp ranges can overlap after a rollback. Until the source passes
+  // its old head, only successive accepted samples establish continuity.
+  const analysisFlow = transport.flowBefore && function* (at) {
+    if (Date.parse(at) <= historyFloor) return
+    for (const row of transport.flowBefore(at)) {
+      if (row.time < historyFloor) break
+      yield row
+    }
+  }
+
   async function tankTrend(latest, earlier) {
     const after = latest.ThermalBattery.equivalentGallons
     if (!Number.isFinite(after)) return null
-    if (!earlier && transport.history) {
+    if (!earlier && analysisHistory) {
       try {
-        const rows = await transport.history(new Date(latest.time - FRESHNESS_MS).toISOString(), latest.observedAt)
+        const rows = await analysisHistory(new Date(latest.time - FRESHNESS_MS).toISOString(), latest.observedAt)
         earlier = rows.at(-1)
       } catch {
         return null
@@ -115,10 +137,10 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   }
 
   async function forecastHistory(latest, status, advanced) {
-    if (status !== 'fresh' || !transport.history) return emptyHistory
+    if (status !== 'fresh' || !analysisHistory) return emptyHistory
     if (!advanced) return historySummary
     try {
-      return await recentHistory(transport.history, latest)
+      return await recentHistory(analysisHistory, latest)
     } catch {
       // A history failure should withhold the forecast without faulting the current tank reading.
       return emptyHistory
@@ -128,28 +150,53 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   async function pollOnce() {
     const restored = reachable !== null && !covered
     transition()
+    let reached = false
     try {
       const latest = await transport.latest()
+      reached = true
       const status = freshness(latest, now()).status
       if (latest && status === 'unavailable') {
+        // A future row could later fall inside a timestamp-ordered history
+        // window. Bound inferred history beyond it before trusting that window.
+        historyFloor = Math.max(historyFloor, latest.time + 1)
+        rejectedFutureTime = latest.time
         throw new PodError('api_drift', 'The observation clock is more than 15 seconds ahead.')
+      }
+      if (latest && latest.time === rejectedFutureTime) {
+        throw new PodError('api_drift', 'Waiting for a new observation after the source clock stepped ahead.')
       }
       if (latest && !hasTelemetry(latest)) {
         throw new PodError('api_drift', 'The observation has no usable telemetry.')
       }
       if (!latest) covered = false
-      if (latest && (!current || latest.time >= current.time)) {
+      if (latest) {
+        rejectedFutureTime = null
+        const recoveringClock = resetCandidate !== null
+        if ((!recoveringClock && current && latest.time < current.time) ||
+            (recoveringClock && latest.time <= resetCandidate)) {
+          if (resetCandidate === null) {
+            historyFloor = Math.max(historyFloor, current.time + 1)
+            onEvent('warn', 'source_clock_reset', { source: transport.source,
+              previousObservedAt: current.observedAt, observedAt: latest.observedAt })
+          }
+          resetCandidate = latest.time
+          throw new PodError('source_clock_reset', 'The observation clock moved backward. Waiting for a newer reading.')
+        }
+        resetCandidate = null
         // A correction at the same timestamp replaces the current sample. Compare
         // it with the previous distinct sample so a repeat cannot extend a shower
         // or turn a rising tank into a steady one.
-        const advanced = latest.time !== current?.time
-        const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
-        const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
+        const advanced = recoveringClock || latest.time !== current?.time
+        const earlier = recoveringClock ? null : advanced ? current : previous
+        const earlierDraw = recoveringClock ? null : advanced ? draw : previousDraw
+        const trend = status === 'fresh' ? await tankTrend(latest, earlier) : null
+        const nextDraw = status === 'fresh'
+          ? currentDraw(latest, earlierDraw, latest.time > historyFloor ? analysisFlow : null) : null
         const nextHistory = await forecastHistory(latest, status, advanced || !covered)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
-          previous = current
-          previousDraw = draw
+          previous = earlier
+          previousDraw = earlierDraw
         }
         current = latest
         draw = nextDraw
@@ -164,8 +211,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       onEvent('info', 'poll_success', { source: transport.source, status: transition(restored), sample: latest !== null })
     } catch (error) {
       covered = false
-      reachable = false
       failure = safeError(error)
+      reachable = reached
       if (failure.code === 'api_drift') onEvent('warn', 'api_drift', failure)
       onEvent('warn', 'poll_failure', { source: transport.source, ...failure, status: transition() })
     }
@@ -174,6 +221,11 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
 
   return {
     read,
+    expiryDelay() {
+      const time = now()
+      return getMeta(time).status === 'fresh' ? current.time + FRESHNESS_MS + 1 - time : null
+    },
+    checkFreshness: transition,
     refresh() {
       // Concurrent refresh callers share even a slow read. Clear failures too
       // so the next scheduled poll can recover.

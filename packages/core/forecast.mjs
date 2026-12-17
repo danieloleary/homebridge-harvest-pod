@@ -1,4 +1,4 @@
-import { readingAge } from './model.mjs'
+import { agedReading } from './model.mjs'
 import { measureCharging } from './refill.mjs'
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
 
@@ -92,8 +92,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
     assumed_rate_plan: 'PG&E EV2-A',
   }
 
-  if (meta.status === 'stale') {
-    return { ...result, reason: 'stale', sentence: `My last tank reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I can't estimate whether the tank will last.` }
+  const age = agedReading(meta, 'tank reading')
+  if (age) {
+    return { ...result, reason: meta.status, sentence: age + " I can't estimate whether the tank will last." }
   }
   if (charge === null) {
     return { ...result, reason: 'tank_gallons_unavailable',

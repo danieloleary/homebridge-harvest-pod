@@ -183,7 +183,8 @@ export function loggerTransport(path, { retainSnapshot = false } = {}) {
     const snapshot = hasProtocol ? "CASE WHEN json_valid(protocol.snapshot_json) THEN protocol.snapshot_json END" : 'NULL'
     return `SELECT status.*, json_extract(${snapshot}, '$.T1') AS tank_temp_f,
       json_extract(${snapshot}, '$.T10') AS dhw_temp_f,
-      json_extract(${snapshot}, '$.OUTDOOR_TEMP') AS outdoor_f
+      json_extract(${snapshot}, '$.OUTDOOR_TEMP') AS outdoor_f,
+      json_extract(${snapshot}, '$.SOC') AS protocol_soc_gal
       FROM pod_status AS status ${join}`
   }
 
@@ -197,7 +198,11 @@ export function loggerTransport(path, { retainSnapshot = false } = {}) {
       }
       try {
         return withDb((db) => {
-          const row = db.prepare(`${select(db)} ORDER BY status.timestamp DESC LIMIT 1`).get()
+          // The append order can advance even when the observation clock steps
+          // back. A timestamp sort alone would pin the reader to the old head.
+          const query = select(db)
+          const order = db.prepare("PRAGMA table_list('pod_status')").get().wr ? 'status.timestamp' : 'status.rowid'
+          const row = db.prepare(`${query} ORDER BY ${order} DESC LIMIT 1`).get()
           return row ? mapLogger(row) : null
         })
       } catch (error) {
