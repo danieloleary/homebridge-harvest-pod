@@ -4,6 +4,7 @@ import { ev2aWindow, recentHistory } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { nativeTransport } from './native.mjs'
+import { workerTransport } from './worker-transport.mjs'
 
 export { CLOCK_SKEW_MS, FRESHNESS_MS, KNOWN_FIRMWARE, LOW_CHARGE_PERCENT, PodError, tankSummary } from './model.mjs'
 export { timeRange } from './logger-db.mjs'
@@ -13,9 +14,15 @@ export function transportFor(config, dependencies = {}) {
     throw new PodError('invalid_config', 'Harvest Pod settings must be a configuration object.')
   }
   const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
-  if (mode === 'native') return nativeTransport({ host: config.host, ...dependencies })
+  const { retainSnapshot, storagePath, onEvent } = dependencies
+  if (mode === 'native') {
+    const transport = nativeTransport({ host: config.host, ...dependencies })
+    if (!retainSnapshot) return transport
+    return { ...transport, ...workerTransport(transport.source, config.host, storagePath, onEvent) }
+  }
   if (mode === 'logger-db' && typeof config.dbPath === 'string' && isAbsolute(config.dbPath) && !config.dbPath.includes('\0')) {
-    return loggerTransport(config.dbPath, dependencies)
+    return retainSnapshot ? workerTransport('logger-db', config.dbPath, storagePath, onEvent)
+      : loggerTransport(config.dbPath, dependencies)
   }
   throw new PodError('invalid_config', 'Select Native Pod or enter an absolute SQLite path for Segmented network.')
 }
@@ -118,7 +125,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     if (status !== 'fresh' || !transport.history) return emptyHistory
     if (!advanced) return historySummary
     try {
-      return await recentHistory(transport.history, latest)
+      return await (transport.recent ? transport.recent(latest) : recentHistory(transport.history, latest))
     } catch {
       // A history failure should withhold the forecast without faulting the current tank reading.
       return emptyHistory
@@ -143,8 +150,17 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         // it with the previous distinct sample so a repeat cannot extend a shower
         // or turn a rising tank into a steady one.
         const advanced = latest.time !== current?.time
+        if (status === 'fresh' && transport.record) {
+          try {
+            await transport.record(latest, now())
+          } catch (error) {
+            onEvent('warn', 'history_write_failed', safeError(error))
+          }
+        }
         const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
-        const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
+        const nextDraw = status !== 'fresh' ? null : transport.draw
+          ? await transport.draw(latest).catch(() => currentDraw(latest))
+          : currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore)
         const nextHistory = await forecastHistory(latest, status, advanced || !covered)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
@@ -181,6 +197,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       return pending
     },
     history: transport.history,
+    flow: transport.flow,
+    runtime: transport.runtime,
     // Share even a failed request until the next successful poll.
     settings: transport.settings && (() => {
       if (!reachable) return { ratePlan: null, intervals: null, reserve: null }

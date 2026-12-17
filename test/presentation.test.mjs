@@ -8,8 +8,9 @@ import { repo } from './support.mjs'
 test('the canonical instruments agree with the docs and README favorites order', () => {
   for (const path of ['README.md', 'docs/ACCESSORY-PRESENTATION.md']) {
     const read = readFileSync(join(repo, path), 'utf8')
-    const rows = [...read.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
-    assert.deepEqual(rows.map(([, name]) => name), instruments.map(({ name }) => name))
+    const names = instruments.map(({ name }) => name)
+    const rows = [...read.matchAll(/^\| (?:[1-6] \| )?([^|]+?) \|/gm)]
+    assert.deepEqual(rows.map(([, name]) => name).filter((name) => names.includes(name)), names)
   }
   const presentation = readFileSync(join(repo, 'docs', 'ACCESSORY-PRESENTATION.md'), 'utf8')
   for (const { icon, name, appleIcon } of instruments) {

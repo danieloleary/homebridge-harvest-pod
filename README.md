@@ -65,8 +65,7 @@ Pod on a different network segment than Homebridge? Choose
 **Segmented network** and point the plugin at a local logger database
 instead. Same accessories, same freshness rules.
 
-Polling is every five minutes by default and never faster for a Native
-Pod. Failed polls back off up to an hour. A reading older than 15 minutes
+Polling is every five minutes by default for both connections. Failed polls back off up to an hour. A reading older than 15 minutes
 is marked **Stale** and HomeKit reports a fault until a fresh one lands.
 
 ## Dashboard, agents, and the Shortcut
@@ -145,12 +144,13 @@ a standalone battery service. Tank Temp's details show the same charge.
 **Liters and Celsius?** HomeKit temperatures follow your Home app's units.
 The dashboard and agent answers use gallons and Fahrenheit for now.
 
-**Why no forecast for tonight?** "Will it last?" needs a logger with at
-least three of the last seven evenings recorded. Native Pod alone has no
-evening history yet. That changes in 1.3.
+**Why no forecast for tonight?** "Will it last?" needs usable readings
+from at least three of the last seven evenings. Native Pod records up to
+31 days of observations in Homebridge storage. A new installation needs
+time to collect enough readings.
 
-**When will the tank be full?** Estimated from your logger's recent
-charging runs. Full means 98% unrounded charge.
+**When will the tank be full?** Estimated from recent measurements
+of charging runs. Full means 98% unrounded charge.
 
 ## Privacy
 
@@ -159,6 +159,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+See [CONTRIBUTING.md](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md). MIT license.
 
 **O'Leary Good, LLC**

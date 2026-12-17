@@ -4,11 +4,11 @@ import { localEndpoint } from '../http.mjs'
 
 // A preview runs in the settings process, outside the bridge poller.
 // One cooldown covers all names and addresses, including failed attempts.
-export function previewHandler(now = Date.now) {
+export function previewHandler(now = Date.now, storagePath) {
   let next = 0
   return async (config) => {
     try {
-      const transport = transportFor(config)
+      const transport = transportFor(config, { storagePath })
       if (transport.source === 'native') {
         if (now() < next) return { failure: { code: 'busy', message: 'Wait five minutes between Pod checks.' } }
         next = now() + 300_000
