@@ -1,13 +1,29 @@
 # Changelog
 
-## Unreleased
+## 1.3.0
 
-- HomeKit faults when the last reading passes 15 minutes old. At one hour
-  the dashboard marks the reading expired and hides its old values.
-- Pod readings keep updating when optional equipment or software details
-  are unavailable. System health reports when those details were last read.
-- Logger readings recover after a clock step. When paired tank readings
-  disagree, other measurements can still update.
+- Harv keeps the time of the original reading. HomeKit reports a fault
+  past 15 minutes, and the dashboard clears expired readings at one hour.
+  A bad source clock or a disagreement about tank charge stays visible.
+- Harv uses the same hot-water budget for showers, shared baths, your
+  plans, and the evening forecast. Set your household's amounts and see
+  how much confidence Harv has in the estimate.
+- Hot-water answers explain the storage and tap temperature limits.
+  Harv tells you when it lacks a recent heat pump reading, and a fresh
+  reading of zero watts shows the pump is idle.
+- Give each shared Siri Shortcut its own tank-only key and revoke it from
+  settings. The owner key can still open the dashboard, agents, and a
+  short log of recent requests.
+- Setup shows whether your connection test passed, your settings were
+  saved, the bridge is running, a fresh reading arrived, and HomeKit is
+  paired. The dashboard shows what each source can read.
+- Native keeps up to 31 days of local readings. Logger copies stay in
+  Homebridge storage, with the work handled in a separate worker to keep
+  Homebridge responsive. Both sources poll at least five minutes apart.
+- The Home Assistant guide shows how to pair the child bridge and set up
+  a Glance card with the readings your client exposes.
+- The agent guide shows how to connect Harv and ask your first question.
+  All 15 read-only MCP tools describe the fields they return.
 
 ## 1.2.1
 
