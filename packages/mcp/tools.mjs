@@ -6,6 +6,8 @@ import { temperatureSafety } from '../core/temperature-safety.mjs'
 import { costSentence, flowSentence, healthSentence, houseSentence, recoverySentence, waterSentence } from './sentences.mjs'
 import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
+import { completedPeriod, familyPlan, flowWatch, periodSummary } from './family.mjs'
+import { agedReading } from '../core/model.mjs'
 
 const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
 const range = { from: stamp, to: stamp }
@@ -56,6 +58,22 @@ const tools = [
     ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
   makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent measurements and give the assumed EV2-A cheap window when idle.',
     ['How long is it going to take to refill the tank?'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
+  makeTool('yesterday_summary', 'Yesterday in UTC', 'Estimate hot water use and heat pump runtime from covered intervals yesterday UTC.',
+    ['How much hot water did we use yesterday?'], ['WaterFlow', 'HeatPump']),
+  makeTool('week_summary', 'Last week in UTC', 'Estimate hot water use and heat pump runtime for the last completed Monday to Sunday UTC.',
+    ['How long did the pump run last week?'], ['WaterFlow', 'HeatPump']),
+  makeTool('guests_tonight', 'Hot water for guests', 'Check a combined plan against the current reserve budget without assuming refill.',
+    ['Can we fit two showers and a shared bath tonight?'], ['ThermalBattery'], {
+      showers: { type: 'integer', minimum: 1, maximum: 10000, description: 'Total planned showers.' },
+      baths: { type: 'integer', minimum: 0, maximum: 10000, description: 'Shared bath fills, default zero.' },
+      extraGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Other 110 °F equivalent US gallons, default zero.' },
+    }, ['showers']),
+  makeTool('laundry_ok', 'Hot water for laundry', 'Check the supplied hot water estimate for a wash against the current reserve budget.',
+    ['Can I run a wash with this much hot water?'], ['ThermalBattery'], {
+      hotGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Owner estimate in 110 °F equivalent US gallons.' },
+    }, ['hotGallons']),
+  makeTool('leak_watch', 'Unexpected hot water flow', 'Check sampled positive flow once over a past interval. Cannot diagnose leaks.',
+    ['Did hot water keep flowing while we were out?'], ['WaterFlow'], range, ['from', 'to']),
 ]
 
 export const toolDefinitions = tools.map(({ definition }) => definition)
@@ -70,7 +88,8 @@ function checkInput(tool, args) {
   }
   for (const [key, value] of Object.entries(args)) {
     const field = properties[key]
-    if (typeof value !== field.type || (field.minimum && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
+    const validType = field.type === 'integer' ? Number.isInteger(value) : typeof value === field.type
+    if (!validType || (field.minimum !== undefined && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
         (field.pattern && (!new RegExp(field.pattern).test(value) || !calendarDate(value)))) {
       throw new PodError('invalid_arguments', `Invalid ${key}.`)
     }
@@ -117,6 +136,23 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const pumpAnswer = answers.heat_pump_state
 
     switch (name) {
+    case 'guests_tonight':
+    case 'laundry_ok':
+      return { ...source, ...familyPlan(name, args, answers.showers_available, meta) }
+    case 'yesterday_summary':
+    case 'week_summary':
+    case 'leak_watch': {
+      const period = name === 'leak_watch'
+        ? { from: new Date(args.from).toISOString(), to: new Date(args.to).toISOString() }
+        : completedPeriod(name, now())
+      const rows = state.history && await queryHistory(state.history, period.from, period.to)
+      const report = rows && (name === 'leak_watch' ? flowWatch(rows) : periodSummary(rows, name))
+      const age = agedReading(meta, 'telemetry reading')
+      const result = report ? { ...report, availability: 'available' }
+        : unavailable(rows ? 'insufficient_samples' : 'history_unavailable', rows
+          ? "I don't have enough readings for that stretch." : "I can't read my history for that stretch.")
+      return { ...source, ...period, ...result, sentence: age ? age + ' ' + result.sentence : result.sentence }
+    }
     case 'tank_state':
     case 'showers_available':
     case 'shower_in_progress':

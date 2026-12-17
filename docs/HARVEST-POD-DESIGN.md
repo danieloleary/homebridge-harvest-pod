@@ -78,6 +78,13 @@ Owner language, engineer's precision. "The tank is at 30%, enough for tonight's 
 | Who | Question | MCP tool |
 | --- | --- | --- |
 | Dan | "How long is it going to take to refill the tank?" | `time_to_full` |
+| Family | "How much hot water did we use yesterday?" | `yesterday_summary` |
+| Family | "How long did the pump run last week?" | `week_summary` |
+| Family | "Can we fit two showers and a shared bath tonight?" | `guests_tonight` |
+| Family | "Can I run a wash with this much hot water?" | `laundry_ok` |
+| Family | "Did hot water keep flowing while we were out?" | `leak_watch` |
+
+See the [question census](../QUESTION-CENSUS.md) for evidence and limits.
 
 ## Harv voice
 

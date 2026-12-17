@@ -6,7 +6,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv
 import { podState, tankSummary, transportFor } from '../packages/core/index.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { familyRows, familyTime, minute } from './fixtures/brain.mjs'
-import { iso, loggerFixture, repo, scratch } from './support.mjs'
+import { iso, loggerFixture, repo, scratch, toolArguments } from './support.mjs'
 
 test('planned demand and complete uses share one budget at every source age', async t => {
   let age = 0
@@ -71,11 +71,12 @@ test('a trickle is measurable without implying use across all three flow answers
   }
 })
 
-test('fixture grades cover 25 catalog questions and five additions with validated output contracts', async t => {
+test('fixture grades cover 25 catalog questions and ten additions with validated output contracts', async t => {
   const catalog = readFileSync(join(repo, 'docs/HARVEST-POD-MCP-TEST-CASES.md'), 'utf8')
   const questions = [...catalog.matchAll(/^\d+\. \*\*(\w+)\*\*/gm)].map(match => match[1])
   assert.equal(questions.length, 25)
-  const added = ['showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full']
+  const added = ['showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full',
+    'yesterday_summary', 'week_summary', 'guests_tonight', 'laundry_ok', 'leak_watch']
   assert.deepEqual(toolDefinitions.map(tool => tool.name), [...questions.slice(0, 10), ...added])
   const rows = [100, 105, 110].map((gallons, i) => ({ time: familyTime - (40 - i * 5) * minute, gallons, power: 900 }))
   const { path } = loggerFixture(t, { rows: [...rows, ...familyRows] })
@@ -97,7 +98,7 @@ test('fixture grades cover 25 catalog questions and five additions with validate
       currency: 'USD', heatingIntervals: [{ ...range, kwh: 0, ratePerKwh: 0.1, window: 'Peak' }],
     }))
     for (const { name, inputSchema, validate } of checks) {
-      const result = await ask(name, inputSchema.required ? range : {})
+      const result = await ask(name, toolArguments(inputSchema, range))
       const check = validate(JSON.parse(JSON.stringify(result)))
       assert.ok(check.valid, `${name} ${status} ${check.errorMessage}`)
       assert.equal(validate({ ...result, ageSeconds: 'unknown' }).valid, false)

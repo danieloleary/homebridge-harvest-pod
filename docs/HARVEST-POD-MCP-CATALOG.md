@@ -15,7 +15,7 @@
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
 10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
 
-Each of the 15 Ask definitions publishes an `outputSchema`. Read `status`,
+Each of the 20 Ask definitions publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
 for the requested answer. A stale tank can describe its last observation.
 It cannot answer a current readiness question. Paired reports use
@@ -94,6 +94,24 @@ the last observation has expired. `system_health` includes each native
 metadata endpoint's last check, last successful receipt, and current failure.
 [Reading contract](API-CENSUS.md#plugin-reading-contract)
 
+### Family plans and history
+
+- `guests_tonight` takes a positive whole `showers` count, optional whole shared
+  `baths` and optional `extraGallons` for dishes or other uses. Omitted extras
+  are zero. Use the household's per-use estimates. Count showers, not people.
+- `laundry_ok` needs the owner's `hotGallons` for the wash. Both plans use
+  110 °F equivalent US gallons above reserve now, without future charging.
+- `yesterday_summary` and `week_summary` use the preceding UTC day and
+  preceding Monday-through-Sunday UTC week. Compare `flowSeconds` and
+  `runtime.coveredSeconds` separately. Estimates hold samples for up to
+  15 minutes between known endpoints within the half-open period.
+- `leak_watch` checks a supplied `from` and `to` once. Even a trickle counts.
+  A missing reading, zero or gap of at least 7.5 minutes breaks a span.
+  A single positive sample spans zero seconds. This cannot diagnose leaks.
+
+History tools keep current source freshness separate from historical coverage.
+See the [question census](../QUESTION-CENSUS.md) for fixture evidence.
+
 ## Understand (analytics from the measured truth library)
 
 11. **recovery_grade**: the season's morning recovery score against the climate baseline.
@@ -139,6 +157,11 @@ Every tool ships with the normal-English versions too. These utterances are part
 | "Is the hot water running?" | hot_water_running |
 | "Will it last until the next cheap charge?" | will_it_last |
 | "How long is it going to take to refill the tank?" | time_to_full |
+| "How much hot water did we use yesterday?" | yesterday_summary |
+| "How long did the pump run last week?" | week_summary |
+| "Can we fit two showers and a shared bath tonight?" | guests_tonight |
+| "Can I run a wash with this much hot water?" | laundry_ok |
+| "Did hot water keep flowing while we were out?" | leak_watch |
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |

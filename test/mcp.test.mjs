@@ -12,12 +12,12 @@ import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime, midCharge,
   minute, sampledEvening } from './fixtures/brain.mjs'
-import { fake, fixtureTime, iso, loggerFixture, repo, scratch } from './support.mjs'
+import { fake, fixtureTime, iso, loggerFixture, repo, scratch, toolArguments } from './support.mjs'
 
-test('MCP lists the 10 original Ask tools and five additions with catalog utterances and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and ten additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 15)
-  assert.equal(expected.length, 15)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 20)
+  assert.equal(expected.length, 20)
   assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
     'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
     'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
@@ -44,7 +44,7 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
     if (status === 'stale') clock += 16 * minute
     assert.equal(state.read().meta.status, status)
     for (const { name, inputSchema } of toolDefinitions) {
-      const result = await ask(name, inputSchema.required?.includes('from') ? range : {})
+      const result = await ask(name, toolArguments(inputSchema, range))
       const context = `${name} (${status})`
       assert.notEqual(result.reason, 'unknown_tool', context)
       assert.equal(typeof result.sentence, 'string', context)
@@ -173,6 +173,8 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
   await state.refresh()
   const key = randomBytes(24).toString('hex')
+  // MCP calendar windows use the wall clock. Match it to the synthetic Pod.
+  t.mock.method(Date, 'now', () => clock)
   const server = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 })
   await once(server, 'listening')
   t.after(() => server.close())
@@ -193,7 +195,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   t.after(() => client.close())
   assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 15)
+  assert.equal(listing.tools.length, 20)
   const read = async (route) => {
     const response = await fetch(`${base}${route}`, { headers })
     assert.equal(response.status, 200)
@@ -213,6 +215,12 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
 
   const planned = await client.callTool({ name: 'tank_state', arguments: { plannedGallons: 120 } })
   assert.match(planned.structuredContent.sentence, /I'm short of the hot water you planned to use\./)
+  for (const tool of listing.tools.slice(15)) {
+    const args = toolArguments(tool.inputSchema, { from: iso(familyTime - 15 * minute), to: iso(familyTime + minute) })
+    const result = await client.callTool({ name: tool.name, arguments: args })
+    assert.equal(result.isError, false, tool.name)
+    assert.equal(result.structuredContent.availability, 'available', tool.name)
+  }
   const water = await client.callTool({ name: 'hot_water_now' })
   assert.deepEqual(water.structuredContent.shower_in_progress, snapshot.answers.shower_in_progress)
 

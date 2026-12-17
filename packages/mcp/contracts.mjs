@@ -47,7 +47,16 @@ const temperatureSafety = record({
 const pumpStatus = { enum: ['running', 'idle', 'stale', 'unavailable'] }
 const cost = quantity('Amount in the reported currency')
 const kwh = quantity('Kilowatt-hours')
+const runtime = nullable(record({ runtimeSeconds: seconds, coveredSeconds: seconds }))
+const summary = { ...range, flowSeconds: seconds, estimatedGallons: quantity('US gallons'), runtime }
+const plan = { ...budget, confidence, planned_gal: gallons, enough_for_plan: flag }
 const payloads = {
+  yesterday_summary: summary,
+  week_summary: summary,
+  guests_tonight: { ...plan, showers: count, baths: count, extra_gal: gallons, gal_per_shower: gallons, gal_per_shared_bath: gallons },
+  laundry_ok: plan,
+  leak_watch: { ...range, samples: count, positiveSamples: count,
+    longest: nullable(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds })) },
   tank_state: {
     ...budget, confidence, planned_gal: gallons, enough_for_plan: flag, percent, exactPercent: percent,
     equivalentGallons: gallons, capacityEquivalentGallons: gallons, capacitySource: text, trend: text,
@@ -60,7 +69,7 @@ const payloads = {
   },
   heat_pump_state: {
     watts: quantity('Watts'), running: flag, pump_status: pumpStatus, stage: { type: 'null' }, runtimeWindow: nullable(record(range)),
-    runtime: nullable(record({ runtimeSeconds: seconds, coveredSeconds: seconds })),
+    runtime,
   },
   house_calls: { call: text, heatRequested: flag, tankDeliveringHeat: flag, heatPumpRunning: flag, coolingApparentVA: quantity('Volt-amperes') },
   last_night_recovery: {
@@ -129,7 +138,7 @@ export function outputSchema(name) {
   const required = Object.keys(fields).filter(key => !optional[name]?.includes(key))
   // Reports can be unavailable without a payload. A successful report
   // must still carry the evidence the agent needs to interpret it.
-  const report = ['last_night_recovery', 'cost_truth', 'flow_events'].includes(name)
+  const report = ['last_night_recovery', 'cost_truth', 'flow_events', 'yesterday_summary', 'week_summary', 'leak_watch'].includes(name)
   return {
     type: 'object', additionalProperties: false,
     properties: {
