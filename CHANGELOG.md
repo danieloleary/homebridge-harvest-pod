@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The issue chooser opens Setup. Troubleshooting explains how a stale
+  reading recovers and links to GitHub Issues and private security reporting.
+
 ## 1.3.0
 
 - Harv keeps the time of the original reading. HomeKit reports a fault

@@ -60,3 +60,17 @@ MCP may append observed runtime from logger history. A computation on
 fresh tank volume can still estimate capacity when pump power is missing.
 A nonzero refill time requires current pump evidence as well as a measured
 charging history.
+
+## Example of a stale fault clearing
+
+- At 12:00 UTC the Pod records a reading. Just past 12:15 UTC, that reading
+  is more than 15 minutes old. Homebridge reports a fault to Apple Home and
+  the dashboard shows **Stale**.
+- At 12:19 UTC the scheduled Native Pod poll gets the same 12:00 UTC
+  reading. The fault stays. If you ask about the heat pump, Harv says
+  “My last heat pump reading is 19 minutes old, so it's stale. I can't
+  tell if the heat pump is running now.”
+- At 12:24 UTC the next scheduled poll gets a fresh reading. Homebridge
+  clears the fault, the dashboard shows current readings, and Harv can
+  answer from the new observation. Leave the child bridge running for
+  this to happen.

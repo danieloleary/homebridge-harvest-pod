@@ -6,7 +6,7 @@
 
 ## Getting started
 
-- [Installation and owner setup](https://github.com/danieloleary/homebridge-harvest-pod#install-harvest-pod)
+- [Installation and owner setup](https://github.com/danieloleary/homebridge-harvest-pod#setup)
 - [Design language](HARVEST-POD-DESIGN.html)
 - [Master plan](HARVEST-POD-MASTER-PLAN.html)
 

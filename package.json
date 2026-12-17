@@ -15,10 +15,15 @@
     "test": "node --test packages/fake-pod/test/*.test.mjs test/*.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='packages/**' --test-coverage-exclude='packages/**/test/**' --test-coverage-lines=97 --test-coverage-branches=94 packages/fake-pod/test/*.test.mjs test/*.test.mjs",
     "test:canary": "node --test test/canary.mjs",
+    "check:docs": "node scripts/check-doc-links.mjs",
     "pack:local": "node scripts/pack-local.mjs"
   },
   "devDependencies": {
+    "github-slugger": "2.0.0",
     "hap-controller": "0.10.2",
-    "homebridge": "2.5.1"
+    "homebridge": "2.5.1",
+    "marked": "18.4.2",
+    "parse5": "8.1.1",
+    "yaml": "2.9.1"
   }
 }
