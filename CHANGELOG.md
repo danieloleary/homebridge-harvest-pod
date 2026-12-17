@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Documentation only: shorter, owner-first readme. No behavior change.
+
 ## 1.2.0
 
 - Refill time uses the tank's capacity and unrounded charge. Logger readings
