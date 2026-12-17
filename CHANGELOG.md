@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Harv now estimates evening use across short logger gaps and tells you when the forecast relies on partial evenings.
+
 ## 1.1.1
 
 - Harv now answers all 15 MCP tools in plain language alongside the readings.
