@@ -1,4 +1,5 @@
 import { readFile, stat } from 'node:fs/promises'
+import { classifyDraw, joinDraws, sampleDraw } from '../core/flow.mjs'
 import { FRESHNESS_MS, timeRange, PodError } from '../core/index.mjs'
 
 const round = (number) => Math.round(number * 100) / 100
@@ -12,8 +13,16 @@ export function observedFlow(rows) {
       current = null
       continue
     }
-    current ??= { startedAt: row.observedAt, lastPositiveAt: row.observedAt, seconds: 0, gallons: 0, samples: 0, partial: false }
-    if (current.samples === 0) events.push(current)
+    current ??= { startedAt: row.observedAt, lastPositiveAt: row.observedAt, seconds: 0, gallons: 0, samples: 0, partial: false, run: null }
+    const sample = sampleDraw(row.time, row.WaterFlow.gallonsPerMinute)
+    // Preserve event coverage across the wider history interval, but require a continuous
+    // run at the normal logger cadence to infer what the draw might have been.
+    if (current.samples === 0) {
+      events.push(current)
+      current.run = sample
+    } else {
+      current.run = sample ? joinDraws(current.run, sample) : null
+    }
     current.samples++
     current.lastPositiveAt = row.observedAt
     const next = rows[index + 1]
@@ -26,8 +35,9 @@ export function observedFlow(rows) {
       current = null
     }
   }
-  return events.map((event) => ({
+  return events.map(({ run, ...event }) => ({
     ...event,
+    classification: classifyDraw(run),
     gallons: event.seconds > 0 ? round(event.gallons) : null,
   }))
 }

@@ -1,0 +1,101 @@
+import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
+
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+const EVENING_MS = 8 * HOUR_MS
+const HISTORY_EVENINGS = 7
+const MIN_EVENINGS = 3
+const pacificClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric',
+  hour: 'numeric', hourCycle: 'h23',
+})
+
+function pacificDate(time) {
+  const { year, month, day, hour } = Object.fromEntries(
+    pacificClock.formatToParts(time).map(({ type, value }) => [type, Number(value)]),
+  )
+  return { date: Date.UTC(year, month - 1, day), hour }
+}
+
+function pacificMidnight(date) {
+  // At 08:00 UTC the Pacific date is the same and the local clock is at 00:00 or 01:00.
+  // Resolve each midnight independently so a DST change cannot shift the window by an hour.
+  const anchor = date + 8 * HOUR_MS
+  return anchor - pacificDate(anchor).hour * HOUR_MS
+}
+
+export function ev2aWindow(time) {
+  const { date, hour } = pacificDate(time)
+  const open = hour < 15
+  return { start: pacificMidnight(open ? date : date + DAY_MS), open }
+}
+
+export async function recentEvenings(history, observation) {
+  const { date } = pacificDate(observation.time)
+  const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
+  const from = new Date(ends.at(-1) - EVENING_MS - MAX_SAMPLE_GAP_MS).toISOString()
+  const to = new Date(Math.min(observation.time, ends[0] + MAX_SAMPLE_GAP_MS) + 1).toISOString()
+  // Read only through the snapshot's observation time, even if the logger has newer rows.
+  const rows = await history(from, to)
+  return ends.map((end) => eveningIntervals(rows, end)).filter((intervals) => intervals !== null)
+}
+
+function eveningIntervals(rows, end) {
+  const start = end - EVENING_MS
+  const intervals = []
+  let covered = 0
+  for (let index = 1; index < rows.length; index++) {
+    const before = rows[index - 1]
+    const after = rows[index]
+    const from = Math.max(before.time, start)
+    const to = Math.min(after.time, end)
+    if (from >= to) continue
+    const rate = before.WaterFlow.gallonsPerMinute
+    // A missed sample or missing reading could hide a draw, so exclude the whole evening.
+    if (after.time - before.time >= MAX_SAMPLE_GAP_MS || rate === null ||
+        after.WaterFlow.gallonsPerMinute === null) return null
+    intervals.push({ from: from - end, to: to - end, rate })
+    covered += to - from
+  }
+  return covered === EVENING_MS ? intervals : null
+}
+
+export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings }) {
+  const { soc_gal: charge, reserve_gal: reserve, gallons_above_reserve: usable } = capacity
+  const result = {
+    availability: 'unavailable', lasts_to_next_charge: null, estimated_draw_gal: null,
+    soc_gal: charge, reserve_gal: reserve, reserve_source: capacity.reserve_source, gallons_above_reserve: usable,
+    cheap_window_starts_at: new Date(window.start).toISOString(), cheap_window_open: window.open,
+    complete_evenings: evenings.length, lookback_evenings: HISTORY_EVENINGS, minimum_evenings: MIN_EVENINGS,
+    assumed_rate_plan: 'PG&E EV2-A',
+  }
+
+  if (meta.status === 'stale') {
+    return { ...result, reason: 'stale', sentence: `I can't estimate whether the tank will last because the last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old.` }
+  }
+  if (charge === null) {
+    return { ...result, reason: 'tank_gallons_unavailable',
+      sentence: "I can't estimate whether the tank will last because the current tank gallons are unavailable." }
+  }
+  if (window.open) {
+    // This answers the wait until cheap charging is available, not whether the Pod will charge.
+    return { ...result, reason: 'cheap_window_open', sentence: 'The assumed EV2-A cheap-charge window is already open in Pacific time.' }
+  }
+  if (evenings.length < MIN_EVENINGS) {
+    return { ...result, reason: 'insufficient_evening_history',
+      sentence: `I don't have enough evening flow history to estimate whether the tank will last to midnight Pacific, with ${evenings.length} of the last ${HISTORY_EVENINGS} evenings fully sampled and at least ${MIN_EVENINGS} needed.` }
+  }
+
+  // Start at the charge reading, so a draw since that reading is still in the budget.
+  const from = observation.time - window.start
+  const totals = evenings.map((intervals) => intervals.reduce((sum, interval) =>
+    sum + Math.max(0, interval.to - Math.max(from, interval.from)) / MINUTE_MS * interval.rate, 0))
+  // Use the largest observed draw and round up to whole gallons for a cautious estimate.
+  const estimate = Math.ceil(Math.max(...totals))
+  const lasts = charge >= reserve && estimate <= usable
+  const budget = `${charge} gallons in the tank, a ${reserve}-gallon ${reserveLabel} reserve,`
+  const judgment = lasts ? 'Yes, the estimate leaves the reserve intact' : 'No, the estimate puts the tank below reserve'
+  return { ...result, availability: 'available', reason: null,
+    lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
+    sentence: `${judgment} at the assumed EV2-A cheap window at midnight Pacific, with ${budget} and up to ${estimate} gallons of hot water expected from ${evenings.length} sampled evenings, assuming similar use and no space heating or standby losses.` }
+}
