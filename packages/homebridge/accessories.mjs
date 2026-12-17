@@ -38,18 +38,25 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
     const accessory = existing ?? new api.platformAccessory(row.name, id)
     const type = Service[row.service]
     const name = spokenServiceNames[row.field] ?? row.name
-    const service = accessory.getService(type) ?? accessory.addService(type, existing ? accessory.displayName : name)
-    // HAP seeds Name from the constructor. Leave cached names and services in
-    // place so an upgrade cannot overwrite labels or remove automation targets.
-    if (!existing) {
-      service.setPrimaryService()
-      service.addCharacteristic(Characteristic.ConfiguredName).updateValue(name)
+    const service = accessory.getService(type) ?? accessory.addService(type, name)
+    // Older caches can predate both primary selection and ConfiguredName.
+    // Repair the existing service in place, including on the two-service tank.
+    if (!service.isPrimaryService) service.setPrimaryService()
+    const configured = service.testCharacteristic(Characteristic.ConfiguredName)
+      ? service.getCharacteristic(Characteristic.ConfiguredName)
+      : service.addCharacteristic(Characteristic.ConfiguredName)
+    if (!configured.value?.trim()) {
+      // Expand only the original abbreviated defaults. A controller may have
+      // given the service its own Name even before ConfiguredName existed.
+      const label = service.getCharacteristic(Characteristic.Name)
+      const cached = label.value?.trim() ? label.value : service.displayName
+      const seed = !cached?.trim() || cached === row.name ? name : cached
+      if (label.value !== seed) label.updateValue(seed)
+      configured.updateValue(seed)
     }
-    if (service.testCharacteristic(Characteristic.ConfiguredName)) {
-      service.getCharacteristic(Characteristic.ConfiguredName).on('change', ({ oldValue, newValue }) => {
-        if (oldValue !== newValue) api.updatePlatformAccessories([accessory])
-      })
-    }
+    configured.on('change', ({ oldValue, newValue }) => {
+      if (oldValue !== newValue) api.updatePlatformAccessories([accessory])
+    })
 
     const info = accessory.getService(Service.AccessoryInformation)
     info.setCharacteristic(Characteristic.Manufacturer, 'O’Leary Good, LLC')
@@ -109,7 +116,7 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
     }
 
     if (row.field === 'TankTemp') {
-      // Apple Home can show a secondary Battery in a supported sensor's details.
+      // Expose charge alongside the tank probe without assuming how Home renders it.
       // Keep the original Battery and its IDs, and expose the same readings here.
       const battery = accessory.getService(Service.Battery) ?? accessory.addService(Service.Battery)
       updates.push(...bindMeasurements(battery, 'ThermalBattery'))
