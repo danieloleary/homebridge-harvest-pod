@@ -1,6 +1,6 @@
 {
   "name": "homebridge-harvest-pod",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Harvest Pod read-only HomeKit accessories and owner-local MCP",
   "license": "MIT",
   "author": "O'Leary Good, LLC",
