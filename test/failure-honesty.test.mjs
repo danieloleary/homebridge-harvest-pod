@@ -335,7 +335,7 @@ test('real logger failures double the interval and a recovered reading resets it
   const stopPolling = startPolling({ refresh }, () => {
     fixture.update()
     updates.emit('poll')
-  }, 5, 'logger-db')
+  }, 5)
   t.after(stopPolling)
   await once(updates, 'poll')
   assert.equal(fixture.state.read().reachable, false)
@@ -350,21 +350,21 @@ test('real logger failures double the interval and a recovered reading resets it
     await polled
   }
 
-  await nextPoll(10)
+  await nextPoll(600)
   assert.equal(fixture.state.read().reachable, false)
   const logger = loggerFixture(t, { directory, rows: [] })
-  await nextPoll(20)
+  await nextPoll(1200)
   assert.equal(fixture.state.read().reachable, true)
   assert.equal(fixture.state.read().meta.status, 'unavailable')
   clock += 70_000
   logger.write({ time: clock, charge: 44 })
-  await nextPoll(40)
+  await nextPoll(2400)
   assert.equal((await fixture.hap()).values[0], 44)
   assert.equal((await fixture.get('/sentence')).status, 'fresh')
   assert.equal((await fixture.ask('tank_state')).percent, 44)
   clock += 5_000
   logger.write({ time: clock, charge: 45 })
-  await nextPoll(5)
+  await nextPoll(300)
   assert.equal((await fixture.ask('tank_state')).percent, 45)
-  t.diagnostic('Observed 10 s, 20 s and 40 s retry delays, then 5 s after recovery.')
+  t.diagnostic('Observed 600 s, 1200 s and 2400 s retry delays, then 300 s after recovery.')
 })

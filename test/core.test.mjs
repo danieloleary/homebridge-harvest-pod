@@ -91,7 +91,8 @@ test('all three logger reads see committed WAL rows and leave external files byt
     )
     for (const [source, directory] of [[path, liveDirectory], [detached, withoutIndex]]) {
       const baseline = contents(directory)
-      const logger = transportFor({ dbPath: source })
+      const storagePath = scratch(t)
+      const logger = transportFor({ dbPath: source }, { storagePath })
       const latest = await logger.latest()
       assert.equal(latest.time, second)
       assert.equal(latest.ThermalBattery.percent, 74)
@@ -106,6 +107,7 @@ test('all three logger reads see committed WAL rows and leave external files byt
       const flow = [...logger.flowBefore(iso(second))]
       assert.deepEqual(flow, [{ time: first, gpm: 1.25 }, { time: fixtureTime, gpm: 0 }])
       assert.deepEqual(contents(directory), baseline)
+      assert.deepEqual(readdirSync(join(storagePath, 'homebridge-harvest-pod')), [])
     }
   } finally {
     writer.close()

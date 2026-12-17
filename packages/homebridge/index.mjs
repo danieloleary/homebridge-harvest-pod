@@ -19,7 +19,7 @@ export class HarvestPodPlatform {
     api.on('shutdown', () => {
       this.stopPolling?.()
       this.server?.close()
-      this.transport?.close?.()
+      this.storageShutdown = this.transport?.close?.().catch((error) => this.logEvent('warn', 'storage_shutdown_failed', safeError(error)))
     })
   }
 
@@ -34,12 +34,15 @@ export class HarvestPodPlatform {
     this.logEvent('info', 'startup', { source })
     let transport
     try {
-      transport = transportFor(config, { onEvent: this.logEvent, retainSnapshot: true })
+      transport = transportFor(config, {
+        onEvent: this.logEvent, retainSnapshot: true, storagePath: this.api.user?.storagePath(),
+      })
     } catch (error) {
       this.logEvent('warn', 'setup_required', safeError(error))
       return
     }
     this.transport = transport
+    void transport.recover?.().catch((error) => this.logEvent('warn', 'snapshot_cleanup_failed', safeError(error)))
     // Wire all readers to this platform's state before the first poll. The
     // optional HTTP listener serves both REST and MCP from that state.
     const state = podState(transport, {
@@ -54,15 +57,13 @@ export class HarvestPodPlatform {
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })
     }
     refreshHomeKit()
-    this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds, source)
+    this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds)
   }
 }
 
-export function startPolling(state, refreshHomeKit, seconds, source) {
-  // Native polls are at least five minutes apart. The local database can
-  // support reads every five seconds without contacting the Pod.
-  const minimum = source === 'logger-db' ? 5 : 300
-  const base = Number.isInteger(seconds) && seconds >= minimum && seconds <= 3600 ? seconds : 300
+export function startPolling(state, refreshHomeKit, seconds) {
+  // Existing faster intervals fall back to five minutes on upgrade.
+  const base = Number.isInteger(seconds) && seconds >= 300 && seconds <= 3600 ? seconds : 300
   let delay = base
   let timer
   let stopped = false

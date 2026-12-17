@@ -60,3 +60,21 @@ jobs:
           ./gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts=--all "$root"
           ./gitleaks dir --redact=100 --ignore-gitleaks-allow "$root/.local-build/fixture.log"
           ./gitleaks dir --redact=100 --ignore-gitleaks-allow --max-archive-depth 2 archive
+
+  packed-linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - name: Pack, install and exercise the worker on Linux ARM64
+        run: |
+          test "$(node -p 'process.platform + "-" + process.arch')" = linux-arm64
+          npm run pack:local
+          npm install --no-audit --no-fund --no-save --prefix .local-build/arm64-consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
+          node test/packed-install.mjs .local-build/arm64-consumer

@@ -2,7 +2,8 @@ import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mj
 import { calendarDate } from '../core/logger-db.mjs'
 import { instruments } from '../core/presentation.mjs'
 import { costSentence, flowSentence, healthSentence, houseSentence, pumpSentence, recoverySentence, waterSentence } from './sentences.mjs'
-import { costReport, heatRuntime, observedFlow, privateEvidence, recoveryReport } from './history.mjs'
+import { flowSummary, heatRuntime } from '../core/history.mjs'
+import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 
 const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
 const range = { from: stamp, to: stamp }
@@ -24,7 +25,7 @@ const tools = [
     }),
   makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read mixed hot water temperature and domestic flow.',
     ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow']),
-  makeTool('heat_pump_state', instruments[5].name, 'Read run state, watts and observed logger runtime. The default runtime window starts at midnight UTC.',
+  makeTool('heat_pump_state', instruments[5].name, 'Read run state, watts and observed runtime. The default runtime window starts at midnight UTC.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
   makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
     ["What's the house asking for, and how's the Pod handling it?"], ['HeatCall', 'HeatPump']),
@@ -48,9 +49,9 @@ const tools = [
     ['Is someone in the shower?'], ['WaterFlow']),
   makeTool('hot_water_running', 'Hot water running', 'Answer yes or no from the latest hot water flow in gallons per minute when a fresh sample is available.',
     ['Is the hot water running?'], ['WaterFlow']),
-  makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent logger history.',
+  makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent observations.',
     ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
-  makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent logger measurements and give the assumed EV2-A cheap window when idle.',
+  makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent measurements and give the assumed EV2-A cheap window when idle.',
     ['How long is it going to take to refill the tank?'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
 ]
 
@@ -78,9 +79,9 @@ const availability = (value) => value === null || value === undefined ? 'unavail
 const unavailable = (reason, sentence) => ({ availability: 'unavailable', reason, sentence })
 const unknownTool = () => unavailable('unknown_tool', "I don't know how to answer that one yet.")
 
-async function loggerHistory(state, from, to) {
+async function queryHistory(read, from, to) {
   try {
-    return await state.history(from, to)
+    return await read(from, to)
   } catch (error) {
     // Keep input and query limits visible. A dead logger provides no history coverage.
     if (error.code === 'invalid_range' || error.code === 'history_limit') throw error
@@ -121,9 +122,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const start = new Date(today).setUTCHours(0, 0, 0, 0)
       const from = args.from ?? new Date(start).toISOString()
       const to = args.to ?? today.toISOString()
-      const rows = state.history && (args.from || today.valueOf() > start)
-        ? await loggerHistory(state, from, to) : null
-      const runtime = rows ? heatRuntime(rows) : null
+      const runtime = state.history && (args.from || today.valueOf() > start)
+        ? await queryHistory(state.runtime ?? (async (...range) => heatRuntime(await state.history(...range))), from, to)
+        : null
       return { ...source, ...pump, availability: availability(pump?.running ?? runtime),
         sentence: pumpSentence(meta, pump, runtime), stage: null, runtime, runtimeWindow: runtime ? { from, to } : null }
     }
@@ -151,11 +152,11 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const { from, to } = args
       if (!state.history) return { ...source,
         ...unavailable('logger_history_required', "I need the logger's history to see when you used hot water.") }
-      const observations = await loggerHistory(state, from, to)
-      if (!observations) return { ...source, from, to, events: [], samples: 0,
-        ...unavailable('logger_history_unavailable', "I can't read the logger's flow history for that stretch.") }
-      const events = observedFlow(observations)
-      const samples = observations.filter((row) => row.WaterFlow.active !== null).length
+      const summary = await queryHistory(state.flow ?? (async (...range) => flowSummary(await state.history(...range))), from, to)
+      if (!summary) return { ...source, from, to, events: [], samples: 0,
+        ...unavailable('logger_history_unavailable', meta.source === 'logger-db'
+          ? "I can't read the logger's flow history for that stretch." : "I can't read my flow history for that stretch.") }
+      const { events, samples } = summary
       return { ...source, from, to, events, samples, availability: samples ? 'available' : 'unavailable',
         sentence: flowSentence(events, samples),
         method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }

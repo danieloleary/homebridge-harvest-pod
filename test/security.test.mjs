@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { readdirSync, renameSync } from 'node:fs'
+import { existsSync, readdirSync, renameSync } from 'node:fs'
+import { join } from 'node:path'
 import test from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { localEndpoint, localHttpServer } from '../packages/homebridge/http.mjs'
@@ -13,7 +14,7 @@ import { fake, fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
 const key = randomBytes(24).toString('hex')
 const range = { from: iso(fixtureTime), to: iso(fixtureTime + 1000) }
 
-test('only a local database may poll faster than five minutes', async (t) => {
+test('legacy intervals cannot schedule a poll faster than five minutes', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   for (const seconds of [0, 5, 299, '5', Infinity, 2 ** 32]) {
     const refresh = t.mock.fn(async () => ({ reachable: true, meta: { status: 'fresh' } }))
@@ -79,14 +80,10 @@ test('UI bounds native previews and restricts dashboard reads to local interface
 
 test('bridge history reads the poll snapshot without creating client scratch files', async (t) => {
   const { path } = loggerFixture(t)
-  const directory = scratch(t)
-  const previous = process.env.TMPDIR
-  process.env.TMPDIR = directory
-  t.after(() => {
-    if (previous === undefined) delete process.env.TMPDIR
-    else process.env.TMPDIR = previous
-  })
-  const transport = transportFor({ dbPath: path }, { retainSnapshot: true })
+  const storagePath = scratch(t)
+  const directory = join(storagePath, 'homebridge-harvest-pod')
+  const transport = transportFor({ dbPath: path }, { retainSnapshot: true, storagePath })
+  t.after(() => transport.close())
   const state = podState(transport, { now: () => fixtureTime })
   const ask = askTools(state)
   await assert.rejects(state.history(range.from, range.to), { code: 'logger_unavailable' })
@@ -94,7 +91,7 @@ test('bridge history reads the poll snapshot without creating client scratch fil
   assert.equal(beforePoll.availability, 'unavailable')
   assert.equal(beforePoll.reason, 'logger_history_unavailable')
   assert.equal(beforePoll.samples, 0)
-  assert.deepEqual(readdirSync(directory), [])
+  assert.equal(existsSync(directory), false)
   await state.refresh()
   await state.refresh()
   const files = readdirSync(directory)
@@ -103,7 +100,7 @@ test('bridge history reads the poll snapshot without creating client scratch fil
   assert.equal((await ask('flow_events', range)).samples, 1)
   await ask('heat_pump_state', range)
   assert.deepEqual(readdirSync(directory), files)
-  transport.close()
+  await transport.close()
   assert.deepEqual(readdirSync(directory), [])
 })
 

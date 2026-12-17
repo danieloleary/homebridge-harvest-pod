@@ -146,6 +146,7 @@
     for (const input of form.querySelectorAll('[name]')) {
       const value = saved[input.name]
       if (input.type === 'checkbox') input.checked = value === true
+      else if (input.name === 'pollIntervalSeconds' && Number.isInteger(value) && value < 300) input.value = 300
       else if (value !== undefined) input.value = value
     }
     form.elements.transport.value = saved.transport ?? (saved.dbPath ? 'logger-db' : 'native')
@@ -229,7 +230,7 @@
     })
     if (saved.listenerEnabled) {
       void refresh()
-      setInterval(refresh, 15_000)
+      setInterval(refresh, 300_000)
     } else {
       render(null, { unavailable: 'Test Connection to load a reading' })
     }
@@ -278,7 +279,7 @@
         render(null)
         byId('age').textContent = 'Connection interrupted.'
       })
-    }, 15_000)
+    }, 300_000)
   }
 
   const theme = matchMedia('(prefers-color-scheme: dark)')

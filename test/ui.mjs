@@ -140,7 +140,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
     retained: 'labelPassword' in window.stagedConfig,
     interval: window.stagedConfig.pollIntervalSeconds,
     bridge: window.stagedConfig._bridge,
-  })), { forwarded: false, retained: false, interval: 60, bridge: { name: 'Scratch Child' } })
+  })), { forwarded: false, retained: false, interval: 300, bridge: { name: 'Scratch Child' } })
   assert.equal(preview.answers.showers_available.gal_per_shower, 12)
   assert.equal(preview.answers.showers_available.reserve_gal, 0)
   assert.equal(preview.answers.showers_available.showers_available, 4)

@@ -10,7 +10,7 @@ class HarvestSettings extends HomebridgePluginUiServer {
     this.onRequest('/presentation', async () => ({ tokens: designTokens, instruments }))
     this.onRequest('/pairing', () => pairingView(this.homebridgeStoragePath, this.homebridgeConfigPath))
     this.onRequest('/new-key', async () => randomBytes(24).toString('hex'))
-    this.onRequest('/preview', previewHandler())
+    this.onRequest('/preview', previewHandler(Date.now, this.homebridgeStoragePath))
     this.onRequest('/dashboard', (config) => dashboard(config))
     this.ready()
   }

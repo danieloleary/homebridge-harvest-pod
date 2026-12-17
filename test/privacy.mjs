@@ -28,6 +28,7 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
   const config = { host, listenerEnabled: true, listenerPort, agentToken: randomBytes(24).toString('hex'),
     pollIntervalSeconds: 5 }
   const api = new HomebridgeAPI()
+  api.user.storagePath = () => storage
   let polls = 0
   const completed = [Promise.withResolvers(), Promise.withResolvers()]
   t.mock.timers.enable({ apis: ['setTimeout'] })
@@ -37,7 +38,7 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
     },
     warn(line) { completed[polls]?.reject(new Error(JSON.parse(line).event)) },
   }, config, api)
-  t.after(() => api.emit('shutdown'))
+  t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
   api.emit('didFinishLaunching')
   await once(platform.server, 'listening')
   console.log('Pod', host, 'listener', listenerPort)
