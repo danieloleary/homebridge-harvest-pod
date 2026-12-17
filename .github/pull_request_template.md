@@ -1,16 +1,20 @@
-## What changes for owners
+## What changed and why
 
-<!-- One or two plain sentences. If nothing owner-facing changes, say so. -->
+<!-- Describe the problem and the change that fixes it. -->
 
-## Evidence
+## What owners will notice
 
-- [ ] `npm run test:coverage` passes (paste the summary line)
-- [ ] New behavior has a fixture that fails without this change
-- [ ] `CHANGELOG.md` updated if owners would notice
-- [ ] No secrets or credential claims in code, tests, or docs
-- [ ] Polling stays at or above the five-minute floor with backoff
+<!-- Give a before-and-after example or say that behavior is unchanged. -->
 
-## Notes
+## Fixture evidence
 
-<!-- Anything a reviewer should check by hand: live readback, upgrade path,
-     Apple Home behavior. -->
+<!-- Name the synthetic scenario, expected and actual results, Node version,
+     test counts, coverage and canary result. Never paste keys or label passwords. -->
+
+## Checklist
+
+- [ ] Added a regression fixture for changed behavior.
+- [ ] Ran `npm run test:coverage` and the [synthetic canary](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md).
+- [ ] Checked the candidate and sample logs for secrets and banned strings using the Verify workflow checks.
+- [ ] Used only unauthenticated Pod GETs and kept polls at least 300 seconds apart with backoff.
+- [ ] Updated affected docs and the changelog for owner-visible changes.
