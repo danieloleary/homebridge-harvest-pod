@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Harv now answers all 15 MCP tools in plain language alongside the readings.
+
 ## 1.1.0
 
 - Baths join showers: the capacity answer now counts the kids shared bath, and a long evening tub fill reads as a likely bath.

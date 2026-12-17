@@ -32,6 +32,31 @@ test('MCP lists the 10 original Ask tools and five additions with catalog uttera
   }
 })
 
+test('every catalog tool gives Harv a top-level sentence with or without fresh readings', async (t) => {
+  let clock = fixtureTime
+  const now = () => clock
+  const { host } = await fake(t, { scenario: 'heat-call', now })
+  const state = podState(transportFor({ host }), { now })
+  const ask = askTools(state, { now })
+  const range = { from: iso(fixtureTime - minute), to: iso(fixtureTime) }
+  for (const status of ['unavailable', 'fresh', 'stale']) {
+    if (status === 'fresh') await state.refresh()
+    if (status === 'stale') clock += 16 * minute
+    assert.equal(state.read().meta.status, status)
+    for (const { name, inputSchema } of toolDefinitions) {
+      const result = await ask(name, inputSchema.required?.includes('from') ? range : {})
+      const context = `${name} (${status})`
+      assert.notEqual(result.reason, 'unknown_tool', context)
+      assert.equal(typeof result.sentence, 'string', context)
+      assert.ok(result.sentence.trim(), context)
+      if (status === 'stale' && ['hot_water_now', 'heat_pump_state', 'house_calls', 'system_health'].includes(name)) {
+        assert.match(result.sentence, /16 minutes old/, context)
+        assert.match(result.sentence, /stale/, context)
+      }
+    }
+  }
+})
+
 test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and health', async (t) => {
   let clock = fixtureTime
   const { host, pod } = await fake(t, { scenario: 'heat-call', now: () => clock })
@@ -46,10 +71,16 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   assert.equal(water.temperatureF, 120.1)
   assert.equal(water.active, false)
   assert.equal(water.gallonsPerMinute, 0)
-  assert.equal((await ask('heat_pump_state')).running, true)
+  assert.equal(water.sentence, "I'm seeing hot water at 120.1 degrees Fahrenheit and a flow of 0 gpm.")
+  const pump = await ask('heat_pump_state')
+  assert.equal(pump.running, true)
+  assert.equal(pump.sentence, "Yes, the heat pump's running and drawing 879 watts.")
+  assert.equal((await ask('house_calls')).sentence, "The thermostat's asking for heat, and I'm sending heat to the house.")
   assert.equal((await ask('house_calls')).heatRequested, true)
   const schedule = await ask('schedule_read')
   assert.equal(schedule.ratePlan, 'Example TOU')
+  assert.equal(schedule.sentence, "I can see the Example TOU rate plan, but I can't read the schedule or reserve yet.")
+  assert.equal((await ask('system_health')).sentence, 'I can reach the Pod, and my latest reading is fresh.')
   assert.equal(schedule.reserve, null)
   assert.equal(schedule.intervals, null)
   assert.equal((await ask('system_health')).firmwareKnown, true)
@@ -77,6 +108,8 @@ test('logger Ask estimates draws and runtime and does not fill unobserved gaps',
   const ask = askTools(state, { now: () => clock })
   await state.refresh()
   const flow = await ask('flow_events', { from, to })
+  assert.equal(flow.sentence, 'I saw 2 hot water draws, but I missed part of one.')
+  assert.equal((await ask('heat_pump_state')).sentence, "No, the heat pump isn't running, and I'm seeing 0 watts.")
   assert.equal(flow.events.length, 2)
   assert.equal(flow.events[0].gallons, 3)
   assert.equal(flow.events[0].seconds, 120)
@@ -85,6 +118,23 @@ test('logger Ask estimates draws and runtime and does not fill unobserved gaps',
   assert.deepEqual((await ask('heat_pump_state', { from, to })).runtime, { coveredSeconds: 120, runtimeSeconds: 120 })
   assert.equal((await ask('system_health')).podReachable, null)
   await assert.rejects(ask('flow_events', { from: 'yesterday', to }), { code: 'invalid_range' })
+})
+
+test('missing pump power keeps observed runtime separate from the current state', async (t) => {
+  const now = () => fixtureTime + 2 * minute
+  const { path } = loggerFixture(t, { rows: [
+    { power: 500 }, { time: fixtureTime + minute, power: 0 }, { time: now(), power: null },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now })
+  await state.refresh()
+  const ask = askTools(state, { now })
+  const pump = await ask('heat_pump_state')
+  assert.equal(pump.running, null)
+  assert.equal(pump.sentence, "I can't tell if the heat pump is running now, but it ran for 60 of the 60 seconds I observed.")
+  const from = iso(fixtureTime)
+  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see any hot water draws in those readings.")
+  assert.equal((await ask('flow_events', { from: iso(fixtureTime - minute), to: from })).sentence,
+    "I don't have any flow readings for that stretch.")
 })
 
 test('recovery and priced electricity use paired evidence with observation age and coverage', async (t) => {
@@ -101,10 +151,12 @@ test('recovery and priced electricity use paired evidence with observation age a
   const state = podState({ source: 'logger-db' }, { now })
   const ask = askTools(state, { now, evidencePath })
   const recovery = await ask('last_night_recovery', { date: '2026-01-01' })
+  assert.equal(recovery.sentence, 'That morning, I saw 67 degrees Fahrenheit in the room with the thermostat set to 69 degrees Fahrenheit.')
   assert.equal(recovery.rooms[0].differenceF, -2)
   assert.equal(recovery.rooms[0].metTarget, false)
   assert.equal(recovery.rooms[0].ageSeconds, 3600)
   const cost = await ask('cost_truth', { from, to })
+  assert.equal(cost.sentence, 'I counted 0.8 USD in heating costs, but my readings cover only 30 of 60 minutes.')
   assert.equal(cost.cost, 0.8)
   assert.equal(cost.coveredSeconds, 1800)
   assert.equal(cost.requestedSeconds, 3600)
@@ -195,6 +247,10 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   // Guests belong to the later planning surface and have no callable tool in this candidate.
   assert.equal(listing.tools.some(({ name }) => name === 'guest_ready'), false)
   const guests = await client.callTool({ name: 'guest_ready' })
+  assert.match(guests.structuredContent.sentence, /I don't know/)
+  const invalid = await client.callTool({ name: 'flow_events', arguments: {} })
+  assert.equal(invalid.isError, true)
+  assert.match(invalid.structuredContent.sentence, /I couldn't/)
   assert.equal(guests.isError, true)
   assert.equal(guests.structuredContent.reason, 'unknown_tool')
   assert.equal((await client.callTool({ name: 'set_reserve' })).isError, true)
