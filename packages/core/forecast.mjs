@@ -6,6 +6,10 @@ const DAY_MS = 24 * HOUR_MS
 const EVENING_MS = 8 * HOUR_MS
 const HISTORY_EVENINGS = 7
 const MIN_EVENINGS = 3
+// Allow routine logger misses (up to 15% of the evening), but a single
+// outage over 45 minutes could hide an entire stretch of evening use.
+const MIN_COVERAGE = 0.85
+const MAX_UNCOVERED_MS = 45 * MINUTE_MS
 const pacificClock = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric',
   hour: 'numeric', hourCycle: 'h23',
@@ -39,7 +43,7 @@ export async function recentHistory(history, observation) {
   const to = new Date(observation.time + 1).toISOString()
   // Read only through the snapshot's observation time, even if the logger has newer rows.
   const rows = await history(from, to)
-  const evenings = ends.map((end) => eveningIntervals(rows, end)).filter((intervals) => intervals !== null)
+  const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
   return { evenings, charging: measureCharging(rows, weekStart) }
 }
 
@@ -47,6 +51,7 @@ function eveningIntervals(rows, end) {
   const start = end - EVENING_MS
   const intervals = []
   let covered = 0
+  let lastCovered = start
   for (let index = 1; index < rows.length; index++) {
     const before = rows[index - 1]
     const after = rows[index]
@@ -54,13 +59,18 @@ function eveningIntervals(rows, end) {
     const to = Math.min(after.time, end)
     if (from >= to) continue
     const rate = before.WaterFlow.gallonsPerMinute
-    // A missed sample or missing reading could hide a draw, so exclude the whole evening.
+    // Never extend a rate across a missed sample or an unknown endpoint.
     if (after.time - before.time >= MAX_SAMPLE_GAP_MS || rate === null ||
-        after.WaterFlow.gallonsPerMinute === null) return null
+        after.WaterFlow.gallonsPerMinute === null) continue
+    // Consecutive missing intervals form one gap, including at either edge.
+    if (from - lastCovered > MAX_UNCOVERED_MS) return null
+    lastCovered = to
     intervals.push({ from: from - end, to: to - end, rate })
     covered += to - from
   }
-  return covered === EVENING_MS ? intervals : null
+  const coverage = covered / EVENING_MS
+  if (coverage < MIN_COVERAGE || end - lastCovered > MAX_UNCOVERED_MS) return null
+  return { end, intervals, coverage }
 }
 
 export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings }) {
@@ -70,6 +80,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
     soc_gal: charge, reserve_gal: reserve, reserve_source: capacity.reserve_source, gallons_above_reserve: usable,
     cheap_window_starts_at: new Date(window.start).toISOString(), cheap_window_open: window.open,
     complete_evenings: evenings.length, lookback_evenings: HISTORY_EVENINGS, minimum_evenings: MIN_EVENINGS,
+    evenings: evenings.map(({ end, coverage }) => ({
+      ends_at: new Date(end).toISOString(), coverage_percent: coverage * 100, estimated: coverage < 1,
+    })),
     assumed_rate_plan: 'PG&E EV2-A',
   }
 
@@ -86,19 +99,24 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   }
   if (evenings.length < MIN_EVENINGS) {
     return { ...result, reason: 'insufficient_evening_history',
-      sentence: `I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings fully sampled and need at least ${MIN_EVENINGS}.` }
+      sentence: `I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings with enough readings and need at least ${MIN_EVENINGS}.` }
   }
 
   // Start at the charge reading, so a draw since that reading is still in the budget.
   const from = observation.time - window.start
-  const totals = evenings.map((intervals) => intervals.reduce((sum, interval) =>
-    sum + Math.max(0, interval.to - Math.max(from, interval.from)) / MINUTE_MS * interval.rate, 0))
-  // Use the largest observed draw and round up to whole gallons for a cautious estimate.
+  const totals = evenings.map(({ intervals, coverage }) => {
+    const observed = intervals.reduce((sum, interval) =>
+      sum + Math.max(0, interval.to - Math.max(from, interval.from)) / MINUTE_MS * interval.rate, 0)
+    return observed / coverage
+  })
+  const caveat = result.evenings.some((evening) => evening.estimated)
+    ? ' This estimate leans on partial evenings.' : ''
+  // Use the largest adjusted draw and round up to whole gallons for a cautious estimate.
   const estimate = Math.ceil(Math.max(...totals))
   const lasts = charge >= reserve && estimate <= usable
   const budget = `I've got ${charge} gallons in the tank and a ${reserve}-gallon ${reserveLabel} reserve.`
   const judgment = lasts ? "Yes, I estimate we'll have our reserve tucked away" : 'No, my estimate puts us below reserve'
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
-    sentence: `${judgment} when the assumed EV2-A cheap window opens at midnight Pacific. ${budget} From ${evenings.length} sampled evenings, I'd expect up to ${estimate} gallons of hot water use, assuming similar use and no space heating or standby losses.` }
+    sentence: `${judgment} when the assumed EV2-A cheap window opens at midnight Pacific. ${budget} From ${evenings.length} sampled evenings, I'd expect up to ${estimate} gallons of hot water use, assuming similar use and no space heating or standby losses.${caveat}` }
 }

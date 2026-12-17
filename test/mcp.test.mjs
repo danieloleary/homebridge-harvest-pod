@@ -258,8 +258,8 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
 
 test('the forecaster rejects gapped, missing, and old evening data before judging reserve', async (t) => {
   const rows = [
-    ...sampledEvening(8, 90), ...sampledEvening(5, 90).map((row, index) => index === 24 ? { ...row, draw: null } : row),
-    ...sampledEvening(4, 90).filter((_, index) => index !== 25),
+    ...sampledEvening(8, 90), ...sampledEvening(5, 90).map((row, index) => index >= 24 && index <= 32 ? { ...row, draw: null } : row),
+    ...sampledEvening(4, 90).filter((_, index) => index < 25 || index > 33),
     ...sampledEvening(2, 35), ...sampledEvening(1, 40),
     { ...midCharge, time: familyTime, gallons: 99 },
   ]
@@ -273,7 +273,7 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(thin.complete_evenings, 2)
   assert.equal(thin.lasts_to_next_charge, null)
   assert.equal(thin.estimated_draw_gal, null)
-  assert.equal(thin.sentence, "I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have 2 of the last 7 evenings fully sampled and need at least 3.")
+  assert.equal(thin.sentence, "I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have 2 of the last 7 evenings with enough readings and need at least 3.")
 
   for (const row of sampledEvening(3, 30)) write(row)
   clock += minute

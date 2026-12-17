@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { podState, transportFor } from '../packages/core/index.mjs'
+import { askTools } from '../packages/mcp/index.mjs'
+import { loggerFixture } from './support.mjs'
+import { familyTime, midCharge, minute, sampledEvening } from './fixtures/brain.mjs'
+
+// Omit the interior of each gap, keeping samples at both boundaries.
+async function forecast(t, { gaps = [], nulls = [], gallons = 36 } = {}) {
+  const evening = sampledEvening(1, gallons)
+  const start = evening[0].time
+  const times = new Set(evening.map(({ time }) => (time - start) / minute))
+  for (const boundary of gaps.flat()) times.add(boundary)
+  const rows = [...times].sort((a, b) => a - b)
+    .filter((time) => !gaps.some(([from, to]) => time > from && time < to))
+    .map((time) => ({
+      time: start + time * minute,
+      draw: nulls.includes(time) ? null : evening[time / 5]?.draw ?? 0,
+    }))
+  const { path } = loggerFixture(t, { rows: [
+    ...sampledEvening(3, 20), ...sampledEvening(2, 25), ...rows,
+    { ...midCharge, time: familyTime, gallons: 99 },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => familyTime })
+  await state.refresh()
+  return askTools(state)('will_it_last')
+}
+
+test('a perfect evening counts without scaling', async (t) => {
+  const result = await forecast(t)
+  assert.deepEqual(result.evenings[0], {
+    ends_at: '2026-01-04T08:00:00.000Z', coverage_percent: 100, estimated: false,
+  })
+  assert.equal(result.estimated_draw_gal, 36)
+  assert.doesNotMatch(result.sentence, /partial/)
+})
+
+test('90% coverage scales the remaining draw before comparing it with reserve', async (t) => {
+  const result = await forecast(t, { gaps: [[0, 14], [200, 220], [466, 480]] })
+  assert.equal(result.complete_evenings, 3)
+  assert.equal(result.evenings[0].coverage_percent, 90)
+  assert.equal(result.evenings[0].estimated, true)
+  assert.equal(result.estimated_draw_gal, 40)
+  assert.equal(result.lasts_to_next_charge, false)
+  assert.match(result.sentence, /From 3 sampled evenings, I'd expect up to 40 gallons/)
+  assert.match(result.sentence, /estimate leans on partial evenings/)
+})
+
+test('76% coverage fails even with each gap below 45 minutes', async (t) => {
+  const result = await forecast(t, { gaps: [[0, 40], [200, 240], [300, 335.2]] })
+  assert.equal(result.complete_evenings, 2)
+  assert.equal(result.reason, 'insufficient_evening_history')
+})
+
+test('one 50-minute gap disqualifies an otherwise well sampled evening', async (t) => {
+  const result = await forecast(t, { gaps: [[200, 250]] })
+  assert.equal(result.complete_evenings, 2)
+  assert.equal(result.estimated_draw_gal, null)
+})
+
+test('a null stretch removes adjoining intervals and is disclosed even when another evening wins', async (t) => {
+  const result = await forecast(t, { nulls: [175, 180, 185], gallons: 50 })
+  assert.equal(result.evenings[0].coverage_percent, 460 / 480 * 100)
+  assert.equal(result.estimated_draw_gal, 25)
+  assert.match(result.sentence, /partial evenings/)
+})
+
+test('85% coverage and a 45-minute gap are inclusive, including at midnight', async (t) => {
+  const result = await forecast(t, { gaps: [[0, 27], [435, 480]] })
+  assert.equal(result.evenings[0].coverage_percent, 85)
+  assert.equal(result.estimated_draw_gal, 43)
+})
