@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Homebridge setup and troubleshooting
+    url: https://github.com/danieloleary/homebridge-harvest-pod#homebridge-onboarding
+    about: Check pairing, connection types, and stale readings before opening a bug.
+  - name: Harvest Thermal FAQ
+    url: https://docs.harvest-thermal.com/support/faqs/
+    about: Ask about the Pod, its settings, and Harvest Thermal support.

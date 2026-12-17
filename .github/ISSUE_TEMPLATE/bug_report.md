@@ -3,14 +3,26 @@ name: Bug report
 about: Report a problem with Harvest Pod for Homebridge
 ---
 
+**Never paste your owner access key or Pod label password**, even in a
+screenshot. Use synthetic examples and redact private details before posting.
+
 ## What happened?
 
-Describe what you saw, what you expected, and how to reproduce it.
+What did you expect, what did you see, and how can we reproduce it? Which
+surface was affected (Homebridge, Apple Home, Siri, the dashboard, or MCP)?
+Does it happen every time?
 
 ## Setup
 
-Include the plugin, Homebridge, and Node.js versions, the connection type
-(Native Pod or Segmented network), and the affected surface.
+- Plugin version:
+- Homebridge version:
+- Node.js version:
+- Transport (Native Pod or Segmented network / `logger-db`):
+- Pod firmware version (if known):
 
-Use synthetic examples. Remove addresses, credentials, pairing details, and
-household readings from logs and screenshots before posting.
+## Redacted Homebridge logs
+
+Share a short excerpt around startup, the first failure, and recovery if it
+occurred. Keep event names, error codes, sanitized messages, and time offsets.
+Remove keys, passwords, tokens, pairing material, device identifiers, network
+addresses, local paths, and household readings.
