@@ -18,7 +18,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(tank.equivalentGallons, 110)
   assert.equal(tank.tank_temp_f, 140)
   assert.equal(tank.hot_water_temp_f, 118)
-  assert.match(tank.sentence, /50 percent.*110 gallons.*tank temperature is 140.*hot water temperature is 118/)
+  assert.match(tank.sentence, /50 percent.*about 110 gallons of hot water equivalent.*tank is 140 degrees Fahrenheit.*hot water is 118 degrees Fahrenheit/)
   assert.deepEqual(showers, {
     availability: 'available', showers_available: 5, baths_available: 1, showers_after_one_bath: 2,
     soc_gal: 110, reserve_gal: 60, reserve_source: 'default', gallons_above_reserve: 50,
@@ -27,6 +27,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
 
   assert.equal(running.in_use, true)
   assert.equal(running.hot_water_gpm, 2)
+  assert.equal(running.sentence, "Yes, hot water's flowing. My latest hot water flow reading is 2 gpm.")
   assert.equal(shower.in_use, true)
   assert.equal(shower.sustained, true)
   assert.equal(shower.likely_shower, true)
@@ -36,7 +37,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(shower.approximate_gallons, 10) // 0.5 gpm × 5 min + 1.5 gpm × 5 min.
   assert.equal(shower.flow_samples, 3)
   assert.equal(shower.nominal_sample_minutes, 5)
-  assert.match(shower.sentence, /^Likely a shower\..*About 10 minutes and 10 gallons.*every 5 minutes/)
+  assert.match(shower.sentence, /^That's likely a shower\..*about 10 minutes and 10 gallons.*every 5 minutes/)
   assert.deepEqual(readFileSync(path), before)
 })
 
@@ -53,7 +54,7 @@ test('a faucet blip is running, and the shower estimate waits for three observed
   assert.equal(answers.shower_in_progress.draw_started_at, iso(fixtureTime))
   assert.equal(answers.shower_in_progress.minutes_so_far, 0)
   assert.equal(answers.shower_in_progress.approximate_gallons, null)
-  assert.match(answers.shower_in_progress.sentence, /^Hot water is running\..*need a second flowing sample/)
+  assert.match(answers.shower_in_progress.sentence, /^I can see hot water flowing\..*need a second flowing sample/)
 
   write({ time: fixtureTime + 2 * minute, draw: 0.75 })
   const short = (await state.refresh()).answers.shower_in_progress
@@ -88,7 +89,7 @@ test('zero flow, flow below the draw threshold, and a missing rate are distinct'
   const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
   const { answers } = await state.refresh()
   assert.deepEqual(answers.hot_water_running, {
-    availability: 'available', in_use: false, hot_water_gpm: 0, sentence: 'No. The latest hot water flow is 0 gpm.',
+    availability: 'available', in_use: false, hot_water_gpm: 0, sentence: 'No. My latest hot water flow reading is 0 gpm.',
   })
   assert.equal(answers.shower_in_progress.draw_started_at, null)
   assert.equal(answers.shower_in_progress.likely_shower, false)
@@ -96,11 +97,12 @@ test('zero flow, flow below the draw threshold, and a missing rate are distinct'
   const low = (await state.refresh()).answers.hot_water_running
   assert.equal(low.in_use, false)
   assert.equal(low.hot_water_gpm, 0.2999)
-  assert.equal(low.sentence, 'No. The latest hot water flow is 0.2999 gpm.')
+  assert.equal(low.sentence, 'No. My latest hot water flow reading is 0.2999 gpm.')
   write({ draw: null })
   const missing = (await state.refresh()).answers
   assert.equal(missing.hot_water_running.in_use, null)
   assert.equal(missing.hot_water_running.hot_water_gpm, null)
+  assert.equal(missing.hot_water_running.sentence, "I can't tell if the hot water is running. I don't have a flow reading.")
   assert.equal(missing.shower_in_progress.likely_shower, null)
 })
 
@@ -118,7 +120,7 @@ test('stale observations keep the last tank reading and withhold current shower 
   assert.equal(meta.observedAt, iso(fixtureTime))
   assert.equal(meta.ageSeconds, 16 * 60)
   assert.equal(answers.tank_state.equivalentGallons, 110)
-  assert.match(answers.tank_state.sentence, /last Thermal Battery reading was.*16 minutes ago.*tank temperature was/)
+  assert.match(answers.tank_state.sentence, /last Thermal Battery reading is stale.*16 minutes ago.*tank was/)
   assert.equal(answers.showers_available.showers_available, null)
   assert.equal(answers.showers_available.gallons_above_reserve, null)
   assert.equal(answers.showers_available.baths_available, null)
@@ -131,7 +133,7 @@ test('stale observations keep the last tank reading and withhold current shower 
   assert.equal(answers.hot_water_running.hot_water_gpm, null)
   for (const name of ['showers_available', 'shower_in_progress', 'hot_water_running']) {
     assert.equal(answers[name].availability, 'unavailable')
-    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 16 minutes old/)
+    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 16 minutes old, so it's stale/)
   }
   clock += minute
   assert.match(state.read().answers.hot_water_running.sentence, /17 minutes old/)
@@ -168,7 +170,7 @@ test('native properties, configured overrides, and zero gallons above reserve fe
   const bathOnly = (await tinyShower.refresh()).answers.showers_available
   assert.equal(bathOnly.showers_available, null)
   assert.equal(bathOnly.baths_available, 1)
-  assert.match(bathOnly.sentence, /^An estimated 1 shared bath\./)
+  assert.match(bathOnly.sentence, /^I'd budget for an estimated 1 shared bath\./)
 })
 
 test('native draw estimates use distinct Pod timestamps and reset across idle samples', async (t) => {

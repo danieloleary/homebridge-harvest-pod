@@ -50,18 +50,18 @@ function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
   const baths = fullUses(aboveReserve, GALLONS_PER_SHARED_BATH)
   const showers = fullUses(aboveReserve, perShower)
   const afterBath = baths > 0 ? fullUses(aboveReserve - GALLONS_PER_SHARED_BATH, perShower) : null
-  let sentence = 'The shower and bath counts are unavailable because the tank gallons are unavailable.'
+  let sentence = "I can't count showers or baths without a tank reading in gallons."
   if (meta.status === 'stale') {
-    sentence = `The shower and bath counts are unavailable. The last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old.`
+    sentence = `My last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale. I need a fresh reading to count showers and baths.`
   } else if (baths !== null || showers !== null) {
     const counts = []
     if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
     if (baths !== null) counts.push(`${baths} shared ${uses(baths, 'bath')}`)
     const capacity = counts.join(' or ')
-    const together = afterBath === null ? '' : ` One shared bath leaves room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
-    sentence = `An estimated ${capacity}.${together} About ${round(aboveReserve, 2)} gallons above the ${reserve}-gallon ${reserveLabels[reserveSource]} reserve, using estimates of ${perShower} gallons per shower and ${GALLONS_PER_SHARED_BATH} gallons per shared bath.`
+    const together = afterBath === null ? '' : ` After one shared bath, I'd have room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
+    sentence = `I'd budget for an estimated ${capacity}.${together} I've got about ${round(aboveReserve, 2)} gallons above the ${reserve}-gallon ${reserveLabels[reserveSource]} reserve. I use estimates of ${perShower} gallons per shower and ${GALLONS_PER_SHARED_BATH} gallons per shared bath.`
   } else if (aboveReserve !== null) {
-    sentence = 'The shower and bath counts are too large to report.'
+    sentence = "Those shower and bath counts are too big for me to report."
   }
   return { availability: availability(baths ?? showers), showers_available: showers, baths_available: baths,
     showers_after_one_bath: afterBath, soc_gal: soc, reserve_gal: reserve, reserve_source: reserveSource,
@@ -74,9 +74,9 @@ function drawAnswers(observation, meta, draw) {
   const current = { availability: availability(inUse), in_use: inUse, hot_water_gpm: gpm }
   const roundedGpm = gpm === null ? null : round(gpm, 3)
   const spokenGpm = isDraw(roundedGpm) === inUse ? roundedGpm : gpm
-  const stale = meta.status === 'stale' ? `The last flow reading is ${Math.floor(meta.ageSeconds / 60)} minutes old.` : 'A flow reading is unavailable.'
+  const stale = meta.status === 'stale' ? `My last flow reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale.` : "I don't have a flow reading."
   const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${stale}`
-    : `${inUse ? 'Yes' : 'No'}. The latest hot water flow is ${spokenGpm} gpm.`
+    : `${inUse ? "Yes, hot water's flowing." : 'No.'} My latest hot water flow reading is ${spokenGpm} gpm.`
   const run = inUse ? draw : null
   const minutes = run ? (run.through - run.start) / MINUTE_MS : null
   const sustained = inUse === null ? null : (run?.sampleCount ?? 0) > 1
@@ -86,15 +86,15 @@ function drawAnswers(observation, meta, draw) {
   const gallons = sustained ? round(run.gallons, 2) : null
   const loggerSampling = meta.source === 'logger-db'
   let showerSentence = inUse === null ? `I can't tell if someone is in the shower. ${stale}`
-    : 'No hot water draw is showing in the latest sample.'
+    : "I don't see a hot water draw in my latest reading."
   if (run) {
-    const firstSeen = `First seen at ${clock.format(run.start)}.`
+    const firstSeen = `I first saw flow at ${clock.format(run.start)}.`
     const duration = round(minutes, 2)
     const estimate = sustained
-      ? `About ${duration} ${minute(duration)} and ${gallons} gallons through the latest sample.`
-      : 'Duration and gallon estimates need a second flowing sample.'
-    const cadence = loggerSampling ? `The logger samples about every ${LOGGER_SAMPLE_MINUTES} minutes.` : 'Flow is sampled periodically.'
-    const activity = likelyBath ? 'Likely a bath fill.' : likelyShower ? 'Likely a shower.' : 'Hot water is running.'
+      ? `That's about ${duration} ${minute(duration)} and ${gallons} gallons through my latest reading.`
+      : 'I need a second flowing sample to estimate the time and gallons.'
+    const cadence = loggerSampling ? `The logger gives me a flow reading about every ${LOGGER_SAMPLE_MINUTES} minutes.` : 'I get flow readings periodically.'
+    const activity = likelyBath ? "That's likely a bath fill." : likelyShower ? "That's likely a shower." : 'I can see hot water flowing.'
     showerSentence = `${activity} ${firstSeen} ${estimate} ${cadence}`
   }
   return {

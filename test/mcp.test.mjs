@@ -42,7 +42,7 @@ test('authenticated native Ask cases cover tank, water, heat pump, calls, schedu
   const tank = await ask('tank_state', { plannedGallons: 30 })
   assert.equal(tank.percent, 32)
   assert.equal(tank.equivalentGallons, 48.6)
-  assert.match(tank.sentence, /covers your planned/)
+  assert.match(tank.sentence, /I've got enough for the hot water you planned to use\./)
   const water = await ask('hot_water_now')
   assert.equal(water.temperatureF, 120.1)
   assert.equal(water.active, false)
@@ -150,7 +150,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   const siri = await read('/tank.json')
   assert.equal(siri.sentence, snapshot.answers.tank_state.sentence)
   assert.equal((await read('/sentence')).sentence, siri.sentence)
-  assert.match(siri.sentence, /covers your planned hot water/)
+  assert.match(siri.sentence, /I've got enough for the hot water you planned to use\./)
   assert.equal(siri.tank_charge_pct, 50)
   assert.equal(siri.tank_gal, 110)
   assert.equal(siri.tank_temp_f, 140)
@@ -158,7 +158,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.equal((await fetch(`${base}/sentence?question=unknown`, { headers })).status, 400)
 
   const planned = await client.callTool({ name: 'tank_state', arguments: { plannedGallons: 120 } })
-  assert.match(planned.structuredContent.sentence, /planned hot water use is above the current reading/)
+  assert.match(planned.structuredContent.sentence, /I'm short of the hot water you planned to use\./)
   const water = await client.callTool({ name: 'hot_water_now' })
   assert.deepEqual(water.structuredContent.shower_in_progress, snapshot.answers.shower_in_progress)
 
@@ -175,7 +175,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   const bath = water.structuredContent.shower_in_progress
   assert.equal(bath.likely_bath, true)
   assert.equal(bath.likely_shower, false)
-  assert.match(bath.sentence, /^Likely a bath fill[.].*About 10 minutes and 30 gallons.*every 5 minutes/)
+  assert.match(bath.sentence, /^That's likely a bath fill\..*about 10 minutes and 30 gallons.*every 5 minutes/)
   const events = await client.callTool({ name: 'flow_events', arguments: {
     from: iso(familyTime - 15 * minute), to: iso(familyTime + minute),
   } })
@@ -218,7 +218,7 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(thin.complete_evenings, 2)
   assert.equal(thin.lasts_to_next_charge, null)
   assert.equal(thin.estimated_draw_gal, null)
-  assert.equal(thin.sentence, "I don't have enough evening flow history to estimate whether the tank will last to midnight Pacific, with 2 of the last 7 evenings fully sampled and at least 3 needed.")
+  assert.equal(thin.sentence, "I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have 2 of the last 7 evenings fully sampled and need at least 3.")
 
   for (const row of sampledEvening(3, 30)) write(row)
   clock += minute
@@ -228,7 +228,7 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(short.estimated_draw_gal, 40)
   assert.equal(short.gallons_above_reserve, 39)
   assert.equal(short.lasts_to_next_charge, false)
-  assert.match(short.sentence, /^No, the estimate puts the tank below reserve/)
+  assert.match(short.sentence, /^No, my estimate puts us below reserve/)
   write({ ...midCharge, time: clock, gallons: 100 })
   await state.refresh()
   assert.equal((await ask('will_it_last')).lasts_to_next_charge, true)
