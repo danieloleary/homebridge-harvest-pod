@@ -1,4 +1,5 @@
 import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
+import { calendarDate } from '../core/logger-db.mjs'
 import { instruments } from '../core/presentation.mjs'
 import { costSentence, flowSentence, healthSentence, houseSentence, pumpSentence, recoverySentence, waterSentence } from './sentences.mjs'
 import { costReport, heatRuntime, observedFlow, privateEvidence, recoveryReport } from './history.mjs'
@@ -19,7 +20,7 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 const tools = [
   makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, tank and hot water temperatures, and readiness.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
-      plannedGallons: { type: 'number', minimum: 1, description: 'Planned demand in 110 °F equivalent US gallons.' },
+      plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
   makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read mixed hot water temperature and domestic flow.',
     ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow']),
@@ -58,14 +59,15 @@ export const toolDefinitions = tools.map(({ definition }) => definition)
 function checkInput(tool, args) {
   const { properties, required = [] } = tool.inputSchema
   if (!args || typeof args !== 'object' || Array.isArray(args) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(args)) ||
       required.some((key) => !Object.hasOwn(args, key)) ||
       Object.keys(args).some((key) => !Object.hasOwn(properties, key))) {
     throw new PodError('invalid_arguments', 'Use the input fields listed in the tool definition.')
   }
   for (const [key, value] of Object.entries(args)) {
     const field = properties[key]
-    if (typeof value !== field.type || (field.minimum && (!Number.isFinite(value) || value < field.minimum)) ||
-        (field.pattern && !new RegExp(field.pattern).test(value))) {
+    if (typeof value !== field.type || (field.minimum && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
+        (field.pattern && (!new RegExp(field.pattern).test(value) || !calendarDate(value)))) {
       throw new PodError('invalid_arguments', `Invalid ${key}.`)
     }
   }
