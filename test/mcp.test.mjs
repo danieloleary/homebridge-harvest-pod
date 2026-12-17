@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -383,4 +383,64 @@ test('refill withholds estimates for thin or interrupted history and unknown cap
   assert.equal(answer.sentence, "I don't have enough recent charging history to measure the refill rate.")
   assert.equal((await refill({ charge: 0, gallons: 0 })).reason, 'capacity_unavailable')
   assert.equal((await refill({ gallons: null })).soc_gal, null)
+})
+
+test('refill excludes null flow and a gap of exactly 7.5 minutes from the learned rate', async (t) => {
+  const interrupted = run(90, [80, 90, 100])
+  interrupted[1].draw = null
+  const gapped = run(60, [100, 110, 120])
+  gapped[2].time += 2.5 * minute
+  const refill = refillFixture(t, [...interrupted, ...gapped, ...run(30, [130, 131, 133])])
+  const answer = await refill({})
+  assert.equal(answer.charging_episodes, 1)
+  assert.equal(answer.charge_gal_per_hour, 18)
+  assert.equal(answer.minutes_to_full, 134)
+  const unknown = await refill({ power: 1200, draw: null })
+  assert.equal(unknown.charging, null)
+  assert.equal(unknown.reason, 'charging_unknown')
+  assert.equal(unknown.minutes_to_full, null)
+})
+
+test('refill counts exactly ten minutes at the week boundary and rounds a short wait up', async (t) => {
+  const week = 7 * 24 * 60
+  const refill = refillFixture(t, run(week + 5, [60, 80, 84, 90]))
+  // The first jump is outside the week. Ten gallons in ten minutes leaves
+  // just under a minute for the final fraction of a gallon.
+  const answer = await refill({ charge: 97, gallons: 30, power: 1200 })
+  assert.equal(answer.charge_gal_per_hour, 60)
+  assert.equal(answer.gallons_to_full, 0.93)
+  assert.equal(answer.minutes_to_full, 1)
+  assert.match(answer.sentence, /about 1 minute\./)
+})
+
+test('a lost logger returns a safe SDK error while the last observation still has its source age', async (t) => {
+  const directory = scratch(t)
+  const { path } = loggerFixture(t, { directory })
+  const now = () => fixtureTime + minute
+  const state = podState(transportFor({ dbPath: path }), { now })
+  await state.refresh()
+  renameSync(path, join(directory, 'offline.db'))
+  await state.refresh()
+  const agentToken = randomBytes(24).toString('hex')
+  const server = localHttpServer(state, { listenerPort: 0, agentToken })
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const base = `http://127.0.0.1:${server.address().port}`
+  const headers = { Authorization: `Bearer ${agentToken}` }
+  const client = new Client({ name: 'outage-test', version: '0.0.0' })
+  await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
+  t.after(() => client.close())
+  const result = await client.callTool({ name: 'flow_events', arguments: { from: iso(fixtureTime), to: iso(now()) } })
+  assert.equal(result.isError, true)
+  assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent)
+  assert.deepEqual(result.structuredContent, {
+    availability: 'unavailable', reason: 'logger_unavailable', sentence: "I couldn't get that answer for you.",
+    message: 'The logger database could not be found.',
+  })
+  const health = await client.callTool({ name: 'system_health' })
+  assert.partialDeepStrictEqual(health.structuredContent, {
+    status: 'fresh', ageSeconds: 60, loggerReadable: false, failure: { code: 'logger_unavailable' },
+  })
+  const tank = await client.callTool({ name: 'tank_state' })
+  assert.equal(tank.structuredContent.equivalentGallons, 48.6)
 })
