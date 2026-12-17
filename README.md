@@ -36,14 +36,14 @@ click **Install**, then follow [setup](#setup).
 
 ## What you get in Apple Home
 
-| Accessory | Shows |
-| --- | --- |
-| Thermal Battery | Charge percent. Low below 25%. |
-| Tank Temp | Tank temperature, plus charge in its details. |
-| Hot Water Temp | Hot water temperature. |
-| Water Flow | On while hot water is running. |
-| Heat Call | Open while the thermostat asks for heat. |
-| Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
+| Order | Accessory | Shows |
+| --- | --- | --- |
+| 1 | Thermal Battery | Charge percent. Low below 25%. |
+| 2 | Tank Temp | Tank temperature, plus charge in its details. |
+| 3 | Hot Water Temp | Hot water temperature. |
+| 4 | Water Flow | On while hot water is running. |
+| 5 | Heat Call | Open while the thermostat asks for heat. |
+| 6 | Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
 
 Keep them in one room, such as **Garage**. If Thermal Battery says
 **Not Supported**, that is Apple Home being Apple Home about a standalone
@@ -60,6 +60,15 @@ temperature?", "Is the heat pump on?"
    address. Click **Test Connection**, check the preview, save.
 3. Restart the child bridge when prompted. In Apple Home, tap
    **Add Accessory** and scan the QR code in plugin settings.
+
+**Setup progress** checks saved settings separately from the preview.
+Editing a field clears the preview. With local access enabled, settings
+can verify the child bridge and show its first fresh reading since startup.
+Choose **Check bridge and pairing** after scanning the QR code.
+
+**Reading health** shows which readings are available, when the source
+last observed them, and how many answers were available over the last
+five distinct observations. A preview covers only its own sample.
 
 Pod on a different network segment than Homebridge? Choose
 **Segmented network** and point the plugin at a local logger database
@@ -159,6 +168,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+See [CONTRIBUTING.md](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md). MIT license.
 
 **O'Leary Good, LLC**

@@ -29,6 +29,10 @@
     const { backdrop } = material
     const css = {
       ink, paper,
+      family: `-apple-system, "${type.appleFamily}", "${type.otherFamily}", system-ui, sans-serif`,
+      'hero-min': `${type.hero.sizePt.min}px`, 'hero-max': `${type.hero.sizePt.max}px`,
+      label: `${type.label.sizePt}pt`,
+      shadow: `${material.shadow.offsetXPx}px ${material.shadow.offsetYPx}px ${material.shadow.blurPx}px color-mix(in srgb, var(--ink) ${material.shadow.opacity * 100}%, transparent)`,
       'heat-low': heatGradient.lowCharge,
       'heat-high': heatGradient.highCharge,
       'water-light': waterGradient.surface,
@@ -92,18 +96,57 @@
     return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
   }
 
+  function nextAction(reading, logger) {
+    const code = reading?.failure?.code
+    if (code === 'busy') return 'Wait five minutes before the next Pod check.'
+    if (code === 'invalid_config') return logger ? 'Enter the full path to the logger database.' : 'Enter the local Pod address without a path.'
+    if (code === 'network_error') return 'Check that Homebridge can reach the Pod address on your network.'
+    if (code === 'logger_unavailable') return 'Check the database path as seen from Homebridge.'
+    if (code === 'logger_unreadable' || code === 'sqlite_error') return 'Select a readable Harvest database with a pod_status table.'
+    if (code === 'api_drift') return 'Check the source timestamp in the Homebridge drift log.'
+    if (reading?.meta?.status === 'stale') return logger ? 'Check when the logger last wrote a sample.' : 'Check the observation time on the Pod.'
+    if (!reading?.observation) return logger ? 'Check for a recent row in the logger database.' : 'Check the latest Pod poll in the Homebridge log.'
+    return ''
+  }
+
+  function health(reading, preview) {
+    const { meta, observation, recentQuality = [] } = reading ?? {}
+    const logger = meta?.source === 'logger-db'
+    byId('health').hidden = false
+    const sensors = [observation?.ThermalBattery?.percent, observation?.TankTemp?.fahrenheit,
+      observation?.HotWaterTemp?.fahrenheit, observation?.WaterFlow?.gallonsPerMinute,
+      observation?.HeatCall?.active, observation?.HeatPump?.running]
+    const present = sensors.filter(value => Number.isFinite(value) || typeof value === 'boolean').length
+    setText(byId('sensors'), observation ? `${present} of 6 reporting · ${meta.status}` : absent)
+    setText(byId('source'), (preview ? 'Preview · ' : '') + (logger ? 'Logger database' : meta?.source === 'native' ? 'Native Pod' : absent))
+    setText(byId('last-good'), meta?.observedAt ?? absent)
+    setText(byId('elapsed'), ageWords(meta?.ageSeconds))
+    const sum = key => recentQuality.reduce((total, sample) => total + sample[key], 0)
+    const count = recentQuality.length
+    setText(byId('quality'), count ? `${sum('available')} of ${sum('total')} available across ${count} ${count === 1 ? 'reading' : 'readings'} at sampling` : absent)
+    setText(byId('next-action'), reading ? nextAction(reading, logger) : '')
+  }
+
   function render(reading, { preview = false, unavailable = 'Waiting for an observation' } = {}) {
     const { observation, meta, siri } = reading ?? {}
     const status = meta?.status ?? 'unavailable'
     gauge.dataset.status = rows.dataset.status = age.dataset.status = status
     const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } =
       (status === 'unavailable' ? null : observation) ?? {}
+    if (reading || !byId('health').hidden) health(reading, preview)
+    const fresh = status === 'fresh'
+    const refill = reading?.answers?.time_to_full
+    const minutes = refill?.minutes_to_full
+    const baths = reading?.answers?.showers_available?.baths_available
+    setText(byId('refill'), !fresh || !Number.isFinite(minutes) ? absent
+      : minutes === 0 ? 'Already full' : `≈ ${minutes} min${refill.charging ? '' : ' once charging'}`)
+    setText(byId('baths'), fresh && Number.isFinite(baths) ? `≈ ${baths}` : absent)
     const percent = ThermalBattery?.percent
     const gallons = ThermalBattery?.equivalentGallons
     const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
     gauge.style.setProperty('--fill', `${fill}%`)
     setText(byId('charge'), Number.isFinite(percent) ? `${Math.round(percent)}%` : '—')
-    setText(byId('gallons'), Number.isFinite(gallons) ? `${Math.round(gallons)} gal equivalent` : 'Equivalent gallons unavailable')
+    setText(byId('gallons'), Number.isFinite(gallons) ? `${Math.round(gallons)} gal ${fresh ? 'left' : 'at last read'} · 110 °F equivalent` : 'Equivalent gallons unavailable')
     const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
     const words = status === 'unavailable' ? unavailable
       : `${preview ? 'Preview · ' : ''}${status === 'stale' ? 'Stale · ' : ''}${source} · ${ageWords(meta.ageSeconds)}`
@@ -128,11 +171,16 @@
       const heating = (key === 'HeatCall' && HeatCall?.active === true) || (key === 'HeatPump' && pumpRunning === true)
       row.dataset.active = String(status === 'fresh' && heating)
     }
-    setText(byId('sentence'), siri?.sentence ?? 'Waiting for a tank reading.')
+    // The measurements are already visible. Keep the spoken summary for
+    // stale and missing data, where its explanation matters most.
+    const summary = fresh && minutes === 0 ? 'My tank is already full.'
+      : fresh && refill?.charging === true ? 'The heat pump is charging me up.'
+      : siri?.sentence ?? 'Waiting for a tank reading.'
+    setText(byId('sentence'), summary)
   }
 
   async function settings() {
-    byId('settings').hidden = byId('pairing').hidden = byId('siri').hidden = false
+    byId('setup').hidden = byId('settings').hidden = byId('pairing').hidden = byId('siri').hidden = false
     const settingsLink = byId('settings-link')
     settingsLink.hidden = false
     settingsLink.addEventListener('click', (event) => {
@@ -150,7 +198,6 @@
     }
     form.elements.transport.value = saved.transport ?? (saved.dbPath ? 'logger-db' : 'native')
     let update = Promise.resolve()
-    let checking = false
     let showingPreview = false
     let liveRequest = 0
     const returnLive = byId('return-live')
@@ -172,12 +219,42 @@
       const data = values()
       byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
     }
-    const stage = () => {
+    const step = (id, state, message) => {
+      const target = byId(id + '-state')
+      target.dataset.state = state
+      setText(target, message)
+    }
+    let revision = 0
+    let lastLive = null
+    let previewTimer
+    const clearPreview = () => {
+      clearTimeout(previewTimer)
+      showingPreview = false
+      returnLive.hidden = true
+      render(lastLive)
+    }
+    const invalidate = () => {
+      // An edit can land while either request is still in flight.
+      revision++
+      clearPreview()
+      step('test', 'pending', 'Changed. Choose Test Connection again.')
+      step('save', 'pending', 'Unsaved. Choose Save in Homebridge.')
+      setText(byId('connection-result'), '')
       showFields()
-      if (!form.checkValidity()) return
+    }
+    form.addEventListener('input', invalidate)
+    const stage = () => {
+      invalidate()
+      if (!form.checkValidity()) {
+        step('save', 'attention', 'Correct the highlighted field before saving.')
+        return
+      }
       const config = values()
       update = update.catch(() => {}).then(() => ui.updatePluginConfig([config, ...blocks.slice(1)]))
-      update.catch(() => { byId('connection-result').textContent = 'Settings could not be updated.' })
+      const staged = revision
+      update.catch(() => {
+        if (staged === revision) step('save', 'attention', 'Homebridge did not accept the edit. Reopen settings.')
+      })
     }
     showFields()
     form.addEventListener('change', stage)
@@ -189,65 +266,123 @@
         form.elements.agentToken.focus()
         byId('connection-result').textContent = 'Access key generated. Save in Homebridge to apply it.'
       } catch {
-        byId('connection-result').textContent = 'Could not generate an access key.'
+        byId('connection-result').textContent = 'Key generation stopped. Reopen the local app section in a new settings session.'
       }
     })
     byId('test-connection').addEventListener('click', async (event) => {
       if (!form.reportValidity()) return
       const button = event.currentTarget
-      button.disabled = checking = true
-      // Discard any live response started before this connection preview.
-      liveRequest++
-      const source = form.elements.transport.value === 'logger-db' ? 'the logger' : 'the Pod'
-      byId('connection-result').textContent = `Reading ${source}…`
+      button.disabled = true
+      const tested = revision
+      clearPreview()
+      const logger = form.elements.transport.value === 'logger-db'
+      const result = byId('connection-result')
+      step('test', 'pending', 'Checking…')
+      setText(result, logger ? 'Reading the logger…' : 'Reading the Pod…')
       try {
         const reading = await ui.request('/preview', values())
+        if (tested !== revision) return
+        const action = nextAction(reading, logger)
+        step('test', action ? 'attention' : 'complete', action || 'Connected.')
+        setText(result, action || 'I received a fresh preview. Save in Homebridge to keep these settings.')
         if (reading.observation) {
           showingPreview = true
-          returnLive.hidden = !saved.listenerEnabled
-          render(reading, { preview: true })
+          returnLive.hidden = false
+          // A preview is a single sample. Age it locally, without another read.
+          const started = Date.now()
+          const display = () => {
+            const ageSeconds = reading.meta.ageSeconds + Math.floor((Date.now() - started) / 1000)
+            const stale = reading.meta.status === 'stale' || ageSeconds > 900
+            const meta = { ...reading.meta, ageSeconds, status: stale ? 'stale' : 'fresh' }
+            const siri = stale ? { sentence: 'My preview is stale. I need a fresh reading to estimate what’s left.' } : reading.siri
+            render({ ...reading, meta, siri }, { preview: true })
+            if (stale) {
+              step('test', 'attention', nextAction({ meta }, logger))
+              setText(result, nextAction({ meta }, logger))
+            }
+            previewTimer = setTimeout(display, 1000)
+          }
+          display()
         }
-        byId('connection-result').textContent = reading.failure?.message ??
-          (reading.observation ? 'Observation received. Save in Homebridge to keep your settings.' : 'No observation yet.')
       } catch {
-        byId('connection-result').textContent = 'Could not complete the connection check.'
+        if (tested !== revision) return
+        const message = 'The settings server did not return a preview. Reopen Harvest Pod settings.'
+        step('test', 'attention', message)
+        setText(result, message)
       } finally {
-        button.disabled = checking = false
+        button.disabled = false
       }
     })
     const refresh = async () => {
-      if (checking || showingPreview || !saved.listenerEnabled) return
+      const atRevision = revision
       const request = ++liveRequest
-      const reading = await ui.request('/dashboard', saved).catch(() => null)
-      if (request === liveRequest) render(reading, { unavailable: 'Live readings unavailable' })
+      const proof = await ui.request('/setup', values()).catch(() => null)
+      if (request !== liveRequest) return
+      const live = proof?.reading
+      const child = proof?.child && live?.childBridge === true && live.meta?.source === proof.source
+      // A response for a previous draft can still describe the running
+      // bridge, but it cannot prove a newer draft has been saved.
+      if (atRevision === revision) {
+        if (proof?.saved) step('save', 'complete', 'Saved in Homebridge.')
+        else if (!proof) step('save', 'attention', 'Reopen settings to verify the saved configuration.')
+        else if (byId('save-state').dataset.state !== 'attention') step('save', 'pending', 'Unsaved. Choose Save in Homebridge.')
+      }
+      const reason = !proof ? 'Check the child bridge in Homebridge.'
+        : !proof.child ? 'Enable Child Bridge for Harvest Pod.'
+        : !proof.access ? 'Unverified. Enable local access to see bridge readings.'
+        : 'Unverified. Check Harvest Pod’s child bridge status in Homebridge.'
+      step('bridge', child ? 'complete' : 'attention', child ? 'Running.' : reason)
+      const first = child && live.firstFreshAt
+      step('fresh', first ? 'complete' : 'pending', first ? first
+        : child ? nextAction(live, proof.source === 'logger-db') || 'Waiting for the next bridge reading.' : 'Waiting for a verified child bridge.')
+      lastLive = live ?? null
+      if (!showingPreview) render(lastLive, { unavailable: live ? 'No current reading' : 'Live reading unavailable' })
     }
     returnLive.addEventListener('click', () => {
-      showingPreview = false
-      returnLive.hidden = true
-      render(null)
+      clearPreview()
       void refresh()
     })
-    if (saved.listenerEnabled) {
-      void refresh()
-      setInterval(refresh, 15_000)
-    } else {
-      render(null, { unavailable: 'Test Connection to load a reading' })
-    }
-    try {
-      const pairing = await ui.request('/pairing')
-      if (pairing.status === 'ready') {
-        byId('pairing-instructions').textContent = 'Open Add Accessory in Apple Home and scan this child bridge QR code.'
-        byId('bridge-qr').src = pairing.image
-        byId('bridge-qr').hidden = byId('numeric-fallback').hidden = false
-        byId('pairing-code').textContent = pairing.fallback
-      } else if (pairing.status === 'paired') {
-        byId('pairing-instructions').textContent = 'Your child bridge is paired. Place the six accessories together and favorite Thermal Battery first.'
-      } else if (pairing.status === 'pending') {
-        byId('pairing-instructions').textContent = 'Wait for the child bridge to start. Then scan its QR code in Homebridge or reopen these settings.'
+    void refresh()
+    // Re-read cached bridge state only. The UI never schedules a Pod test.
+    setInterval(refresh, 15_000)
+    let pairingRequest = 0
+    const checkPairing = async () => {
+      const request = ++pairingRequest
+      byId('bridge-qr').hidden = byId('numeric-fallback').hidden = true
+      byId('bridge-qr').removeAttribute('src')
+      setText(byId('pairing-code'), '')
+      try {
+        const pairing = await ui.request('/pairing')
+        if (request !== pairingRequest) return
+        step('pair', 'pending', 'Enable the child bridge to get its QR code.')
+        setText(byId('pairing-instructions'), 'Enable Child Bridge for Harvest Pod in Homebridge.')
+        if (pairing.status === 'ready') {
+          step('pair', 'pending', 'Scan the child bridge QR below in Apple Home.')
+          byId('pairing-instructions').textContent = 'Open Add Accessory in Apple Home and scan this child bridge QR code.'
+          byId('bridge-qr').src = pairing.image
+          byId('bridge-qr').hidden = byId('numeric-fallback').hidden = false
+          byId('pairing-code').textContent = pairing.fallback
+        } else if (pairing.status === 'paired') {
+          step('pair', 'complete', 'Paired.')
+          byId('pairing-instructions').textContent = 'Your child bridge is paired. Place the six accessories together and favorite Thermal Battery first.'
+        } else if (pairing.status === 'pending') {
+          step('pair', 'pending', 'Open the child bridge QR in Homebridge.')
+          byId('pairing-instructions').textContent = 'Open the child bridge in Homebridge to scan its QR code.'
+        }
+      } catch {
+        if (request !== pairingRequest) return
+        const action = 'Check pairing in the Homebridge child bridge panel.'
+        step('pair', 'attention', action)
+        setText(byId('pairing-instructions'), action)
       }
-    } catch {
-      // Homebridge's own child bridge QR stays available in its pairing UI.
     }
+    void checkPairing()
+    byId('check-setup').addEventListener('click', async event => {
+      const button = event.currentTarget
+      button.disabled = true
+      await Promise.all([refresh(), checkPairing()])
+      button.disabled = false
+    })
   }
 
   async function companion() {
@@ -255,8 +390,10 @@
     byId('siri-url').textContent = new URL('/tank.json', location.href).href
     const refresh = async () => {
       if (!appKey) return
-      const response = await fetch('/state.json', { headers: { Authorization: `Bearer ${appKey}` } })
-      if (!response.ok) throw new Error('Owner access key rejected.')
+      const response = await fetch('/state.json', {
+        headers: { Authorization: `Bearer ${appKey}` }, signal: AbortSignal.timeout(5000),
+      })
+      if (!response.ok) throw new Error(String(response.status))
       render(await response.json())
     }
     byId('access-form').addEventListener('submit', async (event) => {
@@ -268,15 +405,20 @@
         input.value = ''
         byId('unlock').hidden = true
         byId('siri').hidden = false
-      } catch {
+      } catch (error) {
         appKey = undefined
-        byId('age').textContent = 'Connection failed. Check your owner access key.'
+        byId('age').textContent = error.message === '401' ? 'Check the local access key in Harvest Pod settings.'
+          : 'I couldn’t reach the bridge. Check the local listener in Homebridge.'
       }
     })
     setInterval(() => {
-      refresh().catch(() => {
+      refresh().catch(error => {
         render(null)
-        byId('age').textContent = 'Connection interrupted.'
+        if (error.message === '401') {
+          appKey = undefined
+          byId('unlock').hidden = false
+          byId('age').textContent = 'Reconnect using the local access key in Harvest Pod settings.'
+        } else byId('age').textContent = 'I lost the bridge reading. Check the local listener in Homebridge.'
       })
     }, 15_000)
   }
@@ -291,5 +433,5 @@
     if (ui) await settings()
     else await companion()
   }
-  load().catch(() => { byId('age').textContent = 'Harvest Pod could not load.' })
+  load().catch(() => { byId('age').textContent = 'I couldn’t load the display settings. Reload this page.' })
 })()
