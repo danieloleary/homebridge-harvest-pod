@@ -8,7 +8,9 @@ import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import test from 'node:test'
+import hapNodeJs from '@homebridge/hap-nodejs'
 import hap from 'hap-controller/lib/transport/ip/http-client.js'
+import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
@@ -17,6 +19,7 @@ import { loggerFixture, repo, scratch } from './support.mjs'
 const HttpClient = hap.default
 const short = (type) => type.split('-')[0].replace(/^0+/, '').toUpperCase()
 const names = ['Thermal Battery', 'Tank Temp', 'Hot Water Temp', 'Water Flow', 'Heat Call', 'Heat Pump']
+const serviceNames = ['Thermal Battery', 'Tank Temperature', 'Hot Water Temperature', 'Water Flow', 'Heat Call', 'Heat Pump']
 const types = ['96', '8A', '8A', 'D0', '80', '49']
 const keys = ['68', '11', '11', 'D2', '6A', '25']
 
@@ -84,20 +87,48 @@ async function startBridge(t, storage, plugins, pairingPort, readyEvent) {
 }
 
 function directoryMap(database) {
-  return Object.fromEntries(database.accessories.flatMap((accessory) => accessory.services.flatMap((service) => {
-    const name = service.characteristics.find(({ type }) => short(type) === '23')?.value
+  return Object.fromEntries(database.accessories.flatMap((accessory) => {
+    const info = accessory.services.find(({ type }) => short(type) === '3E')
+    const name = characteristic(info, '23')?.value
     const index = names.indexOf(name)
-    if (index < 0 || short(service.type) !== types[index]) return []
-    const characteristic = service.characteristics.find(({ type }) => short(type) === keys[index])
-    if (!characteristic) return []
-    const fault = service.characteristics.find(({ type }) => short(type) === '77')
-    return [[name, { aid: accessory.aid, service: service.iid, iid: characteristic.iid, faultIid: fault?.iid }]]
-  })))
+    if (index < 0) return []
+    const service = accessory.services.find(({ type }) => short(type) === types[index])
+    const measured = characteristic(service, keys[index])
+    const fault = characteristic(service, '77')
+    return [[name, { aid: accessory.aid, service: service.iid, iid: measured.iid, faultIid: fault?.iid }]]
+  }))
 }
 
+const characteristic = (service, key) => service.characteristics.find(({ type }) => short(type) === key)
+const servicesAt = (database, aid) => database.accessories.find((accessory) => accessory.aid === aid).services
 const id = ({ aid, iid }) => `${aid}.${iid}`
 const mac = () => ['02', ...randomBytes(5).toString('hex').match(/../g)].join(':').toUpperCase()
 const pinFormat = (digits) => `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`
+
+test('an upgrade preserves cached names and adds a Battery to the existing tank sensor', () => {
+  const { Accessory, Characteristic, Service, uuid } = hapNodeJs
+  const plugin = 'homebridge-harvest-pod'
+  const accessory = new Accessory('Storage Tank', uuid.generate(`${plugin}:tankTemperature`))
+  const info = accessory.getService(Service.AccessoryInformation)
+  info.setCharacteristic(Characteristic.Name, 'Tank in Utility Room')
+  const sensor = accessory.addService(Service.TemperatureSensor, 'Tank Probe')
+  sensor.setCharacteristic(Characteristic.Name, 'Storage Temperature')
+  sensor.setPrimaryService()
+
+  const cache = new Map([[accessory.UUID, accessory]])
+  const api = { hap: hapNodeJs, platformAccessory: Accessory, registerPlatformAccessories() {}, updatePlatformAccessories() {} }
+  const state = { read: () => ({ meta: { status: 'stale' } }) }
+  configureAccessories({ api, cache, state, plugin, platform: 'HarvestPod' })
+
+  assert.equal(accessory.displayName, 'Storage Tank')
+  assert.equal(info.getCharacteristic(Characteristic.Name).value, 'Tank in Utility Room')
+  assert.equal(accessory.getService(Service.TemperatureSensor), sensor)
+  assert.equal(sensor.displayName, 'Tank Probe')
+  assert.equal(sensor.getCharacteristic(Characteristic.Name).value, 'Storage Temperature')
+  assert.equal(sensor.testCharacteristic(Characteristic.ConfiguredName), false)
+  assert.equal(sensor.isPrimaryService, true)
+  assert.equal(accessory.services.filter(({ UUID }) => UUID === Service.Battery.UUID).length, 1)
+})
 
 test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, and recovers', { timeout: 50_000 }, async (t) => {
   const base = scratch(t)
@@ -150,9 +181,33 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
     throw error
   }
   const identity = client.getLongTermData()
-  const initial = directoryMap(await stage('first paired accessory read', () => client.getAccessories()))
+  const database = await stage('first paired accessory read', () => client.getAccessories())
+  const initial = directoryMap(database)
   assert.deepEqual(Object.keys(initial), instruments.map(({ name }) => name))
+  const configuredNames = names.map((name, index) => {
+    const { aid, service } = initial[name]
+    const primary = servicesAt(database, aid).find(({ iid }) => iid === service)
+    assert.equal(primary.primary, true)
+    assert.equal(characteristic(primary, '23').value, serviceNames[index])
+    const configured = characteristic(primary, 'E3')
+    assert.equal(configured.value, serviceNames[index])
+    return id({ aid, iid: configured.iid })
+  })
   const battery = id(initial['Thermal Battery'])
+  const tank = initial['Tank Temp']
+  const secondaryBattery = servicesAt(database, tank.aid).find(({ type }) => short(type) === '96')
+  assert.equal(secondaryBattery.primary, undefined)
+  const batteryLevels = [battery, id({ aid: tank.aid, iid: characteristic(secondaryBattery, '68').iid })]
+  for (const service of [servicesAt(database, initial['Thermal Battery'].aid).find(({ type }) => short(type) === '96'), secondaryBattery]) {
+    const level = characteristic(service, '68')
+    assert.deepEqual({ format: level.format, unit: level.unit, min: level.minValue, max: level.maxValue, step: level.minStep },
+      { format: 'uint8', unit: 'percentage', min: 0, max: 100, step: 1 })
+    assert.deepEqual([...level.perms].sort(), ['ev', 'pr'])
+    assert.equal(characteristic(service, '8F').value, 0) // The pump is running while the house calls for heat.
+    assert.equal(characteristic(service, '79').value, 0)
+  }
+  const readBatteryLevels = async (controller) =>
+    (await controller.getCharacteristics(batteryLevels)).characteristics.map(({ value }) => value)
   const heatPump = id(initial['Heat Pump'])
   const waterFlow = id(initial['Water Flow'])
   assert.equal(initial['Thermal Battery'].faultIid, undefined)
@@ -164,13 +219,14 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const readFaults = async (controller) =>
     (await controller.getCharacteristics(faultIds)).characteristics.map(({ value }) => value)
   assert.deepEqual(await stage('fresh fault flags', () => readFaults(client)), [0, 0, 0, 0, 0])
-  assert.equal((await stage('battery read', () => client.getCharacteristics([battery]))).characteristics[0].value, 34)
+  assert.deepEqual(await stage('battery reads', () => readBatteryLevels(client)), [34, 34])
   assert.equal((await stage('valve read', () => client.getCharacteristics([waterFlow]))).characteristics[0].value, 1)
   const observed = await stage('temperature and heat-call read', () =>
     client.getCharacteristics(['Tank Temp', 'Hot Water Temp', 'Heat Call'].map((name) => id(initial[name]))))
   assert.deepEqual(observed.characteristics.map(({ value }) => value), [59, 48.9, 1])
   await stage('status switch write', () => client.setCharacteristics({ [heatPump]: false }))
   assert.equal((await stage('status switch readback', () => client.getCharacteristics([heatPump]))).characteristics[0].value, 1)
+  await stage('owner service rename', () => client.setCharacteristics({ [configuredNames[1]]: 'Storage Probe' }))
   assert.ok(first.logs().includes('"event":"startup"'))
   await client.close()
   await stage('first bridge shutdown', first.stop)
@@ -179,6 +235,9 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const restored = new HttpClient(username, '127.0.0.1', pairingPort, identity)
   t.after(() => restored.close())
   assert.deepEqual(directoryMap(await stage('read after restart', () => restored.getAccessories())), initial)
+  assert.equal((await stage('owner name after restart', () => restored.getCharacteristics([configuredNames[1]])))
+    .characteristics[0].value, 'Storage Probe')
+  assert.deepEqual(await stage('battery reads after restart', () => readBatteryLevels(restored)), [34, 34])
   assert.equal((await pairingView(storage, configPath)).status, 'paired')
   await restored.close()
   await stage('restarted bridge shutdown', restart.stop)
@@ -194,13 +253,14 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const afterInstall = new HttpClient(username, '127.0.0.1', pairingPort, identity)
   t.after(() => afterInstall.close())
   assert.deepEqual(directoryMap(await stage('read after reinstall', () => afterInstall.getAccessories())), initial)
-  const rejected = await stage('stale characteristic read', () => afterInstall.getCharacteristics(Object.values(initial).map(id)))
-  assert.equal(rejected.characteristics.length, 6)
+  const rejected = await stage('stale characteristic read', () =>
+    afterInstall.getCharacteristics([...Object.values(initial).map(id), batteryLevels[1]]))
+  assert.equal(rejected.characteristics.length, 7)
   assert.ok(rejected.characteristics.every(({ status }) => status === -70402))
   assert.deepEqual(await stage('stale fault flags', () => readFaults(afterInstall)), [1, 1, 1, 1, 1])
   stale.write({ time: Date.now(), charge: 44, power: 0 })
   await waitUntil(() => second.logs().includes('"event":"recovery"'), 'Disposable child bridge did not recover.')
-  assert.equal((await stage('recovered battery read', () => afterInstall.getCharacteristics([battery]))).characteristics[0].value, 44)
+  assert.deepEqual(await stage('recovered battery reads', () => readBatteryLevels(afterInstall)), [44, 44])
   assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterInstall)), [0, 0, 0, 0, 0])
   await afterInstall.close()
   await stage('reinstalled bridge shutdown', second.stop)
