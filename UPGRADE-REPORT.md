@@ -14,9 +14,10 @@ Apple Home. Both test bridges kept all six accessories and their existing names.
   edit JSON. Native reads no longer use it. With this update, changing a
   setting in the plugin and saving in Homebridge drops the old field.
   Restarting alone leaves the file alone. Keep your separate owner access key.
-- **Polling.** An explicit `pollIntervalSeconds` of 60 still means one minute.
-  Clear that setting or set it to 300 for five minutes. After a failed read,
-  the wait doubles up to an hour. A successful read restores your usual wait.
+- **Polling.** In 1.2.0, Native Pod uses a five-minute minimum. A saved
+  `pollIntervalSeconds` of 60 falls back to five minutes in Native Pod
+  and still means one minute for the local logger. Failed or empty reads double
+  the wait up to an hour. A usable observation restores your usual wait.
 - **Going back.** Stop Homebridge and restore the matching plugin version
   and private pre-update backup together. A plugin-only downgrade can leave
   a frozen charge in Tank Temp details. Use the original Thermal Battery to
