@@ -54,7 +54,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await desktop.page.locator('#unlock').getByLabel('Owner access key').fill(key)
   await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
   await desktop.page.getByText('32%', { exact: true }).waitFor()
-  await desktop.page.getByText(/covers your planned hot water/).waitFor()
+  await desktop.page.getByText(/I've got enough for the hot water you planned to use/).waitFor()
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
