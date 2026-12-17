@@ -141,7 +141,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
     addresses.some(({ address }) => address === '127.0.0.1'))[0]
   const observation = Date.now()
   const logger = loggerFixture(t, { directory: base, rows: [{
-    time: observation, charge: 34, call: 'Heat Stage 2', draw: 1.4, power: 720, circulation: 3,
+    time: observation, charge: 25, gallons: 54.5, call: 'Heat Stage 2', draw: 1.4, power: 720, circulation: 3,
   }] })
   const username = mac()
   const pairingPort = await port()
@@ -204,7 +204,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
       { format: 'uint8', unit: 'percentage', min: 0, max: 100, step: 1 })
     assert.deepEqual([...level.perms].sort(), ['ev', 'pr'])
     assert.equal(characteristic(service, '8F').value, 0) // The pump is running while the house calls for heat.
-    assert.equal(characteristic(service, '79').value, 0)
+    assert.equal(characteristic(service, '79').value, 1) // Below 25% even though the tile rounds up.
   }
   const readBatteryLevels = async (controller) =>
     (await controller.getCharacteristics(batteryLevels)).characteristics.map(({ value }) => value)
@@ -219,7 +219,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const readFaults = async (controller) =>
     (await controller.getCharacteristics(faultIds)).characteristics.map(({ value }) => value)
   assert.deepEqual(await stage('fresh fault flags', () => readFaults(client)), [0, 0, 0, 0, 0])
-  assert.deepEqual(await stage('battery reads', () => readBatteryLevels(client)), [34, 34])
+  assert.deepEqual(await stage('battery reads', () => readBatteryLevels(client)), [25, 25])
   assert.equal((await stage('valve read', () => client.getCharacteristics([waterFlow]))).characteristics[0].value, 1)
   const observed = await stage('temperature and heat-call read', () =>
     client.getCharacteristics(['Tank Temp', 'Hot Water Temp', 'Heat Call'].map((name) => id(initial[name]))))
@@ -237,7 +237,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   assert.deepEqual(directoryMap(await stage('read after restart', () => restored.getAccessories())), initial)
   assert.equal((await stage('owner name after restart', () => restored.getCharacteristics([configuredNames[1]])))
     .characteristics[0].value, 'Storage Probe')
-  assert.deepEqual(await stage('battery reads after restart', () => readBatteryLevels(restored)), [34, 34])
+  assert.deepEqual(await stage('battery reads after restart', () => readBatteryLevels(restored)), [25, 25])
   assert.equal((await pairingView(storage, configPath)).status, 'paired')
   await restored.close()
   await stage('restarted bridge shutdown', restart.stop)

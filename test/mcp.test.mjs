@@ -335,9 +335,30 @@ const run = (minutesAgo, readings, time = familyTime) => readings.map((gallons, 
   time: time - (minutesAgo - 5 * index) * minute, power: 1200, gallons, charge: gallons / 2,
 }))
 
+test('logger refill and tank state share the decoder capacity despite display rounding', async (t) => {
+  const gallons = 202.57650658980302
+  const { path } = loggerFixture(t, { rows: [{ time: familyTime, charge: 93, gallons }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => familyTime })
+  await state.refresh()
+  const ask = askTools(state)
+  const tank = await ask('tank_state')
+  assert.equal(tank.percent, 93)
+  assert.equal(tank.exactPercent, 100 * gallons / 218.96)
+  assert.equal(tank.capacityEquivalentGallons, 218.96)
+  assert.equal(tank.capacitySource, 'default')
+  assert.equal((await ask('time_to_full')).gallons_to_full, 16.38)
+})
+
+test('rounding up to 98 percent does not suppress the remaining deficit', async (t) => {
+  const refill = refillFixture(t, [])
+  const answer = await refill({ charge: 98, gallons: 214 })
+  assert.equal(answer.gallons_to_full, 4.96)
+  assert.equal(answer.reason, 'insufficient_charging_history')
+})
+
 test('refill needs no history at 98 percent but still expires after 15 minutes', async (t) => {
   const refill = refillFixture(t, [])
-  const full = { charge: 98, gallons: 196 }
+  const full = { charge: 98, gallons: 215 }
   const answer = await refill(full, FRESHNESS_MS)
   assert.equal(answer.minutes_to_full, 0)
   assert.equal(answer.sentence, "At 98 percent the tank is already full, so there's nothing to refill.")
@@ -351,17 +372,17 @@ test('refill pools net gains over charging time, including plateaus and the late
   const answer = await refill({ power: 1200 })
   assert.equal(answer.charging_episodes, 2)
   assert.equal(answer.charge_gal_per_hour, 40)
-  assert.equal(answer.gallons_to_full, 40)
-  assert.equal(answer.minutes_to_full, 60)
-  assert.equal(answer.sentence, 'The tank is charging at an estimated 40 equivalent gallons per hour and should be full in about 60 minutes.')
+  assert.equal(answer.gallons_to_full, 58.96)
+  assert.equal(answer.minutes_to_full, 89)
+  assert.equal(answer.sentence, 'The tank is charging at an estimated 40 equivalent gallons per hour and should be full in about 89 minutes.')
 })
 
 test('idle refill separates charging time from the wait for cheap power', async (t) => {
   const refill = refillFixture(t, run(60, [100, 102, 104]))
   const answer = await refill({})
   assert.equal(answer.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
-  assert.equal(answer.minutes_to_full, 100)
-  assert.equal(answer.sentence, 'The assumed EV2-A cheap window starts at midnight Pacific, and refilling should take about 100 minutes once charging starts at 24 equivalent gallons per hour.')
+  assert.equal(answer.minutes_to_full, 148)
+  assert.equal(answer.sentence, 'The assumed EV2-A cheap window starts at midnight Pacific, and refilling should take about 148 minutes once charging starts at 24 equivalent gallons per hour.')
   const morning = familyTime + 8 * 60 * minute
   const open = refillFixture(t, run(60, [100, 102, 104], morning), morning)
   assert.match((await open({})).sentence, /already open/)
@@ -381,6 +402,6 @@ test('refill withholds estimates for thin or interrupted history and unknown cap
   assert.equal(answer.charge_gal_per_hour, null)
   assert.equal(answer.minutes_to_full, null)
   assert.equal(answer.sentence, "I don't have enough recent charging history to measure the refill rate.")
-  assert.equal((await refill({ charge: 0, gallons: 0 })).reason, 'capacity_unavailable')
+  assert.equal((await refill({ charge: 0, gallons: 0 })).gallons_to_full, 218.96)
   assert.equal((await refill({ gallons: null })).soc_gal, null)
 })
