@@ -41,14 +41,14 @@ export function ev2aWindow(time) {
 // One history read serves two clocks. Demand needs at least three of seven
 // completed Pacific evenings (4 pm to midnight) to avoid relying on one or
 // two nights. Refill uses a rolling seven days ending at the observation.
-export async function recentHistory(history, observation) {
+export async function recentHistory(history, observation, historyFloor = -Infinity) {
   const { date } = pacificDate(observation.time)
   const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
   const weekStart = observation.time - 7 * DAY_MS
-  const from = new Date(Math.min(weekStart, ends.at(-1) - EVENING_MS - MAX_SAMPLE_GAP_MS)).toISOString()
-  const to = new Date(observation.time + 1).toISOString()
-  // Read only through the snapshot's observation time, even if the logger has newer rows.
-  const rows = await history(from, to)
+  const start = Math.max(historyFloor, Math.min(weekStart, ends.at(-1) - EVENING_MS - MAX_SAMPLE_GAP_MS))
+  const end = observation.time + 1
+  // Keep the forecast inside the verified clock span and the latest accepted sample.
+  const rows = start < end ? await history(new Date(start).toISOString(), new Date(end).toISOString()) : []
   const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
   return { evenings, charging: measureCharging(rows, weekStart) }
 }

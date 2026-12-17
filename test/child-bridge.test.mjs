@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
 import { EventEmitter, once } from 'node:events'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
@@ -251,7 +251,10 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   await stage('owner service rename', () => client.setCharacteristics({ [configuredNames[1]]: 'Storage Probe' }))
   assert.ok(first.logs().includes('"event":"startup"'))
   await client.close()
+  const snapshotRoot = join(storage, 'homebridge-harvest-pod')
+  assert.equal(readdirSync(snapshotRoot).length, 1)
   await stage('first bridge shutdown', first.stop)
+  assert.deepEqual(readdirSync(snapshotRoot), [])
 
   const rotatedOwnerKey = randomBytes(24).toString('hex')
   const rotatedConfig = JSON.parse(readFileSync(configPath))
@@ -275,7 +278,6 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const stale = loggerFixture(t, { rows: [{ time: observation - 16 * 60_000 }] })
   const pluginConfig = JSON.parse(readFileSync(configPath))
   pluginConfig.platforms[0].dbPath = stale.path
-  pluginConfig.platforms[0].pollIntervalSeconds = 5
   writeFileSync(configPath, JSON.stringify(pluginConfig), { mode: 0o600 })
   stagePackage(join(reinstalled, 'homebridge-harvest-pod'))
   const second = await startBridge(t, storage, reinstalled, pairingPort, 'stale_fault')
@@ -288,12 +290,16 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   assert.ok(rejected.characteristics.every(({ status }) => status === -70402))
   assert.deepEqual(await stage('stale fault flags', () => readFaults(afterInstall)), [1, 1, 1, 1, 1])
   stale.write({ time: Date.now(), charge: 44, power: 0 })
-  await waitUntil(() => second.logs().includes('"event":"recovery"'), 'Disposable child bridge did not recover.')
-  assert.deepEqual(await stage('recovered battery reads', () => readBatteryLevels(afterInstall)), [44, 44])
-  assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterInstall)), [0, 0, 0, 0, 0])
   await afterInstall.close()
   await stage('reinstalled bridge shutdown', second.stop)
-  assert.ok(![first, restart, second].some((run) => run.logs().split('\n')
+  const recovered = await startBridge(t, storage, reinstalled, pairingPort, 'poll_success')
+  const afterRecovery = new HttpClient(username, '127.0.0.1', pairingPort, identity)
+  t.after(() => afterRecovery.close())
+  assert.deepEqual(await stage('recovered battery reads', () => readBatteryLevels(afterRecovery)), [44, 44])
+  assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterRecovery)), [0, 0, 0, 0, 0])
+  await afterRecovery.close()
+  await stage('recovered bridge shutdown', recovered.stop)
+  assert.ok(![first, restart, second, recovered].some((run) => run.logs().split('\n')
     .filter((line) => line.includes('"event":')).some((line) => line.includes(pin))))
 })
 
@@ -304,16 +310,22 @@ test('a logger outage faults HomeKit reads and writes, then measured values retu
   const accessories = []
   const events = []
   const api = Object.assign(new EventEmitter(), {
-    hap: hapNodeJs, platformAccessory: Accessory,
+    hap: hapNodeJs, platformAccessory: Accessory, user: { storagePath: () => directory },
     registerPlatformAccessories(_plugin, _platform, created) { accessories.push(...created) },
     updatePlatformAccessories() {},
   })
-  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => events.push(JSON.parse(line))]))
+  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => {
+    const entry = JSON.parse(line)
+    events.push(entry)
+    api.emit(entry.event, entry)
+  }]))
   // Advance the real platform poller without waiting for the retry delay.
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  new HarvestPodPlatform(log, { dbPath, pollIntervalSeconds: 5, listenerEnabled: true }, api)
-  t.after(() => api.emit('shutdown'))
+  const platform = new HarvestPodPlatform(log, { dbPath, pollIntervalSeconds: 5, listenerEnabled: true }, api)
+  t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
+  const failed = once(api, 'poll_failure')
   api.emit('didFinishLaunching')
+  await failed
   await nextTurn()
   assert.ok(events.some(entry => entry.event === 'local_server_setup_required'))
   assert.ok(events.some(entry => entry.event === 'poll_failure' && entry.code === 'logger_unavailable'))
@@ -327,7 +339,9 @@ test('a logger outage faults HomeKit reads and writes, then measured values retu
   await assert.rejects(on.handleSetRequest(true), offline)
 
   loggerFixture(t, { directory, rows: [{ time: Date.now(), power: 800, tank: 140, mixed: null, charge: 20 }] })
-  t.mock.timers.tick(10_000)
+  const success = once(api, 'poll_success')
+  t.mock.timers.tick(600_000)
+  await success
   await nextTurn()
   assert.equal(await fault.handleGetRequest(), Characteristic.StatusFault.NO_FAULT)
   assert.equal(await on.handleGetRequest(), true)

@@ -14,14 +14,16 @@ const availability = (value) => value === null ? 'unavailable' : 'available'
 
 // A native run can only reach back to samples this process saw. The logger
 // can reconstruct a run across restarts by walking backward to the first break.
-export function currentDraw(observation, earlierDraw, flowBefore) {
+export function currentDraw(observation, earlierDraw, flowBefore, historyFloor = -Infinity) {
   const sample = sampleDraw(observation.time, observation.WaterFlow.gallonsPerMinute)
   if (!sample) return null
-  if (!flowBefore) return joinDraws(earlierDraw, sample) ?? sample
+  // Below a clock reset boundary only successive accepted samples establish continuity.
+  if (!flowBefore || observation.time <= historyFloor) return joinDraws(earlierDraw, sample) ?? sample
 
   let draw = sample
   try {
     for (const { time, gpm } of flowBefore(observation.observedAt)) {
+      if (time < historyFloor) break
       if (time === draw.start) continue
       const joined = joinDraws(sampleDraw(time, gpm), draw)
       if (!joined) break

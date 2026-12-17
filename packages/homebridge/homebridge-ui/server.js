@@ -14,7 +14,7 @@ class HarvestSettings extends HomebridgePluginUiServer {
     this.onRequest('/household-keys', () => this.withHouseholdKeys((keys) => keys.list()))
     this.onRequest('/new-household-key', ({ label }) => this.withHouseholdKeys((keys) => keys.generate(label)))
     this.onRequest('/revoke-household-key', ({ id }) => this.withHouseholdKeys((keys) => keys.revoke(id)))
-    this.onRequest('/preview', previewHandler())
+    this.onRequest('/preview', previewHandler(Date.now, this.homebridgeStoragePath))
     this.onRequest('/setup', (draft) => setupView(this.homebridgeConfigPath, draft).catch(() => null))
     this.onRequest('/dashboard', (config) => dashboard(config))
     this.ready()

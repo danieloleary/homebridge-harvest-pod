@@ -195,7 +195,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
     retained: 'labelPassword' in window.stagedConfig,
     interval: window.stagedConfig.pollIntervalSeconds,
     bridge: window.stagedConfig._bridge,
-  })), { forwarded: false, retained: false, interval: 60, bridge: { name: 'Scratch Child' } })
+  })), { forwarded: false, retained: false, interval: 300, bridge: { name: 'Scratch Child' } })
   assert.equal(preview.answers.showers_available.gal_per_shower, 12)
   assert.equal(preview.answers.showers_available.gal_per_shared_bath, 24)
   assert.equal(preview.answers.showers_available.baths_available, 2)

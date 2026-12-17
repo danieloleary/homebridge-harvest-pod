@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import test, { before } from 'node:test'
+import test, { after, before } from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
+import { scratch } from './support.mjs'
 
 const path = process.env.HARVEST_CANARY_DB
 assert.ok(path, 'Set HARVEST_CANARY_DB to the existing read-only logger input.')
-const transport = transportFor({ transport: 'logger-db', dbPath: path })
+const transport = transportFor({ transport: 'logger-db', dbPath: path }, { storagePath: scratch({ after }) })
 let ask
 let range
 let replay

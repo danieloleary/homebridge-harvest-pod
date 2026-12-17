@@ -74,8 +74,8 @@ Pod on a different network segment than Homebridge? Choose
 **Segmented network** and point the plugin at a local logger database
 instead. Same accessories, same freshness rules.
 
-Polling is every five minutes by default and never faster for a Native
-Pod. Failed polls back off up to an hour. A reading is fresh through
+Both connections poll at intervals of at least five minutes. Failed polls
+back off up to an hour. A reading is fresh through
 15 minutes of source age. After that the dashboard marks it **Stale** and
 HomeKit reports a fault at expiry. At one hour the dashboard shows
 **Expired** and hides the old values. [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)
@@ -221,12 +221,13 @@ a standalone battery service. Tank Temp's details show the same charge.
 **Liters and Celsius?** HomeKit temperatures follow your Home app's units.
 The dashboard and agent answers use gallons and Fahrenheit for now.
 
-**Why no forecast for tonight?** "Will it last?" needs a logger with at
-least three of the last seven evenings recorded. Native Pod alone has no
-evening history yet. That changes in 1.3.
+**Why no forecast for tonight?** "Will it last?" needs usable readings
+from at least three of the last seven evenings. Native Pod records up to
+31 days of observations in Homebridge storage. A new installation needs
+time to collect enough readings.
 
-**When will the tank be full?** Estimated from your logger's recent
-charging runs. Full means 98% unrounded charge.
+**When will the tank be full?** Estimated from recent measurements
+of charging runs. Full means 98% unrounded charge.
 
 ## Privacy
 
