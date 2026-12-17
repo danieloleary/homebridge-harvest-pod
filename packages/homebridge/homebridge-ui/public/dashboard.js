@@ -105,27 +105,31 @@
     setText(byId('charge'), Number.isFinite(percent) ? `${Math.round(percent)}%` : '—')
     setText(byId('gallons'), Number.isFinite(gallons) ? `${Math.round(gallons)} gal equivalent` : 'Equivalent gallons unavailable')
     const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
-    const words = status === 'unavailable' ? unavailable
+    const sourceUnavailable = reading?.reachable === false ? source + ' telemetry unavailable' : unavailable
+    const words = status === 'unavailable' ? sourceUnavailable
       : `${preview ? 'Preview · ' : ''}${status === 'stale' ? 'Stale · ' : ''}${source} · ${ageWords(meta.ageSeconds)}`
     setText(age, words)
     age.title = meta?.observedAt ?? ''
-    const temperature = (item) => Number.isFinite(item?.fahrenheit) ? `${item.fahrenheit.toFixed(1)} °F` : absent
+    // Keep the measured precision so rounding cannot hide a crossed safety bound.
+    const temperature = (item) => Number.isFinite(item?.fahrenheit) ? `${item.fahrenheit} °F` : absent
     const flow = WaterFlow?.gallonsPerMinute
-    const pumpRunning = HeatPump?.running
+    const pumpStatus = siri?.heat_pump_status
+    const pumpRunning = pumpStatus === 'running'
+    const pumpLabels = { running: 'Running', idle: 'Idle', stale: 'Status stale' }
     const display = {
       TankTemp: temperature(TankTemp), HotWaterTemp: temperature(HotWaterTemp),
       WaterFlow: Number.isFinite(flow) ? `${flow.toFixed(2)} gpm` : absent,
       HeatCall: HeatCall?.active === true ? 'Heating requested' : HeatCall?.label ?? absent,
-      HeatPump: pumpRunning === true ? 'Running' : pumpRunning === false ? 'Idle' : absent,
+      HeatPump: pumpLabels[pumpStatus] ?? absent,
     }
     for (const [key, { row, value, wattage }] of activeRows) {
       setText(value, display[key] ?? absent)
       if (wattage) {
-        const hasWatts = pumpRunning === true && Number.isFinite(HeatPump.watts)
+        const hasWatts = pumpRunning && Number.isFinite(HeatPump?.watts)
         setText(wattage, hasWatts ? ` ${Math.round(HeatPump.watts)} W` : '')
         wattage.hidden = !hasWatts
       }
-      const heating = (key === 'HeatCall' && HeatCall?.active === true) || (key === 'HeatPump' && pumpRunning === true)
+      const heating = (key === 'HeatCall' && HeatCall?.active === true) || (key === 'HeatPump' && pumpRunning)
       row.dataset.active = String(status === 'fresh' && heating)
     }
     setText(byId('sentence'), siri?.sentence ?? 'Waiting for a tank reading.')

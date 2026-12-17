@@ -71,7 +71,7 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   assert.equal(water.temperatureF, 120.1)
   assert.equal(water.active, false)
   assert.equal(water.gallonsPerMinute, 0)
-  assert.equal(water.sentence, "I'm seeing hot water at 120.1 degrees Fahrenheit and a flow of 0 gpm.")
+  assert.match(water.sentence, /^I'm seeing hot water at 120.1 degrees Fahrenheit and a flow of 0 gpm\./)
   const pump = await ask('heat_pump_state')
   assert.equal(pump.running, true)
   assert.equal(pump.sentence, "Yes, the heat pump's running and drawing 879 watts.")
@@ -130,7 +130,9 @@ test('missing pump power keeps observed runtime separate from the current state'
   const ask = askTools(state, { now })
   const pump = await ask('heat_pump_state')
   assert.equal(pump.running, null)
-  assert.equal(pump.sentence, "I can't tell if the heat pump is running now, but it ran for 60 of the 60 seconds I observed.")
+  assert.equal(pump.sentence, "I can't tell if the heat pump is running. I don't have a current power reading. In that period, it ran for 60 of the 60 seconds I observed.")
+  assert.equal(pump.pump_status, 'unavailable')
+  assert.match((await ask('system_health')).sentence, /don't have a current power reading/)
   const from = iso(fixtureTime)
   assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see any hot water draws in those readings.")
   assert.equal((await ask('flow_events', { from: iso(fixtureTime - minute), to: from })).sentence,
@@ -239,7 +241,13 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
       const response = await client.callTool({ name: question })
       assert.equal(response.isError, false)
       const { instruments: _instruments, ...content } = response.structuredContent
-      assert.deepEqual(content, { ...meta, ...answer })
+      if (question === 'heat_pump_state') {
+        // The current reading is shared. MCP adds a historical runtime window.
+        const { pump_status, sentence } = content
+        assert.deepEqual({ pump_status, sentence }, answer)
+      } else {
+        assert.deepEqual(content, { ...meta, ...answer })
+      }
       assert.deepEqual(await read(`/sentence?question=${question}`), { ...meta, question, sentence: answer.sentence })
     }
     clock += FRESHNESS_MS + 60_000
@@ -386,7 +394,11 @@ test('idle refill separates charging time from the wait for cheap power', async 
   const morning = familyTime + 8 * 60 * minute
   const open = refillFixture(t, run(60, [100, 102, 104], morning), morning)
   assert.match((await open({})).sentence, /already open/)
-  assert.equal((await open({ power: null })).reason, 'charging_unknown')
+  const missingPower = await open({ power: null, draw: 1 })
+  assert.equal(missingPower.charging, null)
+  assert.equal(missingPower.minutes_to_full, null)
+  assert.equal(missingPower.reason, 'charging_unknown')
+  assert.match(missingPower.sentence, /without a current heat pump power reading/)
 })
 
 test('refill withholds estimates for thin or interrupted history and unknown capacity', async (t) => {

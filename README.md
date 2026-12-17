@@ -118,6 +118,13 @@ Every answer carries Harv's plain-English sentence plus the numbers, the
 source, and how old the reading is. Estimates say "estimated." Flow can
 suggest a shower or a bath; it cannot tell who used the water.
 
+## Hot-water safety and failure messages
+
+The Legionella storage floor is **140 °F (60 °C)**. Keep stored hot water
+above it. The scald ceiling for mixed water at fixtures is **120 °F
+(49 °C)**, and water can still burn at that temperature. Monitor both
+temperatures as separate readings. [Safety and failure modes](docs/SAFETY-AND-FAILURE-MODES.md)
+
 ## Troubleshooting
 
 **Homebridge can't reach my Pod.** Check the Pod in your router's device
@@ -159,6 +166,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+See [CONTRIBUTING.md](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md). MIT license.
 
 **O'Leary Good, LLC**

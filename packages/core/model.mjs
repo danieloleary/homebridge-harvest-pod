@@ -97,7 +97,8 @@ export function mapNative(data, properties, firmware) {
   const t2 = waterTemperature(raw.T2)
   const t3 = waterTemperature(raw.T3)
   // When T10 is unavailable, cap the mixing estimate at 125 °F and at the
-  // tank temperature. The Hot Water Temp field requires a valid T10 reading.
+  // tank temperature. This fallback is only for flow math. Temperature
+  // reporting and safety comparisons require a valid T10 reading.
   const mixed = waterTemperature(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
   const draw = flowRate(raw.DF1)
   const hydronic = flowRate(raw.DF2)
@@ -194,25 +195,26 @@ export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat
 }
 
 export function tankSummary(observation, meta, plannedGallons) {
+  if (meta.status === 'unavailable') return { trend: null, sentence: "I can't see a Thermal Battery reading right now." }
   const { percent, equivalentGallons } = observation?.ThermalBattery ?? { percent: null, equivalentGallons: null }
-  if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
-    const sentence = meta.status === 'stale'
-      ? `My last telemetry reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
-      : "I can't see a Thermal Battery reading right now."
-    return { trend: null, sentence }
-  }
   const measures = [
     percent === null ? null : `${Math.round(percent)} percent`,
     equivalentGallons === null ? null : `about ${Math.round(equivalentGallons)} gallons of hot water equivalent`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
-  const tankTemp = observation.TankTemp?.fahrenheit
-  const hotWaterTemp = observation.HotWaterTemp?.fahrenheit
+  const tankTemp = observation?.TankTemp?.fahrenheit
+  const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
   const temperatures = [
     Number.isFinite(tankTemp) ? `tank ${verb} ${tankTemp} degrees Fahrenheit` : null,
     Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${hotWaterTemp} degrees Fahrenheit` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
+  if (percent === null && equivalentGallons === null) {
+    const sentence = meta.status === 'stale'
+      ? `My last telemetry reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
+      : "I can't see a Thermal Battery reading right now."
+    return { trend: null, sentence: sentence + temperatureSentence }
+  }
   if (meta.status === 'stale') {
     return { trend: null, sentence: `My last Thermal Battery reading is stale. It was ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
   }
