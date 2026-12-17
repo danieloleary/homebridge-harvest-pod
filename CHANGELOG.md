@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.3.0
+Dates are npm publication dates in UTC.
+
+## 1.3.0 — 2026-12-17
 
 - Harv keeps the time of the original reading. HomeKit reports a fault
   past 15 minutes, and the dashboard clears expired readings at one hour.
@@ -25,11 +27,11 @@
 - The agent guide shows how to connect Harv and ask your first question.
   All 15 read-only MCP tools describe the fields they return.
 
-## 1.2.1
+## 1.2.1 — 2026-12-17
 
 - Documentation only: shorter, owner-first readme. No behavior change.
 
-## 1.2.0
+## 1.2.0 — 2026-12-17
 
 - Refill time uses the tank's capacity and unrounded charge. Logger readings
   show when the plugin uses an assumed capacity.
@@ -55,7 +57,7 @@
 - The contributor guide shows how HomeKit, the dashboard, and agents share
   the same readings and estimates.
 
-## 1.1.3
+## 1.1.3 — 2026-12-17
 
 - New installs name the temperature sensors "Tank Temperature" and
   "Hot Water Temperature" so spoken questions match. Upgrades keep your
@@ -65,22 +67,22 @@
   charging state, and low-charge warning.
 - The readme thanks the Harvest team and links to Harvest Thermal.
 
-## 1.1.2
+## 1.1.2 — 2026-12-17
 
 - Harv now estimates evening use across short logger gaps and tells you when the forecast relies on partial evenings.
 
-## 1.1.1
+## 1.1.1 — 2026-12-17
 
 - Harv now answers all 15 MCP tools in plain language alongside the readings.
 
-## 1.1.0
+## 1.1.0 — 2026-12-17
 
 - Baths join showers: the capacity answer now counts the kids shared bath, and a long evening tub fill reads as a likely bath.
 - Two new answers: will_it_last (does the tank reach the next cheap charge without touching the reserve) and time_to_full (how long a refill takes, at this house measured charge rate).
 - Harv has a voice: every human sentence the brain speaks is warm and plain, in MCP and in the app feed. Harvest for Humans; the agent data underneath stays exact.
 
 
-## 1.0.2
+## 1.0.2 — 2026-12-17
 
 - Native Pod now needs only the local address. Remove any old Pod password from saved settings.
 - Poll every five minutes by default and wait longer after failed reads, up to one hour.
@@ -95,11 +97,11 @@
 - Add issue templates and keep internal planning and paired analysis Markdown
   out of the npm package.
 
-## 1.0.1
+## 1.0.1 — 2026-12-16
 
 - Level-up hardening, the Harv dashboard and plugin icon, WAL-safe logger reads, and measured test coverage. See the GitHub release notes.
 
-## 1.0.0
+## 1.0.0 — 2026-12-16
 
 - View thermal battery charge and five supporting readings on a Homebridge
   child bridge. Read them in Apple Home or the local dashboard, ask a local

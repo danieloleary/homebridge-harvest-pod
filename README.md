@@ -17,9 +17,13 @@ system. It keeps readings local and leaves the Pod and thermostat settings alone
 
 ## Install
 
-Use Homebridge 2.5.1 or later in the 2.x series and Node.js 22, 24, or 26.
+Use Homebridge 2.5.1 or later in the 2.x series. Use Node.js 22.23.4
+or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**.
+
+[v1.3.0 release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.3.0) ·
+[Release procedure](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist)
 
 ## Setup
 

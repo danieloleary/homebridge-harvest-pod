@@ -15,7 +15,8 @@
     "test": "node --test packages/fake-pod/test/*.test.mjs test/*.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='packages/**' --test-coverage-exclude='packages/**/test/**' --test-coverage-lines=97 --test-coverage-branches=94 packages/fake-pod/test/*.test.mjs test/*.test.mjs",
     "test:canary": "node --test test/canary.mjs",
-    "pack:local": "node scripts/pack-local.mjs"
+    "pack:local": "node scripts/pack-local.mjs",
+    "release:verify": "node scripts/verify-release.mjs"
   },
   "devDependencies": {
     "hap-controller": "0.10.2",
