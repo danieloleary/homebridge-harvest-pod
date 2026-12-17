@@ -71,19 +71,19 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   }
 
   if (meta.status === 'stale') {
-    return { ...result, reason: 'stale', sentence: `I can't estimate whether the tank will last because the last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old.` }
+    return { ...result, reason: 'stale', sentence: `My last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale. I can't estimate whether the tank will last.` }
   }
   if (charge === null) {
     return { ...result, reason: 'tank_gallons_unavailable',
-      sentence: "I can't estimate whether the tank will last because the current tank gallons are unavailable." }
+      sentence: "I can't estimate whether the tank will last. I don't have a current tank reading in gallons." }
   }
   if (window.open) {
     // This answers the wait until cheap charging is available, not whether the Pod will charge.
-    return { ...result, reason: 'cheap_window_open', sentence: 'The assumed EV2-A cheap-charge window is already open in Pacific time.' }
+    return { ...result, reason: 'cheap_window_open', sentence: 'Good news, the assumed EV2-A cheap-charge window is already open in Pacific time.' }
   }
   if (evenings.length < MIN_EVENINGS) {
     return { ...result, reason: 'insufficient_evening_history',
-      sentence: `I don't have enough evening flow history to estimate whether the tank will last to midnight Pacific, with ${evenings.length} of the last ${HISTORY_EVENINGS} evenings fully sampled and at least ${MIN_EVENINGS} needed.` }
+      sentence: `I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings fully sampled and need at least ${MIN_EVENINGS}.` }
   }
 
   // Start at the charge reading, so a draw since that reading is still in the budget.
@@ -93,9 +93,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   // Use the largest observed draw and round up to whole gallons for a cautious estimate.
   const estimate = Math.ceil(Math.max(...totals))
   const lasts = charge >= reserve && estimate <= usable
-  const budget = `${charge} gallons in the tank, a ${reserve}-gallon ${reserveLabel} reserve,`
-  const judgment = lasts ? 'Yes, the estimate leaves the reserve intact' : 'No, the estimate puts the tank below reserve'
+  const budget = `I've got ${charge} gallons in the tank and a ${reserve}-gallon ${reserveLabel} reserve.`
+  const judgment = lasts ? "Yes, I estimate we'll have our reserve tucked away" : 'No, my estimate puts us below reserve'
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
-    sentence: `${judgment} at the assumed EV2-A cheap window at midnight Pacific, with ${budget} and up to ${estimate} gallons of hot water expected from ${evenings.length} sampled evenings, assuming similar use and no space heating or standby losses.` }
+    sentence: `${judgment} when the assumed EV2-A cheap window opens at midnight Pacific. ${budget} From ${evenings.length} sampled evenings, I'd expect up to ${estimate} gallons of hot water use, assuming similar use and no space heating or standby losses.` }
 }

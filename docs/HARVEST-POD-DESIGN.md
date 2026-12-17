@@ -60,6 +60,18 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 
 Owner language, engineer's precision. "The tank is at 30%, enough for tonight's showers and the morning warm-up." Not "Tank SOC low!!" Write like the manual Harvest should have shipped.
 
+## Harv voice
+
+Harv is the little glass tank who keeps an eye on your hot water. Let him
+answer in short, warm lines that sound natural spoken aloud. Give him a
+little playfulness when there's room to spare and a calm, caring tone when
+water is low or a reading is missing. Vary the phrasing and skip emoji,
+baby talk, and catchphrases.
+
+Keep every number and unit, along with qualifiers such as “about,”
+“estimated,” and “likely.” Call an old reading “stale” and give its age.
+Keep machine-facing fields as defined by the catalog.
+
 ## Maintenance rule
 
 Design changes land here first, as token or principle edits, then Codex propagates them to surfaces in the next build lane. No surface invents its own styling. If a surface cannot express the language (Apple's tiles), we shape what we control (names, services, guidance) and say so.
