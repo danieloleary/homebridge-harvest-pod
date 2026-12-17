@@ -61,7 +61,7 @@ test('schedule callers share success and failure, and all five native reads omit
 test('UI bounds native previews and restricts dashboard reads to local interfaces', async (t) => {
   const { host, pod } = await fake(t)
   let time = fixtureTime
-  const preview = previewHandler(() => time)
+  const preview = previewHandler(() => time, scratch(t))
   assert.equal((await preview(null)).failure.code, 'invalid_config')
   await preview({ host })
   assert.equal((await preview({ host: 'pod.local' })).failure.code, 'busy')

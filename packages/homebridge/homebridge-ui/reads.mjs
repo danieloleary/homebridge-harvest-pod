@@ -10,7 +10,7 @@ export function previewHandler(now = Date.now, storagePath) {
   return async (config) => {
     try {
       const mode = config?.transport ?? (config?.dbPath ? 'logger-db' : 'native')
-      const transport = transportFor(config, { storagePath, retainSnapshot: mode === 'logger-db' && Boolean(storagePath) })
+      const transport = transportFor(config, { now, storagePath, retainSnapshot: mode === 'logger-db' && Boolean(storagePath) })
       try {
         if (transport.source === 'native') {
           if (now() < next) return { failure: { code: 'busy', message: 'Wait five minutes between Pod checks.' } }
