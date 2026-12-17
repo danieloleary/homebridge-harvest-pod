@@ -198,7 +198,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     }
     case 'system_health': {
       const optionalMissing = metadata && Object.values(metadata).some((entry) => entry?.failure)
-      const sentence = healthSentence(meta, reachable) +
+      const sentence = healthSentence(meta, reachable, failure) +
         (optionalMissing ? " I couldn't read some of the Pod's equipment or software details." : '')
       return { ...source, availability: availability(observation), sourceReachable: reachable,
         podReachable: meta.source === 'native' ? reachable : null,
