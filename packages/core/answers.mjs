@@ -1,31 +1,15 @@
+import { forecastAnswer } from './forecast.mjs'
 import { tankSummary } from './model.mjs'
+import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
+  MINUTE_MS, sampleDraw } from './flow.mjs'
 
-const MINUTE_MS = 60_000
-const LOGGER_SAMPLE_MINUTES = 5
-const FLOW_THRESHOLD_GPM = 0.3
-const SHOWER_MINUTES = 3
 const DEFAULT_RESERVE_GALLONS = 60
 const DEFAULT_GALLONS_PER_SHOWER = 10
 
-const isDraw = (gpm) => Number.isFinite(gpm) && gpm >= FLOW_THRESHOLD_GPM
 const round = (value, places) => Number(value.toFixed(places))
 const minute = (minutes) => minutes === 1 ? 'minute' : 'minutes'
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 const availability = (value) => value === null ? 'unavailable' : 'available'
-
-function sampleDraw(time, gpm) {
-  return Number.isFinite(time) && isDraw(gpm)
-    ? { start: time, through: time, gpm, sampleCount: 1, gallons: 0 } : null
-}
-
-function joinDraws(earlier, later) {
-  if (!earlier) return null
-  const minutes = (later.start - earlier.through) / MINUTE_MS
-  // Allow timing jitter and break the run when an interval could hide a missed logger sample.
-  if (minutes <= 0 || minutes >= LOGGER_SAMPLE_MINUTES * 1.5) return null
-  return { ...later, start: earlier.start, sampleCount: earlier.sampleCount + later.sampleCount,
-    gallons: earlier.gallons + minutes * earlier.gpm + later.gallons }
-}
 
 export function currentDraw(observation, earlierDraw, flowBefore) {
   const sample = sampleDraw(observation.time, observation.WaterFlow.gallonsPerMinute)
@@ -47,7 +31,15 @@ export function currentDraw(observation, earlierDraw, flowBefore) {
   return draw
 }
 
-function showerCapacity(observation, meta, { reserveGallons, galPerShower }) {
+function fullUses(gallons, perUse) {
+  const count = gallons === null ? null : Math.floor(gallons / perUse)
+  return Number.isSafeInteger(count) ? count : null
+}
+
+const uses = (count, unit) => count === 1 ? unit : unit + 's'
+const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'estimated default' }
+
+function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
   const soc = meta.status === 'fresh' ? observation.ThermalBattery.equivalentGallons : null
   const podReserve = observation?.reserveEquivalentGallons
   const configured = Number.isFinite(reserveGallons) && reserveGallons >= 0
@@ -55,19 +47,25 @@ function showerCapacity(observation, meta, { reserveGallons, galPerShower }) {
   const reserveSource = configured ? 'configured' : podReserve != null ? 'pod_properties' : 'default'
   const perShower = Number.isFinite(galPerShower) && galPerShower > 0 ? galPerShower : DEFAULT_GALLONS_PER_SHOWER
   const aboveReserve = soc === null ? null : Math.max(0, soc - reserve)
-  const count = aboveReserve === null ? null : Math.floor(aboveReserve / perShower)
-  const showers = Number.isSafeInteger(count) ? count : null
-  const reserveLabel = { configured: 'configured', pod_properties: 'Pod', default: 'default' }[reserveSource]
-  let sentence = 'The shower count is unavailable because the tank gallons are unavailable.'
+  const baths = fullUses(aboveReserve, GALLONS_PER_SHARED_BATH)
+  const showers = fullUses(aboveReserve, perShower)
+  const afterBath = baths > 0 ? fullUses(aboveReserve - GALLONS_PER_SHARED_BATH, perShower) : null
+  let sentence = 'The shower and bath counts are unavailable because the tank gallons are unavailable.'
   if (meta.status === 'stale') {
-    sentence = `The shower count is unavailable. The last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old.`
-  } else if (showers !== null) {
-    sentence = `An estimated ${showers} ${showers === 1 ? 'shower' : 'showers'}. About ${round(aboveReserve, 2)} gallons above the ${reserve}-gallon ${reserveLabel} reserve, at ${perShower} gallons per shower.`
-  } else if (count !== null) {
-    sentence = 'The shower count is too large to report. Check the amount of hot water per shower.'
+    sentence = `The shower and bath counts are unavailable. The last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old.`
+  } else if (baths !== null || showers !== null) {
+    const counts = []
+    if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
+    if (baths !== null) counts.push(`${baths} shared ${uses(baths, 'bath')}`)
+    const capacity = counts.join(' or ')
+    const together = afterBath === null ? '' : ` One shared bath leaves room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
+    sentence = `An estimated ${capacity}.${together} About ${round(aboveReserve, 2)} gallons above the ${reserve}-gallon ${reserveLabels[reserveSource]} reserve, using estimates of ${perShower} gallons per shower and ${GALLONS_PER_SHARED_BATH} gallons per shared bath.`
+  } else if (aboveReserve !== null) {
+    sentence = 'The shower and bath counts are too large to report.'
   }
-  return { availability: availability(showers), showers_available: showers, soc_gal: soc, reserve_gal: reserve,
-    reserve_source: reserveSource, gallons_above_reserve: aboveReserve, gal_per_shower: perShower, sentence }
+  return { availability: availability(baths ?? showers), showers_available: showers, baths_available: baths,
+    showers_after_one_bath: afterBath, soc_gal: soc, reserve_gal: reserve, reserve_source: reserveSource,
+    gallons_above_reserve: aboveReserve, gal_per_shower: perShower, gal_per_shared_bath: GALLONS_PER_SHARED_BATH, sentence }
 }
 
 function drawAnswers(observation, meta, draw) {
@@ -82,7 +80,9 @@ function drawAnswers(observation, meta, draw) {
   const run = inUse ? draw : null
   const minutes = run ? (run.through - run.start) / MINUTE_MS : null
   const sustained = inUse === null ? null : (run?.sampleCount ?? 0) > 1
-  const likelyShower = inUse === null ? null : sustained && minutes >= SHOWER_MINUTES
+  const classification = classifyDraw(run)
+  const likelyShower = inUse === null ? null : classification === 'likely_shower'
+  const likelyBath = inUse === null ? null : classification === 'likely_bath'
   const gallons = sustained ? round(run.gallons, 2) : null
   const loggerSampling = meta.source === 'logger-db'
   let showerSentence = inUse === null ? `I can't tell if someone is in the shower. ${stale}`
@@ -94,12 +94,13 @@ function drawAnswers(observation, meta, draw) {
       ? `About ${duration} ${minute(duration)} and ${gallons} gallons through the latest sample.`
       : 'Duration and gallon estimates need a second flowing sample.'
     const cadence = loggerSampling ? `The logger samples about every ${LOGGER_SAMPLE_MINUTES} minutes.` : 'Flow is sampled periodically.'
-    showerSentence = `${likelyShower ? 'Likely a shower.' : 'Hot water is running.'} ${firstSeen} ${estimate} ${cadence}`
+    const activity = likelyBath ? 'Likely a bath fill.' : likelyShower ? 'Likely a shower.' : 'Hot water is running.'
+    showerSentence = `${activity} ${firstSeen} ${estimate} ${cadence}`
   }
   return {
     hot_water_running: { ...current, sentence: runningSentence },
     shower_in_progress: {
-      ...current, sustained, likely_shower: likelyShower,
+      ...current, sustained, likely_shower: likelyShower, likely_bath: likelyBath,
       draw_started_at: run ? new Date(run.start).toISOString() : null,
       minutes_so_far: minutes === null ? null : round(minutes, 2), approximate_gallons: gallons,
       flow_samples: run?.sampleCount ?? 0, nominal_sample_minutes: loggerSampling ? LOGGER_SAMPLE_MINUTES : null,
@@ -112,6 +113,7 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
   const reading = meta.status === 'unavailable' ? null : observation
   const tank = reading?.ThermalBattery
   const summary = tankSummary(reading, meta, options.plannedGallons)
+  const capacity = hotWaterCapacity(reading, meta, options)
   return {
     tank_state: {
       ...tank, ...summary, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
@@ -120,7 +122,9 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options) {
       tank_temp_f: reading?.TankTemp.fahrenheit ?? null,
       hot_water_temp_f: reading?.HotWaterTemp.fahrenheit ?? null,
     },
-    showers_available: showerCapacity(reading, meta, options),
+    showers_available: capacity,
+    will_it_last: forecastAnswer({ capacity, reserveLabel: reserveLabels[capacity.reserve_source],
+      meta, observation: reading, window: options.window, evenings: options.evenings }),
     ...drawAnswers(reading, meta, draw),
   }
 }
