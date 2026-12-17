@@ -26,18 +26,47 @@ environment, and **live** for a readback from the authorized live target.
    fixes and doc changes, a minor version for compatible features, and a major
    version for breaking config, tool, or accessory changes. Document migration
    and rollback when required. Preserve the paired accessory identities.
-2. Update the changelog, run CI and the supported-runtime fixture suite, and
-   test pairing, identity after restart and reinstall, stale faults, and
-   recovery on disposable storage. Record native, Apple Home, Home Assistant,
-   and Matter evidence at the level each client actually passed.
+2. Draft the changelog entry with the planned UTC publication date. Run CI
+   and the supported-runtime fixture suite on Node.js 22.23.4, 24.22.2, and
+   26.13.0. Test pairing, identity after restart and reinstall, stale faults,
+   and recovery on disposable storage. Record native, Apple Home, Home
+   Assistant, and Matter evidence at the level each client actually passed.
 3. Run `npm run pack:local`, install the tarball in a disposable prefix, and
    record its SHA-256. Scan public source, history, sample logs, the exact
    tarball, and the extracted package for secrets and household data.
 4. Give Muse the source revision, hash, test and privacy receipts, firmware
    evidence, release notes, and rollback steps. Obtain owner approval for
    each public action and any separate live change.
-5. After authorized publication, read back the GitHub release, Pages site,
-   npm version and tarball integrity, and clean install. Request official
-   Homebridge verification when the listed requirements are met.
+5. After authorized npm publication, run the release gate with the intended
+   version. Check the changelog date against npm's UTC publication date.
+   Once the gate passes, record its receipt and link the approved GitHub
+   release from the README. Read back the GitHub release and Pages site
+   after their authorized updates. Request official Homebridge verification
+   when the listed requirements are met.
+
+### Verify the npm release
+
+```sh
+npm run release:verify -- 1.3.0
+```
+
+Replace 1.3.0 with the intended version. Call a release **current** only
+after all three checks pass against public npm.
+
+1. The npm `latest` tag points to the intended version.
+2. The SHA-512 of the downloaded tarball matches npm's advertised integrity.
+3. npm installs the exact version into a disposable consumer with a fresh
+   cache. The installed manifest and npm lockfile agree on the version,
+   and the lockfile records the verified registry URL and integrity.
+
+The gate checks `latest` again before it prints a current-release receipt
+with the version, tarball URL, integrity, and UTC check time. It disables
+package lifecycle scripts and removes its disposable workspace. If a check
+fails, it exits with an error. Keep the release status unverified until a
+fresh run passes. A local tarball install is prepublication evidence for
+step 3 of the checklist.
+
+Run the synthetic gate fixtures offline with
+`node --test test/release-gate.test.mjs`.
 
 [Master plan](docs/HARVEST-POD-MASTER-PLAN.md) · [Homebridge checklist](docs/HOMEBRIDGE-VERIFICATION.md)
