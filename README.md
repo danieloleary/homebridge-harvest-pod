@@ -35,7 +35,20 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 first fresh reading, and pairing. Choose **Check bridge and pairing** after
 scanning the QR. **Reading health** shows sensor coverage and source age.
 
-Both sources poll at least five minutes apart and back off after failures.
+Both sources wait at least five minutes (300 seconds) between scheduled
+cycles and back off after failures. A Native cycle makes four read-only
+requests in sequence for the snapshot, properties, profile and software.
+I wait a second after each reply before asking for the next one. If you
+ask about the schedule, I can check the rate plan with a fifth request
+on the next cycle. Until then I may have no rate plan to show.
+
+Test Connection and the bridge share one clock in Homebridge storage.
+During the five minutes after the last request, I can reuse a fresh
+reading from the same address. Its original observation time stays
+with it. If a check is running, failed or was interrupted by a restart,
+I wait before trying again. If I can't check the clock, I skip the read.
+Separate Homebridge storage directories have independent clocks.
+
 Past 15 minutes, HomeKit reports a fault and the dashboard shows **Stale**.
 At one hour the dashboard shows **Expired** and hides the readings.
 [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)

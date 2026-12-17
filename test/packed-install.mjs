@@ -56,6 +56,7 @@ test('the installed tarball registers Homebridge and reads logger history using 
   const nativeState = podState(native, { now: () => time })
   assert.equal((await nativeState.refresh()).observation.WaterFlow.gallonsPerMinute, 0)
   await native.close()
-  assert.match(readdirSync(root)[0], /^native-[a-f0-9]{64}\.db$/)
+  assert.ok(readdirSync(root).some(name => /^native-[a-f0-9]{64}\.db$/.test(name)))
+  assert.ok(existsSync(join(root, 'spacing.db')))
   t.diagnostic(process.platform + ' ' + process.arch + ' ' + process.version)
 })
