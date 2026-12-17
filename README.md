@@ -58,6 +58,28 @@ In the workspace, run `npm run fake-pod -- --scenario normal` to serve the
 synthetic routes on loopback.
 [Fake Pod routes and scenarios](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/fake-pod/README.md)
 
+## Contributing a read-only tool
+
+After `npm ci`, run `npm test` for the fixtures or `npm run test:coverage`
+for the same suite with coverage floors. Both use synthetic data and run
+without a Pod. For a focused example, run `node --test test/brain.test.mjs`.
+
+Follow `showers_available` from the tank to the owner. In
+[`packages/core`](packages/core/index.mjs), `podState` holds the observation
+from either transport. [`ownerAnswers`](packages/core/answers.mjs) turns it
+into estimates and sentences. [Homebridge](packages/homebridge/index.mjs)
+owns the polling loop. HomeKit reads measurements from that state, while
+REST and MCP can serve the same answer without polling again.
+
+1. For a new shared question, add the rule and sentence to `ownerAnswers`.
+   Its key also selects the answer at `/sentence?question=…`.
+2. In [`packages/mcp/tools.mjs`](packages/mcp/tools.mjs), add a `makeTool`
+   entry with the [catalog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-CATALOG.md)
+   phrases, instrument fields and input schema. Add its name to the shared answer
+   cases in `askTools` so the response keeps the source and observation time.
+3. Exercise the rule in `test/brain.test.mjs` and the tool in
+   `test/mcp.test.mjs`. Include stale data, missing fields and valid zeroes.
+
 ## Apple Home accessories
 
 | Suggested order | Accessory | HomeKit service | What it shows |

@@ -1,6 +1,8 @@
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
 import { readingAge, tankCharging } from './model.mjs'
 
+// Require two nominal logger intervals of charging so a single five-minute
+// step cannot set the refill rate.
 const MIN_RUN_MS = 10 * MINUTE_MS
 
 export function measureCharging(rows, since) {
@@ -10,8 +12,9 @@ export function measureCharging(rows, since) {
   let gain = 0
   let episodes = 0
 
-  // Keep plateaus and small reversals within a run. Counting only positive
-  // steps would inflate the rate when the logger rounds or fluctuates.
+  // Keep plateaus and reversals of any size within a continuous charging run.
+  // Only net gain counts. Pooling time gives longer runs proportionally more
+  // weight and avoids inflating the rate by selecting only rising steps.
   function finishRun() {
     if (!first) return
     const duration = last.time - first.time
@@ -58,6 +61,8 @@ export function refillAnswer(observation, meta, window, measurement) {
     return { ...result, reason: 'capacity_unavailable',
       sentence: "I can't see a current tank reading to estimate refill time." }
   }
+  // Treat the last two percentage points as full to avoid promising a
+  // precise finish time for a tiny gap, even with no charging history.
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
       sentence: `At ${Math.round(percent)} percent the tank is already full, so there's nothing to refill.` }
@@ -67,6 +72,7 @@ export function refillAnswer(observation, meta, window, measurement) {
     return { ...result, reason: 'capacity_unavailable',
       sentence: "I can't tell how much water is missing from the current tank readings." }
   }
+  // Keep the full capacity difference when estimating time.
   const missing = capacity - gallons
   result.gallons_to_full = Number(missing.toFixed(2))
   if (!measurement) {
@@ -78,6 +84,8 @@ export function refillAnswer(observation, meta, window, measurement) {
   }
 
   const { rate, episodes } = measurement
+  // Count active charging minutes only. The tariff window cannot tell us
+  // when charging will actually start.
   const minutes = Math.ceil(60 * missing / rate)
   const duration = `about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
   const speed = `${Number(rate.toPrecision(3))} equivalent gallons per hour`
