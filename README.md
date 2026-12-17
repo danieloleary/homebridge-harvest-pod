@@ -20,7 +20,7 @@ data.
 
 **Ask your agent about the house.** How much hot water is there? Is the heat
 pump running? Did hot water move while we were away? The Homebridge child
-bridge hosts 14 read-only tools over the Model Context Protocol (MCP). Apple
+bridge hosts 15 read-only tools over the Model Context Protocol (MCP). Apple
 Home, Siri, and the companion app read the same telemetry.
 
 ![Thermal Battery vessel at 32 percent charge and 49 equivalent gallons](docs/images/thermal-battery.png)
@@ -165,8 +165,8 @@ uses the same presentation for its planned map and scorecard.
 
 ## Ask in plain English
 
-This build exposes the first 14 Ask tools below. The other entries describe
-planned work. `flow_events` and `will_it_last` use logger history.
+This build exposes the first 15 Ask tools below. The other entries describe
+planned work. `flow_events`, `will_it_last` and `time_to_full` use logger history.
 `last_night_recovery` and `cost_truth` use a paired analysis export.
 `energy_report`, full optimization intervals, and reserve report
 unavailable pending the vendor response contracts.
@@ -188,6 +188,7 @@ unavailable pending the vendor response contracts.
 | "Is someone in the shower?" | `shower_in_progress` |
 | "Is the hot water running?" | `hot_water_running` |
 | "Will it last until the next cheap charge?" | `will_it_last` |
+| "How long is it going to take to refill the tank?" | `time_to_full` |
 | "How's our morning warm-up doing this winter?" | `recovery_grade` |
 | "How do we hold up through the expensive hours?" | `coast_grade` |
 | "How much cooling did the night air give us free?" | `free_cooling_share` |

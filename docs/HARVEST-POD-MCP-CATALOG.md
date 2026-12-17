@@ -15,7 +15,7 @@
 9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
 10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
 
-The Ask section also includes four tools for the owner's hot water questions.
+The Ask section also includes five tools for the owner's hot water questions.
 
 - **showers_available** estimates full showers and shared baths as alternative
   uses of the same gallons above reserve. Each shared bath counts as one
@@ -45,6 +45,17 @@ The Ask section also includes four tools for the owner's hot water questions.
   losses. The tool reports when the cheap window is already open or when
   the reading or evening history is insufficient. The same answer appears
   in `/state.json` and at `/sentence?question=will_it_last`.
+
+- **time_to_full** reports a tank at 98 percent or higher as full. Otherwise
+  it estimates full capacity from current equivalent gallons and charge
+  percent, then divides the missing gallons by the measured refill rate.
+  Over the past seven days it pools net gains and elapsed time for rising
+  charging runs lasting at least ten minutes, with gaps under 7.5 minutes.
+  Each sample needs a running heat pump, no draw, no heat call and no
+  heat delivery. When idle it gives the assumed EV2-A window above and
+  the charging time alone. Missing evidence or a reading over 15 minutes
+  old withholds the estimate. Also available in `/state.json` and at
+  `/sentence?question=time_to_full`.
 
 ## Understand (analytics from the measured truth library)
 
@@ -90,6 +101,7 @@ Every tool ships with the normal-English versions too. These utterances are part
 | "Is someone in the shower?" | shower_in_progress |
 | "Is the hot water running?" | hot_water_running |
 | "Will it last until the next cheap charge?" | will_it_last |
+| "How long is it going to take to refill the tank?" | time_to_full |
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |
