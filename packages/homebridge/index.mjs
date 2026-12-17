@@ -69,30 +69,67 @@ export function startPolling(state, refreshHomeKit, seconds) {
   let delay = base
   let timer
   let expiryTimer
+  let polling = false
   let stopped = false
+
+  const backoff = () => Math.min(delay * 2, 3600)
+
+  function schedulePoll() {
+    clearTimeout(timer)
+    timer = setTimeout(poll, delay * 1000)
+  }
+
+  function callbackFailed(phase) {
+    if (stopped) return
+    clearTimeout(expiryTimer)
+    delay = backoff()
+    try {
+      state.faultPolling(phase)
+    } catch {
+      // The state is already faulted if its log sink throws.
+    }
+    try {
+      if (!stopped) refreshHomeKit()
+    } catch {
+      // A second push failure leaves direct reads faulted. Retry once by timer.
+    }
+  }
 
   function scheduleExpiry() {
     clearTimeout(expiryTimer)
     const remaining = state.expiryDelay?.()
-    if (remaining == null) return
+    if (remaining == null || stopped) return
     expiryTimer = setTimeout(() => {
-      state.checkFreshness()
-      refreshHomeKit()
-      // Recheck the source deadline if the local clock moved during the wait.
-      scheduleExpiry()
+      try {
+        state.checkFreshness()
+        refreshHomeKit()
+        // Recheck the source deadline if the local clock moved during the wait.
+        scheduleExpiry()
+      } catch {
+        callbackFailed('expiry')
+        // An in-flight poll will schedule its own successor when it settles.
+        if (!stopped && !polling) schedulePoll()
+      }
     }, remaining)
   }
 
   async function poll() {
-    // A stale observation can still describe the past. With no usable
-    // observation, leave more time between attempts.
-    const { meta } = await state.refresh()
-    if (stopped) return
-    delay = meta.status === 'unavailable' || meta.status === 'dead' ? Math.min(delay * 2, 3600) : base
-    // Schedule after completion so slow reads never overlap.
-    timer = setTimeout(poll, delay * 1000)
-    scheduleExpiry()
-    refreshHomeKit()
+    polling = true
+    try {
+      const { meta } = await state.refresh()
+      if (stopped) return
+      scheduleExpiry()
+      refreshHomeKit()
+      // A stale observation can still describe the past. With no usable
+      // observation, leave more time between attempts.
+      delay = meta.status === 'unavailable' || meta.status === 'dead' ? backoff() : base
+    } catch {
+      callbackFailed('poll')
+    } finally {
+      polling = false
+      // Schedule after completion so slow reads never overlap.
+      if (!stopped) schedulePoll()
+    }
   }
 
   void poll()
