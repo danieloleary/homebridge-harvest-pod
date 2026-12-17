@@ -8,7 +8,7 @@
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 
-![Dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
+![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
 *Dashboard preview with synthetic data.*
 
@@ -59,21 +59,29 @@ At one hour the dashboard shows **Expired** and hides the readings.
 
 ## What Harv sends to Apple Home
 
+[Walk through setup, six tiles and recovery](docs/PAIRED-WALKTHROUGH.md)
+with synthetic screenshots. In Home, put the six accessories in a room
+called **Harvest**. If Home offers **Add to Favorites** for **Thermal
+Battery**, put it first. Home may group sensors or hide individual tiles.
+
 | Suggested order | Accessory | Shows |
 | --- | --- | --- |
 | 1 | Thermal Battery | Charge percent. Low below 25%. |
 | 2 | Tank Temp | Tank temperature and a second copy of the charge reading. |
 | 3 | Hot Water Temp | Mixed hot water temperature. |
-| 4 | Water Flow | On while hot water is flowing. |
+| 4 | Water Flow | Measured flow. A valve tap snaps back to that state. |
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state. A tap snaps back to that state. |
 
 Apple Home chooses which readings to show. If **Thermal Battery** says
 **Not Supported**, look in **Tank Temp** details or check the dashboard.
+I only read the Pod. Tapping a valve or switch can't change it. If the
+source goes quiet for over 15 minutes, I fault the reads. Check **Reading
+health** for a newer, fresh observation, then reopen Home. Keep the pairing.
 
 ## Checking names and rooms for Siri
 
-The family test on December 17, 2026 got no answer for hot water quantity,
+The family test from Garage on December 17, 2026 got no answer for hot water quantity,
 hot water temperature, or a Harvest Thermal summary. No native Siri phrase
 is verified. HomeKit gets individual readings. For gallons or a spoken
 summary, see the separate Shortcut setup below.
@@ -83,13 +91,14 @@ summary, see the separate Shortcut setup below.
    temperature sensors, also check **Climate → Temperature**.
 2. Touch and hold the accessory tile and tap **Accessory Settings**. For
    a sensor in a list, open the individual sensor and tap the settings gear.
-   Tap **Room**, choose the intended room, then return to settings.
+   Tap **Room** and choose **Harvest**. If needed, choose **Create New**,
+   enter **Harvest** and save. Return to settings.
 3. Tap the name at the top, enter a unique name such as **Outlet Probe**
    for Hot Water Temp or **Storage Probe** for Tank Temp, then tap **Done**
    and close settings. Reopen each sensor to check its name, room and reading.
    Repeat for the other accessories. Keep the existing bridge paired.
 4. With fresh readings, test “What’s the temperature of Outlet Probe in
-   the Utility Room?” using your actual name and room. Compare with the
+   Harvest?” using your actual name and room. Compare with the
    individual outlet reading. A room average or the tank reading doesn’t
    count. If Home shows **No Response**, check the source and reading age first.
 
@@ -100,6 +109,8 @@ summary, see the separate Shortcut setup below.
 Under **Local app, agents, and Siri**, choose **Enable local access**. Open
 `http://127.0.0.1:8932/` on the Homebridge computer and use the owner key.
 For a shared Siri Shortcut, generate a household key for `GET /tank.json`.
+Pass `sentence` to **Speak Text** and run it manually before testing by voice.
+Spoken delivery still needs client verification.
 Keep LAN access on a trusted network. It uses unencrypted HTTP.
 [Set up a Siri Shortcut](docs/CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
 
@@ -111,7 +122,7 @@ readings. [Connect Muse, Codex, or another agent](docs/CONNECT-YOUR-AGENT.md)
 
 ## Home Assistant
 
-Use the child bridge pairing code to try the six readings and Glance card.
+The six readings and Glance card still need Home Assistant client verification.
 [Pair with Home Assistant](docs/HOME-ASSISTANT.md)
 
 ## Troubleshooting

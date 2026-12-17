@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 416" role="img" aria-labelledby="title">
+  <title id="title">Synthetic Harvest room · Fresh at 12:00 UTC</title>
+  <defs>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#8ECDF5"/>
+      <stop offset=".5" stop-color="#3E9BE0"/>
+      <stop offset="1" stop-color="#1668B4"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="416" rx="24" fill="#101418"/>
+  <g font-family="Inter, SF Pro, sans-serif" fill="#F7F4EF">
+    <text x="32" y="48" font-size="28" font-weight="600">Harvest</text>
+    <text x="608" y="46" text-anchor="end" font-size="14" letter-spacing="1.2">SYNTHETIC · LOGGER-DB</text>
+    <text x="32" y="84" font-size="19">12:00 UTC · Fresh · Just observed</text>
+    <g fill="#101418">
+      <rect x="32" y="112" width="232" height="264" rx="24" fill="#F7F4EF"/>
+      <rect x="56" y="136" width="48" height="216" rx="22" fill="#101418"/>
+      <path d="M56 298 Q68 293 80 298 T104 298 V328 A24 24 0 0 1 56 328Z" fill="url(#water)"/>
+      <text x="120" y="184" font-size="21">Thermal</text>
+      <text x="120" y="210" font-size="21">Battery</text>
+      <text x="120" y="276" font-size="56" font-weight="600">25%</text>
+      <text x="120" y="316" font-size="16">54.5 eq. gal</text>
+    </g>
+    <g transform="translate(288 112)" font-size="19">
+      <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
+      <text x="20" y="31">Tank Temp</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">59 °C</text>
+    </g>
+    <g transform="translate(288 166)" font-size="19">
+      <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
+      <text x="20" y="31">Hot Water Temp</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">48.9 °C</text>
+    </g>
+    <g transform="translate(288 220)" font-size="19">
+      <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
+      <text x="20" y="31">Water Flow</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">In use</text>
+    </g>
+    <g transform="translate(288 274)" font-size="19">
+      <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
+      <text x="20" y="31">Heat Call</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">Open</text>
+    </g>
+    <g transform="translate(288 328)" font-size="19">
+      <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
+      <text x="20" y="31">Heat Pump</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">On</text>
+    </g>
+  </g>
+</svg>
