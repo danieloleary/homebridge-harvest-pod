@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
-import { setTimeout as pause } from 'node:timers/promises'
+import { setImmediate as nextTurn, setTimeout as pause } from 'node:timers/promises'
 import test from 'node:test'
 import hapNodeJs from '@homebridge/hap-nodejs'
 import hap from 'hap-controller/lib/transport/ip/http-client.js'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
+import { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
@@ -266,4 +267,50 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   await stage('reinstalled bridge shutdown', second.stop)
   assert.ok(![first, restart, second].some((run) => run.logs().split('\n')
     .filter((line) => line.includes('"event":')).some((line) => line.includes(pin))))
+})
+
+test('a logger outage faults HomeKit reads and writes, then measured values return without restarting', async (t) => {
+  const { Accessory, Characteristic, Service, HAPStatus } = hapNodeJs
+  const directory = scratch(t)
+  const dbPath = join(directory, 'fixture.db')
+  const accessories = []
+  const events = []
+  const api = Object.assign(new EventEmitter(), {
+    hap: hapNodeJs, platformAccessory: Accessory,
+    registerPlatformAccessories(_plugin, _platform, created) { accessories.push(...created) },
+    updatePlatformAccessories() {},
+  })
+  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => events.push(JSON.parse(line))]))
+  // Advance the real platform poller without waiting for the retry delay.
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  new HarvestPodPlatform(log, { dbPath, pollIntervalSeconds: 5, listenerEnabled: true }, api)
+  t.after(() => api.emit('shutdown'))
+  api.emit('didFinishLaunching')
+  await nextTurn()
+  assert.ok(events.some(entry => entry.event === 'local_server_setup_required'))
+  assert.ok(events.some(entry => entry.event === 'poll_failure' && entry.code === 'logger_unavailable'))
+  const service = (name, type) => accessories.find(item => item.displayName === name).getService(type)
+  const pump = service('Heat Pump', Service.Switch)
+  const on = pump.getCharacteristic(Characteristic.On)
+  const fault = pump.getCharacteristic(Characteristic.StatusFault)
+  const offline = status => status === HAPStatus.SERVICE_COMMUNICATION_FAILURE
+  assert.equal(await fault.handleGetRequest(), Characteristic.StatusFault.GENERAL_FAULT)
+  await assert.rejects(on.handleGetRequest(), offline)
+  await assert.rejects(on.handleSetRequest(true), offline)
+
+  loggerFixture(t, { directory, rows: [{ time: Date.now(), power: 800, tank: 140, mixed: null, charge: 20 }] })
+  t.mock.timers.tick(10_000)
+  await nextTurn()
+  assert.equal(await fault.handleGetRequest(), Characteristic.StatusFault.NO_FAULT)
+  assert.equal(await on.handleGetRequest(), true)
+  await on.handleSetRequest(false)
+  await nextTurn()
+  assert.equal(on.value, true)
+  const tank = service('Tank Temp', Service.TemperatureSensor)
+  assert.equal(await tank.getCharacteristic(Characteristic.CurrentTemperature).handleGetRequest(), 60)
+  const battery = service('Tank Temp', Service.Battery)
+  assert.equal(await battery.getCharacteristic(Characteristic.BatteryLevel).handleGetRequest(), 20)
+  assert.equal(await battery.getCharacteristic(Characteristic.StatusLowBattery).handleGetRequest(), 1)
+  const water = service('Hot Water Temp', Service.TemperatureSensor)
+  await assert.rejects(water.getCharacteristic(Characteristic.CurrentTemperature).handleGetRequest(), offline)
 })

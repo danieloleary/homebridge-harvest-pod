@@ -7,6 +7,7 @@ import { flowRate, mapLogger, PodError } from './model.mjs'
 export const MAX_HISTORY_DAYS = 31
 const MAX_ROWS = 50_000
 const SNAPSHOT_ATTEMPTS = 3
+const SNAPSHOT_SIDECARS = ['-wal', '-journal']
 
 function fileState(path) {
   const stat = statSync(path, { bigint: true, throwIfNoEntry: false })
@@ -18,7 +19,7 @@ function fileState(path) {
 function copySnapshot(path, destination) {
   // Keep a hot rollback journal with legacy databases so SQLite can detect
   // an interrupted write. WAL databases carry their committed pages in -wal.
-  const files = ['', '-wal', '-journal']
+  const files = ['', ...SNAPSHOT_SIDECARS]
   for (let attempt = 0; attempt < SNAPSHOT_ATTEMPTS; attempt++) {
     const before = files.map((suffix) => fileState(path + suffix))
     if (before[0] === null) break
@@ -109,6 +110,7 @@ function openLogger(path, { retainSnapshot = false } = {}) {
       const wal = openSnapshot(source, { requireWal: true })
       if (wal) return wal
     }
+    for (const suffix of SNAPSHOT_SIDECARS) fileState(source + suffix)
     const rollback = openRollback(source)
     if (!retainSnapshot) return rollback
     try {
