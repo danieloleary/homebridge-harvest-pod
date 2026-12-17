@@ -29,8 +29,31 @@ test('design v2 material and vessel tokens remain aligned with the revised autho
     shadow: { color: 'ink', opacity: 0.1, offsetXPx: 0, offsetYPx: 8, blurPx: 28 },
     liquidHighlight: { color: '#FFFFFF', opacity: 0.35, blurred: true },
   })
-  assert.deepEqual(designTokens.color.heatGradient, { lowCharge: '#FFB03A', highCharge: '#FF6B35' })
-  assert.deepEqual(designTokens.color.waterGradient, { surface: '#8ECDF5', middle: '#3E9BE0', deep: '#1668B4' })
+  // Pin the design decision independently of the JSON served to both UIs.
+  assert.deepEqual(designTokens.color, {
+    ink: '#101418',
+    paper: '#F7F4EF',
+    heatGradient: { lowCharge: '#FFB03A', highCharge: '#FF6B35' },
+    waterGradient: { surface: '#8ECDF5', middle: '#3E9BE0', deep: '#1668B4' },
+    cool: '#5B8DEF',
+    muted: '#8A9199',
+  })
   assert.equal(designTokens.vessel.fill, 'waterGradient')
   assert.deepEqual(designTokens.freshness.stale, { saturation: 0.2, opacity: 0.55, showAgeInWords: true })
+})
+
+test('the packaged and docs logos use the same blue vessel and Ink wheat', () => {
+  const logo = readFileSync(join(repo, 'assets/logo.svg'), 'utf8')
+  assert.equal(logo, readFileSync(join(repo, 'docs/images/logo.svg'), 'utf8'))
+  const { color, radiusPx } = designTokens
+  const stops = [...logo.matchAll(/stop-color="([^"]+)"/g)]
+  assert.deepEqual(stops.map(([, value]) => value), [
+    color.waterGradient.surface, color.waterGradient.middle, color.waterGradient.deep,
+  ])
+  assert.ok(logo.includes('fill="url(#liquid)"'))
+  assert.ok(logo.includes(`<g fill="${color.ink}">`))
+  assert.ok(logo.includes(`fill="${color.paper}"`))
+  // The clip, background and outline must agree at the water's edge.
+  const corners = [...logo.matchAll(/<rect [^>]*rx="(\d+)"/g)]
+  assert.deepEqual(corners.map(([, radius]) => Number(radius)), Array(3).fill(radiusPx.vessel))
 })
