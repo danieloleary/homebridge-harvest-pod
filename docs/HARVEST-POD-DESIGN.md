@@ -24,7 +24,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - **Ink:** #101418 (primary text on light, primary background on dark)
 - **Paper:** #F7F4EF (warm off-white, light surfaces)
 - **Heat gradient:** #FFB03A (charged low) to #FF6B35 (charged high), reserved for heat
-- **Water gradient:** #8ECDF5 at the surface, #3E9BE0 in the middle, and #1668B4 at the bottom of the companion app vessel.
+- **Water gradient:** #8ECDF5 at the surface, #3E9BE0 in the middle, and #1668B4 at the bottom. Use the same water stops in the dashboard vessel, the README and docs logos, and synthetic screenshots. The wheat stalk is Ink.
 - **Cool:** #5B8DEF slate blue, reserved for cooling and free-cooling states only
 - **Muted:** #8A9199 (secondary text, aged data)
 - **Frost:** stale state = saturate(0.2) opacity(0.55) on the element, plus its age in words

@@ -29,6 +29,7 @@
     const { backdrop } = material
     const css = {
       ink, paper,
+      'heat-low': heatGradient.lowCharge,
       'heat-high': heatGradient.highCharge,
       'water-light': waterGradient.surface,
       'water-mid': waterGradient.middle,
