@@ -19,7 +19,10 @@ export function stagePackage(destination) {
   // Pages uses the full docs tree. Only stage owner references and their assets for npm.
   for (const file of [
     'LICENSE', 'README.md', 'CHANGELOG.md', 'design-tokens.json', 'assets/logo.svg',
-    'docs/ACCESSORY-PRESENTATION.md', 'docs/SAFETY-AND-FAILURE-MODES.md', 'docs/images/thermal-battery.png',
+    'docs/ACCESSORY-PRESENTATION.md',
+    'docs/HOME-ASSISTANT.md',
+    'docs/SAFETY-AND-FAILURE-MODES.md',
+    'docs/images/thermal-battery.png',
   ]) {
     cpSync(join(root, file), join(destination, file))
   }

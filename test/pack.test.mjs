@@ -8,11 +8,12 @@ import { scratch } from './support.mjs'
 test('npm stages only owner docs and resolves their local links', (t) => {
   const root = scratch(t)
   stagePackage(root)
-  assert.deepEqual(readdirSync(join(root, 'docs')).sort(), ['ACCESSORY-PRESENTATION.md', 'SAFETY-AND-FAILURE-MODES.md', 'images'])
+  const guides = ['ACCESSORY-PRESENTATION.md', 'HOME-ASSISTANT.md', 'SAFETY-AND-FAILURE-MODES.md']
+  assert.deepEqual(readdirSync(join(root, 'docs')).sort(), [...guides, 'images'])
   assert.deepEqual(readdirSync(join(root, 'docs/images')), ['thermal-battery.png'])
   for (const file of ['MAINTENANCE.md', 'llms.txt']) assert.ok(!existsSync(join(root, file)))
 
-  for (const file of ['README.md', 'CHANGELOG.md', 'docs/ACCESSORY-PRESENTATION.md', 'docs/SAFETY-AND-FAILURE-MODES.md']) {
+  for (const file of ['README.md', 'CHANGELOG.md', ...guides.map(guide => join('docs', guide))]) {
     const markdown = readFileSync(join(root, file), 'utf8')
     for (const [, href] of markdown.matchAll(/\]\(([^)]+)\)/g)) {
       if (/^(?:[a-z]+:|#)/i.test(href)) continue

@@ -58,7 +58,7 @@ temperature?", "Is the heat pump on?"
    child bridge.
 2. In plugin settings, choose **Native Pod** and enter the Pod's local
    address. Click **Test Connection**, check the preview, save.
-3. Restart the child bridge when prompted. In Apple Home, tap
+3. Restart the child bridge when prompted. For Home Assistant, [continue here](#home-assistant). For Apple Home, tap
    **Add Accessory** and scan the QR code in plugin settings.
 
 **Setup progress** checks saved settings separately from the preview.
@@ -79,6 +79,12 @@ back off up to an hour. A reading is fresh through
 15 minutes of source age. After that the dashboard marks it **Stale** and
 HomeKit reports a fault at expiry. At one hour the dashboard shows
 **Expired** and hides the old values. [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)
+
+## Home Assistant
+
+[Pair the child bridge with Home Assistant](docs/HOME-ASSISTANT.md)
+to see your Thermal Battery charge and check what’s running. The guide
+includes a read-only Glance card.
 
 ## Dashboard, agents, and the Shortcut
 
