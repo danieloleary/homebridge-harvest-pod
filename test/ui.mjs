@@ -54,7 +54,7 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await desktop.page.locator('#unlock').getByLabel('Owner access key').fill(key)
   await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
   await desktop.page.getByText('32%', { exact: true }).waitFor()
-  await desktop.page.getByText(/covers your planned hot water/).waitFor()
+  await desktop.page.getByText(/enough for the hot water you planned to use/).waitFor()
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
@@ -102,9 +102,15 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   })
   await settings.page.addInitScript(() => {
     window.homebridge = {
-      request: (...args) => window.customUiRequest(...args),
-      getPluginConfig: async () => [],
-      updatePluginConfig: async (blocks) => blocks,
+      request: (path, payload) => {
+        if (payload && 'labelPassword' in payload) window.forwardedLegacyField = true
+        return window.customUiRequest(path, payload)
+      },
+      getPluginConfig: async () => [{
+        platform: 'HarvestPod', name: 'Harvest Pod', labelPassword: crypto.randomUUID(),
+        pollIntervalSeconds: 60, _bridge: { name: 'Scratch Child' },
+      }],
+      updatePluginConfig: async ([config]) => { window.stagedConfig = config },
     }
   })
   const hostServer = createServer((request, response) => {
@@ -128,6 +134,13 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await settings.page.getByLabel('Shower estimate reserve override (equivalent gal)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   await settings.page.getByText('32%', { exact: true }).waitFor()
+  // Loading an old config must preserve child settings without forwarding the retired field.
+  assert.deepEqual(await settings.page.evaluate(() => ({
+    forwarded: Boolean(window.forwardedLegacyField),
+    retained: 'labelPassword' in window.stagedConfig,
+    interval: window.stagedConfig.pollIntervalSeconds,
+    bridge: window.stagedConfig._bridge,
+  })), { forwarded: false, retained: false, interval: 60, bridge: { name: 'Scratch Child' } })
   assert.equal(preview.answers.showers_available.gal_per_shower, 12)
   assert.equal(preview.answers.showers_available.reserve_gal, 0)
   assert.equal(preview.answers.showers_available.showers_available, 4)

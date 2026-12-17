@@ -138,7 +138,9 @@
       event.preventDefault()
       byId('settings-title').focus()
     })
-    const blocks = await ui.getPluginConfig()
+    // Strip the retired credential before dashboard reads, previews and saves.
+    // Copy each block so opening settings alone never edits Homebridge's config.
+    const blocks = (await ui.getPluginConfig()).map(({ labelPassword, ...config }) => config)
     const saved = blocks[0] ?? { platform: 'HarvestPod', name: 'Harvest Pod' }
     for (const input of form.querySelectorAll('[name]')) {
       const value = saved[input.name]
