@@ -201,6 +201,11 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(preview.answers.showers_available.baths_available, 2)
   assert.equal(preview.answers.showers_available.reserve_gal, 0)
   assert.equal(preview.answers.showers_available.showers_available, 4)
+  await settings.page.getByText('Advanced', { exact: true }).click()
+  const deadline = settings.page.locator('#poll-deadline')
+  assert.match(await deadline.textContent(), /^My preview stays fresh through .+ UTC\.$/)
+  await settings.page.clock.fastForward(FRESHNESS_MS + 2000)
+  await settings.page.getByText(/My preview went stale after .+ UTC/).waitFor()
   await settings.page.getByText(/scan its QR code/).waitFor()
   await settings.page.getByLabel('Connection type').selectOption('logger-db')
   assert.equal(await settings.page.locator('#charge').textContent(), '—')
@@ -281,15 +286,17 @@ test('first-run evidence at phone and desktop widths', async t => {
   for (const surface of ['settings', 'dashboard']) {
     const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
     if (surface === 'settings') {
+      const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 900 }
       await page.exposeFunction('fixtureRead', async () => {
         const reading = state.read()
         return { ...reading, childBridge: true, siri: siriState(reading) }
       })
-      await page.addInitScript(() => {
+      await page.addInitScript(({ saved, freshnessMs }) => {
         window.homebridge = {
-          getPluginConfig: async () => [{ transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true }],
+          getPluginConfig: async () => [saved],
+          updatePluginConfig: async ([config]) => { window.stagedConfig = config },
           request: async route => {
-            if (route === '/presentation') return (await fetch(route)).json()
+            if (route === '/presentation') return { ...(await (await fetch(route)).json()), freshnessMs }
             if (route === '/pairing') return { status: 'paired' }
             if (route === '/household-keys') return []
             const reading = await window.fixtureRead()
@@ -297,15 +304,32 @@ test('first-run evidence at phone and desktop widths', async t => {
             return { saved: true, child: true, source: 'logger-db', access: true, reading }
           },
         }
-      })
+      }, { saved, freshnessMs: FRESHNESS_MS })
     }
     await page.goto(base)
     if (surface === 'dashboard') {
       await page.locator('#access-key').fill(key)
       await page.locator('#access-form button').click()
     } else {
+      await page.getByText('Advanced', { exact: true }).click()
+      const interval = page.getByLabel('Polling interval (seconds)')
+      const warning = page.locator('#poll-warning')
+      const deadline = page.locator('#poll-deadline')
+      await page.getByText(/5-minute default/).waitFor()
+      assert.equal(await interval.inputValue(), '900')
+      assert.match(await warning.textContent(), /HomeKit can show No Response/)
+      assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
+      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      for (const seconds of [899, 900, 901, 3600, 300]) {
+        await interval.fill(String(seconds))
+        assert.equal(Boolean(await warning.textContent()), seconds >= 900)
+        await interval.dispatchEvent('change')
+        await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
+      }
       await page.locator('#test-connection').click()
+      await deadline.getByText('My preview stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       await page.locator('#return-live').click()
+      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       await page.locator('#setup [data-state=complete]').first().waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
     }
@@ -327,6 +351,15 @@ test('first-run evidence at phone and desktop widths', async t => {
       }
     }
     if (surface === 'settings') {
+      clock += FRESHNESS_MS
+      await state.refresh() // A fresh duplicate has the same freshness deadline.
+      await page.locator('#check-setup').click()
+      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.')
+      clock++
+      await page.locator('#check-setup').click()
+      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:40:00 UTC.')
+      assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
+      clock -= FRESHNESS_MS + 1
       await page.evaluate(() => {
         window.homebridge.request = async route => {
           if (route === '/pairing') return { status: 'setup' }
@@ -334,6 +367,7 @@ test('first-run evidence at phone and desktop widths', async t => {
         }
       })
       await page.locator('#check-setup').click()
+      assert.match(await page.locator('#poll-deadline').textContent(), /I need a current reading/)
       assert.match(await page.locator('#bridge-state').textContent(), /Enable local access/)
       assert.match(await page.locator('#pair-state').textContent(), /Enable the child bridge/)
       assert.match(await page.locator('#fresh-state').textContent(), /Waiting/)
