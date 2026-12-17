@@ -15,6 +15,8 @@ use the same read-only telemetry.
 
 ![Thermal Battery vessel showing a synthetic 32 percent charge](images/thermal-battery.png)
 
+*Earlier dashboard (1.0.0), synthetic data. The current vessel uses blue water.*
+
 [Install and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#install-harvest-pod) · [Agent documentation index](llms.txt)
 
 ## Guides and specifications
