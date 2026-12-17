@@ -40,6 +40,8 @@ export function localHttpServer(state, config, onEvent = () => {}) {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     response.setHeader('Referrer-Policy', 'no-referrer')
+    // Check the listener address even for public assets to reject requests
+    // from a rebound hostname. Non-browser clients may omit Origin.
     const allowedHost = request.headers.host === `${host}:${server.address().port}`
     const allowedOrigin = !request.headers.origin || request.headers.origin === `http://${host}:${server.address().port}`
     if (!allowedHost || !allowedOrigin) {
@@ -65,6 +67,9 @@ export function localHttpServer(state, config, onEvent = () => {}) {
       sendJson(response, 200, { tokens: designTokens, instruments })
       return
     }
+    // The dashboard needs its layout before the owner enters a key. Keep all
+    // household readings and tools below this check. Hashing both headers
+    // gives the timing-safe comparison equal-length inputs.
     if (!timingSafeEqual(key, digest(request.headers.authorization ?? ''))) {
       sendJson(response, 401, { error: 'Owner access key required.' }, { 'WWW-Authenticate': 'Bearer realm="Harvest Pod"' })
       return

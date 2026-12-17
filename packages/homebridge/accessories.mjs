@@ -68,6 +68,8 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
       }
     }
     const bindMeasurements = (target, field) => Object.entries(sampleCharacteristics[field]).map(([key, measure]) => {
+      // Recheck age on every HomeKit read. During backoff a sample can expire
+      // well before the next push. A fault keeps unknown distinct from off or zero.
       const value = () => {
         const { meta, observation } = state.read()
         return meta.status === 'fresh' ? measure(observation[field], observation) : null
@@ -81,7 +83,9 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
       if (key === 'On' || key === 'Active') {
         characteristic.onSet(() => {
           if (value() === null) throw offline()
-          // Send the measured value after HomeKit has processed the owner's write.
+          // Valve and Switch expose writable controls even on a read-only bridge.
+          // Let HAP finish the write before restoring the measurement, or the
+          // requested value can overwrite it. No command goes to the Pod.
           setImmediate(() => updateHomeKit(() => characteristic.updateValue(value() ?? offline())))
         })
       }

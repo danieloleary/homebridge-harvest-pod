@@ -20,6 +20,8 @@ export function transportFor(config, dependencies = {}) {
   throw new PodError('invalid_config', 'Select Native Pod or enter an absolute SQLite path for Segmented network.')
 }
 
+// Logs and local clients see these messages. Raw exceptions can include
+// owner paths, addresses or response data, even when the read failed.
 export function safeError(error) {
   if (error instanceof PodError) return { code: error.code, message: error.message }
   if (error?.code === 'ERR_SQLITE_ERROR') {
@@ -33,6 +35,9 @@ export function safeError(error) {
   return { code: 'read_failed', message: 'The telemetry read failed.' }
 }
 
+// Each platform shares one observation and its derived answers. The poller
+// calls refresh() to advance them. HomeKit, REST and MCP can call read() as
+// often as needed without starting another telemetry request.
 export function podState(transport, { now = Date.now, onEvent = () => {}, plannedGallons, reserveGallons, galPerShower } = {}) {
   let current = null
   let previous = null
@@ -53,6 +58,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     const meta = getMeta(time)
     const window = ev2aWindow(time)
     const staleMinutes = meta.status === 'stale' ? Math.floor(meta.ageSeconds / 60) : null
+    // A quiet source can cross the stale boundary or a tariff boundary between
+    // polls. Reuse the wording only while its time and demand inputs still match.
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
         answerSnapshot.staleMinutes !== staleMinutes || answerSnapshot.demand !== demand ||
         answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
@@ -118,6 +125,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         throw new PodError('api_drift', 'The observation clock is more than 15 seconds ahead.')
       }
       if (latest && (!current || latest.time >= current.time)) {
+        // A correction at the same timestamp replaces the current sample. Compare
+        // it with the previous distinct sample so a repeat cannot extend a shower
+        // or turn a rising tank into a steady one.
         const advanced = latest.time !== current?.time
         const trend = status === 'fresh' ? await tankTrend(latest, advanced ? current : previous) : null
         const nextDraw = status === 'fresh' ? currentDraw(latest, advanced ? draw : previousDraw, transport.flowBefore) : null
@@ -151,6 +161,8 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   return {
     read,
     refresh() {
+      // Concurrent refresh callers share even a slow read. Clear failures too
+      // so the next scheduled poll can recover.
       pending ??= pollOnce().finally(() => { pending = undefined })
       return pending
     },

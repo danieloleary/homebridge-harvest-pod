@@ -38,6 +38,9 @@ export class HarvestPodPlatform {
       this.logEvent('warn', 'setup_required', safeError(error))
       return
     }
+    // Wire all readers to this platform’s state before the first poll. The
+    // optional HTTP listener hosts both REST and MCP, so enabling it adds no
+    // second telemetry loop.
     const state = podState(transport, { ...config, onEvent: this.logEvent })
     const refreshHomeKit = configureAccessories({
       api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
@@ -51,6 +54,9 @@ export class HarvestPodPlatform {
   }
 }
 
+// Poll immediately, then leave five minutes of quiet by default. A configured
+// interval can range from five seconds to an hour. Each failure doubles the
+// wait up to an hour, and the first successful read restores the base delay.
 export function startPolling(state, refreshHomeKit, seconds) {
   const base = Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600 ? seconds : 300
   let delay = base

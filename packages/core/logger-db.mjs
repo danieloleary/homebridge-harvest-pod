@@ -96,6 +96,8 @@ export function loggerTransport(path) {
   }
 
   const select = (db) => {
+    // Older loggers may have only status rows. Match temperatures by exact
+    // observation time so a missing probe never borrows a neighboring reading.
     const hasProtocol = db.prepare(
       "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'pod_protocol_status'",
     ).get()
@@ -130,6 +132,9 @@ export function loggerTransport(path) {
       if (end - start > MAX_HISTORY_DAYS * 86_400_000) {
         throw new PodError('history_limit', 'Request up to 31 days of logger history at a time.')
       }
+      // Widen the SQL bounds to whole seconds for timestamps with differing
+      // fractional precision. Enforce [start, end) in milliseconds below so
+      // adjacent history requests never count a boundary sample twice.
       const lowerBound = new Date(start).toISOString().slice(0, 19)
       const upperBound = new Date(Math.ceil(end / 1000) * 1000).toISOString().slice(0, 19)
       return withDb((db) => {
