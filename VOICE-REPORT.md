@@ -45,8 +45,8 @@ Base commit `87f22f8` on `v1.1-candidate`. All readings below come from syntheti
 ## Candidate gate
 
 **Candidate ready** for owner review. The implementation commit on
-`harv-voice-11` is `4b56b50d06de2f54d64cb801002a9e3513e74be1`. The
-branch tip adds this report.
+`harv-voice-11` is `4b56b50d06de2f54d64cb801002a9e3513e74be1`. This
+report was first pushed at commit `549e070bfa45c483e151bb356fb310ea829b65bb`.
 
 | Gate | Cloud Linux result |
 | --- | --- |
