@@ -76,6 +76,16 @@ const availability = (value) => value === null || value === undefined ? 'unavail
 const unavailable = (reason, sentence) => ({ availability: 'unavailable', reason, sentence })
 const unknownTool = () => unavailable('unknown_tool', "I don't know how to answer that one yet.")
 
+async function loggerHistory(state, from, to) {
+  try {
+    return await state.history(from, to)
+  } catch (error) {
+    // Keep input and query limits visible. A dead logger provides no history coverage.
+    if (error.code === 'invalid_range' || error.code === 'history_limit') throw error
+    return null
+  }
+}
+
 export function askTools(state, { evidencePath, plannedGallons, now = Date.now } = {}) {
   return async (name, args = {}) => {
     const tool = tools.find(({ definition }) => definition.name === name)
@@ -83,7 +93,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
     const { observation, meta, reachable, failure, software, answers } = state.read({ plannedGallons: demand })
-    const present = meta.status !== 'unavailable' ? observation : null
+    const present = meta.status === 'fresh' ? observation : null
     const source = {
       ...meta,
       instruments: instruments.filter(({ field }) => tool.fields.includes(field))
@@ -109,8 +119,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const start = new Date(today).setUTCHours(0, 0, 0, 0)
       const from = args.from ?? new Date(start).toISOString()
       const to = args.to ?? today.toISOString()
-      const runtime = state.history && (args.from || today.valueOf() > start)
-        ? heatRuntime(await state.history(from, to)) : null
+      const rows = state.history && (args.from || today.valueOf() > start)
+        ? await loggerHistory(state, from, to) : null
+      const runtime = rows ? heatRuntime(rows) : null
       return { ...source, ...pump, availability: availability(pump?.running ?? runtime),
         sentence: pumpSentence(meta, pump, runtime), stage: null, runtime, runtimeWindow: runtime ? { from, to } : null }
     }
@@ -138,7 +149,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const { from, to } = args
       if (!state.history) return { ...source,
         ...unavailable('logger_history_required', "I need the logger's history to see when you used hot water.") }
-      const observations = await state.history(from, to)
+      const observations = await loggerHistory(state, from, to)
+      if (!observations) return { ...source, from, to, events: [], samples: 0,
+        ...unavailable('logger_history_unavailable', "I can't read the logger's flow history for that stretch.") }
       const events = observedFlow(observations)
       const samples = observations.filter((row) => row.WaterFlow.active !== null).length
       return { ...source, from, to, events, samples, availability: samples ? 'available' : 'unavailable',
@@ -148,14 +161,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'schedule_read': {
       const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
       const firmware = observation?.firmware ?? null
-      return { ...source, ...settings, firmware, availability: availability(settings.ratePlan ?? firmware),
+      return { ...source, ...settings, firmware, availability: availability(settings.ratePlan),
         sentence: settings.ratePlan
           ? `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
           : "I can't read the rate plan, schedule or reserve yet.",
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health':
-      return { ...source, availability: 'available', sourceReachable: reachable,
+      return { ...source, availability: meta.status === 'unavailable' ? 'unavailable' : 'available', sourceReachable: reachable,
         podReachable: meta.source === 'native' ? reachable : null,
         loggerReadable: meta.source === 'logger-db' ? reachable : null,
         firmware: observation?.firmware ?? null,

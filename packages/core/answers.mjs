@@ -1,6 +1,6 @@
 import { refillAnswer } from './refill.mjs'
 import { forecastAnswer } from './forecast.mjs'
-import { tankSummary } from './model.mjs'
+import { readingAge, tankSummary } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
   MINUTE_MS, sampleDraw } from './flow.mjs'
 
@@ -53,7 +53,7 @@ function hotWaterCapacity(observation, meta, { reserveGallons, galPerShower }) {
   const afterBath = baths > 0 ? fullUses(aboveReserve - GALLONS_PER_SHARED_BATH, perShower) : null
   let sentence = "I can't count showers or baths without a tank reading in gallons."
   if (meta.status === 'stale') {
-    sentence = `My last tank reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale. I need a fresh reading to count showers and baths.`
+    sentence = `My last tank reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I need a fresh reading to count showers and baths.`
   } else if (baths !== null || showers !== null) {
     const counts = []
     if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
@@ -75,7 +75,7 @@ function drawAnswers(observation, meta, draw) {
   const current = { availability: availability(inUse), in_use: inUse, hot_water_gpm: gpm }
   const roundedGpm = gpm === null ? null : round(gpm, 3)
   const spokenGpm = isDraw(roundedGpm) === inUse ? roundedGpm : gpm
-  const stale = meta.status === 'stale' ? `My last flow reading is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale.` : "I don't have a flow reading."
+  const stale = meta.status === 'stale' ? `My last flow reading is ${readingAge(meta.ageSeconds)} old, so it's stale.` : "I don't have a flow reading."
   const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${stale}`
     : `${inUse ? "Yes, hot water's flowing." : 'No.'} My latest hot water flow reading is ${spokenGpm} gpm.`
   const run = inUse ? draw : null

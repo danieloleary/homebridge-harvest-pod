@@ -1,5 +1,7 @@
+import { readingAge } from '../core/model.mjs'
+
 function staleReading(meta, subject = 'reading') {
-  return `My last ${subject} is ${Math.floor(meta.ageSeconds / 60)} minutes old, so it's stale.`
+  return `My last ${subject} is ${readingAge(meta.ageSeconds)} old, so it's stale.`
 }
 
 export function waterSentence(meta, observation) {
@@ -62,10 +64,11 @@ export function flowSentence(events, samples) {
 export function healthSentence(meta, reachable) {
   const source = meta.source === 'native' ? 'the Pod' : 'the logger'
   if (reachable == null) return `I haven't checked ${source} yet.`
-  const connection = reachable ? `I can reach ${source}` : `I couldn't reach ${source} on my last check`
+  if (!reachable) return `I can't see current telemetry from ${source}.`
+  const connection = `I can reach ${source}`
   if (meta.status === 'stale') {
-    return `${connection}, but my last reading is stale at ${Math.floor(meta.ageSeconds / 60)} minutes old.`
+    return `${connection}, but my last reading is stale at ${readingAge(meta.ageSeconds)} old.`
   }
-  if (meta.status === 'unavailable') return `${connection}, and I don't have a reading yet.`
+  if (meta.status === 'unavailable') return `${connection}, but I can't see any current readings.`
   return `${connection}, and my latest reading is fresh.`
 }

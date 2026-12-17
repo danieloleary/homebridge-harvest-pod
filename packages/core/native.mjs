@@ -54,31 +54,33 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
   let lastFirmware
   let lastSoftware
 
-  async function send(route) {
+  async function read(route) {
+    if (!knownReadRoutes.has(route)) throw new PodError('invalid_route', 'Unsupported read operation.')
+    const operation = route.split('?')[0]
+    const signal = AbortSignal.timeout(8_000)
     try {
-      return await request(new URL(route, origin), {
+      const response = await request(new URL(route, origin), {
         method: 'GET',
         credentials: 'omit',
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(8_000),
+        signal,
         redirect: 'error',
       })
+      if (!response.ok) {
+        await response.body?.cancel()
+        throw new PodError('api_drift', `${operation} returned HTTP ${response.status}.`)
+      }
+      // The same deadline covers the body, even when the headers arrive promptly.
+      return await jsonBody(response, operation)
     } catch (error) {
-      const code = error.cause?.code
+      if (error instanceof PodError) throw error
+      if (signal.aborted || error.name === 'TimeoutError') {
+        throw new PodError('network_error', 'Pod request timed out.')
+      }
+      const code = error.cause?.code ?? error.code
       const cause = typeof code === 'string' && /^[A-Z][A-Z_0-9]{1,35}$/.test(code) ? ` (${code})` : ''
-      throw new PodError('network_error', `Pod request ${error.name === 'TimeoutError' ? 'timed out' : 'failed'}${cause}.`)
+      throw new PodError('network_error', `Pod request failed${cause}.`)
     }
-  }
-
-  async function read(route) {
-    if (!knownReadRoutes.has(route)) throw new PodError('invalid_route', 'Unsupported read operation.')
-    const response = await send(route)
-    if (!response.ok) {
-      await response.body?.cancel()
-      throw new PodError('api_drift',
-        `${route.split('?')[0]} returned HTTP ${response.status}.`)
-    }
-    return jsonBody(response, route.split('?')[0])
   }
 
   async function optional(route) {
