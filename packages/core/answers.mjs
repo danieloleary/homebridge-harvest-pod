@@ -169,9 +169,10 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
       temperature_safety: safety,
     },
     showers_available: capacity,
-    time_to_full: refillAnswer(reading, meta, options.window, options.charging),
+    time_to_full: refillAnswer(reading, meta, options.window, options.charging, options.historyUnavailable),
     will_it_last: forecastAnswer({ capacity, reserveLabel: plan.label,
-      meta, observation: reading, window: options.window, evenings: options.evenings }),
+      meta, observation: reading, window: options.window, evenings: options.evenings,
+      historyUnavailable: options.historyUnavailable }),
     ...drawAnswers(reading, meta, draw),
   }
 }

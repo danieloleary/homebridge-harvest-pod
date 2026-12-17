@@ -1,4 +1,5 @@
 import { isAbsolute } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { currentDraw, ownerAnswers } from './answers.mjs'
 import { ev2aWindow, recentHistory } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
@@ -153,6 +154,10 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         : recentHistory(transport.history, latest, historyFloor))
     } catch {
       // A history failure should withhold the forecast without faulting the current tank reading.
+      if (transport.source === 'native') {
+        onEvent('warn', 'history_read_failed', { source: 'native', code: 'history_unavailable' })
+        return { ...emptyHistory, historyUnavailable: true }
+      }
       return emptyHistory
     }
   }
@@ -210,7 +215,10 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         const nextDraw = status !== 'fresh' ? null : transport.draw
           ? await transport.draw(latest, earlierDraw, historyFloor).catch(() => currentDraw(latest, earlierDraw))
           : currentDraw(latest, earlierDraw, transport.flowBefore, historyFloor)
-        const nextHistory = await forecastHistory(latest, status, advanced || !covered)
+        // A Native correction can change the last charging interval without
+        // advancing the clock. Recompute against the replacement in the batch.
+        const corrected = transport.record && !advanced && !isDeepStrictEqual(current, latest)
+        const nextHistory = await forecastHistory(latest, status, advanced || !covered || corrected)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
           previous = earlier

@@ -41,7 +41,7 @@ export function measureCharging(rows, since) {
   return elapsed ? { episodes, rate: gain * 60 * MINUTE_MS / elapsed } : null
 }
 
-export function refillAnswer(observation, meta, window, measurement) {
+export function refillAnswer(observation, meta, window, measurement, historyUnavailable) {
   const fresh = meta.status === 'fresh'
   const tank = fresh ? observation.ThermalBattery : null
   const percent = tank?.exactPercent ?? null
@@ -79,6 +79,9 @@ export function refillAnswer(observation, meta, window, measurement) {
   if (!hasPumpReading) {
     return { ...result, reason: 'charging_unknown',
       sentence: "I can't estimate refill time without a current heat pump power reading." }
+  }
+  if (historyUnavailable) {
+    return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
   }
   if (!measurement) {
     return { ...result, reason: 'insufficient_charging_history',

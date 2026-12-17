@@ -215,9 +215,12 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       if (!state.history) return { ...source,
         ...unavailable('logger_history_required', "I need the logger's history to see when you used hot water.") }
       const summary = await queryHistory(state.flow ?? (async (...range) => flowSummary(await state.history(...range))), from, to)
-      if (!summary) return { ...source, from, to, events: [], samples: 0,
-        ...unavailable('logger_history_unavailable', meta.source === 'logger-db'
-          ? "I can't read the logger's flow history for that stretch." : "I can't read my flow history for that stretch.") }
+      if (!summary) {
+        const failure = meta.source === 'logger-db'
+          ? unavailable('logger_history_unavailable', "I can't read the logger's flow history for that stretch.")
+          : unavailable('history_unavailable', "I can't read my flow history for that stretch.")
+        return { ...source, from, to, events: [], samples: 0, ...failure }
+      }
       const { events, samples } = summary
       return { ...source, from, to, events, samples, availability: samples ? 'available' : 'unavailable',
         sentence: flowSentence(events, samples),
