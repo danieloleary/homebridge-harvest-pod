@@ -4,7 +4,7 @@
 
 <h1 align="center">Harvest Pod for Homebridge</h1>
 
-<p align="center">How much hot water is left? Check in Apple Home, ask Siri, or ask Harv.</p>
+<p align="center">How much hot water is left? Check the dashboard or ask Harv.</p>
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 
@@ -40,19 +40,43 @@ Past 15 minutes, HomeKit reports a fault and the dashboard shows **Stale**.
 At one hour the dashboard shows **Expired** and hides the readings.
 [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)
 
-## What you get in Apple Home
+## What Harv sends to Apple Home
 
 | Suggested order | Accessory | Shows |
 | --- | --- | --- |
 | 1 | Thermal Battery | Charge percent. Low below 25%. |
-| 2 | Tank Temp | Tank temperature and charge in its details. |
+| 2 | Tank Temp | Tank temperature and a second copy of the charge reading. |
 | 3 | Hot Water Temp | Mixed hot water temperature. |
 | 4 | Water Flow | On while hot water is flowing. |
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state. A tap snaps back to that state. |
 
-If Apple Home shows **Not Supported** for Thermal Battery, open Tank Temp
-for the charge. Try “Is the heat pump on?” in Siri.
+Apple Home chooses which readings to show. If **Thermal Battery** says
+**Not Supported**, look in **Tank Temp** details or check the dashboard.
+
+## Checking names and rooms for Siri
+
+The family test on December 17, 2026 got no answer for hot water quantity,
+hot water temperature, or a Harvest Thermal summary. No native Siri phrase
+is verified. HomeKit gets individual readings. For gallons or a spoken
+summary, see the separate Shortcut setup below.
+
+1. On iPhone, open **Home** and select the right home under **…**. Check
+   the accessory’s room, including **Default Room** if it appears. For
+   temperature sensors, also check **Climate → Temperature**.
+2. Touch and hold the accessory tile and tap **Accessory Settings**. For
+   a sensor in a list, open the individual sensor and tap the settings gear.
+   Tap **Room**, choose the intended room, then return to settings.
+3. Tap the name at the top, enter a unique name such as **Outlet Probe**
+   for Hot Water Temp or **Storage Probe** for Tank Temp, then tap **Done**
+   and close settings. Reopen each sensor to check its name, room and reading.
+   Repeat for the other accessories. Keep the existing bridge paired.
+4. With fresh readings, test “What’s the temperature of Outlet Probe in
+   the Utility Room?” using your actual name and room. Compare with the
+   individual outlet reading. A room average or the tank reading doesn’t
+   count. If Home shows **No Response**, check the source and reading age first.
+
+[Apple’s room instructions](https://support.apple.com/guide/iphone/set-up-accessories-iph125110541/ios)
 
 ## Dashboard, agents, and the Shortcut
 
