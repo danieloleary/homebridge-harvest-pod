@@ -129,6 +129,13 @@ export function freshness(observation, now = Date.now(), source = observation?.s
   }
 }
 
+// A running pump alone does not establish that the tank is charging.
+export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat }) {
+  if (HeatPump.running === false || WaterFlow.active || HeatCall.active || tankDeliveringHeat) return false
+  return HeatPump.running && WaterFlow.active === false && HeatCall.active === false && tankDeliveringHeat === false
+    ? true : null
+}
+
 export function tankSummary(observation, meta, plannedGallons) {
   const { percent, equivalentGallons } = observation?.ThermalBattery ?? { percent: null, equivalentGallons: null }
   if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
@@ -149,8 +156,7 @@ export function tankSummary(observation, meta, plannedGallons) {
   if (meta.status === 'stale') {
     return { trend: null, sentence: `The last Thermal Battery reading was ${measures}, ${Math.floor(meta.ageSeconds / 60)} minutes ago.${temperatureSentence}` }
   }
-  const trend = observation.HeatPump.running === true && observation.WaterFlow.active === false &&
-    observation.HeatCall.active === false && observation.tankDeliveringHeat === false ? 'charging' : null
+  const trend = tankCharging(observation) ? 'charging' : null
   let judgment = trend === 'charging' ? ' The Heat Pump is charging the tank.' : ''
   if (equivalentGallons !== null && plannedGallons > 0) {
     judgment += equivalentGallons >= plannedGallons
