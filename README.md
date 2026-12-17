@@ -8,6 +8,13 @@
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 
+<p align="center">
+  <a href="https://github.com/danieloleary/homebridge-harvest-pod/actions/workflows/verify.yml"><img src="https://github.com/danieloleary/homebridge-harvest-pod/actions/workflows/verify.yml/badge.svg?branch=main" alt="Verify Harvest Pod on main"></a>
+  <a href="https://registry.npmjs.org/homebridge-harvest-pod/1.3.0"><code>npm v1.3.0</code></a>
+  <a href="https://github.com/danieloleary/homebridge-harvest-pod/blob/main/LICENSE"><code>MIT license</code></a>
+  <a href="https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/homebridge/package.json"><code>Node.js 22 / 24 / 26</code></a>
+</p>
+
 ![Dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
 *Dashboard preview with synthetic data.*
