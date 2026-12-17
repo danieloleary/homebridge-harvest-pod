@@ -16,7 +16,7 @@ const range = { from: iso(fixtureTime), to: iso(fixtureTime + 1000) }
 test('only a local database may poll faster than five minutes', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   for (const seconds of [0, 5, 299, '5', Infinity, 2 ** 32]) {
-    const refresh = t.mock.fn(async () => ({ reachable: true }))
+    const refresh = t.mock.fn(async () => ({ reachable: true, meta: { status: 'fresh' } }))
     const stop = startPolling({ refresh }, () => {}, seconds, 'native')
     await Promise.resolve()
     t.mock.timers.tick(299999)
@@ -33,7 +33,7 @@ test('schedule callers share success and failure, and all five native reads omit
   const request = async (url, options) => {
     requests.push([url, options])
     if (fail && url.pathname === '/charging-evaluator') throw new Error('private')
-    return Response.json({ data: { snapshot: { TS: fixtureTime } }, value: 'Example' })
+    return Response.json({ data: { snapshot: { TS: fixtureTime, DF1: 0 } }, value: 'Example' })
   }
   const state = podState(transportFor({ host: 'pod.local' }, { request }), { now: () => fixtureTime })
   const ask = askTools(state)
@@ -89,7 +89,12 @@ test('bridge history reads the poll snapshot without creating client scratch fil
   const transport = transportFor({ dbPath: path }, { retainSnapshot: true })
   const state = podState(transport, { now: () => fixtureTime })
   const ask = askTools(state)
-  await assert.rejects(ask('flow_events', range), { code: 'logger_unavailable' })
+  await assert.rejects(state.history(range.from, range.to), { code: 'logger_unavailable' })
+  const beforePoll = await ask('flow_events', range)
+  assert.equal(beforePoll.availability, 'unavailable')
+  assert.equal(beforePoll.reason, 'logger_history_unavailable')
+  assert.equal(beforePoll.samples, 0)
+  assert.deepEqual(readdirSync(directory), [])
   await state.refresh()
   await state.refresh()
   const files = readdirSync(directory)
