@@ -17,7 +17,7 @@ use the same read-only telemetry.
 
 *Dashboard preview with synthetic data.*
 
-[Live demo](demo.html) · [Install and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#install-harvest-pod) · [Agent documentation index](llms.txt)
+[Live demo](demo.html) · [Set up and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#setup) · [Agent documentation index](llms.txt)
 
 ## Guides and specifications
 

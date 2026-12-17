@@ -26,7 +26,7 @@ maintainer privately which kind of credential was involved.
   Household keys are separately revocable in Homebridge settings and open
   only `GET /tank.json`. Static dashboard assets and presentation metadata
   are available before unlock. HTTP carries the keys and readings in clear
-  text. [Discovery, authorization, rate limits, and query audit](README.md#local-discovery-and-access)
+  text. [Discovery, authorization, rate limits, and query audit](docs/CONNECT-YOUR-AGENT.md#local-access-and-key-rotation)
 - **Read-only to the Pod.** Native Pod uses local GET requests to read
   telemetry. Segmented network reads a local SQLite logger snapshot in
   read-only mode. HomeKit controls reflect measured state and writes snap
