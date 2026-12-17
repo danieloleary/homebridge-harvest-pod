@@ -15,7 +15,7 @@ const spokenServiceNames = { TankTemp: 'Tank Temperature', HotWaterTemp: 'Hot Wa
 const sampleCharacteristics = {
   ThermalBattery: {
     BatteryLevel: (item) => Number.isFinite(item?.percent) ? Math.round(item.percent) : null,
-    StatusLowBattery: (item) => Number.isFinite(item?.percent) ? Number(item.percent < LOW_CHARGE_PERCENT) : null,
+    StatusLowBattery: (item) => Number.isFinite(item?.exactPercent) ? Number(item.exactPercent < LOW_CHARGE_PERCENT) : null,
     ChargingState: (_item, observation) => numericState(tankCharging(observation)),
   },
   TankTemp: { CurrentTemperature: celsius },

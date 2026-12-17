@@ -18,6 +18,9 @@ test('concurrent native refreshes share one set of local reads', async (t) => {
     ['GET', '/get-system-profile'], ['GET', '/get-software-status'],
   ])
   assert.equal(state.read().observation.ThermalBattery.percent, 32)
+  const { tank_state, time_to_full } = state.read().answers
+  assert.equal(tank_state.capacitySource, 'pod_properties')
+  assert.equal(time_to_full.gallons_to_full, Number((tank_state.capacityEquivalentGallons - 48.6).toFixed(2)))
   assert.deepEqual(await state.settings(), { ratePlan: 'Example TOU', reserve: null, intervals: null })
   assert.equal(state.read().software.rebootPending, false)
 })
@@ -47,7 +50,10 @@ test('logger and native snapshots produce the same instruments', async (t) => {
       assert.equal(native[key].percent, legacy[key].percent)
       assert.equal(native[key].equivalentGallons, legacy[key].equivalentGallons)
       assert.ok(native[key].capacityEquivalentGallons > 0)
-      assert.equal(legacy[key].capacityEquivalentGallons, null)
+      assert.equal(native[key].capacitySource, 'pod_properties')
+      assert.equal(native[key].exactPercent, 100 * 48.6 / native[key].capacityEquivalentGallons)
+      assert.equal(legacy[key].capacityEquivalentGallons, 218.96)
+      assert.equal(legacy[key].capacitySource, 'default')
     } else assert.deepEqual(native[key], legacy[key])
   }
   assert.deepEqual(readFileSync(path), baseline)

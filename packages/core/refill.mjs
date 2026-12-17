@@ -41,7 +41,7 @@ export function measureCharging(rows, since) {
 export function refillAnswer(observation, meta, window, measurement) {
   const fresh = meta.status === 'fresh'
   const tank = fresh ? observation.ThermalBattery : null
-  const percent = tank?.percent ?? null
+  const percent = tank?.exactPercent ?? null
   const gallons = tank?.equivalentGallons ?? null
   const charging = fresh ? tankCharging(observation) : null
   const result = {
@@ -56,15 +56,14 @@ export function refillAnswer(observation, meta, window, measurement) {
   }
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
-      sentence: `At ${percent} percent the tank is already full, so there's nothing to refill.` }
+      sentence: `At ${Math.round(percent)} percent the tank is already full, so there's nothing to refill.` }
   }
-  // Logger snapshots have no capacity field. A zero reading cannot establish
-  // the scale between percent and equivalent gallons.
-  if (!(percent > 0 && gallons > 0)) {
+  const capacity = tank?.capacityEquivalentGallons
+  if (!(capacity > 0) || gallons === null) {
     return { ...result, reason: 'capacity_unavailable',
       sentence: "I can't tell how much water is missing from the current tank readings." }
   }
-  const missing = gallons * (100 - percent) / percent
+  const missing = capacity - gallons
   result.gallons_to_full = Number(missing.toFixed(2))
   if (!measurement) {
     return { ...result, reason: 'insufficient_charging_history',

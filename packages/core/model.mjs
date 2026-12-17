@@ -3,6 +3,8 @@ export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
 export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22']
 const DEFAULT_SOC_MULTIPLIER = 1.84
+// Logger rows omit Pod properties. Match the decoder's assumed tank size.
+const LOGGER_CAPACITY = 119 * DEFAULT_SOC_MULTIPLIER
 
 const finite = (value) => Number.isFinite(value) ? value : null
 const nonnegative = (value) => Number.isFinite(value) && value >= 0 ? value : null
@@ -26,6 +28,11 @@ export function normalizeObservation(source, fields) {
   const call = typeof fields.call === 'string' ? fields.call.trim().toLowerCase() : ''
   const validCall = /^(?:off|fan|(?:heat|cool)(?: stage [1-9]\d*)?)$/.test(call)
   const charge = nonnegative(fields.charge)
+  const gallons = nonnegative(fields.gallons)
+  const capacity = nonnegative(fields.capacity)
+  // Keep the logger's reported display value separate from the calculation.
+  const exactPercent = capacity > 0 && gallons !== null ? Math.min(100, 100 * gallons / capacity) : null
+  const displayPercent = exactPercent === null ? null : Math.round(exactPercent)
   const draw = nonnegative(fields.draw)
   const watts = nonnegative(fields.watts)
   const circulation = nonnegative(fields.circulation)
@@ -35,9 +42,11 @@ export function normalizeObservation(source, fields) {
     time: fields.time,
     observedAt: new Date(fields.time).toISOString(),
     ThermalBattery: {
-      percent: charge !== null && charge <= 100 ? charge : null,
-      equivalentGallons: nonnegative(fields.gallons),
-      capacityEquivalentGallons: nonnegative(fields.capacity),
+      percent: charge !== null && charge <= 100 ? charge : displayPercent,
+      exactPercent,
+      equivalentGallons: gallons,
+      capacityEquivalentGallons: capacity,
+      capacitySource: capacity > 0 ? fields.capacitySource : null,
     },
     reserveEquivalentGallons: nonnegative(fields.reserve),
     TankTemp: { fahrenheit: finite(fields.tankTemp) },
@@ -87,8 +96,7 @@ export function mapNative(data, properties, firmware) {
 
   return normalizeObservation('native', {
     time: raw.TS,
-    charge: capacity > 0 && gallons !== null ? Math.min(100, Math.round(100 * gallons / capacity)) : null,
-    gallons, capacity,
+    gallons, capacity, capacitySource: 'pod_properties',
     reserve: nonnegative(tank?.hot_water_reserve_gal) ?? nonnegative(properties?.hot_water_reserve_gal),
     tankTemp: t1, hotWaterTemp: raw.T10, draw: measuredDraw, call,
     watts: raw.P1, circulation, outdoor: raw.OUTDOOR_TEMP,
@@ -104,6 +112,7 @@ export function mapLogger(row) {
     time: Date.parse(row.timestamp),
     charge: row.tank_charge_pct,
     gallons: row.tank_gal,
+    capacity: LOGGER_CAPACITY, capacitySource: 'default',
     tankTemp: row.tank_temp_f,
     hotWaterTemp: row.dhw_temp_f,
     draw: row.hot_water_gpm,

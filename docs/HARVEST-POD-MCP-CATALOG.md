@@ -46,9 +46,12 @@ The Ask section also includes five tools for the owner's hot water questions.
   the reading or evening history is insufficient. The same answer appears
   in `/state.json` and at `/sentence?question=will_it_last`.
 
-- **time_to_full** reports a tank at 98 percent or higher as full. Otherwise
-  it estimates full capacity from current equivalent gallons and charge
-  percent, then divides the missing gallons by the measured refill rate.
+- **time_to_full** treats an unrounded charge of at least 98 percent as full.
+  Otherwise it subtracts current equivalent gallons from capacity and divides
+  the deficit by the measured refill rate. In **tank_state**, `exactPercent`
+  uses that same capacity. `capacitySource` identifies Pod properties
+  (`pod_properties`) or the logger-db assumption of 218.96 equivalent gallons
+  (`default`).
   Over the past seven days it pools net gains and elapsed time for rising
   charging runs lasting at least ten minutes, with gaps under 7.5 minutes.
   Each sample needs a running heat pump, no draw, no heat call and no
