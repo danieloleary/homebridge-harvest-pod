@@ -30,3 +30,21 @@ purpose: one brain, many mouths, read-only by design.
 Use the issue templates. Redact logs before posting: remove tokens, IP
 addresses you do not want public, and anything from your Homebridge config.
 Security reports go through the private path in `SECURITY.md`.
+
+## Building from source
+
+```sh
+npm ci
+npm test
+npm run pack:local
+```
+
+The tarball lands in `.local-build`. `npm run fake-pod -- --scenario normal`
+serves synthetic Pod routes on loopback for development without hardware.
+
+## Adding a read-only tool
+
+Follow `showers_available` from tank to owner: the rule and Harv sentence go
+in `ownerAnswers` (packages/core/answers.mjs), the tool entry in
+packages/mcp/tools.mjs, fixtures in test/brain.test.mjs and
+test/mcp.test.mjs covering stale data, missing fields, and valid zeroes.
