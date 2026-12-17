@@ -1,4 +1,5 @@
 export const FRESHNESS_MS = 15 * 60_000
+export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
 export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22']
@@ -69,6 +70,7 @@ export function normalizeObservation(source, fields) {
     airHandlerVA: power(fields.airHandler),
     coolingVA: power(fields.cooling),
     firmware: firmwareVersion(fields.firmware),
+    tankGallonsAgreement: fields.tankGallonsAgreement ?? (gallons === null ? 'missing' : 'single'),
   }
 }
 
@@ -96,6 +98,8 @@ export function mapNative(data, properties, firmware) {
   const t1 = waterTemperature(raw.T1)
   const t2 = waterTemperature(raw.T2)
   const t3 = waterTemperature(raw.T3)
+  // These probes measure different plumbing points. There is no model of tank
+  // stratification or thermal recovery lag, and no probe substitutes for T10.
   // When T10 is unavailable, cap the mixing estimate at 125 °F and at the
   // tank temperature. The Hot Water Temp field requires a valid T10 reading.
   const mixed = waterTemperature(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
@@ -107,7 +111,7 @@ export function mapNative(data, properties, firmware) {
   // Mixing conserves heat. Each gallon from T1 carries (T1 − T2) degrees
   // of rise above the inlet, so it supplies that rise divided by the rise
   // at the tap. Fall back to DF1 when the correction cannot be made.
-  const measuredDraw = draw !== null && draw > 0 && t1 !== null && t2 !== null && mixed > t2
+  const measuredDraw = draw !== null && draw > 0 && t1 !== null && t2 !== null && mixed > t2 && mixed <= t1
     ? draw * (t1 - t2) / (mixed - t2) : draw
   let call = raw.DS === 0 ? null : data.thermostat_call_mapping?.[String(raw.CALL)]
   if (call === 'HEAT' && typeof raw.HEATER_BOOST !== 'undefined') {
@@ -134,10 +138,18 @@ export function mapNative(data, properties, firmware) {
 // The logger already supplies charge and flow in display units. Applying
 // the native tank multiplier or mixing correction here would count it twice.
 export function mapLogger(row) {
+  const logged = volume(row.tank_gal)
+  const protocol = volume(row.protocol_soc_gal)
+  // These are the same quantity at the same timestamp. Allow one tenth of a
+  // gallon for rounding, including small floating-point error at the boundary.
+  const agreement = logged === null && protocol === null ? 'missing'
+    : logged === null || protocol === null ? 'single'
+    : Math.abs(logged - protocol) <= 0.1 + 1e-12 ? 'agree' : 'disagree'
   return normalizeObservation('logger-db', {
     time: Date.parse(row.timestamp),
-    charge: row.tank_charge_pct,
-    gallons: row.tank_gal,
+    charge: agreement === 'disagree' ? null : row.tank_charge_pct,
+    gallons: agreement === 'disagree' ? null : logged ?? protocol,
+    tankGallonsAgreement: agreement,
     capacity: LOGGER_CAPACITY, capacitySource: 'default',
     tankTemp: row.tank_temp_f,
     hotWaterTemp: row.dhw_temp_f,
@@ -160,16 +172,18 @@ export function hasTelemetry(observation) {
     .some((value) => value !== null)
 }
 
-// Use the source clock with 15 seconds of skew and an inclusive 15-minute
-// freshness window. The shared state also checks whether the last poll supplied data.
+// Source age alone sets the bands: 5 and 15 minutes are fresh, over 15
+// minutes is stale, and 60 minutes or more is dead. A dead sample retains
+// diagnostics only. The state also checks whether the latest read supplied data.
 export function freshness(observation, now = Date.now(), source = observation?.source ?? null) {
   const ageMs = observation ? now - observation.time : null
   const status = ageMs === null || ageMs < -CLOCK_SKEW_MS
-    ? 'unavailable' : ageMs > FRESHNESS_MS ? 'stale' : 'fresh'
+    ? 'unavailable' : ageMs >= DEAD_MS ? 'dead' : ageMs > FRESHNESS_MS ? 'stale' : 'fresh'
   return {
     source,
     status,
     observedAt: observation?.observedAt ?? null,
+    tankGallonsAgreement: observation?.tankGallonsAgreement ?? null,
     ageSeconds: ageMs === null ? null : Math.floor(Math.max(ageMs, 0) / 1000),
   }
 }
@@ -193,8 +207,18 @@ export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat
     ? true : null
 }
 
+export function agedReading(meta, subject) {
+  if (meta.status === 'dead') return `My last ${subject} is ${readingAge(meta.ageSeconds)} old and has expired.`
+  if (meta.status === 'stale') return `My last ${subject} is ${readingAge(meta.ageSeconds)} old, so it's stale.`
+  return null
+}
+
 export function tankSummary(observation, meta, plannedGallons) {
+  if (meta.status === 'dead') return { trend: null, sentence: agedReading(meta, 'Thermal Battery reading') }
   const { percent, equivalentGallons } = observation?.ThermalBattery ?? { percent: null, equivalentGallons: null }
+  if (meta.status === 'fresh' && observation?.tankGallonsAgreement === 'disagree') {
+    return { trend: null, sentence: "My tank readings disagree, so I can't report the charge." }
+  }
   if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
     const sentence = meta.status === 'stale'
       ? `My last telemetry reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`

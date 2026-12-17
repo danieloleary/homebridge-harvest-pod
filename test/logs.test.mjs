@@ -29,8 +29,15 @@ test('structured startup, denied read, poll, drift, stale and recovery logs excl
   pod.firmware('9.9.9')
   await active.refresh()
 
+  pod.firmware('unavailable')
+  pod.observe({ TS: clock - 60_000 })
+  await active.refresh()
+  pod.firmware('9.9.9')
+  pod.observe({ TS: clock - 30_000 })
+  await active.refresh()
+
   const events = lines.map((line) => JSON.parse(line))
-  for (const event of ['startup', 'poll_success', 'poll_failure', 'stale_fault', 'recovery', 'api_drift']) {
+  for (const event of ['startup', 'poll_success', 'poll_failure', 'stale_fault', 'recovery', 'api_drift', 'metadata_failure', 'source_clock_reset']) {
     assert.ok(events.some((entry) => entry.event === event))
   }
   assert.equal(events.find(({ event }) => event === 'poll_failure').message, '/api/installer-data returned HTTP 403.')

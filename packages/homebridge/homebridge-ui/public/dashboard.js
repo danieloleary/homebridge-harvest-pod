@@ -95,9 +95,9 @@
   function render(reading, { preview = false, unavailable = 'Waiting for an observation' } = {}) {
     const { observation, meta, siri } = reading ?? {}
     const status = meta?.status ?? 'unavailable'
-    gauge.dataset.status = rows.dataset.status = age.dataset.status = status
-    const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } =
-      (status === 'unavailable' ? null : observation) ?? {}
+    gauge.dataset.status = rows.dataset.status = status === 'dead' ? 'unavailable' : status
+    age.dataset.status = status
+    const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } = observation ?? {}
     const percent = ThermalBattery?.percent
     const gallons = ThermalBattery?.equivalentGallons
     const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
@@ -105,8 +105,9 @@
     setText(byId('charge'), Number.isFinite(percent) ? `${Math.round(percent)}%` : '—')
     setText(byId('gallons'), Number.isFinite(gallons) ? `${Math.round(gallons)} gal equivalent` : 'Equivalent gallons unavailable')
     const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
+    const ageLabel = { stale: 'Stale · ', dead: 'Expired · ' }[status] ?? ''
     const words = status === 'unavailable' ? unavailable
-      : `${preview ? 'Preview · ' : ''}${status === 'stale' ? 'Stale · ' : ''}${source} · ${ageWords(meta.ageSeconds)}`
+      : `${preview ? 'Preview · ' : ''}${ageLabel}${source} · ${ageWords(meta.ageSeconds)}`
     setText(age, words)
     age.title = meta?.observedAt ?? ''
     const temperature = (item) => Number.isFinite(item?.fahrenheit) ? `${item.fahrenheit.toFixed(1)} °F` : absent
@@ -202,13 +203,15 @@
       byId('connection-result').textContent = `Reading ${source}…`
       try {
         const reading = await ui.request('/preview', values())
-        if (reading.observation) {
+        const expired = reading.meta?.status === 'dead'
+        if (reading.observation || expired) {
           showingPreview = true
           returnLive.hidden = !saved.listenerEnabled
           render(reading, { preview: true })
         }
-        byId('connection-result').textContent = reading.failure?.message ??
-          (reading.observation ? 'Observation received. Save in Homebridge to keep your settings.' : 'No observation yet.')
+        const result = reading.observation ? 'Observation received. Save in Homebridge to keep your settings.'
+          : expired ? 'The last observation has expired.' : 'No observation yet.'
+        byId('connection-result').textContent = reading.failure?.message ?? result
       } catch {
         byId('connection-result').textContent = 'Could not complete the connection check.'
       } finally {

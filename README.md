@@ -36,14 +36,14 @@ click **Install**, then follow [setup](#setup).
 
 ## What you get in Apple Home
 
-| Accessory | Shows |
-| --- | --- |
-| Thermal Battery | Charge percent. Low below 25%. |
-| Tank Temp | Tank temperature, plus charge in its details. |
-| Hot Water Temp | Hot water temperature. |
-| Water Flow | On while hot water is running. |
-| Heat Call | Open while the thermostat asks for heat. |
-| Heat Pump | On while the heat pump draws power. Read-only; a tap snaps back. |
+| Order | Accessory | Shows |
+| --- | --- | --- |
+| 1 | Thermal Battery | Charge percent. Low below 25%. |
+| 2 | Tank Temp | Tank temperature, plus charge in its details. |
+| 3 | Hot Water Temp | Hot water temperature. |
+| 4 | Water Flow | On while hot water is running. |
+| 5 | Heat Call | Open while the thermostat asks for heat. |
+| 6 | Heat Pump | On while the heat pump draws power. A tap snaps back to the measured state. |
 
 Keep them in one room, such as **Garage**. If Thermal Battery says
 **Not Supported**, that is Apple Home being Apple Home about a standalone
@@ -66,8 +66,10 @@ Pod on a different network segment than Homebridge? Choose
 instead. Same accessories, same freshness rules.
 
 Polling is every five minutes by default and never faster for a Native
-Pod. Failed polls back off up to an hour. A reading older than 15 minutes
-is marked **Stale** and HomeKit reports a fault until a fresh one lands.
+Pod. Failed polls back off up to an hour. A reading is fresh through
+15 minutes of source age. After that the dashboard marks it **Stale** and
+HomeKit reports a fault at expiry. At one hour the dashboard shows
+**Expired** and hides the old values. [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)
 
 ## Dashboard, agents, and the Shortcut
 
@@ -130,9 +132,9 @@ times in the Homebridge log with your mesh's roaming history. Pin the Pod
 to a nearby node with a steady signal if your router allows it. Ethernet
 works too. This one bit us; the fix was a node 15 feet from the Pod.
 
-**The numbers haven't changed.** Check the age beside the vessel. After
-15 minutes the reading is **Stale** and HomeKit faults until a fresh poll
-lands. No re-pairing needed.
+**The numbers haven't changed.** Check the age beside the vessel. A repeat
+of the same reading keeps its original observation time. HomeKit resumes
+readings when fresh data comes back.
 
 **Charge over 100% in the source data.** Equivalent gallons can exceed the
 reference capacity; the displayed charge caps at 100%.
@@ -159,6 +161,6 @@ only if you enable it, serves your own devices on your own network.
 
 ## Building and contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license.
+MIT license. [Contributing guide](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md)
 
 **O'Leary Good, LLC**

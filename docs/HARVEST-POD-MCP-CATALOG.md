@@ -60,6 +60,12 @@ The Ask section also includes five tools for the owner's hot water questions.
   old withholds the estimate. Also available in `/state.json` and at
   `/sentence?question=time_to_full`.
 
+The current-reading tools share the source observation time, age, and
+`fresh`, `stale`, `dead`, or `unavailable` status. At one hour old
+the last observation has expired. `system_health` includes each native
+metadata endpoint's last check, last successful receipt, and current failure.
+[Reading contract](API-CENSUS.md#plugin-reading-contract)
+
 ## Understand (analytics from the measured truth library)
 
 11. **recovery_grade**: the season's morning recovery score against the climate baseline.

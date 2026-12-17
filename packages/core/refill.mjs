@@ -1,5 +1,5 @@
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
-import { readingAge, tankCharging } from './model.mjs'
+import { agedReading, tankCharging } from './model.mjs'
 
 // Require two nominal logger intervals of charging so a single five-minute
 // step cannot set the refill rate.
@@ -53,9 +53,9 @@ export function refillAnswer(observation, meta, window, measurement) {
     assumed_rate_plan: 'PG&E EV2-A', cheap_window_open: window.open,
     cheap_window_starts_at: new Date(window.start).toISOString(),
   }
-  if (meta.status === 'stale') {
-    return { ...result, reason: 'stale',
-      sentence: `My last tank reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I can't estimate refill time.` }
+  const age = agedReading(meta, 'tank reading')
+  if (age) {
+    return { ...result, reason: meta.status, sentence: age + " I can't estimate refill time." }
   }
   if (meta.status === 'unavailable') {
     return { ...result, reason: 'capacity_unavailable',
