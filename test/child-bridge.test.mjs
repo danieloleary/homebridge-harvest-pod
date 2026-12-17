@@ -128,9 +128,36 @@ test('an upgrade preserves cached names and adds a Battery to the existing tank 
   assert.equal(accessory.getService(Service.TemperatureSensor), sensor)
   assert.equal(sensor.displayName, 'Tank Probe')
   assert.equal(sensor.getCharacteristic(Characteristic.Name).value, 'Storage Temperature')
-  assert.equal(sensor.testCharacteristic(Characteristic.ConfiguredName), false)
+  assert.equal(sensor.getCharacteristic(Characteristic.ConfiguredName).value, 'Storage Temperature')
   assert.equal(sensor.isPrimaryService, true)
   assert.equal(accessory.services.filter(({ UUID }) => UUID === Service.Battery.UUID).length, 1)
+})
+
+test('legacy services gain spoken defaults in place and keep controller names on the next restore', () => {
+  const { Accessory, Characteristic, Service, uuid } = hapNodeJs
+  const plugin = 'homebridge-harvest-pod'
+  const cache = new Map()
+  const services = instruments.map(({ key, name, service }, index) => {
+    const accessory = new Accessory(name, uuid.generate(`${plugin}:${key}`))
+    cache.set(accessory.UUID, accessory)
+    const primary = accessory.addService(Service[service], name)
+    if (index === 2) primary.addCharacteristic(Characteristic.ConfiguredName).updateValue(' ')
+    if (index === 1) accessory.addService(Service.Battery).setPrimaryService()
+    return primary
+  })
+  const api = { hap: hapNodeJs, updatePlatformAccessories() {} }
+  const restore = () => configureAccessories({ api, cache, plugin, state: {} })
+  restore()
+  for (const [index, accessory] of [...cache.values()].entries()) {
+    assert.equal(accessory.displayName, names[index])
+    assert.deepEqual(accessory.services.filter(s => s.isPrimaryService), [services[index]])
+    assert.equal(services[index].getCharacteristic(Characteristic.Name).value, serviceNames[index])
+    assert.equal(services[index].getCharacteristic(Characteristic.ConfiguredName).value, serviceNames[index])
+  }
+  services[2].updateCharacteristic(Characteristic.ConfiguredName, 'Outlet Probe')
+  restore()
+  assert.equal(services[2].getCharacteristic(Characteristic.ConfiguredName).value, 'Outlet Probe')
+  assert.equal([...cache.values()][1].services.length, 3)
 })
 
 test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, and recovers', { timeout: 50_000 }, async (t) => {
