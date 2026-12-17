@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.1
+## 1.0.2
 
 - Native Pod now needs only the local address. Remove any old Pod password from saved settings.
 - Poll every five minutes by default and wait longer after failed reads, up to one hour.
@@ -14,6 +14,10 @@
   read-only tools. Link to Harvest Thermal from the README.
 - Add issue templates and keep internal planning and paired analysis Markdown
   out of the npm package.
+
+## 1.0.1
+
+- Level-up hardening, the Harv dashboard and plugin icon, WAL-safe logger reads, and measured test coverage. See the GitHub release notes.
 
 ## 1.0.0
 
