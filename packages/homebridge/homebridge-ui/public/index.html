@@ -80,8 +80,9 @@
           <input name="galPerShower" id="gal-per-shower" type="number" min="0" step="any" placeholder="10">
           <label for="gal-per-bath">Hot water per shared bath (equivalent gal)</label>
           <input name="galPerBath" id="gal-per-bath" type="number" min="0" step="any" placeholder="30">
-          <label for="reserve-gallons">Hot water reserve override (equivalent gal)</label>
-          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" step="any" placeholder="Pod setting or 60">
+          <label for="reserve-gallons">Hot water estimate reserve override (equivalent gal)</label>
+          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" step="any" placeholder="Pod setting or 60" aria-describedby="reserve-hint">
+          <p id="reserve-hint" class="hint">This volume affects Harv's estimates for planned use, showers, baths, and the evening.</p>
         </div>
       </details>
       <details>

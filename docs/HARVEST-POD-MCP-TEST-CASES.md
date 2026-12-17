@@ -13,6 +13,13 @@ firmware when available. Reserve and optimization intervals still need
 evidence. Cases 11–23 are roadmap work. Cases 24–25 remain gated behind the
 control safety review.
 
+Both transports exercise the storage floor, scald ceiling, zero readings,
+and missing or stale sensors for cases 1–3. Case 10 reports unreadable
+telemetry separately from an observed idle heat pump. Temperature guidance
+pairs the 140 °F Legionella storage floor (keep stored hot water above it)
+with the 120 °F scald ceiling for mixed water at fixtures.
+[Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
+
 ## Ask
 
 1. **tank_state** ("How much hot water is there?") — VALIDATED. The logger supplied charge percent, equivalent gallons, observation time, and charge direction.

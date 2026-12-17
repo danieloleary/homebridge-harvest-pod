@@ -131,6 +131,13 @@ Harv is less certain with an assumed reserve or a reading at least five
 minutes old. After 15 minutes or without a gallon reading, Harv withholds
 the estimate. Historical reports use their own evidence and time ranges.
 
+## Hot-water safety and failure messages
+
+The Legionella storage floor is **140 °F (60 °C)**. Keep stored hot water
+above it. The scald ceiling for mixed water at fixtures is **120 °F
+(49 °C)**, and water can still burn at that temperature. Monitor both
+temperatures as separate readings. [Safety and failure modes](docs/SAFETY-AND-FAILURE-MODES.md)
+
 ## Troubleshooting
 
 **Homebridge can't reach my Pod.** Check the Pod in your router's device

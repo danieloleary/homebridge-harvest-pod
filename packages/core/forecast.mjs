@@ -80,6 +80,8 @@ function eveningIntervals(rows, end) {
 }
 
 export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings }) {
+  // Compare the draw with a read-only reserve budget. This is not advice to
+  // change reserve, setpoints, or schedules, and must never initiate control.
   const { soc_gal: charge, reserve_gal: reserve, gallons_above_reserve: usable } = capacity
   const result = {
     availability: 'unavailable', lasts_to_next_charge: null, estimated_draw_gal: null,

@@ -30,7 +30,7 @@ definitions guide the planned analytics in the MCP and Home Palantir.
 | Free Cooling Share | Divide true ventilator-only cooling device-hours by total cooling device-hours. |
 | Humidity Truth | Show coincident readings from each available instrument, their age, and any disagreement. |
 | Tank Discipline | Compare observed charge at wake-up with the scheduled charge target and upcoming demand. |
-| Cost Truth | Apply time-of-use rates to observed draw intervals. Include assumptions when comparing a warmer evening setpoint. |
+| Cost Truth | Apply time-of-use rates to observed draw intervals. Include assumptions when comparing a warmer evening room-temperature target. |
 
 For away watch, compare hot-water flow events with the owner-declared or
 explicitly inferred away window. Carry the evidence source and the age of
