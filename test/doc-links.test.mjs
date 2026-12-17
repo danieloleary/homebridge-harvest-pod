@@ -27,6 +27,8 @@ test('documentation links resolve against the candidate tree and reject missing 
     '[Issues](' + repoUrl + '/issues).',
     '[Releases](' + repoUrl + '/releases).',
     '[Release notes](' + repoUrl + '/releases/tag/v1.2.3).',
+    '[CI run](' + repoUrl + '/actions/runs/123).',
+    '[CI job](' + repoUrl + '/actions/runs/123/job/456).',
     '`[Inline](missing.md)`',
     '```md', '## Example', '[Fenced](missing.md)', '```',
   ].join('\n'))
@@ -44,7 +46,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     'AGENTS.md', 'CONTRIBUTING.md', 'MAINTENANCE.md', 'llms.txt',
     'docs/llms.txt', 'packages/fake-pod/README.md',
   ]) write(path)
-  assert.deepEqual(checkDocLinks(root), { checked: 9, problems: [] })
+  assert.deepEqual(checkDocLinks(root), { checked: 11, problems: [] })
 
   write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#homebridge-onboarding\n')
   write(guide, [
@@ -53,6 +55,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     '[Fenced headings cannot be targets](../../README.md#example).',
     '[Incorrect release route](' + repoUrl + '/releases/tags/v1.2.3).',
     '[Incomplete version](' + repoUrl + '/releases/tag/v1.2).',
+    '[Incorrect job route](' + repoUrl + '/actions/runs/123/jobs/456).',
   ].join('\n'))
   assert.deepEqual(checkDocLinks(root).problems, [
     chooser + ' → ' + repoUrl + '#homebridge-onboarding (missing anchor #homebridge-onboarding in README.md)',
@@ -63,5 +66,6 @@ test('documentation links resolve against the candidate tree and reject missing 
     guide + ' → ../../README.md#example (missing anchor #example in README.md)',
     guide + ' → ' + repoUrl + '/releases/tags/v1.2.3 (unknown repository URL)',
     guide + ' → ' + repoUrl + '/releases/tag/v1.2 (unknown repository URL)',
+    guide + ' → ' + repoUrl + '/actions/runs/123/jobs/456 (unknown repository URL)',
   ])
 })
