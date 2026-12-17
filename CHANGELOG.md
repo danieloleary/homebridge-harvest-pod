@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Baths join showers: the capacity answer now counts the kids shared bath, and a long evening tub fill reads as a likely bath.
+- Two new answers: will_it_last (does the tank reach the next cheap charge without touching the reserve) and time_to_full (how long a refill takes, at this house measured charge rate).
+- Harv has a voice: every human sentence the brain speaks is warm and plain, in MCP and in the app feed. Harvest for Humans; the agent data underneath stays exact.
+
+
 ## 1.0.2
 
 - Native Pod now needs only the local address. Remove any old Pod password from saved settings.
