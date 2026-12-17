@@ -1,11 +1,8 @@
-import { readingAge } from '../core/model.mjs'
-
-function staleReading(meta, subject = 'reading') {
-  return `My last ${subject} is ${readingAge(meta.ageSeconds)} old, so it's stale.`
-}
+import { agedReading, readingAge } from '../core/model.mjs'
 
 export function waterSentence(meta, observation) {
-  if (meta.status === 'stale') return staleReading(meta, 'hot water reading')
+  const age = agedReading(meta, 'hot water reading')
+  if (age) return age
   const temperature = observation?.HotWaterTemp.fahrenheit
   const flow = observation?.WaterFlow.gallonsPerMinute
   const readings = []
@@ -15,7 +12,8 @@ export function waterSentence(meta, observation) {
 }
 
 export function pumpSentence(meta, pump, runtime) {
-  if (meta.status === 'stale') return staleReading(meta, 'heat pump reading')
+  const age = agedReading(meta, 'heat pump reading')
+  if (age) return age
   if (pump?.running == null) {
     if (!runtime) return "I can't tell if the heat pump is running right now."
     return `I can't tell if the heat pump is running now, but it ran for ${runtime.runtimeSeconds} of the ${runtime.coveredSeconds} seconds I observed.`
@@ -26,7 +24,8 @@ export function pumpSentence(meta, pump, runtime) {
 }
 
 export function houseSentence(meta, call, delivering) {
-  if (meta.status === 'stale') return staleReading(meta, 'thermostat reading')
+  const age = agedReading(meta, 'thermostat reading')
+  if (age) return age
   if (!call) return "I can't see what the thermostat's asking for right now."
   const demand = call === 'off' ? "The thermostat isn't calling for anything"
     : `The thermostat's asking for ${call === 'fan' ? 'the fan' : call.replace('cool', 'cooling')}`
@@ -69,6 +68,7 @@ export function healthSentence(meta, reachable) {
   if (meta.status === 'stale') {
     return `${connection}, but my last reading is stale at ${readingAge(meta.ageSeconds)} old.`
   }
+  if (meta.status === 'dead') return `${connection}. ${agedReading(meta, 'reading')}`
   if (meta.status === 'unavailable') return `${connection}, but I can't see any current readings.`
   return `${connection}, and my latest reading is fresh.`
 }

@@ -94,7 +94,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     if (!tool) return unknownTool()
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
-    const { observation, meta, reachable, failure, software, answers } = state.read({ plannedGallons: demand })
+    const { observation, meta, reachable, failure, software, metadata, answers } = state.read({ plannedGallons: demand })
     const present = meta.status === 'fresh' ? observation : null
     const source = {
       ...meta,
@@ -169,13 +169,17 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
           : "I can't read the rate plan, schedule or reserve yet.",
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
-    case 'system_health':
-      return { ...source, availability: meta.status === 'unavailable' ? 'unavailable' : 'available', sourceReachable: reachable,
+    case 'system_health': {
+      const optionalMissing = metadata && Object.values(metadata).some((entry) => entry?.failure)
+      const sentence = healthSentence(meta, reachable) +
+        (optionalMissing ? " I couldn't read some of the Pod's equipment or software details." : '')
+      return { ...source, availability: availability(observation), sourceReachable: reachable,
         podReachable: meta.source === 'native' ? reachable : null,
         loggerReadable: meta.source === 'logger-db' ? reachable : null,
         firmware: observation?.firmware ?? null,
         firmwareKnown: observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null,
-        sentence: healthSentence(meta, reachable), software, failure }
+        sentence, software, metadata, failure }
+    }
     default:
       return unknownTool()
     }

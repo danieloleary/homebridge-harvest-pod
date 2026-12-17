@@ -49,10 +49,26 @@ async function jsonBody(response, operation) {
   }
 }
 
-export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
+function record(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : null
+}
+
+function softwareStatus(result) {
+  const data = record(result?.data)
+  if (!data) return null
+  const rebootPending = typeof data.reboot_pending === 'boolean' ? data.reboot_pending : null
+  const running = ['harvester', 'charging-evaluator', 'ht-physics'].map((component) => ({
+    component,
+    running: typeof data[component] === 'string' ? data[component] === 'Running' : null,
+  }))
+  return rebootPending !== null || running.some((item) => item.running !== null) ? { rebootPending, running } : null
+}
+
+export function nativeTransport({ host, request = fetch, onEvent = () => {}, now = Date.now }) {
   const origin = podOrigin(host)
   let lastFirmware
-  let lastSoftware
+  let lastSoftware = null
+  const metadata = { properties: null, profile: null, software: null }
 
   // Keep each GET on the configured origin. A timeout ends the attempt and
   // leaves the next request to the scheduler's backoff.
@@ -85,14 +101,23 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
     }
   }
 
-  // A changed optional API can cost us a field without losing the sample.
-  // Network failures still reach the poller so it can slow down.
-  async function optional(route) {
+  // Each endpoint owns its receipt clock. A failed attempt retains the last
+  // successful timestamp for diagnostics and withdraws that endpoint's fields.
+  async function readMetadata(key, route, decode) {
     try {
-      return await read(route)
+      const value = decode(await read(route))
+      if (value === null) throw new PodError('api_drift', route + ' returned no usable metadata.')
+      const readAt = new Date(now()).toISOString()
+      metadata[key] = { checkedAt: readAt, observedAt: readAt, failure: null }
+      return value
     } catch (error) {
-      if (error.code !== 'api_drift') throw error
-      onEvent('warn', 'api_drift', { code: error.code, message: error.message })
+      const failure = { code: error.code, message: error.message }
+      metadata[key] = {
+        checkedAt: new Date(now()).toISOString(),
+        observedAt: metadata[key]?.observedAt ?? null,
+        failure,
+      }
+      onEvent('warn', 'metadata_failure', { endpoint: key, ...failure })
       return null
     }
   }
@@ -103,31 +128,30 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
       // Read serially to keep only one request from this poll on the Pod at
       // a time. The snapshot supplies the observation clock for the whole read.
       const snapshot = await read('/api/installer-data')
-      const properties = await optional('/api/properties')
-      const profile = await optional('/get-system-profile')
-      const firmware = firmwareVersion(profile?.version)
+      const properties = await readMetadata('properties', '/api/properties', (result) => record(result?.data))
+      const firmware = await readMetadata('profile', '/get-system-profile', (result) => firmwareVersion(result?.version))
       if (firmware && lastFirmware && firmware !== lastFirmware) {
         onEvent('warn', 'api_drift', { message: 'Firmware changed.', previous: lastFirmware, current: firmware })
       }
       lastFirmware = firmware ?? lastFirmware
-      const software = (await optional('/get-software-status'))?.data
-      lastSoftware = software ? {
-        rebootPending: typeof software.reboot_pending === 'boolean' ? software.reboot_pending : null,
-        running: ['harvester', 'charging-evaluator', 'ht-physics'].map((component) => ({
-          component,
-          running: typeof software[component] === 'string' ? software[component] === 'Running' : null,
-        })),
-      } : null
-      return mapNative(snapshot?.data, properties?.data, firmware)
+      lastSoftware = await readMetadata('software', '/get-software-status', softwareStatus)
+      return mapNative(snapshot?.data, properties, firmware)
     },
     // Only an explicit schedule query needs this extra GET. Forecasts use
     // their own stated tariff assumption.
     async settings() {
-      const result = await optional('/charging-evaluator?api_path=/api/v1/settings/tou-rate')
+      let result
+      try {
+        result = await read('/charging-evaluator?api_path=/api/v1/settings/tou-rate')
+      } catch (error) {
+        if (error.code !== 'api_drift') throw error
+        onEvent('warn', 'api_drift', { code: error.code, message: error.message })
+      }
       const value = result?.value
       const ratePlan = typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ()_.-]{0,49}$/.test(value) ? value : null
       return { ratePlan, intervals: null, reserve: null }
     },
     software() { return lastSoftware },
+    metadata() { return { ...metadata } },
   }
 }

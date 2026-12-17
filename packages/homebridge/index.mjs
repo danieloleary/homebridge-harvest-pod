@@ -65,16 +65,30 @@ export function startPolling(state, refreshHomeKit, seconds, source) {
   const base = Number.isInteger(seconds) && seconds >= minimum && seconds <= 3600 ? seconds : 300
   let delay = base
   let timer
+  let expiryTimer
   let stopped = false
 
+  function scheduleExpiry() {
+    clearTimeout(expiryTimer)
+    const remaining = state.expiryDelay?.()
+    if (remaining == null) return
+    expiryTimer = setTimeout(() => {
+      state.checkFreshness()
+      refreshHomeKit()
+      // Recheck the source deadline if the local clock moved during the wait.
+      scheduleExpiry()
+    }, remaining)
+  }
+
   async function poll() {
-    // Stale telemetry still proves the source can supply a reading. An
-    // empty result does not restore coverage or reset the retry interval.
+    // A stale observation can still describe the past. With no usable
+    // observation, leave more time between attempts.
     const { meta } = await state.refresh()
     if (stopped) return
-    delay = meta.status === 'unavailable' ? Math.min(delay * 2, 3600) : base
+    delay = meta.status === 'unavailable' || meta.status === 'dead' ? Math.min(delay * 2, 3600) : base
     // Schedule after completion so slow reads never overlap.
     timer = setTimeout(poll, delay * 1000)
+    scheduleExpiry()
     refreshHomeKit()
   }
 
@@ -83,5 +97,6 @@ export function startPolling(state, refreshHomeKit, seconds, source) {
     // A read in flight during shutdown must not restart the timer.
     stopped = true
     clearTimeout(timer)
+    clearTimeout(expiryTimer)
   }
 }
