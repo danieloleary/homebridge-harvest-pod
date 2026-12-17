@@ -63,6 +63,54 @@ jobs:
           ./gitleaks dir --redact=100 --ignore-gitleaks-allow "$root/.local-build/fixture.log"
           ./gitleaks dir --redact=100 --ignore-gitleaks-allow --max-archive-depth 2 archive
 
+  first-run-browser:
+    name: First run (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      HARVEST_UI_BROWSER: ${{ matrix.browser }}
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Install the selected Playwright browser
+        run: ./node_modules/.bin/playwright install --with-deps "$HARVEST_UI_BROWSER"
+      - name: Run the synthetic settings and dashboard flows
+        run: npm run test:ui
+
+  child-bridge-linux:
+    name: Linux child bridge and SQLite canary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - name: Run the synthetic SQLite canary
+        # An empty path selects the generated database, even if a runner has one configured.
+        env:
+          HARVEST_CANARY_DB: ''
+        run: npm run test:canary
+      - name: Pair, restart, reinstall, fault and recover a disposable child bridge
+        run: node --test test/child-bridge.test.mjs
+
   packed-linux-arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 8
