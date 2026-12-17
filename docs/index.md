@@ -5,7 +5,7 @@ title: Harvest Pod for Homebridge
 <header style="text-align: center">
   <img src="images/logo.svg" alt="Harvest Pod logo" width="120" height="120" style="margin-inline: auto">
   <h1>Harvest Pod for Homebridge</h1>
-  <p>Check your hot water in Apple Home. Now at v1.3.0: one honest reserve budget, safety bounds, scoped household key, Home Assistant and agent-connect guides.</p>
+  <p>Check your hot water in Apple Home, or ask Harv how much is left.</p>
   <p style="font-size: 0.875rem">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <span style="white-space: nowrap">O'Leary Good, LLC</span></p>
 </header>
 

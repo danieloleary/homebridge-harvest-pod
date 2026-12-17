@@ -47,7 +47,7 @@ function render(){
 document.getElementById('charge').addEventListener('input',render); render();
 </script>
 
-Plugin v1.3.0 is current on npm and GitHub.
+[Harvest Pod release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases)
 
 ## Get your own
 
