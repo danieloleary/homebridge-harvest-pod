@@ -6,6 +6,7 @@ import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'nod
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
+import { setImmediate as nextTurn } from 'node:timers/promises'
 import hap from '@homebridge/hap-nodejs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
@@ -620,4 +621,121 @@ test('HomeKit pushes a stale fault at observation expiry between native polls', 
   t.mock.timers.tick(FRESHNESS_MS + 1)
   assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
   assert.equal(refresh.mock.callCount(), 2)
+})
+
+async function checkCallbackFault(t, fixture, phase, privateText) {
+  const [home, rest, tank, health, state] = await Promise.all([
+    fixture.hap(), fixture.get('/sentence'), fixture.ask('tank_state'),
+    fixture.ask('system_health'), fixture.get('/state.json'),
+  ])
+  noCurrent({ home, rest, tank, health, state })
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+  assert.equal(tank.observedAt, iso(fixtureTime))
+  assert.equal(health.podReachable, null)
+  assert.equal(health.sentence, "I can't confirm a current telemetry reading.")
+  assert.match(state.siri.heat_pump_sentence, /I don't have a current power reading/)
+  const failure = { code: 'poll_callback_failed', message: 'A telemetry callback failed.' }
+  assert.deepEqual(state.failure, failure)
+  assert.deepEqual(health.failure, failure)
+  const errors = fixture.events.filter(({ level }) => level === 'error')
+  assert.deepEqual(errors, [{ level: 'error', event: 'poll_callback_failed', source: 'native', phase, ...failure }])
+  assert.ok(!JSON.stringify({ events: fixture.events, rest, tank, health, state }).includes(privateText))
+  t.diagnostic(JSON.stringify(errors[0]))
+}
+
+test('a rejected scheduled refresh faults readers and retries once with backoff', async (t) => {
+  let clock = fixtureTime
+  const endpoint = await fakeEndpoint(t, () => clock)
+  const fixture = await bridge(t, { host: endpoint.host }, () => clock)
+  const privateText = randomBytes(22).toString('hex')
+  const updates = new EventEmitter()
+  const refresh = t.mock.fn(() => fixture.state.refresh())
+  refresh.mock.mockImplementationOnce(async () => {
+    throw new Error(privateText)
+  }, 1)
+  const update = t.mock.fn(() => {
+    fixture.update()
+    updates.emit('updated')
+    // A fault push can fail too. The shared state and retry must survive it.
+    if (fixture.state.read().failure?.code === 'poll_callback_failed') throw new Error(privateText)
+  })
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const first = once(updates, 'updated')
+  const stopPolling = startPolling({ ...fixture.state, refresh }, update, 5)
+  t.after(stopPolling)
+  await first
+  assert.equal((await fixture.ask('tank_state')).percent, 32)
+
+  clock += 300_000
+  t.mock.timers.tick(299_999)
+  assert.equal(refresh.mock.callCount(), 1)
+  t.mock.timers.tick(1)
+  await nextTurn()
+  assert.equal(refresh.mock.callCount(), 2)
+  assert.equal(fixture.state.read().meta.ageSeconds, 300)
+  await checkCallbackFault(t, fixture, 'poll', privateText)
+
+  clock += 600_000
+  endpoint.pod.observe({ TS: clock, SOC: 44 })
+  const recovered = once(updates, 'updated')
+  t.mock.timers.tick(599_999)
+  assert.equal(refresh.mock.callCount(), 2)
+  t.mock.timers.tick(1)
+  await recovered
+  assert.equal((await fixture.ask('tank_state')).equivalentGallons, 44)
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.equal(fixture.events.filter(({ event }) => event === 'recovery').length, 1)
+
+  clock += 300_000
+  endpoint.pod.observe({ TS: clock })
+  const next = once(updates, 'updated')
+  t.mock.timers.tick(299_999)
+  assert.equal(refresh.mock.callCount(), 3)
+  assert.equal(update.mock.callCount(), 3)
+  t.mock.timers.tick(1)
+  await next
+  assert.equal(refresh.mock.callCount(), 4)
+})
+
+test('a throwing expiry callback replaces the pending poll with one delayed retry', async (t) => {
+  let clock = fixtureTime + FRESHNESS_MS - 1_000
+  const endpoint = await fakeEndpoint(t)
+  const fixture = await bridge(t, { host: endpoint.host }, () => clock)
+  const privateText = randomBytes(22).toString('hex')
+  const updates = new EventEmitter()
+  const refresh = t.mock.fn(fixture.state.refresh)
+  const checkFreshness = t.mock.fn(() => { throw new Error(privateText) })
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const first = once(updates, 'updated')
+  const stopPolling = startPolling({ ...fixture.state, refresh, checkFreshness }, () => {
+    fixture.update()
+    updates.emit('updated')
+  }, 300)
+  t.after(stopPolling)
+  await first
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+
+  clock += 1_001
+  t.mock.timers.tick(1_000)
+  assert.equal(checkFreshness.mock.callCount(), 0)
+  t.mock.timers.tick(1)
+  assert.equal(checkFreshness.mock.callCount(), 1)
+  assert.equal(refresh.mock.callCount(), 1)
+  assert.equal(fixture.state.read().meta.ageSeconds, 900)
+  await checkCallbackFault(t, fixture, 'expiry', privateText)
+
+  clock += 600_000
+  endpoint.pod.observe({ TS: clock, SOC: 0 })
+  const recovered = once(updates, 'updated')
+  t.mock.timers.tick(599_999)
+  assert.equal(refresh.mock.callCount(), 1)
+  t.mock.timers.tick(1)
+  await recovered
+  assert.equal(refresh.mock.callCount(), 2)
+  assert.equal((await fixture.ask('tank_state')).percent, 0)
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  stopPolling()
+  t.mock.timers.tick(3_600_000)
+  assert.equal(refresh.mock.callCount(), 2)
+  assert.equal(checkFreshness.mock.callCount(), 1)
 })

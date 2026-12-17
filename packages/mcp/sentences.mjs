@@ -48,7 +48,8 @@ export function flowSentence(events, samples) {
   return `I saw ${count} in those readings.`
 }
 
-export function healthSentence(meta, reachable) {
+export function healthSentence(meta, reachable, failure) {
+  if (failure?.code === 'poll_callback_failed') return "I can't confirm a current telemetry reading."
   const source = meta.source === 'native' ? 'the Pod' : 'the logger'
   if (reachable == null) return `I haven't checked ${source} yet.`
   if (!reachable) return `I can't see current telemetry from ${source}.`
