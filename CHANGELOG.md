@@ -7,11 +7,11 @@ Dates use UTC. Published versions use their npm publication date.
 - Harv repairs the accessory names and main readings sent to Apple Home
   while keeping your existing child bridge pairing. The setup guide shows
   how to check rooms and sensor names in Home and use a Shortcut for gallons.
-- Harv leaves at least five minutes between reads of the same Native Pod,
+- Harv leaves at least five minutes between checks of the same Native Pod,
   even when Homebridge and the settings screen both ask for a reading.
 - If you choose a longer interval, settings warn when HomeKit might show
   **No Response** between polls and show when a reading goes stale in UTC.
-- Harv keeps trying after a read or dashboard update fails. If the heat
+- Harv keeps trying after a read or HomeKit update fails. If the heat
   pump reading is missing or stale, Harv says so.
 - Troubleshooting explains how to get fresh readings again and where to
   ask for help. The issue chooser links directly to Setup.
