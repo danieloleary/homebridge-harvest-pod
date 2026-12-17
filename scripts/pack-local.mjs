@@ -20,6 +20,7 @@ export function stagePackage(destination) {
   for (const file of [
     'LICENSE', 'README.md', 'CHANGELOG.md', 'design-tokens.json', 'assets/logo.svg',
     'docs/ACCESSORY-PRESENTATION.md',
+    'docs/CONNECT-YOUR-AGENT.md',
     'docs/HOME-ASSISTANT.md',
     'docs/SAFETY-AND-FAILURE-MODES.md',
     'docs/images/thermal-battery.png',

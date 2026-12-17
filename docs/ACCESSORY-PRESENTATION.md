@@ -43,6 +43,21 @@ MCP carries the name and icon key for clients with a display.
   reserve, optimization schedule, history, and energy reports in details
   where the source provides them.
 
+## Hot-water estimates
+
+Harv starts with measured hot-water equivalent gallons and sets aside the
+reserve. It uses your **Hot water estimate reserve override** if set,
+including zero. Otherwise it uses the Pod's reserve when available, or an
+assumption of 60 gallons. The estimate uses 10 gallons per shower and 30
+per shared bath until you set your household's amounts. Each amount is
+expressed in equivalent US gallons at 110 °F.
+
+Harv labels estimates less certain with an assumed reserve or an observation
+at least five minutes old. It needs fresh gallons to estimate what is left.
+Refill time uses measured charging history and treats 98% unrounded charge
+as full. The evening forecast uses an assumed Pacific tariff window and
+returns the boundary in UTC.
+
 ## Pairing continuity
 
 Start onboarding with the child bridge QR, then offer the numeric fallback.
