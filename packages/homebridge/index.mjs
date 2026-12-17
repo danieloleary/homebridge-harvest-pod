@@ -40,6 +40,8 @@ export class HarvestPodPlatform {
       return
     }
     this.transport = transport
+    // Wire all readers to this platform's state before the first poll. The
+    // optional HTTP listener serves both REST and MCP from that state.
     const state = podState(transport, {
       onEvent: this.logEvent, plannedGallons: config.plannedGallons,
       reserveGallons: config.reserveGallons, galPerShower: config.galPerShower,
@@ -57,7 +59,8 @@ export class HarvestPodPlatform {
 }
 
 export function startPolling(state, refreshHomeKit, seconds, source) {
-  // The local database can support faster reads without touching the Pod.
+  // Native polls are at least five minutes apart. The local database can
+  // support reads every five seconds without contacting the Pod.
   const minimum = source === 'logger-db' ? 5 : 300
   const base = Number.isInteger(seconds) && seconds >= minimum && seconds <= 3600 ? seconds : 300
   let delay = base

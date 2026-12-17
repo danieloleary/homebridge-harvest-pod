@@ -54,6 +54,8 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
   let lastFirmware
   let lastSoftware
 
+  // Keep each GET on the configured origin. A timeout ends the attempt and
+  // leaves the next request to the scheduler's backoff.
   async function read(route) {
     if (!knownReadRoutes.has(route)) throw new PodError('invalid_route', 'Unsupported read operation.')
     const operation = route.split('?')[0]
@@ -83,6 +85,8 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
     }
   }
 
+  // A changed optional API can cost us a field without losing the sample.
+  // Network failures still reach the poller so it can slow down.
   async function optional(route) {
     try {
       return await read(route)
@@ -96,6 +100,8 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
   return {
     source: 'native',
     async latest() {
+      // Read serially to keep only one request from this poll on the Pod at
+      // a time. The snapshot supplies the observation clock for the whole read.
       const snapshot = await read('/api/installer-data')
       const properties = await optional('/api/properties')
       const profile = await optional('/get-system-profile')
@@ -114,6 +120,8 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {} }) {
       } : null
       return mapNative(snapshot?.data, properties?.data, firmware)
     },
+    // Only an explicit schedule query needs this extra GET. Forecasts use
+    // their own stated tariff assumption.
     async settings() {
       const result = await optional('/charging-evaluator?api_path=/api/v1/settings/tou-rate')
       const value = result?.value
