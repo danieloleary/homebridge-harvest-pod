@@ -87,14 +87,61 @@ url = "http://127.0.0.1:8932/mcp"
 bearer_token_env_var = "HARVEST_OWNER_ACCESS_KEY"
 ```
 
-- **Shortcut:** build "How much hot water is there?" from the `/tank.json`
-  endpoint shown in settings: **Get Contents of URL** with your key in an
-  `Authorization` header, **Get Dictionary Value** for `sentence`, then
-  **Speak Text**. Share it only with family you trust with the key.
+- **Shortcut:** in **Household keys**, generate one key per Shortcut or
+  family member. Copy it when it appears. Use **Get Contents of URL** with
+  GET and the `/tank.json` URL shown in settings. Set the `Authorization`
+  header to `Bearer <household key>`, then **Get Dictionary Value** for
+  `sentence` and **Speak Text**. Remove the key before sharing the Shortcut
+  and give each recipient their own household key.
+  **Revoke** in settings blocks the key on its next request.
 
-To reach any of this from another device, set **Local service address** to
-the Homebridge computer's private IP. HTTP sends the key in clear text, so
-keep the listener on your trusted network and off the public internet.
+### Local discovery and access
+
+The optional HTTP listener is off until you enable it. Loopback
+(`127.0.0.1` by default) keeps it on Homebridge’s host. To reach it from
+another device, set **Local service address** to a private IPv4 address
+on the Homebridge host. Enter the numeric address and port on each client.
+The plugin makes no discovery announcements for the HTTP listener. Apple
+Home discovers the child bridge separately through Homebridge.
+
+**LAN access uses unencrypted HTTP. Anyone who can see the traffic can read
+your keys and tank data.** Use a trusted network and keep the listener off
+the public internet.
+
+| Who | What they can reach |
+| --- | --- |
+| Anyone who can reach the configured address and port | Dashboard sign-in page, its static assets, and `GET /presentation`. |
+| Household key holder | `GET /tank.json`, the Shortcut reading with its source, age, and sentence. |
+| Owner key holder | Dashboard telemetry (`GET /state.json` or `/state`), `GET /sentence`, the 15 read-only tools at `POST /mcp`, `GET /audit.json`, and `GET /tank.json` for existing Shortcuts. |
+| Authorized Homebridge settings user | Generate, list, and revoke household keys and change the owner key. |
+| Paired Apple Home client | HomeKit readings through the child bridge pairing. |
+
+Protected HTTP routes accept keys in the `Authorization` header. The
+listener requires its configured address and port in Host, and a matching
+origin when a browser sends one.
+
+Each listener uses one-minute rate windows. The owner gets 120 protected
+requests per window. Household keys get 12 tank requests each, with a shared
+limit of 120 per window. After 30 failed authorization attempts in a window,
+further failed attempts get rate-limited. The listener returns HTTP 429 with
+`Retry-After` in seconds. MCP also allows up to four concurrent requests.
+Queries use the plugin’s existing read state and polling schedule.
+
+The owner can read the latest 128 query events from `GET /audit.json`, oldest
+first. This in-memory log resets when the listener restarts. It records UTC
+time, route, access scope, the household key ID where applicable, known MCP
+tool names, and HTTP status once sent. The end of each key ID appears next
+to the key name in settings. The audit omits request arguments,
+keys, IP addresses, payloads, and traffic rejected by the rate limiter.
+
+### Rotate the owner key
+
+In Homebridge plugin settings, open **Local app, agents, and Siri**, click
+**Generate owner key**, and use **Show key** to copy it. Save, then restart
+the Harvest Pod child bridge. Update the dashboard and each MCP client with
+the new key. The old key stops working at restart. Existing household keys
+and Apple Home pairing continue to work. Move any Shortcut still using the
+old owner key to a household key.
 
 ## Ask in plain English
 

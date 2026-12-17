@@ -63,15 +63,20 @@
         <summary>Local app, agents, and Siri</summary>
         <div class="fields">
           <label class="check"><input name="listenerEnabled" type="checkbox"> Enable local access</label>
+          <p><strong>LAN access uses unencrypted HTTP.</strong> Anyone who can see your network traffic can read your key and tank data. Keep local access on a trusted network and off the public internet.</p>
           <label for="listener-address">Local service address</label>
           <input name="listenerAddress" id="listener-address" placeholder="127.0.0.1" spellcheck="false">
           <label for="listener-port">Local service port</label>
           <input name="listenerPort" id="listener-port" type="number" min="1024" max="65535" placeholder="8932">
           <label for="owner-key">Owner access key</label>
           <div class="key-field">
-            <input name="agentToken" type="password" id="owner-key" autocomplete="off" spellcheck="false" minlength="32">
-            <button type="button" id="generate-key">Generate key</button>
+            <input name="agentToken" type="password" id="owner-key" autocomplete="off" spellcheck="false" minlength="32" maxlength="256"
+              pattern="[A-Za-z0-9_.~\-]{32,256}" title="Use letters, numbers, dots, underscores, tildes, or hyphens.">
+            <button type="button" id="toggle-key" class="text-button">Show key</button>
+            <button type="button" id="generate-key">Generate owner key</button>
           </div>
+          <p id="owner-key-result" role="status"></p>
+          <p class="hint">To rotate the owner key, generate a new one, save in Homebridge, and restart the child bridge. Update your dashboard and agents with the new key. Your Apple Home pairing and household keys stay in place.</p>
           <label for="paired-data">Paired analysis export path</label>
           <input name="pairedDataPath" id="paired-data" placeholder="/path/to/harvest-analysis.json" spellcheck="false">
           <label for="planned-gallons">Planned hot water use (equivalent gal)</label>
@@ -93,6 +98,24 @@
         </div>
       </details>
     </form>
+    <details>
+      <summary>Household keys</summary>
+      <form id="household-form" class="fields">
+        <p class="hint">Give each Shortcut its own key for tank readings. Generate and revoke take effect right away when local access is running.</p>
+        <label for="household-label">Key name</label>
+        <input id="household-label" required maxlength="48" autocomplete="off">
+        <button type="submit" id="generate-household" disabled>Generate household key</button>
+      </form>
+      <div id="issued-household" class="fields" hidden>
+        <label for="issued-key">Copy this key for Shortcuts. It’s shown once.</label>
+        <div class="key-field">
+          <input id="issued-key" readonly autocomplete="off" spellcheck="false">
+          <button type="button" id="hide-issued-key" class="text-button">Hide key</button>
+        </div>
+      </div>
+      <ul id="household-keys" aria-label="Active household keys"></ul>
+      <p id="household-result" role="status"></p>
+    </details>
   </section>
 
   <section class="material pairing" id="pairing" hidden>
@@ -110,11 +133,11 @@
     <p>In Shortcuts, add these actions in order.</p>
     <ol>
       <li>Add <strong>URL</strong> and enter <code id="siri-url">the local app address ending in /tank.json</code>.</li>
-      <li>Add <strong>Get Contents of URL</strong>. Use GET and add an <code>Authorization</code> header with <code>Bearer</code> followed by a space and your owner access key.</li>
+      <li>Add <strong>Get Contents of URL</strong>. Use GET and add an <code>Authorization</code> header with <code>Bearer</code> followed by a space and a household key from Homebridge settings.</li>
       <li>Add <strong>Get Dictionary Value</strong> and get <code>sentence</code>.</li>
       <li>Add <strong>Speak Text</strong> and select the dictionary value.</li>
     </ol>
-    <p>Name the shortcut “How much hot water is there?” Run it once, then share it from Shortcuts with family members you trust with this key. Each person can rename it to their own phrase.</p>
+    <p>Name the shortcut “How much hot water is there?” Remove the key before sharing the Shortcut. Give each family member a separate household key to paste into their copy. Revoke that key in Homebridge settings when they no longer need access.</p>
   </section>
 </main>
 <script src="dashboard.js" defer></script>

@@ -11,6 +11,7 @@ import test from 'node:test'
 import hapNodeJs from '@homebridge/hap-nodejs'
 import hap from 'hap-controller/lib/transport/ip/http-client.js'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
+import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
@@ -146,15 +147,30 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   }] })
   const username = mac()
   const pairingPort = await port()
+  const listenerPort = await port()
+  const ownerKey = randomBytes(24).toString('hex')
+  const householdKeys = openHouseholdKeys(storage)
+  const householdKey = householdKeys.generate('Shortcut').key
+  householdKeys.close()
+  const tankStatus = async (key) => {
+    const response = await fetch(`http://127.0.0.1:${listenerPort}/tank.json`, {
+      headers: { Authorization: 'Bearer ' + key },
+    })
+    await response.arrayBuffer()
+    return response.status
+  }
   const pin = pinFormat(String(randomInt(10_000_000, 98_765_432)))
   const configPath = join(storage, 'config.json')
   writeFileSync(configPath, JSON.stringify({
     bridge: { name: 'Harvest Test Parent', username: mac(), port: await port(), pin, bind: [loopback] },
     platforms: [{ platform: 'HarvestPod', name: 'Harvest Pod', dbPath: logger.path,
+      listenerEnabled: true, listenerPort, agentToken: ownerKey,
       _bridge: { username, port: pairingPort, pin, name: 'Harvest Test Child' } }],
   }), { mode: 0o600 })
 
   const first = await startBridge(t, storage, plugins, pairingPort, 'poll_success')
+  assert.equal(await tankStatus(ownerKey), 200)
+  assert.equal(await tankStatus(householdKey), 200)
   const persisted = JSON.parse(readFileSync(join(storage, 'persist', `AccessoryInfo.${username.replaceAll(':', '')}.json`)))
   const uri = setupUri(persisted)
   assert.ok(uri?.startsWith('X-HM://'))
@@ -232,7 +248,14 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   await client.close()
   await stage('first bridge shutdown', first.stop)
 
+  const rotatedOwnerKey = randomBytes(24).toString('hex')
+  const rotatedConfig = JSON.parse(readFileSync(configPath))
+  rotatedConfig.platforms[0].agentToken = rotatedOwnerKey
+  writeFileSync(configPath, JSON.stringify(rotatedConfig), { mode: 0o600 })
   const restart = await startBridge(t, storage, plugins, pairingPort, 'poll_success')
+  assert.equal(await tankStatus(ownerKey), 401)
+  assert.equal(await tankStatus(rotatedOwnerKey), 200)
+  assert.equal(await tankStatus(householdKey), 200)
   const restored = new HttpClient(username, '127.0.0.1', pairingPort, identity)
   t.after(() => restored.close())
   assert.deepEqual(directoryMap(await stage('read after restart', () => restored.getAccessories())), initial)
