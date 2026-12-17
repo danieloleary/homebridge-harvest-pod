@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.4.1 (December 17, 2026)
+
+Harv learned five new answers: guests tonight, laundry okay, yesterday summary, week summary, and leak watch. Twenty tools now cover 97 family questions, with honest limits where data cannot answer.
+
 ## 1.4.0 candidate (2026-12-17)
 
 - Harv repairs the accessory names and main readings sent to Apple Home
