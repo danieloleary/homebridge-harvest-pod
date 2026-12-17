@@ -17,7 +17,7 @@ Core 2026.1.0. Use the checks below to see what your version shows.
    identity and saved data intact.
 2. In Homebridge, enable **Child Bridge Config** for Harvest Pod. Choose
    **Native Pod**, enter the local Pod address, and run **Test Connection**.
-   Check the preview and save. Native reads are at least 300 seconds apart.
+   Check the preview and save. Native polling cycles start at least 300 seconds apart.
    For a separate network segment, use **Segmented network** with a local
    logger database. Both paths offer the same six accessories.
 3. Restart the child bridge when prompted. Reopen plugin settings and find

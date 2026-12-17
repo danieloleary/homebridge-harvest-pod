@@ -3,7 +3,8 @@ import { currentDraw, ownerAnswers } from './answers.mjs'
 import { ev2aWindow, recentHistory } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
-import { nativeTransport } from './native.mjs'
+import { sharedNative } from './pod-spacing.mjs'
+import { nativeTransport, podOrigin } from './native.mjs'
 import { workerTransport } from './worker-transport.mjs'
 
 export { CLOCK_SKEW_MS, DEAD_MS, FRESHNESS_MS, KNOWN_FIRMWARE, LOW_CHARGE_PERCENT, PodError, tankSummary } from './model.mjs'
@@ -16,7 +17,12 @@ export function transportFor(config, dependencies = {}) {
   const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
   const { retainSnapshot, storagePath, onEvent } = dependencies
   if (mode === 'native') {
-    const transport = nativeTransport({ host: config.host, ...dependencies })
+    const client = nativeTransport({ host: config.host, ...dependencies })
+    // Both Homebridge entry points provide storage, even when unavailable.
+    // Standalone decoder fixtures can still exercise an isolated transport.
+    const transport = retainSnapshot || Object.hasOwn(dependencies, 'storagePath')
+      ? sharedNative(client, podOrigin(config.host), storagePath, dependencies.now ?? Date.now)
+      : client
     if (!retainSnapshot) return transport
     return { ...transport, ...workerTransport(transport.source, config.host, storagePath, onEvent) }
   }
@@ -267,7 +273,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     runtime: transport.runtime,
     // Share even a failed request until the next successful poll.
     settings: transport.settings && (() => {
-      if (!reachable) return { ratePlan: null, intervals: null, reserve: null }
+      if (!reachable || (transport.sharedCycle && getMeta().status !== 'fresh')) return { ratePlan: null, intervals: null, reserve: null }
       return settings ??= transport.settings()
     }),
   }
