@@ -50,7 +50,9 @@ export class HarvestPodPlatform {
       api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
     })
     if (config.listenerEnabled === true) {
-      if (localEndpoint(config)) this.server = localHttpServer(state, config, this.logEvent)
+      if (localEndpoint(config)) {
+        this.server = localHttpServer(state, config, this.logEvent, { storagePath: this.api.user.storagePath() })
+      }
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })
     }
     refreshHomeKit()

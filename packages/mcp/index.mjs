@@ -10,7 +10,7 @@ export { askTools, toolDefinitions }
 export function mcpHandler(state, options) {
   const ask = askTools(state, options)
   let active = 0
-  return async (request, response) => {
+  return async (request, response, recordTool) => {
     // Bound both SDK instances and responses queued for slow readers.
     if (active >= 4) {
       response.writeHead(503, { Connection: 'close' })
@@ -33,6 +33,8 @@ export function mcpHandler(state, options) {
     server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: toolDefinitions }))
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
       running = true
+      // Only catalog names can enter the audit. An unknown name is client input.
+      if (toolDefinitions.some(({ name }) => name === params.name)) recordTool?.(params.name)
       let data
       let isError = false
       try {

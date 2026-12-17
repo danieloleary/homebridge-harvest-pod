@@ -5,6 +5,8 @@ import { isIPv4 } from 'node:net'
 import { siriState } from '../core/index.mjs'
 import { designTokens, instruments } from '../core/presentation.mjs'
 import { mcpHandler } from '../mcp/index.mjs'
+import { openHouseholdKeys } from './household-keys.mjs'
+import { queryAccess } from './query-access.mjs'
 
 const assets = {
   '/': ['index.html', 'text/html; charset=utf-8'],
@@ -13,6 +15,10 @@ const assets = {
   '/homebridge-harvest-pod.png': ['homebridge-harvest-pod.png', 'image/png'],
 }
 const digest = (value) => createHash('sha256').update(value).digest()
+const auditedPaths = new Map([
+  ['/mcp', 'mcp'], ['/state.json', 'dashboard'], ['/state', 'dashboard'],
+  ['/tank.json', 'tank'], ['/sentence', 'sentence'],
+])
 
 export function localEndpoint(config, allowEphemeral = false) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) return null
@@ -31,10 +37,21 @@ function sendJson(response, status, body, headers) {
   response.end(JSON.stringify(body))
 }
 
-export function localHttpServer(state, config, onEvent = () => {}) {
+export function localHttpServer(state, config, onEvent = () => {}, {
+  storagePath, clock = () => performance.now(),
+} = {}) {
   const { host, port } = localEndpoint(config, true) ?? {}
   if (!host) return null
   const key = digest(`Bearer ${config.agentToken}`)
+  const access = queryAccess(clock)
+  let household
+  if (storagePath) {
+    try {
+      household = openHouseholdKeys(storagePath)
+    } catch {
+      onEvent('warn', 'household_keys_unavailable', { message: 'The household key store could not open.' })
+    }
+  }
   const files = new Map()
   const handleMcp = mcpHandler(state, { evidencePath: config.pairedDataPath, plannedGallons: config.plannedGallons })
   const read = () => state.read({ plannedGallons: config.plannedGallons })
@@ -79,21 +96,40 @@ export function localHttpServer(state, config, onEvent = () => {}) {
       sendJson(response, 200, { tokens: designTokens, instruments })
       return
     }
-    // The dashboard needs its layout before the owner enters a key. Keep all
-    // household readings and tools below this check. Hashing both headers
-    // gives the timing-safe comparison equal-length inputs.
-    if (!timingSafeEqual(key, digest(request.headers.authorization ?? ''))) {
-      sendJson(response, 401, { error: 'Owner access key required.' }, { 'WWW-Authenticate': 'Bearer realm="Harvest Pod"' })
-      return
-    }
     try {
+      // Check household keys only on the exact Shortcut route. Existing
+      // owner clients can still read it while their Shortcuts migrate.
+      const header = request.headers.authorization ?? ''
+      const owner = timingSafeEqual(key, digest(header))
+      const tank = request.method === 'GET' && path === '/tank.json'
+      const keyId = !owner && tank ? household?.identify(header) ?? null : null
+      const scope = owner ? 'owner' : keyId ? 'household' : 'denied'
+      const retry = access.retryAfter(scope, keyId)
+      if (retry) {
+        sendJson(response, 429, { error: 'Too many requests. Try again shortly.' },
+          { 'Retry-After': retry, Connection: 'close' })
+        return
+      }
+
+      // Record only known operations. Request paths, parameters, and headers
+      // can carry private material, even when a request is denied.
+      const operation = path.startsWith('/sentence?') ? 'sentence' : auditedPaths.get(path)
+      const recordTool = operation ? access.record(scope, keyId, operation, response) : undefined
+      if (scope === 'denied') {
+        sendJson(response, 401, { error: tank ? 'Tank access key required.' : 'Owner access key required.' },
+          { 'WWW-Authenticate': 'Bearer realm="Harvest Pod"' })
+        return
+      }
+
       if (path === '/mcp') {
-        await handleMcp(request, response)
+        await handleMcp(request, response, recordTool)
       } else if (request.method === 'GET' && (path === '/state.json' || path === '/state')) {
         const reading = read()
         sendJson(response, 200, { ...reading, siri: siriState(reading) })
-      } else if (request.method === 'GET' && path === '/tank.json') {
+      } else if (tank) {
         sendJson(response, 200, siriState(read()))
+      } else if (request.method === 'GET' && path === '/audit.json') {
+        sendJson(response, 200, { entries: access.entries() })
       } else if (request.method === 'GET' && (path === '/sentence' || path.startsWith('/sentence?'))) {
         const query = new URLSearchParams(path.slice('/sentence'.length))
         if (query.size && (query.size !== 1 || !query.has('question'))) {
@@ -118,6 +154,7 @@ export function localHttpServer(state, config, onEvent = () => {}) {
   server.maxConnections = 32
   server.maxRequestsPerSocket = 64
   server.setTimeout(30000)
+  if (household) server.once('close', () => household.close())
   server.on('error', (error) => {
     onEvent('warn', 'local_server_error', { code: error.code, message: 'The local MCP and app listener could not start.' })
   })

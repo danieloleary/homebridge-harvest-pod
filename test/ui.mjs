@@ -36,7 +36,7 @@ async function localPage(t, browser, viewport) {
   return { page, errors }
 }
 
-test('WebKit renders the companion app and custom settings at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
+test('the browser renders the companion app and custom settings at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
   let clock = fixtureTime + 10_000
   const { path } = loggerFixture(t)
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
@@ -91,12 +91,13 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
       const listener = (reply) => {
         if (reply.payload?.requestId !== id) return
         uiProcess.off('message', listener)
-        resolve(reply.payload.data)
+        resolve(reply.payload)
       }
       uiProcess.on('message', listener)
     })
     uiProcess.send({ action: 'request', requestId: id, path, body: payload })
-    const data = await result
+    const { success, data } = await result
+    if (!success) throw new Error(data.message)
     if (path === '/preview') preview = data
     return data
   })
@@ -126,6 +127,24 @@ test('WebKit renders the companion app and custom settings at desktop and mobile
   await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
   await settings.page.getByLabel('Pod address').fill(host)
   await settings.page.getByText('Local app, agents, and Siri', { exact: true }).click()
+  await settings.page.getByText(/LAN access uses unencrypted HTTP/).waitFor()
+  await settings.page.getByRole('button', { name: 'Generate owner key' }).click()
+  await settings.page.getByText(/Owner key generated/).waitFor()
+  await settings.page.getByRole('button', { name: 'Show key', exact: true }).click()
+  assert.equal(await settings.page.locator('#owner-key').getAttribute('type'), 'text')
+  await settings.page.getByRole('button', { name: 'Hide key', exact: true }).click()
+  assert.equal(await settings.page.locator('#owner-key').getAttribute('type'), 'password')
+  await settings.page.getByText('Household keys', { exact: true }).click()
+  await settings.page.getByLabel('Key name').fill('Kitchen Shortcut')
+  await settings.page.getByRole('button', { name: 'Generate household key' }).click()
+  await settings.page.getByText('Household key generated.', { exact: true }).waitFor()
+  assert.ok(await settings.page.locator('#issued-key').inputValue())
+  await settings.page.getByRole('button', { name: 'Hide key', exact: true }).click()
+  assert.ok(!(await settings.page.locator('#issued-key').inputValue()))
+  await settings.page.getByRole('button', { name: 'Revoke Kitchen Shortcut' }).click()
+  await settings.page.getByText('Household key revoked.', { exact: true }).waitFor()
+  assert.equal(await settings.page.getByRole('button', { name: 'Revoke Kitchen Shortcut' }).count(), 0)
+  await settings.page.getByText(/a household key from Homebridge settings/).waitFor()
   const perShower = settings.page.getByLabel('Hot water per shower (equivalent gal)')
   await perShower.fill('0')
   await perShower.dispatchEvent('change')
