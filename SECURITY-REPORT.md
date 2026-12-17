@@ -1,9 +1,8 @@
 # Harvest Pod security audit
 
-**Push held.** The candidate, fixture log and packed files pass the four
+**Branch push separately authorized despite the history finding.** The candidate, fixture log and packed files pass the four
 string checks. Origin history fails three. The removed credential claim
-was absent from all four scopes. No remote refs, installations, releases
-or household data were changed.
+was absent from all four scopes. No history rewrite, installation change, merge or publication was authorized.
 
 The local branch `security-12` starts at `origin/main` (`bee9d14`). Checks
 used Node 24.22.3 on cloud Linux, a disposable child bridge, loopback HTTP,
@@ -110,17 +109,18 @@ SQLite polling retains its five-second minimum and never contacts the Pod.
 | `npm run test:canary` with HARVEST_CANARY_DB pointing to loggerFixture populated from familyRows | 9/9 passed. No household input. |
 | `npm run pack:local` | 57 regular members scanned after decompression. Version 1.1.3, SHA-256 `712e0dd710a1efec3cdf5145db27ab26658d036605140761d7bfb8af1ef84c12`. |
 | Candidate, 10-line fixture log and archive | Checked, clean for all four patterns. |
-| Origin reachable snapshots | **Failed** on 25 of 42 commits. 22 of 30 on main ancestry. |
+| Origin reachable snapshots | **Failed** on 26 of 48 commits. 22 of 30 on main ancestry. |
 
-The final fetch included 16 branch heads and seven tags, including
-`coverage-12` at `40244c2`. The clone was non-shallow. Case-insensitive
+The pre-push fetch included 22 branch heads and seven tags.
+The additional identifier match was on `origin/upgrade-path-12` in its
+dashboard, tests and upgrade report. The clone was non-shallow. Case-insensitive
 searches included binary files as bytes. Each count below is a distinct
 commit snapshot, regardless of the number of matching files.
 
 | Search | Snapshots | Commit messages |
 | --- | ---: | ---: |
 | Retired login route | 15 | 0 |
-| Removed configuration identifier | 25 | 0 |
+| Removed configuration identifier | 26 | 0 |
 | Removed source header | 25 | 1 |
 | Retired claim phrase from the CI guard | 0 | 0 |
 
