@@ -8,7 +8,8 @@ import { scratch } from './support.mjs'
 test('npm stages only owner docs and resolves their local links', (t) => {
   const root = scratch(t)
   stagePackage(root)
-  const guides = ['ACCESSORY-PRESENTATION.md', 'CONNECT-YOUR-AGENT.md', 'HOME-ASSISTANT.md', 'PAIRED-WALKTHROUGH.md', 'SAFETY-AND-FAILURE-MODES.md']
+  const guides = ['ACCESSORY-PRESENTATION.md', 'CONNECT-YOUR-AGENT.md', 'HOME-ASSISTANT.md', 'PAIRED-WALKTHROUGH.md',
+      'REMOTE-PILOT-15.md', 'SAFETY-AND-FAILURE-MODES.md']
   assert.deepEqual(readdirSync(join(root, 'docs')).sort(), [...guides, 'images'])
   assert.deepEqual(readdirSync(join(root, 'docs/images')), ['harv', 'paired-room.svg', 'paired-stale.svg', 'thermal-battery.png'])
   for (const file of ['MAINTENANCE.md', 'llms.txt']) assert.ok(!existsSync(join(root, file)))
