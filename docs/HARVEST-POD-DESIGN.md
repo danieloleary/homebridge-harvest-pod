@@ -31,6 +31,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - **Type:** SF Pro on Apple surfaces, Inter elsewhere. Hero numeral: 56-72 pt, tabular, weight 600. Labels: 11 pt small caps, 0.08em tracking.
 - **Radius:** vessel 22 px, cards 24 px, chips 999 px. Keep card corners at 16 px or more. Space elements on an 8 pt grid.
 - **Material:** Use Paper at 72% over a backdrop with saturation 1.6 and blur 18 px. Use a 1 px white hairline at 50% and an Ink shadow at 10% with offset 0 8 px and blur 28 px. Use Ink at 78% for dark surfaces with the same backdrop. Soften the liquid's white top highlight at 35% with blur.
+- **Dashboard units.** Use a quiet text button beside the instruments to switch between °F with US gallons and °C with liters. Keep the observation age visible and the original safety guidance intact. Use the existing text-button style.
 - **The vessel:** a vertical rounded vessel, fill height = charge %, blue water gradient, a thin meniscus line at the surface, gallons and % beneath. It is the logo, the widget, and the loading state.
 
 ## Surfaces

@@ -19,6 +19,7 @@ check(new Set(names).size === count && toolDefinitions.every(t => t.annotations?
 
 // The README owns public copy. Evidence and past releases keep their original versions.
 const readme = read('README.md')
+check(readme.includes('href="https://olearygood.com/"'), 'README.md', 'publisher link')
 const tagline = readme.match(/<p align="center">(Harvest for Humans\.[^<]+)<\/p>/)?.[1]
 const wedge = readme.match(/^\*\*(The unofficial UI for Harvest[^*]+)\*\*$/m)?.[1]
 const thanks = readme.match(/^\[Thank you, [^\]]+\].*$/m)?.[0]
@@ -30,6 +31,7 @@ check(readme.includes('https://github.com/danieloleary/homebridge-harvest-pod/re
 check(thanks?.includes('](https://www.harvest-thermal.com/)'), 'README.md', 'Harvest Thermal link')
 for (const path of ['README.md', 'docs/index.md', 'docs/demo.md', 'llms.txt', 'docs/llms.txt']) {
   const text = read(path)
+  check(text.includes('Harvest Thermal does not sponsor or endorse it.'), path, 'independence disclaimer')
   const demoParagraph = text.split('\n\n').find(section => section.includes(chat))
   check(/synthetic/i.test(demoParagraph ?? ''), path, 'synthetic demo disclosure')
   check(text.split('\n').includes(summary), path, summary)
@@ -55,6 +57,22 @@ for (const path of ['README.md', 'llms.txt', ...readdirSync(new URL('../docs/', 
     check(Number(number) === count, path, `${count} tools, found ${number}`)
   }
 }
+
+// Parse the actual setup snippets offline without expanding any owner environment variables.
+const guide = 'docs/CONNECT-YOUR-AGENT.md'
+function claudeExample(client) {
+  const section = read(guide).split('## Claude ' + client + '\n')[1]?.split('\n## ')[0]
+  const block = section?.match(/```json\n([\s\S]*?)\n```/)?.[1]
+  return JSON.parse(block ?? '{}').mcpServers?.harvest_pod
+}
+const desktop = claudeExample('Desktop')
+const code = claudeExample('Code')
+const endpoint = 'http://127.0.0.1:8932/mcp'
+check(desktop?.command === 'npx' && desktop.args?.includes(endpoint)
+  && desktop.args.includes('Authorization:${HARVEST_OWNER_AUTHORIZATION}')
+  && desktop.env?.HARVEST_OWNER_AUTHORIZATION === 'Bearer <your owner key>', guide, 'Claude Desktop loopback and key placeholder')
+check(code?.type === 'http' && code.url === endpoint
+  && code.headers?.Authorization === 'Bearer ${HARVEST_OWNER_ACCESS_KEY}', guide, 'Claude Code loopback and key reference')
 
 const catalog = 'docs/HARVEST-POD-MCP-CATALOG.md'
 const shipped = read(catalog).split('### Proposed questions')[0]

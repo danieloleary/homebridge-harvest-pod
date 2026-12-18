@@ -1,3 +1,4 @@
+import { liters, celsius } from '../core/answers.mjs'
 import { outputSchema, unitsFor } from './contracts.mjs'
 import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
 import { calendarDate } from '../core/logger-db.mjs'
@@ -25,7 +26,7 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 })
 
 const tools = [
-  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, tank and hot water temperatures, and readiness.',
+  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent US gallons and liters, tank and hot water temperatures in °F and °C, and readiness.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
@@ -45,7 +46,7 @@ const tools = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract observed hot water draws, likely showers and baths, and sample-based volume and duration estimates.',
     ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range, ['from', 'to']),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector when available, with schedule, reserve and firmware capability status.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Partial only. Read the configured rate selector and firmware when available. Schedule intervals and schedule reserve are unknown.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness.',
     ['Is everything ok with the system?']),
@@ -167,6 +168,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const reading = waterSentence(meta, present)
       const sentence = temperatureF === null ? reading : reading + ' ' + safety.sentence
       return { ...source, sentence, temperatureF, temperature_safety: safety,
+        temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
         availability: availability(temperatureF ?? present?.WaterFlow.gallonsPerMinute) }
     }
@@ -230,7 +232,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'schedule_read': {
       const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
       const firmware = observation?.firmware ?? null
-      return { ...source, ...settings, firmware, availability: availability(settings.ratePlan),
+      return { ...source, ratePlan: settings.ratePlan, intervals: null, reserve: null, firmware,
+        availability: settings.ratePlan ? 'partial' : 'unavailable',
         sentence: settings.ratePlan
           ? `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
           : "I don't have any readings for the rate plan, schedule or reserve.",

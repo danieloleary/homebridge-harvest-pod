@@ -6,11 +6,14 @@
 
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 
-<p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
+<p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
 Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 
 **The unofficial UI for Harvest: HARV.**
+
+Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
+Demo readings are synthetic. Never use them to judge water safety.
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos illustrate synthetic readings. Keep your Pod address and keys private.
@@ -53,6 +56,8 @@ requests in sequence for the snapshot, properties, profile and software.
 I wait a second after each reply before asking for the next one. If you
 ask about the schedule, I can check the rate plan with a fifth request
 on the next cycle. Until then I may have no rate plan to show.
+Even with a plan name, `schedule_read` is partial. I can't read optimization
+intervals or schedule reserve. The reserve in my water budget is separate.
 
 Test Connection and the bridge share one clock in Homebridge storage.
 During the five minutes after the last request, I can reuse a fresh
@@ -171,6 +176,15 @@ Ask “How much hot water is there?” Harv’s tools report the
 source, observation time in UTC, and age. Current estimates require fresh
 readings. [Connect Muse, Codex, or another agent](docs/CONNECT-YOUR-AGENT.md)
 
+## Dashboard units
+
+Choose **Show °C and liters** above the instruments to switch both temperatures,
+equivalent hot water and flow. **Show °F and US gallons** switches back.
+The dashboard remembers the choice in this browser when storage is available.
+The volume estimates hot water at 110 °F (about 43.33 °C). Settings, spoken
+guidance and planning inputs stay in US units. Ask your agent for metric
+readings from `tank_state` or `hot_water_now`.
+
 ## Home Assistant
 
 Home Assistant Core 2026.12.1 paired with a disposable **plugin 1.4.1**
@@ -181,6 +195,8 @@ How long they persist without a reload is unknown. Both charge readings
 returned about 52 seconds after bridge recovery. Entity IDs stayed stable.
 Check source age independently before relying on charge for automations.
 This run leaves 1.5.6, Glance and household discovery unverified. Matter is a goal.
+Harv has no direct Alexa or Google Home integration. Voice commands and
+third-party bridge routes on those platforms remain unverified.
 
 **Keep an Apple Home bridge paired.** Moving it to Home Assistant can disrupt
 rooms and automations. Use a separate unpaired bridge for this test.
