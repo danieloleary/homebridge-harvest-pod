@@ -42,7 +42,7 @@ test('90% coverage scales the remaining draw before comparing it with reserve', 
   assert.equal(result.evenings[0].estimated, true)
   assert.equal(result.estimated_draw_gal, 40)
   assert.equal(result.lasts_to_next_charge, false)
-  assert.match(result.sentence, /From 3 sampled evenings, I'd expect up to 40 gallons/)
+  assert.match(result.sentence, /Based on 3 evenings, I'd expect up to 40 gallons/)
   assert.match(result.sentence, /estimate leans on partial evenings/)
 })
 

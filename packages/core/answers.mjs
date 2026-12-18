@@ -1,3 +1,4 @@
+import { duration, flowRate, quantity } from './speech.mjs'
 import { temperatureSafety } from './temperature-safety.mjs'
 import { refillAnswer } from './refill.mjs'
 import { forecastAnswer } from './forecast.mjs'
@@ -8,7 +9,6 @@ import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE
 const DEFAULT_GALLONS_PER_SHOWER = 10
 
 const round = (value, places) => Number(value.toFixed(places))
-const minute = (minutes) => minutes === 1 ? 'minute' : 'minutes'
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' })
 const availability = (value) => value === null ? 'unavailable' : 'available'
 
@@ -61,9 +61,13 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
     const counts = []
     if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
     if (baths !== null) counts.push(`${baths} shared ${uses(baths, 'bath')}`)
-    const capacity = counts.join(' or ')
-    const together = afterBath === null ? '' : ` After one shared bath, I'd have room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
-    sentence = `I'd budget for an estimated ${capacity}.${together} I've got about ${Math.round(aboveReserve)} gallons above the ${reserve}-gallon ${plan.label} reserve. I use estimates of ${perShower} gallons per shower and ${perBath} gallons per shared bath.${plan.caution}`
+    const capacity = showers === 0 && baths === 0
+      ? "I don't have enough above the reserve for a full shower or a shared bath."
+      : `I'd budget for an estimated ${counts.join(' or ')}.`
+    const together = afterBath === null ? '' : afterBath === 0
+      ? " After one shared bath, I wouldn't have enough left for a full shower."
+      : ` After one shared bath, I'd have room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
+    sentence = `${capacity}${together} I've got ${quantity(aboveReserve, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}. I use estimates of ${quantity(perShower, 'gallon')} per shower and ${quantity(perBath, 'gallon')} per shared bath.${plan.caution}`
   } else if (aboveReserve !== null) {
     sentence = "Those shower and bath counts are too big for me to report."
   }
@@ -78,13 +82,11 @@ function drawAnswers(observation, meta, draw) {
   const flowing = meta.status === 'fresh' ? observation.WaterFlow.active : null
   const current = { measured_flow: flowing, availability: availability(inUse), in_use: inUse, hot_water_gpm: gpm }
   // Keep tiny positive rates distinct from zero and from a qualifying draw.
-  const rounded = gpm === null ? null : round(gpm, 3)
-  const spokenGpm = rounded > 0 && isDraw(rounded) === inUse ? rounded : gpm
   const missing = agedReading(meta, 'flow reading') ?? "I don't have a flow reading."
-  const trickle = flowing && !inUse ? "I see a trickle below the threshold for a likely draw." : null
+  const trickle = flowing && !inUse ? "I see a trickle of hot water." : null
   const verdict = trickle ?? (inUse ? "Yes, hot water's flowing." : 'No.')
   const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${missing}`
-    : `${verdict} My latest hot water flow reading is ${spokenGpm} gpm.`
+    : `${verdict} My latest hot water flow reading is ${flowRate(gpm)}.`
   const run = inUse ? draw : null
   const minutes = run ? (run.through - run.start) / MINUTE_MS : null
   const sustained = inUse === null ? null : (run?.sampleCount ?? 0) > 1
@@ -94,13 +96,12 @@ function drawAnswers(observation, meta, draw) {
   const gallons = sustained ? round(run.gallons, 2) : null
   const loggerSampling = meta.source === 'logger-db'
   let showerSentence = inUse === null ? `I can't tell if someone is in the shower. ${missing}`
-    : trickle ?? "I don't see a hot water draw in my latest reading."
+    : trickle ?? "I don't see hot water flowing in my latest reading."
   if (run) {
     const firstSeen = `I first saw flow at ${clock.format(run.start)}.`
-    const duration = round(minutes, 2)
     const estimate = sustained
-      ? `That's about ${duration} ${minute(duration)} and ${gallons} gallons through my latest reading.`
-      : 'I need a second flowing sample to estimate the time and gallons.'
+      ? `That's about ${duration(minutes * 60)} and ${quantity(gallons, 'gallon')} so far.`
+      : 'I need another reading while the water is flowing to estimate the time and gallons.'
     const cadence = loggerSampling ? `The logger gives me a flow reading about every ${LOGGER_SAMPLE_MINUTES} minutes.` : 'I get flow readings periodically.'
     const activity = likelyBath ? "That's likely a bath fill." : likelyShower ? "That's likely a shower." : 'I can see hot water flowing.'
     showerSentence = `${activity} ${firstSeen} ${estimate} ${cadence}`
@@ -121,7 +122,7 @@ function drawAnswers(observation, meta, draw) {
 // equipment outage, and a readable logger cannot prove the pump is online.
 function heatPumpAnswer(observation, meta, failure) {
   const pump = observation?.HeatPump
-  const age = agedReading(meta, pump?.running == null ? 'telemetry reading' : 'heat pump reading')
+  const age = agedReading(meta, pump?.running == null ? 'Pod reading' : 'heat pump reading')
   if (age) {
     const evidence = meta.status === 'stale' && pump?.running == null ? age + ' It had no heat pump power reading.' : age
     return { pump_status: 'stale', sentence: evidence + " I can't tell if the heat pump is running now." }
@@ -130,11 +131,11 @@ function heatPumpAnswer(observation, meta, failure) {
     let why = "I don't have a current power reading."
     if (failure && failure.code !== 'poll_callback_failed') {
       if (meta.source === 'logger-db') why = "I can't read the logger to check."
-      else why = failure.code === 'network_error' ? "I can't reach the Pod to check." : "I can't read usable telemetry from the Pod."
+      else why = failure.code === 'network_error' ? "I can't reach the Pod to check." : "I can't get a usable reading from the Pod."
     }
     return { pump_status: 'unavailable', sentence: `I can't tell if the heat pump is running. ${why}` }
   }
-  const power = `${pump.watts} ${pump.watts === 1 ? 'watt' : 'watts'}`
+  const power = quantity(pump.watts, 'watt')
   return pump.running
     ? { pump_status: 'running', sentence: `Yes, the heat pump's running and drawing ${power}.` }
     : { pump_status: 'idle', sentence: `No, the heat pump isn't running, and I'm seeing ${power}.` }

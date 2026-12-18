@@ -1,3 +1,4 @@
+import { degrees, duration, flowRate } from '../core/speech.mjs'
 import { agedReading, readingAge } from '../core/model.mjs'
 
 export function waterSentence(meta, observation) {
@@ -6,9 +7,9 @@ export function waterSentence(meta, observation) {
   const temperature = observation?.HotWaterTemp.fahrenheit
   const flow = observation?.WaterFlow.gallonsPerMinute
   if (temperature == null && flow == null) return "I can't read the hot water temperature or flow right now."
-  if (temperature == null) return `I'm seeing a flow of ${flow} gpm. I don't have a hot water temperature reading.`
-  if (flow == null) return `I'm seeing hot water at ${temperature} degrees Fahrenheit. I don't have a flow reading.`
-  return `I'm seeing hot water at ${temperature} degrees Fahrenheit and a flow of ${flow} gpm.`
+  if (temperature == null) return `I'm seeing a flow of ${flowRate(flow)}. I don't have a hot water temperature reading.`
+  if (flow == null) return `I'm seeing hot water at ${degrees(temperature)} degrees Fahrenheit. I don't have a flow reading.`
+  return `I'm seeing hot water at ${degrees(temperature)} degrees Fahrenheit and a flow of ${flowRate(flow)}.`
 }
 
 export function houseSentence(meta, call, delivering) {
@@ -24,35 +25,37 @@ export function houseSentence(meta, call, delivering) {
 export function recoverySentence({ rooms }) {
   if (rooms.length === 1) {
     const [room] = rooms
-    return `That morning, I saw ${room.actualF} degrees Fahrenheit in the room with the thermostat set to ${room.targetF} degrees Fahrenheit.`
+    return `That morning, I saw ${degrees(room.actualF)} degrees Fahrenheit in the room with the thermostat set to ${degrees(room.targetF)} degrees Fahrenheit.`
   }
   const met = rooms.filter((room) => room.metTarget).length
   return `I saw ${met} of ${rooms.length} rooms at or above their target temperatures that morning.`
 }
 
 export function costSentence({ cost, currency, coveredSeconds, requestedSeconds }) {
-  if (coveredSeconds === requestedSeconds) return `I counted ${cost} ${currency} in heating costs for the full period.`
-  const minutes = coveredSeconds % 60 === 0 && requestedSeconds % 60 === 0
-  const coverage = minutes ? `${coveredSeconds / 60} of ${requestedSeconds / 60} minutes`
-    : `${coveredSeconds} of ${requestedSeconds} seconds`
-  return `I counted ${cost} ${currency} in heating costs, but my readings cover only ${coverage}.`
+  const cents = Math.round(cost * 100)
+  const amount = currency === 'USD' && cost < 1 ? `${cents} ${cents === 1 ? 'cent' : 'cents'}` : new Intl.NumberFormat('en-US', {
+    style: 'currency', currency, currencyDisplay: 'name', minimumFractionDigits: 0, maximumFractionDigits: 2,
+  }).format(cost)
+  const total = `I counted ${amount} in heating costs`
+  if (coveredSeconds === requestedSeconds) return total + ' for the full period.'
+  return `${total}. My readings cover only part of that time, about ${duration(coveredSeconds)} out of ${duration(requestedSeconds)}.`
 }
 
 export function flowSentence(events, samples) {
   if (!samples) return "I don't have any flow readings for that stretch."
-  if (!events.length) return "I didn't see any hot water draws in those readings."
+  if (!events.length) return "I didn't see hot water flowing in those readings."
   const partial = events.filter((event) => event.partial).length
-  const count = `${events.length} hot water ${events.length === 1 ? 'draw' : 'draws'}`
+  const count = `hot water flowing ${events.length === 1 ? 'once' : `${events.length} times`}`
   if (partial === 1) return `I saw ${count}, but I missed part of ${events.length === 1 ? 'it' : 'one'}.`
   if (partial) return `I saw ${count}, but my readings are incomplete for ${partial} of them.`
   return `I saw ${count} in those readings.`
 }
 
 export function healthSentence(meta, reachable, failure) {
-  if (failure?.code === 'poll_callback_failed') return "I can't confirm a current telemetry reading."
+  if (failure?.code === 'poll_callback_failed') return "I can't confirm the latest reading because the update failed."
   const source = meta.source === 'native' ? 'the Pod' : 'the logger'
   if (reachable == null) return `I haven't checked ${source} yet.`
-  if (!reachable) return `I can't see current telemetry from ${source}.`
+  if (!reachable) return `I can't see current readings from ${source}.`
   const connection = `I can reach ${source}`
   if (meta.status === 'stale') {
     return `${connection}, but my last reading is stale at ${readingAge(meta.ageSeconds)} old.`

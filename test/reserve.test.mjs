@@ -43,6 +43,7 @@ test('planned demand and complete uses share one budget at every source age', as
     assert.equal(tank.enough_for_plan, gallons === null ? null : false)
     assert.equal((await ask('showers_available')).showers_available, gallons === null ? null : 0)
     if (gallons === null) assert.match(tank.sentence, /need a gallon reading/)
+    else assert.match((await ask('showers_available')).sentence, /don't have enough above the reserve/)
   }
 })
 

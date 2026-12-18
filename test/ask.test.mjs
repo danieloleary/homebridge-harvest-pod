@@ -103,7 +103,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
     // The vendor report is a capability response even with complete local telemetry.
     assert.partialDeepStrictEqual(await ask('energy_report', range), {
       ...meta, availability: 'unavailable', reason: 'vendor_report_contract_uncaptured',
-      sentence: "I can't get the energy report from the Pod yet.",
+      sentence: "I can't show the energy report because I don't have access to it on the Pod yet.",
     })
     clock += 16 * minute
   }
@@ -153,7 +153,7 @@ test('recovery and costs follow paired evidence independently of Pod freshness',
     assert.partialDeepStrictEqual(await ask('cost_truth', range), {
       source: 'paired-meter-and-tariff-export', cost: 0.5, coveredSeconds: 960,
       windows: [{ window: 'Peak', kwh: 2, cost: 0.5 }],
-      sentence: 'I counted 0.5 USD in heating costs for the full period.',
+      sentence: 'I counted 50 cents in heating costs for the full period.',
     })
   }
 })
@@ -180,13 +180,13 @@ test('null flow splits draws and preserves only bounded volumes at the history l
   const ask = askTools(podState(transportFor({ dbPath: path }), { now }), { now })
   write({ time: familyTime, draw: 0 })
   const complete = await ask('flow_events', range)
-  assert.equal(complete.sentence, 'I saw 1 hot water draw in those readings.')
+  assert.equal(complete.sentence, 'I saw hot water flowing once in those readings.')
   assert.partialDeepStrictEqual(complete.events[0], { seconds: 900, gallons: 15, partial: false })
   write({ time: familyTime - 5 * minute, draw: null })
   write({ time: familyTime, draw: 2 })
   const split = await ask('flow_events', range)
   assert.equal(split.samples, 2)
-  assert.equal(split.sentence, 'I saw 2 hot water draws, but my readings are incomplete for 2 of them.')
+  assert.equal(split.sentence, 'I saw hot water flowing 2 times, but my readings are incomplete for 2 of them.')
   assert.deepEqual(split.events.map(event => event.gallons), [null, null])
 })
 

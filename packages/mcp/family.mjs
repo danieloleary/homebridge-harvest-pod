@@ -1,3 +1,4 @@
+import { duration, quantity } from '../core/speech.mjs'
 import { agedReading, budgetValue, FRESHNESS_MS } from '../core/model.mjs'
 import { MAX_SAMPLE_GAP_MS } from '../core/flow.mjs'
 import { heatRuntime } from '../core/history.mjs'
@@ -24,20 +25,20 @@ export function familyPlan(name, args, capacity, meta) {
   const enough_for_plan = gallons_above_reserve === null ? null : gallons_above_reserve >= planned_gal
   const plan = guests ? 'that guest plan' : 'that wash'
   const verdict = enough_for_plan ? 'I have enough' : "I'm short"
-  const caution = confidence === 'low' ? ' My confidence in that budget is low.' : ''
+  const need = quantity(planned_gal, 'gallon')
+  const available = gallons_above_reserve === null ? null : quantity(gallons_above_reserve, 'gallon')
+  const estimate = !enough_for_plan && need === available
+    ? "It's close, but that would dip into the reserve."
+    : `I estimate you'll need ${need}. I have ${available} above the reserve.`
+  const caution = confidence === 'low' ? ' This is a rough estimate.' : ''
   return {
     soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, planned_gal, enough_for_plan,
     ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
     availability: enough_for_plan === null ? 'unavailable' : 'available',
     sentence: enough_for_plan === null
       ? agedReading(meta, 'tank reading') ?? "I need a fresh tank reading in gallons to check that plan."
-      : `${verdict} for ${plan} right now. I estimate ${planned_gal} equivalent gallons needed and ${gallons_above_reserve} above reserve.${caution}`,
+      : `${verdict} for ${plan} right now. ${estimate}${caution}`,
   }
-}
-
-function duration(seconds) {
-  if (seconds % 60 !== 0) return `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`
-  return `${seconds / 60} ${seconds === 60 ? 'minute' : 'minutes'}`
 }
 
 // Count even trickles. Require consecutive positive samples at normal
@@ -61,9 +62,9 @@ export function flowWatch(rows) {
     if (!longest || seconds > longest.seconds) longest = { startedAt: iso(start), lastPositiveAt: iso(time), seconds }
   }
   if (!samples) return null
-  const span = longest?.seconds ? ` My longest run of positive readings spanned ${duration(longest.seconds)}.` : ''
+  const span = longest?.seconds ? ` The longest stretch of flow I saw was ${duration(longest.seconds)}.` : ''
   return { samples, positiveSamples, longest,
-    sentence: `I saw hot water moving in ${positiveSamples} of ${samples} readings.${span} Samples alone can't confirm or rule out a leak.` }
+    sentence: `I saw hot water moving in ${positiveSamples} of ${samples} ${samples === 1 ? 'reading' : 'readings'}.${span} These readings alone can't confirm or rule out a leak.` }
 }
 
 export function periodSummary(rows, name) {
@@ -83,8 +84,16 @@ export function periodSummary(rows, name) {
   if (!flowSeconds && !runtime) return null
   const estimatedGallons = flowSeconds ? Number(gallons.toFixed(2)) : null
   const period = name === 'week_summary' ? 'last calendar week' : 'yesterday'
-  const water = flowSeconds ? `about ${estimatedGallons} gallons over ${duration(flowSeconds)} of readings` : 'no usable flow intervals'
-  const pump = runtime ? `about ${duration(runtime.runtimeSeconds)} of pump runtime over ${duration(runtime.coveredSeconds)} of readings` : 'no usable pump intervals'
+  const water = flowSeconds
+    ? `I tracked hot water use for ${duration(flowSeconds)} and counted ${estimatedGallons >= 1 ? 'about ' : ''}${quantity(estimatedGallons, 'gallon')}.`
+    : "I don't have enough readings to estimate hot water use."
+  let pump = "I don't have enough readings to tell how long the heat pump ran."
+  if (runtime) {
+    const coverage = duration(runtime.coveredSeconds)
+    pump = runtime.runtimeSeconds
+      ? `The heat pump ran for ${duration(runtime.runtimeSeconds)} during ${coverage} of readings.`
+      : `I didn't see the heat pump run during ${coverage} of readings.`
+  }
   return { flowSeconds, estimatedGallons, runtime,
-    sentence: `For ${period} in UTC, I found ${water} and ${pump}. I left gaps out.` }
+    sentence: `Here's what I saw for ${period} in UTC. ${water} ${pump} I left out gaps in the readings.` }
 }

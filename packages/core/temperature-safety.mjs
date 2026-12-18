@@ -10,10 +10,10 @@ export function temperatureSafety(meta, tankF, mixedF) {
   const tankAtOrBelowFloor = compareReading(tankF, (value) => value <= STORAGE_FLOOR_F)
   const mixedAboveCeiling = compareReading(mixedF, (value) => value > DELIVERY_CEILING_F)
   const notes = []
-  if (tankAtOrBelowFloor) notes.push('My tank reading is at or below the storage floor.')
-  if (mixedAboveCeiling) notes.push('My mixed-water reading is above the scald ceiling.')
-  notes.push(`For Legionella control, the hot-water storage floor is ${STORAGE_FLOOR_F} degrees Fahrenheit. Stored hot water should be above it.`,
-    `The scald ceiling for mixed water at the tap is ${DELIVERY_CEILING_F} degrees Fahrenheit. Water can still burn at that temperature.`)
+  if (tankAtOrBelowFloor) notes.push(`My tank reading is at or below ${STORAGE_FLOOR_F} degrees Fahrenheit.`)
+  if (mixedAboveCeiling) notes.push(`My mixed-water reading is above ${DELIVERY_CEILING_F} degrees Fahrenheit.`)
+  notes.push(`To help control Legionella, stored water should stay above ${STORAGE_FLOOR_F} degrees Fahrenheit.`,
+    `To reduce the risk of scalding, water at the tap should be no hotter than ${DELIVERY_CEILING_F} degrees Fahrenheit. Water can still burn at that temperature.`)
   return {
     storage_floor_f: STORAGE_FLOOR_F,
     delivery_ceiling_f: DELIVERY_CEILING_F,

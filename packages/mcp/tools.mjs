@@ -7,6 +7,7 @@ import { costSentence, flowSentence, healthSentence, houseSentence, recoverySent
 import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, periodSummary } from './family.mjs'
+import { duration } from '../core/speech.mjs'
 import { agedReading } from '../core/model.mjs'
 
 const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
@@ -147,7 +148,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         : completedPeriod(name, now())
       const rows = state.history && await queryHistory(state.history, period.from, period.to)
       const report = rows && (name === 'leak_watch' ? flowWatch(rows) : periodSummary(rows, name))
-      const age = agedReading(meta, 'telemetry reading')
+      const age = agedReading(meta, 'Pod reading')
       const result = report ? { ...report, availability: 'available' }
         : unavailable(rows ? 'insufficient_samples' : 'history_unavailable', rows
           ? "I don't have enough readings for that stretch." : "I can't read my history for that stretch.")
@@ -181,7 +182,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       // Runtime describes the requested historical window independently of
       // whether there is enough evidence for a current operating state.
       const sentence = pump_status === 'unavailable' && runtime
-        ? `${current} In that period, it ran for ${runtime.runtimeSeconds} of the ${runtime.coveredSeconds} seconds I observed.`
+        ? `${current} I tracked it for ${duration(runtime.coveredSeconds)} in that period. It ran for ${duration(runtime.runtimeSeconds)}.`
         : current
       return { ...source, ...pump, pump_status, availability: availability(pump?.running ?? runtime),
         sentence, stage: null, runtime,
@@ -201,7 +202,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     }
     case 'energy_report':
       return { ...source,
-        ...unavailable('vendor_report_contract_uncaptured', "I can't get the energy report from the Pod yet.") }
+        ...unavailable('vendor_report_contract_uncaptured', "I can't show the energy report because I don't have access to it on the Pod yet.") }
     case 'cost_truth': {
       const cost = costReport(await privateEvidence(evidencePath), args.from, args.to)
       const evidence = { ...exportMeta('paired-meter-and-tariff-export', cost), units }
@@ -232,7 +233,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       return { ...source, ...settings, firmware, availability: availability(settings.ratePlan),
         sentence: settings.ratePlan
           ? `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
-          : "I can't read the rate plan, schedule or reserve yet.",
+          : "I don't have any readings for the rate plan, schedule or reserve.",
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health': {
@@ -254,8 +255,31 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
   }
 }
 
+// Never speak raw errors, paths, or caller-supplied values.
+function errorSentence(code, name) {
+  if (code === 'invalid_arguments') {
+    if (name === 'guests_tonight') return 'I need at least one shower. Please check the shower and bath counts and any extra gallons.'
+    if (name === 'laundry_ok') return 'I need a hot water estimate between 0 and 10,000 gallons for that wash.'
+    if (name === 'last_night_recovery') return 'I need a valid calendar date for that morning.'
+    if (name === 'tank_state') return 'I need a planned amount between 1 and 10,000 gallons.'
+    if (['flow_events', 'leak_watch', 'cost_truth', 'energy_report', 'heat_pump_state'].includes(name)) {
+      return 'I need a start and end time to check a specific period.'
+    }
+    return "I don't need any extra details for that question. Please try it on its own."
+  }
+  if (code === 'invalid_range') return 'I need both times with their time zones, and the end must come after the start.'
+  if (code === 'history_limit') return "There's too much history to read at once. I can check up to 31 days at a time."
+  if (code === 'overlapping_intervals') return "Some heating readings overlap, so I can't add up the cost reliably."
+  if (code === 'evidence_unavailable' || name === 'cost_truth' || name === 'last_night_recovery') {
+    return "I couldn't read the file with the readings for that question."
+  }
+  if (code === 'sqlite_error') return "I couldn't read the logger's saved readings."
+  if (code === 'network_error') return "I couldn't reach the Pod to check."
+  return "I couldn't read the data I need for that question."
+}
+
 export function toolError(error, name) {
   const { code, message } = safeError(error)
   return { units: unitsFor(name), source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
-    ...unavailable(code, "I couldn't get that answer for you."), message }
+    ...unavailable(code, errorSentence(code, name)), message }
 }

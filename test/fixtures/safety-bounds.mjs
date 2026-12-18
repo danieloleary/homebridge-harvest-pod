@@ -7,8 +7,8 @@ export const temperatures = [
   { name: 'missing probes', tank: null, mixed: null, atOrBelowFloor: null, aboveCeiling: null },
 ]
 
-export const safetyWording = /Legionella.*storage floor is 140 degrees Fahrenheit/
-export const scaldWording = /scald ceiling for mixed water at the tap is 120 degrees Fahrenheit/
+export const safetyWording = /Legionella.*stored water should stay above 140 degrees Fahrenheit/
+export const scaldWording = /scalding.*water at the tap should be no hotter than 120 degrees Fahrenheit/
 
 export const pumpWording = {
   offline: "I can't tell if the heat pump is running. I can't reach the Pod to check.",
@@ -16,5 +16,5 @@ export const pumpWording = {
   missing: "I can't tell if the heat pump is running. I don't have a current power reading.",
   zero: "No, the heat pump isn't running, and I'm seeing 0 watts.",
   stale: "My last heat pump reading is 16 minutes old, so it's stale. I can't tell if the heat pump is running now.",
-  staleMissing: "My last telemetry reading is 16 minutes old, so it's stale. It had no heat pump power reading. I can't tell if the heat pump is running now.",
+  staleMissing: "My last Pod reading is 16 minutes old, so it's stale. It had no heat pump power reading. I can't tell if the heat pump is running now.",
 }

@@ -207,7 +207,7 @@ test('native rejects garbage data while preserving genuine zeroes in partial sna
       endpoint.inject((response) => response.writeHead(200, { 'Content-Type': 'application/json' }).end(body))
       const reading = await observe(t, fixture)
       assert.match(reading.state.failure?.message ?? '', message)
-      assert.match(reading.state.siri.heat_pump_sentence, /can't read usable telemetry from the Pod/)
+      assert.match(reading.state.siri.heat_pump_sentence, /can't get a usable reading from the Pod/)
       noCurrent(reading)
     })
   }
@@ -654,7 +654,7 @@ async function checkCallbackFault(t, fixture, phase, privateText) {
   assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
   assert.equal(tank.observedAt, iso(fixtureTime))
   assert.equal(health.podReachable, null)
-  assert.equal(health.sentence, "I can't confirm a current telemetry reading.")
+  assert.equal(health.sentence, "I can't confirm the latest reading because the update failed.")
   assert.match(state.siri.heat_pump_sentence, /I don't have a current power reading/)
   const failure = { code: 'poll_callback_failed', message: 'A telemetry callback failed.' }
   assert.deepEqual(state.failure, failure)
