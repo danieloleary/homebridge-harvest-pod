@@ -294,11 +294,19 @@
       else if (input.name === 'pollIntervalSeconds' && Number.isInteger(value) && value < 300) input.value = 300
       else if (value !== undefined) input.value = value
     }
+    form.elements.name.value = saved.name ?? 'Harvest Pod'
     form.elements.transport.value = saved.transport ?? (saved.dbPath ? 'logger-db' : 'native')
     let update = Promise.resolve()
     let showingPreview = false
     let liveRequest = 0
     const returnLive = byId('return-live')
+    for (const link of root.querySelectorAll('a[href^="#"]')) {
+      if (link === settingsLink) continue
+      link.addEventListener('click', event => {
+        event.preventDefault()
+        document.querySelector(link.getAttribute('href')).focus()
+      })
+    }
     const values = () => {
       const config = { ...saved }
       for (const input of form.querySelectorAll('[name]')) {
@@ -315,12 +323,22 @@
       for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
         input.setCustomValidity(input.valueAsNumber === 0 ? 'Enter an amount greater than zero.' : '')
       }
+      const enabled = form.elements.listenerEnabled.checked
+      const listener = form.elements.listenerAddress
+      const addressParts = listener.value.split('.')
+      const ipv4 = addressParts.length === 4 && addressParts.every(part => /^(?:0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255)
+      const local = /^(?:127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(listener.value)
+      listener.setCustomValidity(enabled && listener.value && !(ipv4 && local) ? 'Enter a loopback or private IPv4 address.' : '')
+      form.elements.agentToken.required = enabled
       const warns = form.elements.pollIntervalSeconds.valueAsNumber >= freshnessMs / 1000
       setText(byId('poll-warning'), warns
         ? 'This interval is unsuitable for continuous HomeKit availability. HomeKit can show No Response until a fresh reading arrives.'
         : '')
       const data = values()
-      byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
+      const address = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}`
+      byId('dashboard-url').textContent = address + '/'
+      byId('glance-url').textContent = address + '/pwa/'
+      byId('siri-url').textContent = address + '/tank.json'
     }
     const step = (id, state, message) => {
       const target = byId(id + '-state')
@@ -333,7 +351,7 @@
     const clearPreview = () => {
       clearTimeout(previewTimer)
       showingPreview = false
-      returnLive.hidden = true
+      returnLive.hidden = byId('view-preview').hidden = true
       byId('poll-timing').hidden = true
       setText(byId('poll-timing'), '')
       render(lastLive)
@@ -348,9 +366,20 @@
       showFields()
     }
     form.addEventListener('input', invalidate)
+    const reportValidity = () => {
+      for (const input of form.querySelectorAll(':invalid')) {
+        const details = input.closest('details')
+        if (details) details.open = true
+      }
+      return form.reportValidity()
+    }
     const stage = () => {
       invalidate()
-      if (!form.checkValidity()) {
+      const validation = byId('settings-validation')
+      const invalid = form.querySelector(':invalid')
+      validation.hidden = !invalid
+      setText(validation, invalid ? `${invalid.labels?.[0]?.textContent.trim() ?? 'Settings'}: ${invalid.validationMessage}` : '')
+      if (invalid) {
         step('save', 'attention', 'Correct the highlighted field before saving.')
         return
       }
@@ -381,7 +410,7 @@
         const staged = stage()
         if (!staged) {
           result.textContent = 'Fix the highlighted settings before saving the new key.'
-          form.reportValidity()
+          reportValidity()
           return
         }
         await staged
@@ -394,7 +423,7 @@
       }
     })
     byId('test-connection').addEventListener('click', async (event) => {
-      if (!form.reportValidity()) return
+      if (!reportValidity()) return
       const button = event.currentTarget
       button.disabled = true
       const tested = revision
@@ -421,14 +450,14 @@
           setText(target, `Preview timing · source lag ${lag}, read time ${seconds(readDurationMs)} s. Starting from ${intervalSeconds} s, the next wait is ${nextDelaySeconds} s. If that read fails or is expired, the following retry waits ${retryDelaySeconds} s (up to 3600 s). ${estimate} This estimate assumes the same read time and starts from the base interval. Actual bridge retry timing may differ.`)
           target.hidden = false
           showingPreview = true
-          returnLive.hidden = false
+          returnLive.hidden = byId('view-preview').hidden = false
         }
         const action = nextAction(reading, logger)
         step('test', action ? 'attention' : 'complete', action || 'Connected.')
         setText(result, action || 'I received a fresh preview. Save in Homebridge to keep these settings.')
         if (reading.observation || reading.meta?.status === 'dead') {
           showingPreview = true
-          returnLive.hidden = false
+          returnLive.hidden = byId('view-preview').hidden = false
           // A preview is a single sample. Age it locally, without another read.
           const started = performance.now()
           const display = () => {
@@ -514,7 +543,7 @@
           byId('pairing-code').textContent = pairing.fallback
         } else if (pairing.status === 'paired') {
           step('pair', 'complete', 'Paired.')
-          byId('pairing-instructions').textContent = 'Your child bridge is paired. Place the six accessories together and favorite Thermal Battery first.'
+          byId('pairing-instructions').textContent = 'Your child bridge is paired. Place the six accessories together in Apple Home. If Home offers Favorites for Thermal Battery, put it first.'
         } else if (pairing.status === 'pending') {
           step('pair', 'pending', 'Open the child bridge QR in Homebridge.')
           byId('pairing-instructions').textContent = 'Open the child bridge in Homebridge to scan its QR code.'

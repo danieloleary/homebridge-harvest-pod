@@ -17,6 +17,8 @@ test('saved settings require a matching disk block and never probe the draft lis
     saved: true, child: false, access: false, reading: null, source: 'native',
   })
   assert.equal((await setupView(path, { ...draft, galPerBath: 25 })).saved, false)
+  assert.equal((await setupView(path, { ...draft, name: 'Harvest Pod' })).saved, true)
+  assert.equal((await setupView(path, { ...draft, name: 'Synthetic Harvest' })).saved, false)
   const config = { platform: 'HarvestPod', dbPath: '/example.db', listenerEnabled: true }
   save([config])
   const result = await setupView(path, draft, async saved => {

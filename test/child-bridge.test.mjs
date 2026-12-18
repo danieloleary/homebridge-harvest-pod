@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
 import { EventEmitter, once } from 'node:events'
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
@@ -172,7 +172,9 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const plugins = join(base, 'plugins')
   const reinstalled = join(base, 'reinstalled')
   mkdirSync(storage)
-  stagePackage(join(plugins, 'homebridge-harvest-pod'))
+  const released = process.env.HARVEST_UPGRADE_SOURCE
+  if (released) cpSync(released, join(plugins, 'homebridge-harvest-pod'), { recursive: true })
+  else stagePackage(join(plugins, 'homebridge-harvest-pod'))
   const loopback = Object.entries(networkInterfaces()).find(([, addresses]) =>
     addresses.some(({ address }) => address === '127.0.0.1'))[0]
   const observation = Date.now()

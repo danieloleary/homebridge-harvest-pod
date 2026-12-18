@@ -62,6 +62,8 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 
 ### Home-screen glance (PWA)
 
+- On phone widths, keep the masthead compact with a 24 px vessel mark and
+  space for the two 44 px-high actions on one line.
 - The household glance opens directly to the Thermal Battery. Use Harv's
   existing model sheet for the four illustrative water levels, with the exact
   charge percentage and a refill arc carrying the reading. Keep the
