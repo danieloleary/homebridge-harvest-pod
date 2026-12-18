@@ -57,9 +57,8 @@ jobs:
           release=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1
           asset=gitleaks_8.30.1_darwin_arm64.tar.gz
           curl -fsSL "$release/$asset" -o "$asset"
-          curl -fsSL "$release/gitleaks_8.30.1_checksums.txt" -o checksums.txt
-          awk -v asset="$asset" '$2 == asset || $2 == "*" asset' checksums.txt > tool.sha256
-          test -s tool.sha256
+          # Review this digest alongside the release when upgrading the scanner.
+          echo "b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5  $asset" > tool.sha256
           shasum -a 256 -c tool.sha256
           tar -xzf "$asset" gitleaks
           ./gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts=--all "$root"

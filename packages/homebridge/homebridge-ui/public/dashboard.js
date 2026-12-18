@@ -541,6 +541,7 @@
     const refresh = async () => {
       if (!appKey) return
       const response = await fetch('/state.json', {
+        cache: 'no-store', credentials: 'omit', redirect: 'error',
         headers: { Authorization: `Bearer ${appKey}` }, signal: AbortSignal.timeout(5000),
       })
       if (!response.ok) throw new Error(String(response.status))
@@ -550,9 +551,9 @@
       event.preventDefault()
       const input = byId('access-key')
       appKey = input.value
+      input.value = ''
       try {
         await refresh()
-        input.value = ''
         byId('unlock').hidden = true
         byId('siri').hidden = false
       } catch (error) {
