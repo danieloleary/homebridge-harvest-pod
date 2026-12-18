@@ -5,14 +5,24 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+# A newer commit supersedes an older run for the same event and ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
-    runs-on: macos-26
+    name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
+        os: [macos-26]
         node: ['22.23.4', '24.22.2', '26.13.0']
+        include:
+          - os: ubuntu-24.04
+            node: '24.22.2'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -55,7 +65,13 @@ jobs:
           cp .local-build/homebridge-harvest-pod-*.tgz .local-build/secret-scan/archive/plugin.tar.gz
           cd .local-build/secret-scan
           release=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1
-          asset=gitleaks_8.30.1_darwin_arm64.tar.gz
+          case "$(uname -s)-$(uname -m)" in
+            Darwin-arm64) platform=darwin_arm64 ;;
+            Darwin-x86_64) platform=darwin_x64 ;;
+            Linux-x86_64) platform=linux_x64 ;;
+            *) echo "Unsupported scanner platform"; exit 1 ;;
+          esac
+          asset="gitleaks_8.30.1_${platform}.tar.gz"
           curl -fsSL "$release/$asset" -o "$asset"
           curl -fsSL "$release/gitleaks_8.30.1_checksums.txt" -o checksums.txt
           awk -v asset="$asset" '$2 == asset || $2 == "*" asset' checksums.txt > tool.sha256
@@ -131,3 +147,22 @@ jobs:
           npm run pack:local
           npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/arm64-consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
           node test/packed-install.mjs .local-build/arm64-consumer
+
+  required-checks:
+    name: Harvest Pod required checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    if: ${{ always() }}
+    needs: [verify, first-run-browser, child-bridge-linux, packed-linux-arm64]
+    env:
+      VERIFY: ${{ needs.verify.result }}
+      BROWSERS: ${{ needs.first-run-browser.result }}
+      CHILD_BRIDGE: ${{ needs.child-bridge-linux.result }}
+      ARM64: ${{ needs.packed-linux-arm64.result }}
+    steps:
+      - name: Require every verification job
+        shell: bash
+        run: |
+          for result in "$VERIFY" "$BROWSERS" "$CHILD_BRIDGE" "$ARM64"; do
+            test "$result" = success
+          done

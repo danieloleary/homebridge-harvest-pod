@@ -1,5 +1,14 @@
 # Security policy
 
+## Supported releases
+
+Security maintenance targets the latest stable release listed in the
+[GitHub releases](https://github.com/danieloleary/homebridge-harvest-pod/releases)
+and published to npm. Use a supported Homebridge and Node.js version as listed
+in the [installation guide](README.md#install). If you use an older release,
+include its version in the report and reproduce on the current stable release
+when you can do so safely.
+
 ## Report a vulnerability privately
 
 Use GitHub's **Report a vulnerability** form to contact the maintainers
@@ -15,6 +24,11 @@ Never send your owner access key, Pod label password, pairing details, session
 material, or household telemetry. If a credential was exposed, revoke or
 rotate it through the appropriate owner or vendor controls and tell the
 maintainer privately which kind of credential was involved.
+
+Maintainers assess the report privately, reproduce it with synthetic data
+and coordinate remediation and disclosure through a GitHub security advisory.
+A fix, advisory publication and any upgrade of an installed bridge each
+follow the applicable owner approval gate in [AGENTS.md](AGENTS.md).
 
 ## Trust boundaries
 

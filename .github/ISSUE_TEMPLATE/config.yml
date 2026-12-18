@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Privately report a vulnerability
+    url: https://github.com/danieloleary/homebridge-harvest-pod/security/advisories/new
+    about: Report a security issue privately. If the form is unavailable, follow SECURITY.md in the repository.
   - name: Harvest Pod clubhouse
     url: https://github.com/danieloleary/homebridge-harvest-pod/discussions
     about: Ask setup questions, share variant reports and discuss ideas before filing an actionable issue.

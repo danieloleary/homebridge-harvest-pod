@@ -14,7 +14,9 @@ environment, and **live** for a readback from the authorized live target.
   a synthetic fixture, rerun affected tests, and escalate regressions to Muse.
 - Review Homebridge and Node support, npm advisories, dependency updates, and
   scorecard definitions. Stage dependency changes with the lockfile diff and
-  evidence from supported runtimes.
+  evidence from supported runtimes. Review Dependabot security alerts, CodeQL
+  findings and private vulnerability reports when enabled. Keep sensitive
+  details in the corresponding private security workflow.
 - Follow the [clubhouse-first support policy and volunteer rota](community/SUPPORT.md).
   Route owner questions and variant reports to GitHub Discussions, with
   relevant docs and the fake Pod. Track reproducible plugin defects and
@@ -31,6 +33,9 @@ environment, and **live** for a readback from the authorized live target.
    fixes and doc changes, a minor version for compatible features, and a major
    version for breaking config, tool, or accessory changes. Document migration
    and rollback when required. Preserve the paired accessory identities.
+   Draft GitHub release notes from the reviewed changelog and, when useful,
+   use GitHub's generated PR list with the categories in `.github/release.yml`.
+   Check links and evidence scope before asking for publication approval.
 2. Draft the changelog entry with the planned UTC publication date.
    Run `npm run check:consistency` and `npm run check:docs`. Use the plugin
    manifest for the version and the MCP registry for the tool count. Copy

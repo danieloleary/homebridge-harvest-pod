@@ -1,0 +1,18 @@
+# Use these categories when drafting GitHub-generated release notes.
+# The reviewed CHANGELOG remains the source of owner-facing release facts.
+changelog:
+  categories:
+    - title: Security
+      labels: [security]
+    - title: Fixes
+      labels: [bug]
+    - title: Enhancements
+      labels: [enhancement]
+    - title: Documentation
+      labels: [documentation]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Maintenance
+      labels: [maintenance, ci]
+    - title: Other changes
+      labels: ['*']
