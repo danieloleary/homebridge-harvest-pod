@@ -1,6 +1,7 @@
 import { podState, safeError, transportFor } from '../core/index.mjs'
 import { configureAccessories } from './accessories.mjs'
 import { localEndpoint, localHttpServer } from './http.mjs'
+import { remoteConnector } from './remote-connector.mjs'
 
 const plugin = 'homebridge-harvest-pod'
 const platform = 'HarvestPod'
@@ -18,6 +19,7 @@ export class HarvestPodPlatform {
     api.on('didFinishLaunching', () => this.start())
     api.on('shutdown', () => {
       this.stopPolling?.()
+      this.remotePilot?.stop()
       this.server?.close()
       this.storageShutdown = this.transport?.close?.().catch((error) => this.logEvent('warn', 'storage_shutdown_failed', safeError(error)))
     })
@@ -27,7 +29,7 @@ export class HarvestPodPlatform {
     this.cache.set(accessory.UUID, accessory)
   }
 
-  start() {
+  start(pilot) {
     const config = this.config
     const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
     const source = ['native', 'logger-db'].includes(mode) ? mode : 'unknown'
@@ -57,6 +59,17 @@ export class HarvestPodPlatform {
         this.server = localHttpServer(state, config, this.logEvent, { storagePath: this.api.user.storagePath() })
       }
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })
+    }
+    // Only a programmatic synthetic harness can opt in. Normal Homebridge
+    // launches call start() with no pilot binding or credentials.
+    if (pilot) {
+      try {
+        if (source !== 'native' || !/^127\.0\.0\.1:\d+$/.test(config.host)) throw Error('pilot_setup_denied')
+        this.remotePilot = remoteConnector(state, { ...pilot, onEvent: this.logEvent })
+        void this.remotePilot.start()
+      } catch {
+        this.logEvent('warn', 'remote_pilot_denied', { reason: 'setup_denied' })
+      }
     }
     refreshHomeKit()
     this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds)

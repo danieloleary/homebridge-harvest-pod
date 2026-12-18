@@ -107,7 +107,7 @@ curl -fsS --header @- "$HARVEST_URL/tank.json" <<< "Authorization: Bearer $HARVE
 
 ## ChatGPT
 
-**Untested. Household enrollment is closed.** The [remote pilot](REMOTE-PILOT-15.md) runs only with a synthetic Pod on loopback. There is no public endpoint. Keep your local listener private. The [privacy and liability review](REMOTE-PILOT-PRIVACY.md) must be complete before any household connects.
+**External clients remain untested. Household enrollment is closed.** The [remote pilot](REMOTE-PILOT-15.md) runs only with a synthetic Pod on loopback. There is no public endpoint. Keep your local listener private. The [privacy and liability review](REMOTE-PILOT-PRIVACY.md) must be complete before any household connects.
 
 ## Share a Siri Shortcut
 
