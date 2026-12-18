@@ -1,0 +1,262 @@
+import { isDeepStrictEqual } from 'node:util'
+import { currentDraw, ownerAnswers } from './answers.mjs'
+import { ev2aWindow, recentHistory } from './forecast.mjs'
+import { FRESHNESS_MS, freshness, hasTelemetry, PodError, safeError } from './model.mjs'
+
+// Each platform shares one observation and its derived answers. The poller
+// calls refresh() to advance them. HomeKit, REST and MCP can call read() as
+// often as needed without starting another telemetry request.
+export function podState(transport, { now = Date.now, onEvent = () => {}, plannedGallons, reserveGallons, galPerShower, galPerBath } = {}) {
+  // Count each source timestamp once so repeated reads cannot inflate quality.
+  let recentQuality = []
+  let firstFreshAt = null
+  let current = null
+  let previous = null
+  let draw = null
+  let previousDraw = null
+  let measuredTrend = null
+  const emptyHistory = { evenings: [], charging: null }
+  let historySummary = emptyHistory
+  let answerSnapshot
+  let reachable = null
+  let covered = false
+  let lastStatus = 'unavailable'
+  let settings
+  let pending
+  let failure = null
+  let resetCandidate = null
+  let rejectedFutureTime = null
+  let historyFloor = -Infinity
+
+  const readingMeta = (time = now()) => {
+    const meta = freshness(current, time, transport.source)
+    // Keep the last timestamp for diagnostics when a poll withdraws coverage.
+    return covered ? meta : { ...meta, status: 'unavailable' }
+  }
+  const read = ({ plannedGallons: demand = plannedGallons } = {}) => {
+    const time = now()
+    const meta = readingMeta(time)
+    const observation = meta.status === 'fresh' || meta.status === 'stale' ? current : null
+    const window = ev2aWindow(time)
+    const ageMinutes = Math.floor(meta.ageSeconds / 60)
+    // Age can change reserve confidence, expiry wording, or the tariff window
+    // between polls. Reuse answers while their time and demand inputs match.
+    if (!answerSnapshot || answerSnapshot.status !== meta.status ||
+        answerSnapshot.ageMinutes !== ageMinutes || answerSnapshot.demand !== demand || answerSnapshot.failure !== failure ||
+        answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
+      answerSnapshot = {
+        status: meta.status, ageMinutes, demand, failure, windowStart: window.start, windowOpen: window.open,
+        answers: ownerAnswers(observation, meta, draw, measuredTrend, {
+          plannedGallons: demand, reserveGallons, galPerShower, galPerBath, window,
+          ...(observation ? historySummary : emptyHistory),
+        }, failure),
+      }
+    }
+    return {
+      observation,
+      meta,
+      reachable,
+      firstFreshAt,
+      recentQuality,
+      failure,
+      software: transport.software?.() ?? null,
+      metadata: transport.metadata?.() ?? null,
+      answers: answerSnapshot.answers,
+    }
+  }
+
+  const transition = (restored = false) => {
+    const next = readingMeta().status
+    if ((next === 'stale' || next === 'dead') && lastStatus !== 'stale' && lastStatus !== 'dead') {
+      onEvent('warn', 'stale_fault', { source: transport.source, status: next })
+    }
+    if (next === 'fresh' && (restored || lastStatus === 'stale' || lastStatus === 'dead')) {
+      onEvent('info', 'recovery', { source: transport.source })
+    }
+    lastStatus = next
+    return next
+  }
+
+  const analysisHistory = transport.history && ((from, to) => {
+    if (historyFloor >= Date.parse(to)) return []
+    const start = historyFloor > Date.parse(from) ? new Date(historyFloor).toISOString() : from
+    return transport.history(start, to)
+  })
+
+  async function tankTrend(latest, earlier) {
+    const latestGallons = latest.ThermalBattery.equivalentGallons
+    if (!Number.isFinite(latestGallons)) return null
+    if (!earlier && analysisHistory) {
+      try {
+        const rows = await analysisHistory(new Date(latest.time - FRESHNESS_MS).toISOString(), latest.observedAt)
+        earlier = rows.at(-1)
+      } catch {
+        return null
+      }
+    }
+    const earlierGallons = earlier?.ThermalBattery.equivalentGallons
+    if (!Number.isFinite(earlierGallons) || latest.time - earlier.time > FRESHNESS_MS) return null
+    return latestGallons > earlierGallons ? 'rising' : latestGallons < earlierGallons ? 'falling' : 'steady'
+  }
+
+  async function forecastHistory(latest, status, advanced) {
+    if (status !== 'fresh' || !analysisHistory) return emptyHistory
+    if (!advanced) return historySummary
+    try {
+      return await (transport.recent ? transport.recent(latest, historyFloor)
+        : recentHistory(transport.history, latest, historyFloor))
+    } catch {
+      // A history failure should withhold the forecast without faulting the current tank reading.
+      if (transport.source === 'native') {
+        onEvent('warn', 'history_read_failed', { source: 'native', code: 'history_unavailable' })
+        return { ...emptyHistory, historyUnavailable: true }
+      }
+      return emptyHistory
+    }
+  }
+
+  async function pollOnce() {
+    const restored = !covered && (reachable !== null || failure !== null)
+    transition()
+    let reached = false
+    try {
+      const latest = await transport.latest()
+      reached = true
+      const status = freshness(latest, now()).status
+      if (latest && status === 'unavailable') {
+        // A future row could later fall inside a timestamp-ordered history
+        // window. Bound inferred history beyond it before trusting that window.
+        historyFloor = Math.max(historyFloor, latest.time + 1)
+        rejectedFutureTime = latest.time
+        throw new PodError('api_drift', 'The observation clock is more than 15 seconds ahead.')
+      }
+      if (latest && latest.time === rejectedFutureTime) {
+        throw new PodError('api_drift', 'Waiting for a new observation after the source clock stepped ahead.')
+      }
+      if (latest && !hasTelemetry(latest)) {
+        throw new PodError('api_drift', 'The observation has no usable telemetry.')
+      }
+      if (!latest) covered = false
+      if (latest) {
+        rejectedFutureTime = null
+        const recoveringClock = resetCandidate !== null
+        if ((!recoveringClock && current && latest.time < current.time) ||
+            (recoveringClock && latest.time <= resetCandidate)) {
+          if (resetCandidate === null) {
+            historyFloor = Math.max(historyFloor, current.time + 1)
+            onEvent('warn', 'source_clock_reset', { source: transport.source,
+              previousObservedAt: current.observedAt, observedAt: latest.observedAt })
+          }
+          resetCandidate = latest.time
+          throw new PodError('source_clock_reset', 'The observation clock moved backward. Waiting for a newer reading.')
+        }
+        resetCandidate = null
+        // A correction at the same timestamp replaces the current sample. Compare
+        // it with the previous distinct sample so a repeat cannot extend a shower
+        // or turn a rising tank into a steady one.
+        const advanced = recoveringClock || latest.time !== current?.time
+        const earlier = recoveringClock ? null : advanced ? current : previous
+        const earlierDraw = recoveringClock ? null : advanced ? draw : previousDraw
+        if (status === 'fresh' && transport.record) {
+          try {
+            await transport.record(latest, now())
+          } catch (error) {
+            onEvent('warn', 'history_write_failed', safeError(error))
+          }
+        }
+        const trend = status === 'fresh' ? await tankTrend(latest, earlier) : null
+        const nextDraw = status !== 'fresh' ? null : transport.draw
+          ? await transport.draw(latest, earlierDraw, historyFloor).catch(() => currentDraw(latest, earlierDraw))
+          : currentDraw(latest, earlierDraw, transport.flowBefore, historyFloor)
+        // A Native correction can change the last charging interval without
+        // advancing the clock. Recompute against the replacement in the batch.
+        const corrected = transport.record && !advanced && !isDeepStrictEqual(current, latest)
+        const nextHistory = await forecastHistory(latest, status, advanced || !covered || corrected)
+        // Publish the charge and history together so HTTP and MCP see the same forecast.
+        if (advanced) {
+          previous = earlier
+          previousDraw = earlierDraw
+        }
+        current = latest
+        draw = nextDraw
+        measuredTrend = trend
+        historySummary = nextHistory
+        covered = true
+        answerSnapshot = undefined
+      }
+      settings = undefined
+      reachable = true
+      failure = null
+      onEvent('info', 'poll_success', { source: transport.source, status: transition(restored), sample: latest !== null })
+    } catch (error) {
+      covered = false
+      failure = safeError(error)
+      reachable = reached
+      if (failure.code === 'api_drift') onEvent('warn', 'api_drift', failure)
+      onEvent('warn', 'poll_failure', { source: transport.source, ...failure, status: transition() })
+    }
+    const reading = read()
+    if (reading.observation) {
+      const { observedAt, status } = reading.meta
+      if (status === 'fresh') firstFreshAt ??= observedAt
+      const answers = Object.values(reading.answers).filter(answer => Object.hasOwn(answer, 'availability'))
+      const available = status === 'fresh' ? answers.filter(answer => answer.availability === 'available').length : 0
+      recentQuality = [...recentQuality.filter(item => item.observedAt !== observedAt),
+        { observedAt, status, available, total: answers.length }].slice(-5)
+    }
+    return { ...reading, firstFreshAt, recentQuality }
+  }
+
+  return {
+    read,
+    expiryDelay() {
+      const time = now()
+      return readingMeta(time).status === 'fresh' ? current.time + FRESHNESS_MS + 1 - time : null
+    },
+    checkFreshness: transition,
+    faultPolling(phase) {
+      // Keep the last observation time for provenance and withdraw its values.
+      covered = false
+      reachable = null
+      lastStatus = 'unavailable'
+      // Unexpected callback errors may contain owner data in any field.
+      failure = { code: 'poll_callback_failed', message: 'A telemetry callback failed.' }
+      onEvent('error', 'poll_callback_failed', { source: transport.source, phase, ...failure })
+    },
+    refresh() {
+      // Concurrent refresh callers share even a slow read. Clear failures too
+      // so the next scheduled poll can recover.
+      pending ??= pollOnce().finally(() => { pending = undefined })
+      return pending
+    },
+    history: transport.history,
+    flow: transport.flow,
+    runtime: transport.runtime,
+    // Share even a failed request until the next successful poll.
+    settings: transport.settings && (() => {
+      if (!reachable || (transport.sharedCycle && readingMeta().status !== 'fresh')) return { ratePlan: null, intervals: null, reserve: null }
+      return settings ??= transport.settings()
+    }),
+  }
+}
+
+export function siriState({ observation, meta, answers }) {
+  const tank = answers.tank_state
+  const present = meta.status === 'fresh' ? observation : null
+  return {
+    ...meta,
+    observed_at: meta.observedAt,
+    age_seconds: meta.ageSeconds,
+    tank_charge_pct: tank.percent ?? null,
+    tank_gal: tank.equivalentGallons ?? null,
+    thermostat_call: present?.HeatCall.label ?? null,
+    sanco2_w: present?.HeatPump.watts ?? null,
+    heat_pump_status: answers.heat_pump_state.pump_status,
+    heat_pump_sentence: answers.heat_pump_state.sentence,
+    hot_water_gpm: answers.hot_water_running.hot_water_gpm,
+    tank_temp_f: tank.tank_temp_f,
+    hot_water_temp_f: tank.hot_water_temp_f,
+    temperature_safety: tank.temperature_safety,
+    sentence: tank.sentence,
+  }
+}

@@ -1,0 +1,26 @@
+/* Generated from design-tokens.json by scripts/site-tokens.mjs. */
+:root {
+  --ink: #101418;
+  --paper: #F7F4EF;
+  --muted: #8A9199;
+  --water-light: #8ECDF5;
+  --water-mid: #3E9BE0;
+  --water-deep: #1668B4;
+  --family: -apple-system, "SF Pro", "Inter", system-ui, sans-serif;
+  --hero-min: 56px;
+  --hero-max: 72px;
+  --hero-weight: 600;
+  --label: 11pt;
+  --tracking: 0.08em;
+  --vessel: 22px;
+  --card: 24px;
+  --inner: 16px;
+  --chip: 999px;
+  --grid: 8px;
+  --surface: color-mix(in srgb, var(--paper) 72%, transparent);
+  --hairline: 1px solid color-mix(in srgb, #FFFFFF 50%, transparent);
+  --shadow: 0px 8px 28px color-mix(in srgb, var(--ink) 10%, transparent);
+  --backdrop: saturate(1.6) blur(18px);
+  --highlight: color-mix(in srgb, white 35%, transparent);
+  --motion: 750ms ease;
+}

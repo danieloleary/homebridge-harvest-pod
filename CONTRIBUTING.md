@@ -93,9 +93,14 @@ private. Security reports go straight through the private path in
 
 ## Building from source
 
+[Repository guide](docs/architecture.md) maps the modules that own each reading,
+from transport to HomeKit, dashboard and agent.
+
 ```sh
 npm ci
-npm test
+npm run test:coverage
+npm run check:consistency
+npm run check:docs
 npm run pack:local
 ```
 
@@ -126,6 +131,6 @@ its path when running the canary locally.
 ## Adding a read-only tool
 
 Follow `showers_available` from tank to owner: the rule and Harv sentence go
-in `ownerAnswers` (packages/core/answers.mjs), the tool entry in
-packages/mcp/tools.mjs, fixtures in test/brain.test.mjs and
+in `ownerAnswers` (packages/core/answers.mjs), the tool definition in
+packages/mcp/catalog.mjs and its dispatch in packages/mcp/tools.mjs, fixtures in test/brain.test.mjs and
 test/mcp.test.mjs covering stale data, missing fields, and valid zeroes.
