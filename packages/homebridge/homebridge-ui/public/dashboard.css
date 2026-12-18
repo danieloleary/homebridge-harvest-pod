@@ -59,6 +59,7 @@
   border-radius: var(--chip-radius);
   text-decoration: none;
 }
+.harvest a.text-button { display: inline-flex; align-items: center; text-decoration: none; }
 .harvest .settings-link:hover, .harvest .text-button:hover { background: var(--water-tint); }
 
 .harvest .vessel-card {
