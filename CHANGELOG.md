@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 - 2026-12-18
+
+Harv got a big night: polish, privacy, MCP level-up, SEO/AEO, docs review, plugin UX, coverage, NUX, GitHub max, verification refresh, sweep and rank. Gate green: 220 tests, zero consistency diagnostics.
+
+
 Dates use UTC. Published versions use their npm publication date.
 
 ## Unreleased
