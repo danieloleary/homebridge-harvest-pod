@@ -1,5 +1,17 @@
 ---
 title: Harvest Pod for Homebridge
+title: "Harvest Pod for Homebridge | Harv"
+description: "Monitor Harvest Pod charge, hot water and heating with Harv, an unofficial read-only Homebridge integration for Apple Home, a local dashboard and MCP agents."
+software: true
+faq:
+  - question: "What is Harv for Harvest Pod?"
+    answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
+  - question: "Can Harv control the Harvest Pod or thermostat?"
+    answer: "Harv reads the system. It cannot change the Pod, thermostat, heat pump or water flow."
+  - question: "How does Harv handle stale readings?"
+    answer: "Harv ages readings from the source observation time. After 15 minutes, HomeKit reports a fault and the dashboard marks readings stale. At one hour the dashboard hides expired readings."
+  - question: "Can Siri tell me how much hot water is left?"
+    answer: "Native Siri answers are unverified. A local household-key Shortcut can read a sentence from Harv. Spoken delivery still needs client verification."
 
 <header style="text-align: center">
   <img src="images/logo.svg" alt="Harvest Pod logo" width="120" height="120" style="margin-inline: auto">
@@ -23,6 +35,9 @@ Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 Ask your local agent about the Thermal Battery through the Model Context
 Protocol (MCP). The dashboard and HomeKit use the same readings. Harv
 can’t change the Pod or thermostat.
+Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod.
+Protocol (MCP), check the local dashboard or see the same readings in
+Apple Home (HomeKit). Harv can’t change the Pod or thermostat.
 **The unofficial UI for Harvest: HARV.**
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -59,6 +74,8 @@ The dashboard, Apple Home, local MCP tools and Shortcut response share the same
 read-only observations. When an observation is over 15 minutes old, HomeKit
 faults and Harv labels its age. Current capacity and refill estimates need
 fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing).
+*Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
+[Install and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#setup) · [Connect your local agent](CONNECT-YOUR-AGENT.md) · [Agent documentation index](llms.txt)
 ## For owners
 - [Installation and setup](https://github.com/danieloleary/homebridge-harvest-pod#setup)
   and the [QR walkthrough](PAIRED-WALKTHROUGH.md).

@@ -1,32 +1,106 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ site.lang | escape }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page.title | default: site.title | escape }}</title>
-    <meta name="description" content="{{ page.description | default: site.description | escape }}">
-    <link rel="icon" href="{{ '/images/logo.svg' | relative_url }}" type="image/svg+xml">
-    <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+    {% assign title = page.title | default: site.title %}
+    {% assign description = page.description | default: site.description %}
+    {% assign canonical = page.url | replace: 'index.html', '' | absolute_url %}
+    {% assign home = '/' | absolute_url %}
+    {% assign image = site.image | absolute_url %}
+    <title>{{ title | escape }}</title>
+    <meta name="description" content="{{ description | escape }}">
+    <link rel="canonical" href="{{ canonical | escape }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ site.title | escape }}">
+    <meta property="og:title" content="{{ title | escape }}">
+    <meta property="og:description" content="{{ description | escape }}">
+    <meta property="og:url" content="{{ canonical | escape }}">
+    <meta property="og:image" content="{{ image | escape }}">
+    <meta property="og:image:alt" content="{{ site.image_alt | escape }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title | escape }}">
+    <meta name="twitter:description" content="{{ description | escape }}">
+    <meta name="twitter:image" content="{{ image | escape }}">
+    <meta name="twitter:image:alt" content="{{ site.image_alt | escape }}">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": {{ home | append: '#website' | jsonify }},
+            "name": {{ site.title | jsonify }},
+            "url": {{ home | jsonify }},
+            "inLanguage": {{ site.lang | jsonify }},
+            "publisher": {"@type": "Organization", "name": {{ site.publisher | jsonify }}}
+          },
+          {
+            "@type": {% if page.faq %}"FAQPage"{% else %}"WebPage"{% endif %},
+            "@id": {{ canonical | append: '#webpage' | jsonify }},
+            "url": {{ canonical | jsonify }},
+            "name": {{ title | jsonify }},
+            "description": {{ description | jsonify }},
+            "inLanguage": {{ site.lang | jsonify }},
+            "isPartOf": {"@id": {{ home | append: '#website' | jsonify }}},
+            "image": {{ image | jsonify }}{% if page.faq %},
+            "mainEntity": [
+              {% for entry in page.faq %}
+              {
+                "@type": "Question",
+                "name": {{ entry.question | jsonify }},
+                "acceptedAnswer": {"@type": "Answer", "text": {{ entry.answer | jsonify }}}
+              }{% unless forloop.last %},{% endunless %}
+              {% endfor %}
+            ]{% endif %}{% if page.software %},
+            "about": {"@id": {{ home | append: '#software' | jsonify }}}{% endif %}
+          }{% if page.software %},
+          {
+            "@type": "SoftwareApplication",
+            "@id": {{ home | append: '#software' | jsonify }},
+            "name": {{ site.title | jsonify }},
+            "description": {{ site.description | jsonify }},
+            "url": "https://github.com/danieloleary/homebridge-harvest-pod",
+            "applicationCategory": "UtilitiesApplication",
+            "image": {{ image | jsonify }},
+            "publisher": {"@type": "Organization", "name": {{ site.publisher | jsonify }}}
+          }{% endif %}
+        ]
+      }
+    </script>
+    <style>
+      /* Ink, Paper, and card radius from the Harvest Pod design language. */
+      :root { color: #101418; background: #f7f4ef; }
+      body { margin: 0; font: 1rem/1.6 -apple-system, Inter, system-ui, sans-serif; }
+      main { max-inline-size: 56rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
+      h1, h2, h3 { line-height: 1.2; }
+      a { color: inherit; text-underline-offset: .2em; }
+      img { display: block; max-inline-size: 100%; height: auto; border-radius: 24px; }
+      pre { padding: 1rem; overflow: auto; background: #101418; color: #f7f4ef; border-radius: 16px; }
+      table { display: block; overflow-x: auto; border-collapse: collapse; }
+      th, td { padding: .5rem; text-align: left; border-bottom: 1px solid #8a9199; }
+    </style>
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="site-header">
-      <a class="site-brand" href="{{ '/' | relative_url }}">
-        <img src="{{ '/images/logo.svg' | relative_url }}" alt="" width="40" height="40"> Harvest Pod for Homebridge
-      </a>
-      <nav class="site-nav" aria-label="Documentation">
-        <a href="{{ '/demo.html' | relative_url }}">Demo</a>
-        <a href="{{ '/#for-owners' | relative_url }}">Owner guides</a>
-        <a href="{{ '/meet-harv.html' | relative_url }}">Meet Harv</a>
-        <a href="https://github.com/danieloleary/homebridge-harvest-pod">GitHub</a>
-      </nav>
-    </header>
-    <main id="main" class="site-main{% if page.path == 'index.md' %} site-home{% endif %}">
+    <main>
+      {% if canonical != home %}
+        <nav aria-label="Documentation">
+          <a href="{{ '/' | relative_url }}">Harvest Pod documentation</a> ·
+          <a href="{{ '/demo.html' | relative_url }}">Synthetic demo</a> ·
+          <a href="{{ '/CONNECT-YOUR-AGENT.html' | relative_url }}">Connect your agent</a> ·
+          <a href="{{ '/meet-harv.html' | relative_url }}">Meet Harv</a>
+        </nav>
+      {% endif %}
       {{ content }}
+      {% if page.faq %}
+        <section aria-labelledby="frequently-asked-questions">
+          <h2 id="frequently-asked-questions">Frequently asked questions</h2>
+          {% for entry in page.faq %}
+            <h3>{{ entry.question | escape }}</h3>
+            <p>{{ entry.answer | escape }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
     </main>
-    <footer class="site-footer">
-      <span>Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</span>
-      <a href="{{ '/#for-contributors' | relative_url }}">Contributor guides</a>
-    </footer>
   </body>
 </html>

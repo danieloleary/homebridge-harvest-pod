@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod HomeKit accessory guide | Harv"
+description: "Understand the six read-only Harvest Pod accessories in Apple Home and how source age, unavailable readings and measured status are presented."
+---
+
 # Accessory presentation
 
 The table defines names, service types, and icons for both transports.

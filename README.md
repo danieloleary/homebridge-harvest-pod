@@ -22,6 +22,14 @@ Household enrollment is closed. Your real Pod can be used locally.
 See your stored heat in Homebridge and Apple Home, or ask your local agent
 how much hot water is left. Harv reads your Harvest Pod without changing
 its settings or the thermostat.
+[Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/) ·
+[Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
+*Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
+Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod. It
+shows thermal battery charge, hot water temperature and heating system status
+in Apple Home (HomeKit), a local dashboard and local agents through the Model
+Context Protocol (MCP). It keeps readings local and leaves the Pod and
+thermostat settings alone.
 ## Install
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**. Use Homebridge 2.5.1 or later in the 2.x series and Node.js
@@ -210,6 +218,30 @@ shows a code, note it and consult [Harvest troubleshooting](https://docs.harvest
 or your contractor. Harv can't tell when a filter needs changing.
 See [Harvest maintenance](https://docs.harvest-thermal.com/sanco2-legacy/classic/user/user-manual/maintenance/)
 for filter and service intervals.
+If readings changed or stopped after an update, follow the
+[firmware and API playbook](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FIRMWARE-API-BREAKAGE.md).
+- If Homebridge can't reach your Pod, check its address in your router and
+  choose **Test Connection**. For a logger, check the database path and
+  when it last wrote a reading.
+- If a reading is stale, leave the child bridge running. The fault
+  clears when a scheduled poll gets a fresh, usable observation.
+  [See how a stale fault clears](docs/SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing)
+- The forecast needs usable readings from at least three recent evenings.
+  Native keeps up to 31 days of observations in Homebridge storage. A new
+  installation needs time to collect them.
+- Harv uses one budget above your reserve to estimate showers and shared
+  baths. The dashboard uses gallons and Fahrenheit. The temperature
+  readings describe separate points in the system.
+  [Hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md)
+## Frequently asked questions
+### What is Harv for Harvest Pod?
+Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP).
+### Can Harv control the Harvest Pod or thermostat?
+Harv reads the system. It cannot change the Pod, thermostat, heat pump or water flow.
+### How does Harv handle stale readings?
+Harv ages readings from the source observation time. After 15 minutes, HomeKit reports a fault and the dashboard marks readings stale. At one hour the dashboard hides expired readings.
+### Can Siri tell me how much hot water is left?
+Native Siri answers are unverified. A local household-key Shortcut can read a sentence from Harv. Spoken delivery still needs client verification.
 ## Community clubhouse
 Share questions, variant reports, and what you’ve built with Harv in
 [GitHub Discussions](https://github.com/danieloleary/homebridge-harvest-pod/discussions).

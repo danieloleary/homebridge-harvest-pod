@@ -1,3 +1,8 @@
+---
+title: "Harv remote MCP pilot | Synthetic only"
+description: "Read the synthetic remote MCP pilot design and its open privacy and liability gate. Household enrollment is closed."
+---
+
 # Harv remote MCP pilot · synthetic only
 
 **Household enrollment is closed.** This design requires the [privacy and liability gate](REMOTE-PILOT-PRIVACY.md) before a first connection. There is no hosted service, registration link or verified external client. Keep the existing local listener private.

@@ -1,5 +1,11 @@
 title: Harvest Pod for Homebridge
-description: Read-only HomeKit accessories and local MCP tools for the Harvest Pod.
+description: Harv is an unofficial, read-only Harvest Pod integration for Homebridge, Apple Home, a local dashboard and local MCP agents.
+url: https://danieloleary.github.io
+baseurl: /homebridge-harvest-pod
+lang: en
+publisher: O'Leary Good, LLC
+image: /images/harv/harv.png
+image_alt: Harv, the original smiling glass tank character
 plugins:
   - jekyll-optional-front-matter
   - jekyll-relative-links

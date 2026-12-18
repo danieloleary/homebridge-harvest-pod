@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod for Homebridge master plan | Harv"
+description: "Read the v2 product plan for the read-only Harvest Pod integration, local agent interface and proposed Home Palantir dashboard."
+---
+
 # Harvest Pod for Homebridge: Master Plan, 10x Edition
 
 **By O'Leary Good, LLC.** v2, December 14, 2026. The plan covers the Homebridge integration, the local agent interface, and the proposed Home Palantir dashboard.
