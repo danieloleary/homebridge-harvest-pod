@@ -10,6 +10,7 @@ import test from 'node:test'
 import { FRESHNESS_MS, podState, siriState, transportFor } from '../packages/core/index.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
+import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
 import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
 
@@ -221,6 +222,10 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.getByText('Advanced', { exact: true }).click()
   const deadline = settings.page.locator('#poll-deadline')
   assert.match(await deadline.textContent(), /^My preview stays fresh through .+ UTC\.$/)
+  const timing = settings.page.locator('#poll-timing')
+  assert.match(await timing.textContent(), /source lag \d+ s, read time \d+ s/)
+  assert.match(await timing.textContent(), /next wait is 300 s.+retry waits 600 s/)
+  assert.match(await timing.textContent(), /Actual bridge retry timing may differ/)
   await settings.page.clock.fastForward(FRESHNESS_MS + 2000)
   await settings.page.getByText(/My preview went stale after .+ UTC/).waitFor()
   await settings.page.getByText(/scan its QR code/).waitFor()
@@ -302,19 +307,19 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
     const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
     if (surface === 'settings') {
       const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 900 }
-      await page.exposeFunction('fixtureRead', async () => {
+      await page.exposeFunction('fixtureRead', async (config) => {
         const reading = state.read()
-        return { ...reading, childBridge: true, siri: siriState(reading) }
+        return { ...reading, childBridge: true, siri: siriState(reading), polling: pollingPreview(reading.meta, config?.pollIntervalSeconds, clock - 3500, clock) }
       })
       await page.addInitScript(({ saved, freshnessMs }) => {
         window.homebridge = {
           getPluginConfig: async () => [saved],
           updatePluginConfig: async ([config]) => { window.stagedConfig = config },
-          request: async route => {
+          request: async (route, config) => {
             if (route === '/presentation') return { ...(await (await fetch(route)).json()), freshnessMs }
             if (route === '/pairing') return { status: 'paired' }
             if (route === '/household-keys') return []
-            const reading = await window.fixtureRead()
+            const reading = await window.fixtureRead(config)
             if (route === '/preview') return reading
             return { saved: true, child: true, source: 'logger-db', access: true, reading }
           },
@@ -331,7 +336,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       const deadline = page.locator('#poll-deadline')
       await page.getByText(/5-minute default/).waitFor()
       assert.equal(await interval.inputValue(), '900')
-      assert.match(await warning.textContent(), /HomeKit can show No Response/)
+      assert.match(await warning.textContent(), /unsuitable for continuous HomeKit availability/)
       assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
       await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       for (const seconds of [899, 900, 901, 3600, 300]) {
@@ -340,9 +345,20 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
         await interval.dispatchEvent('change')
         await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
       }
+      // A shorter interval can still exceed freshness because of source lag
+      // and read duration. This preview is independent of the saved bridge.
+      clock += 240_500
+      await interval.fill('660')
+      await interval.dispatchEvent('change')
       await page.locator('#test-connection').click()
       await deadline.getByText('My preview stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      const timing = page.locator('#poll-timing')
+      assert.match(await timing.textContent(), /source lag 241 s, read time 4 s/)
+      assert.match(await timing.textContent(), /next wait is 660 s.+retry waits 1320 s/)
+      assert.match(await timing.textContent(), /cadence exceeds freshness/)
       await page.locator('#return-live').click()
+      assert.equal(await timing.isVisible(), false)
+      clock -= 240_500
       await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)

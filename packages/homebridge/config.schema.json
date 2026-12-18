@@ -20,7 +20,7 @@
       "pollIntervalSeconds": {
         "type": "integer",
         "title": "Polling interval (seconds)",
-        "description": "I recommend the 5-minute default (300 seconds). My reading goes stale once it is more than 15 minutes past its source timestamp. At 900 seconds or longer, HomeKit may show No Response between polls. Advanced settings shows when my current reading goes stale in UTC.",
+        "description": "I recommend the 5-minute default (300 seconds). My reading goes stale once it is more than 15 minutes past its source timestamp. At 900 seconds or longer, the interval is unsuitable for continuous HomeKit availability. HomeKit may show No Response even at shorter intervals when source lag, read time or retry delays exceed freshness. Advanced settings shows when my current reading goes stale in UTC and estimates the timing from a preview.",
         "default": 300,
         "minimum": 300,
         "maximum": 3600

@@ -166,7 +166,7 @@ test('legacy services gain spoken defaults in place and keep controller names on
   assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Storage Charge')
 })
 
-test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, and recovers', { timeout: 50_000 }, async (t) => {
+test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, recovers, and rolls back a logger source change', { timeout: 65_000 }, async (t) => {
   const base = scratch(t)
   const storage = join(base, 'storage')
   const plugins = join(base, 'plugins')
@@ -293,6 +293,22 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
 
   const rotatedOwnerKey = randomBytes(24).toString('hex')
   const rotatedConfig = JSON.parse(readFileSync(configPath))
+  const ask = async (name, args) => {
+    const response = await fetch(`http://127.0.0.1:${listenerPort}/mcp`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + rotatedOwnerKey, 'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+    })
+    assert.equal(response.status, 200)
+    const { result } = await response.json()
+    assert.equal(result.isError, false)
+    return result.structuredContent
+  }
+  const historyRange = () => ({
+    from: new Date(observation - 17 * 60_000).toISOString(),
+    to: new Date(Date.now() + 1).toISOString(),
+  })
   rotatedConfig.platforms[0].agentToken = rotatedOwnerKey
   writeFileSync(configPath, JSON.stringify(rotatedConfig), { mode: 0o600 })
   const restart = await startBridge(t, storage, plugins, pairingPort, 'poll_success')
@@ -330,11 +346,48 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const recovered = await startBridge(t, storage, reinstalled, pairingPort, 'poll_success')
   const afterRecovery = new HttpClient(username, '127.0.0.1', pairingPort, identity)
   t.after(() => afterRecovery.close())
+  assert.deepEqual(directoryMap(await stage('candidate source identity', () => afterRecovery.getAccessories())), initial)
   assert.deepEqual(await stage('recovered battery reads', () => readBatteryLevels(afterRecovery)), [44, 44])
   assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterRecovery)), [0, 0, 0, 0, 0])
+  const candidateHistory = await ask('flow_events', historyRange())
+  assert.equal(candidateHistory.samples, 2)
+  assert.equal(candidateHistory.events.length, 0)
   await afterRecovery.close()
   await stage('recovered bridge shutdown', recovered.stop)
-  assert.ok(![first, restart, second, recovered].some((run) => run.logs().split('\n')
+  // Rehearse a compatible logger-db rollback using the original source and
+  // unchanged paired storage. Keep both archives and all owner access keys.
+  const candidateArchive = readFileSync(stale.path)
+  const rolledBackAt = Date.now()
+  logger.write({ time: rolledBackAt, charge: 51, power: 0, draw: 0 })
+  const originalArchive = readFileSync(logger.path)
+  writeFileSync(configPath, JSON.stringify(rotatedConfig), { mode: 0o600 })
+  const rollback = await startBridge(t, storage, reinstalled, pairingPort, 'poll_success')
+  const afterRollback = new HttpClient(username, '127.0.0.1', pairingPort, identity)
+  t.after(() => afterRollback.close())
+  assert.deepEqual(directoryMap(await stage('rollback paired identity', () => afterRollback.getAccessories())), initial)
+  assert.equal((await stage('rollback owner name', () => afterRollback.getCharacteristics([configuredNames[1]])))
+    .characteristics[0].value, 'Storage Probe')
+  assert.deepEqual(await stage('rollback batteries', () => readBatteryLevels(afterRollback)), [51, 51])
+  assert.deepEqual(await stage('rollback faults', () => readFaults(afterRollback)), [0, 0, 0, 0, 0])
+  assert.deepEqual((await stage('rollback measured states', () => afterRollback.getCharacteristics([waterFlow, heatPump])))
+    .characteristics.map(({ value }) => value), [0, 0])
+  assert.equal((await pairingView(storage, configPath)).status, 'paired')
+  const rollbackProof = await setupView(configPath, rotatedConfig.platforms[0])
+  assert.equal(rollbackProof.saved, true)
+  assert.equal(rollbackProof.reading.meta.status, 'fresh')
+  assert.equal(rollbackProof.reading.meta.observedAt, new Date(rolledBackAt).toISOString())
+  assert.equal(await tankStatus(ownerKey), 401)
+  assert.equal(await tankStatus(rotatedOwnerKey), 200)
+  assert.equal(await tankStatus(householdKey), 200)
+  assert.equal((await ask('tank_state', {})).percent, 51)
+  const rollbackHistory = await ask('flow_events', historyRange())
+  assert.equal(rollbackHistory.samples, 2)
+  assert.equal(rollbackHistory.events.length, 1)
+  await afterRollback.close()
+  await stage('rollback shutdown', rollback.stop)
+  assert.deepEqual(readFileSync(logger.path), originalArchive)
+  assert.deepEqual(readFileSync(stale.path), candidateArchive)
+  assert.ok(![first, restart, second, recovered, rollback].some((run) => run.logs().split('\n')
     .filter((line) => line.includes('"event":')).some((line) => line.includes(pin))))
 })
 
