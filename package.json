@@ -13,7 +13,7 @@
   "scripts": {
     "fake-pod": "node packages/fake-pod/server.mjs",
     "test": "node --test packages/fake-pod/test/*.test.mjs test/*.test.mjs",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='packages/**' --test-coverage-exclude='packages/**/test/**' --test-coverage-lines=97 --test-coverage-branches=94 packages/fake-pod/test/*.test.mjs test/*.test.mjs",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='packages/**' --test-coverage-exclude='packages/**/test/**' --test-coverage-lines=99 --test-coverage-branches=97 packages/fake-pod/test/*.test.mjs test/*.test.mjs",
     "test:canary": "node --test test/canary.mjs",
     "test:ui": "node --test test/ui.mjs test/pwa-ui.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",

@@ -20,6 +20,7 @@ export async function pairingView(storagePath, configPath) {
     if (!/^(?:[\dA-F]{2}:){5}[\dA-F]{2}$/i.test(username ?? '')) return { status: 'setup' }
     const filename = `AccessoryInfo.${username.replaceAll(':', '').toUpperCase()}.json`
     const accessory = JSON.parse(await readFile(join(storagePath, 'persist', filename), 'utf8'))
+    // Paired clients take precedence over a missing or outdated setup payload.
     if (Object.keys(accessory.pairedClients ?? {}).length) return { status: 'paired' }
     const uri = setupUri(accessory)
     if (!uri) return { status: 'pending' }
