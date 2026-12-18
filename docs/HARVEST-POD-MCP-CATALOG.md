@@ -9,10 +9,10 @@
 3. **heat_pump_state**: run state, power draw and observed runtime.
 4. **house_calls**: thermostat demand and observed equipment response.
 5. **last_night_recovery**: room temperatures compared with morning targets from a paired export.
-6. **energy_report** returns unsupported until the vendor report contract is verified.
-7. **cost_truth**: a period priced at actual draw times, split by TOU window.
+6. **energy_report** returns `availability: unavailable` with reason `vendor_report_contract_uncaptured`. The Harvest Home App shows the report under Data.
+7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read** reports observed rate and firmware when available. Reserve and optimization intervals still need evidence.
+9. **schedule_read** reports observed rate and firmware when available. Schedule intervals and reserve return null. A reserve used in a hot water estimate does not establish the current app setting.
 10. **system_health**: transport reachability, data age, firmware and software status.
 
 Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
