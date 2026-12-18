@@ -1,6 +1,6 @@
 # Maintain Harvest Pod for Homebridge
 
-OLeary Good, LLC maintains the plugin. Codex lanes stage changes and collect
+O'Leary Good, LLC maintains the plugin. Codex lanes stage changes and collect
 evidence. Muse reviews that evidence and gates live and public actions. Use
 **staged** for prepared work, **verified** for a named check in its actual
 environment, and **live** for a readback from the authorized live target.
@@ -26,7 +26,12 @@ environment, and **live** for a readback from the authorized live target.
    fixes and doc changes, a minor version for compatible features, and a major
    version for breaking config, tool, or accessory changes. Document migration
    and rollback when required. Preserve the paired accessory identities.
-2. Draft the changelog entry with the planned UTC publication date. Run CI
+2. Draft the changelog entry with the planned UTC publication date.
+   Run `npm run check:consistency` and `npm run check:docs`. Use the plugin
+   manifest for the version and the MCP registry for the tool count. Copy
+   the README tagline, demo links and acknowledgment to Pages. Keep
+   `docs/llms.txt` identical to `llms.txt`. Date historical evidence separately.
+   Run CI
    and the supported-runtime fixture suite on Node.js 22.23.4, 24.22.2, and
    26.13.0. Test pairing, identity after restart and reinstall, stale faults,
    and recovery on disposable storage. Record native, Apple Home, Home
@@ -47,10 +52,11 @@ environment, and **live** for a readback from the authorized live target.
 ### Verify the npm release
 
 ```sh
-npm run release:verify -- 1.3.0
+version=$(node -p "require('./packages/homebridge/package.json').version")
+npm run release:verify -- "$version"
 ```
 
-Replace 1.3.0 with the intended version. Call a release **current** only
+Run from the intended release checkout. Call a release **current** only
 after all three checks pass against public npm.
 
 1. The npm `latest` tag points to the intended version.

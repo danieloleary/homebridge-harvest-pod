@@ -4,18 +4,18 @@
 
 ## Ask (state and history)
 
-1. **tank_state**: charge %, gallons, trend, and the judgment ("enough for tonight's showers and the morning warm-up").
-2. **hot_water_now**: live DHW temperature and flow.
-3. **heat_pump_state**: current pump status, power draw, stage, and historical runtime.
-4. **house_calls**: the current thermostat call and how the Pod is serving it (tank discharge, SANCO2 run, or A/C supplement).
-5. **last_night_recovery**: did the house make its morning target, per room where paired ecobee data exists (logger mode).
-6. **energy_report**: the Pod's own Energy Usage Reports for any range.
+1. **tank_state**: charge, equivalent gallons, temperatures and readiness for a supplied plan.
+2. **hot_water_now**: mixed hot water temperature and measured flow.
+3. **heat_pump_state**: run state, power draw and observed runtime.
+4. **house_calls**: thermostat demand and observed equipment response.
+5. **last_night_recovery**: room temperatures compared with morning targets from a paired export.
+6. **energy_report** returns unsupported until the vendor report contract is verified.
 7. **cost_truth**: a period priced at actual draw times, split by TOU window.
-8. **flow_events**: every hot-water draw event: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read**: optimization schedule, hot water reserve, firmware, in plain words.
-10. **system_health**: Pod reachable, data age, firmware versus known fixtures, logger alive. The one-call "is it ok."
+8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
+9. **schedule_read** reports observed rate and firmware when available. Reserve and optimization intervals still need evidence.
+10. **system_health**: transport reachability, data age, firmware and software status.
 
-Each of the 20 Ask definitions publishes an `outputSchema`. Read `status`,
+Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
 for the requested answer. A stale tank can describe its last observation.
 It cannot answer a current readiness question. Paired reports use
@@ -110,7 +110,9 @@ metadata endpoint's last check, last successful receipt, and current failure.
   A single positive sample spans zero seconds. This cannot diagnose leaks.
 
 History tools keep current source freshness separate from historical coverage.
-See the [question census](../QUESTION-CENSUS.md) for fixture evidence.
+See the [question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS.md) for fixture evidence.
+
+The remaining numbered cases are roadmap questions. They are absent from `tools/list`.
 
 ## Understand (analytics from the measured truth library)
 
@@ -138,7 +140,8 @@ See the [question census](../QUESTION-CENSUS.md) for fixture evidence.
 
 ## What humans actually say
 
-Every tool ships with the normal-English versions too. These utterances are part of the tool definitions (they are how agents learn to route), and the README prints them side by side with the tool names.
+The table maps owner questions to shipped Ask tools and proposed capabilities.
+Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md#v1-release-evidence) for limits on each original Ask case.
 
 | Human says | Tool |
 |---|---|
@@ -162,6 +165,11 @@ Every tool ships with the normal-English versions too. These utterances are part
 | "Can we fit two showers and a shared bath tonight?" | guests_tonight |
 | "Can I run a wash with this much hot water?" | laundry_ok |
 | "Did hot water keep flowing while we were out?" | leak_watch |
+
+### Proposed questions (unavailable)
+
+| Human says | Proposed capability |
+|---|---|
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |

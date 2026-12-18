@@ -4,9 +4,16 @@
 
 <h1 align="center">Harvest Pod for Homebridge</h1>
 
-<p align="center">How much hot water is left? Check the dashboard or ask Harv.</p>
+<p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
+
+Harvest Pod for Homebridge v1.4.2 · 20 read-only MCP tools
+
+**The unofficial UI for Harvest: HARV.**
+
+[Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
+Both demos use examples. Keep your Pod address and keys private.
 
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
@@ -22,7 +29,7 @@ or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**.
 
-[v1.3.0 release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.3.0) ·
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.4.2) ·
 [Release procedure](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist)
 
 ## Setup
@@ -134,13 +141,17 @@ Keep LAN access on a trusted network. It uses unencrypted HTTP.
 
 ## Connect your agent
 
-Ask “How much hot water is there?” Harv's 20 read-only tools report the
+Ask “How much hot water is there?” Harv’s tools report the
 source, observation time in UTC, and age. Current estimates require fresh
 readings. [Connect Muse, Codex, or another agent](docs/CONNECT-YOUR-AGENT.md)
 
 ## Home Assistant
 
-The six readings and Glance card still need Home Assistant client verification.
+Home Assistant Core 2026.12.1 paired with a disposable bridge.
+The [synthetic test](docs/HOME-ASSISTANT.md#disposable-home-assistant-proof)
+verified seven readings across six accessories and recovery with stable
+entity IDs. Values can linger after a fault. Check the source age in Harv.
+Glance rendering and household discovery remain unverified. Matter is a goal.
 [Pair with Home Assistant](docs/HOME-ASSISTANT.md)
 
 ## Troubleshooting
@@ -165,9 +176,12 @@ reports.
 [GitHub Issues](https://github.com/danieloleary/homebridge-harvest-pod/issues) ·
 [Report a vulnerability privately](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#report-a-vulnerability-privately)
 
-Thanks to the [Harvest Thermal team](https://www.harvest-thermal.com/) for
-helping us keep the Pod happy. [Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
+[Thank you, Harvest team.](https://www.harvest-thermal.com/)
+
+[Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
 
 ## Building and contributing
+
+[Engineering reports](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/reports/index.md)
 
 MIT license. [Contributing guide](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md)

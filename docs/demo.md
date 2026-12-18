@@ -1,10 +1,14 @@
 ---
-title: Meet Harv, live demo
+title: Harv demo
 ---
 
-# The unofficial UI for Harvest: HARV
+# The unofficial UI for Harvest: HARV.
 
-Harvest for Humans. How much hot water is left, answered at a glance.
+Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
+
+Harvest Pod for Homebridge v1.4.2 · 20 read-only MCP tools
+
+[Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below. Both demos use examples.
 
 <video controls playsinline muted loop width="360" src="images/harvest-app-demo.mp4"></video>
 
@@ -13,7 +17,7 @@ Synthetic readings, real Harv.*
 
 ## Try the glance
 
-Drag the charge. Baths and showers use the same math as the plugin:
+Drag the charge to compare two ways to use one budget. This example assumes a
 60-gallon reserve, 30 gallons a shared bath, 10 a shower, 218.96
 equivalent gallons at full.
 
@@ -52,7 +56,6 @@ document.getElementById('charge').addEventListener('input',render); render();
 ## Get your own
 
 [Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
-· [Meet Harv](meet-harv.html) · [Harvest Thermal](https://www.harvest-thermal.com/)
+· [Meet Harv](meet-harv.html)
 
-Unofficial, with love. Thank you to the Harvest team for the smartest
-device in our house.
+[Thank you, Harvest team.](https://www.harvest-thermal.com/)

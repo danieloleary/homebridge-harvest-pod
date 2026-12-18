@@ -15,7 +15,7 @@ const guides = [
   'llms.txt', 'docs/llms.txt', 'packages/fake-pod/README.md',
 ]
 const githubServiceRoutes = new Set(['/issues', '/releases', '/security/advisories/new'])
-const githubVersionRelease = /^\/releases\/tag\/v\d+\.\d+\.\d+$/
+const githubVersionRelease = /^\/(?:releases\/tag|tree)\/v\d+\.\d+\.\d+$/
 const githubActionsRun = /^\/actions\/runs\/\d+(?:\/job\/\d+)?$/
 
 function* descendants(node) {
@@ -91,7 +91,8 @@ export function checkDocLinks(root) {
   const docs = readdirSync(join(root, 'docs'), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
-  const sources = [...guides, ...docs.sort()]
+  const rootDocs = readdirSync(root).filter(name => name.endsWith('.md') && !guides.includes(name))
+  const sources = [...guides, ...rootDocs.sort(), ...docs.sort()]
   const documents = new Map()
   function document(path) {
     if (!documents.has(path)) {

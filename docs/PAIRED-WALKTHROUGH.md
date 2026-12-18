@@ -5,8 +5,9 @@ I can’t start the pump or turn off the water.
 
 Both screenshots are synthetic illustrations using logger fixtures and
 example UTC times. Apple Home decides which tiles, groups, units and
-warnings you see. Real Apple Home, Siri, Shortcuts and Home Assistant
-client evidence is still owed.
+warnings you see. Apple Home presentation and successful voice responses
+remain unverified. See the [disposable Home Assistant proof](HOME-ASSISTANT.md#disposable-home-assistant-proof)
+for pairing and entity readback.
 
 ## Get the first reading
 

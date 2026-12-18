@@ -249,4 +249,4 @@ separate authorization.
 > [npm package](https://www.npmjs.com/package/homebridge-harvest-pod/v/1.4.1) ·
 > [GitHub release](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.4.1) ·
 > [CI at the release commit](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763) ·
-> [Verification evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/verification-closeout-14/docs/HOMEBRIDGE-VERIFICATION.md)
+> [Verification evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOMEBRIDGE-VERIFICATION.md)

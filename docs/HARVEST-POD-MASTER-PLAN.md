@@ -2,6 +2,8 @@
 
 **By O'Leary Good, LLC.** v2, December 14, 2026. The plan covers the Homebridge integration, the local agent interface, and the proposed Home Palantir dashboard.
 
+This plan describes goals. See the [verification checklist](HOMEBRIDGE-VERIFICATION.md) for evidence by release and client.
+
 ## 0. The three expansions
 
 1. **Documentation as product.** Harvest's official docs, manuals, and the Pod's own Home App routes become a public, machine-readable knowledge base that no one else has built.
@@ -84,8 +86,8 @@ One board, every system, nothing pretending to be fresher than it is.
 - v1.0 public: GitHub under O'Leary Good, MIT, CI green, Homebridge verified-plugin standards, npm publish on the owner's separate approval, launch post built from the measured-truth library.
 - Repo docs are deliverables (Owner, Dec 14, 2026): AGENTS.md (the constitution for Codex and any agent: design authority, service identity rules, freshness contract, status words, gates), CLAUDE.md (the same, Claude-facing, with the gate protocol), and a README built to the design language (vessel hero, final names with service mapping, auth onboarding, segmented-network mode). A release missing them is not a release.
 - Onboarding is QR-first (Owner, Dec 14, 2026): the pairing section leads with scanning the child bridge QR; the numeric code is the fallback. Nobody types digits if a camera can read them.
-- Compatibility is checked, not assumed: the child bridge is tested into Home Assistant via HomeKit Controller, all six accessories verified there, results documented in the README. Homebridge is the supported route for HA users unless the check proves otherwise.
-- Matter compatibility is a stated goal (Owner, Dec 14, 2026): near-term via Home Assistant's Matter bridge (tested end to end), Homebridge's own Matter support watched by the maintenance lane, native Matter via matter.js as the v2 goal. The README says what works today versus what is a goal, in those words.
+- Compatibility is checked, not assumed: the child bridge is tested into Home Assistant via HomeKit Device, with a requirement to verify all six accessories there, results documented in the README. Homebridge is the supported route for HA users unless the check proves otherwise.
+- Matter compatibility is a stated goal (Owner, Dec 14, 2026): near-term via Home Assistant's Matter bridge (requires end-to-end testing), Homebridge's own Matter support watched by the maintenance lane, native Matter via matter.js as the v2 goal. The README says what works today versus what is a goal, in those words.
 - The owner's own use cases are the acceptance tests (Owner, Dec 14, 2026): away-watch leak signal, morning recovery grading, evening coast visibility, warm evenings as a deliberate priced choice, one-glance tank state. Agent integration is a headline feature: the MCP markets on the README's first screen, and success means an owner's agent answers "tank state, heat pump running, hot water events while we were away" without the owner opening an app.
 - Child bridge test suite is a release gate: pairing, identity persistence across restarts and reinstalls (no forced re-pair), stale faulting, restart recovery.
 - Logging is a feature: structured, leveled, real error text, covering startup, denied reads, polls, stale transitions, and drift. Secrets never appear in logs, and automated tests assert both the log lines and their cleanliness; a secret scan over sample logs runs in CI.

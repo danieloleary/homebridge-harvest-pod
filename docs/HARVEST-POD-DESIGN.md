@@ -84,7 +84,7 @@ Owner language, engineer's precision. "The tank is at 30%, enough for tonight's 
 | Family | "Can I run a wash with this much hot water?" | `laundry_ok` |
 | Family | "Did hot water keep flowing while we were out?" | `leak_watch` |
 
-See the [question census](../QUESTION-CENSUS.md) for evidence and limits.
+See the [question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS.md) for evidence and limits.
 
 ## Harv voice
 
