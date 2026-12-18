@@ -44,7 +44,10 @@ A subsequent public release needs its own authorized version and exact archive.
 
 ## Exact candidate evidence
 
-Source revision will be recorded in the evidence follow-up commit.
+Candidate source commit `2274fa4283d0911666aca28f668c80df7f830e4c`.
+Repacking that committed tree produced a byte-for-byte match with the local
+archive used for installation and privacy scans. The evidence follow-up
+changes only this report, which is outside the npm inventory.
 
 Local archive `homebridge-harvest-pod-1.5.5.tgz`, 1,274,366 bytes, 66 regular
 files. Independent tar member listing matched all 66 reviewed paths and the
@@ -68,13 +71,13 @@ household bridge was used.
 | `npm run test:canary` | 10/10 synthetic SQLite, source unchanged |
 | `npm run test:ui` | 3/3 Chromium 156.0.8078.79 |
 | `npm run pack:local` and independent archive audit | 66/66 inventory paths and matching SHA-512 |
-| Exact tarball install in disposable prefix with scripts disabled | Pass, 126 packages installed; `node test/packed-install.mjs .local-build/consumer` 1/1, registry entry, UI path, Native and SQLite worker, local PWA and scoped key |
+| Exact tarball install in disposable prefix with scripts disabled | Pass, 126 packages installed; `node test/packed-install.mjs .local-build/consumer` 1/1, Homebridge registration, UI path, Native and SQLite worker, local PWA and scoped key |
 | Gitleaks 8.30.1, checksum-verified | Pass on fetched history, candidate source, 15-line synthetic fixture log, exact compressed archive and extracted contents, no findings |
 | `git diff --check` | Pass |
 
 The disposable child bridge coverage fixture paired through HAP, kept
 accessory and service IDs through restart and reinstall using retained
-storage, faulted at stale age, and recovered. It exercised Native and
+storage, faulted at stale age, and recovered. Other coverage fixtures exercised Native and
 logger-db read-only shared telemetry and distinguished stale, unavailable
 and valid zero observations. No accessory naming, UUID, pairing identity,
 source freshness or polling policy was changed. No real credentials or
