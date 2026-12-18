@@ -320,7 +320,10 @@
         ? 'This interval is unsuitable for continuous HomeKit availability. HomeKit can show No Response until a fresh reading arrives.'
         : '')
       const data = values()
-      byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
+      const address = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}`
+      for (const [id, path] of Object.entries({
+        'dashboard-url': '/', 'glance-url': '/pwa/', 'mcp-url': '/mcp', 'siri-url': '/tank.json',
+      })) setText(byId(id), address + path)
     }
     const step = (id, state, message) => {
       const target = byId(id + '-state')
@@ -549,7 +552,13 @@
     byId('access-form').addEventListener('submit', async (event) => {
       event.preventDefault()
       const input = byId('access-key')
-      appKey = input.value
+      const candidate = input.value.trim()
+      if (!candidate) {
+        setText(byId('access-result'), 'Enter the owner key from Harvest Pod settings.')
+        return
+      }
+      appKey = candidate
+      setText(byId('access-result'), '')
       try {
         await refresh()
         input.value = ''
@@ -557,8 +566,10 @@
         byId('siri').hidden = false
       } catch (error) {
         appKey = undefined
-        byId('age').textContent = error.message === '401' ? 'Check the local access key in Harvest Pod settings.'
-          : 'I couldn’t reach the bridge. Check the local listener in Homebridge.'
+        const message = error.message === '401' ? 'Enter the owner key from Harvest Pod settings.'
+          : error.message === '429' ? 'Too many requests. Try again shortly.'
+            : 'I couldn’t reach the bridge. Check the local listener in Homebridge.'
+        setText(byId('access-result'), message)
       }
     })
     setInterval(() => {
@@ -567,7 +578,7 @@
         if (error.message === '401') {
           appKey = undefined
           byId('unlock').hidden = false
-          byId('age').textContent = 'Reconnect using the local access key in Harvest Pod settings.'
+          setText(byId('access-result'), 'Reconnect using the owner key in Harvest Pod settings.')
         } else byId('age').textContent = 'I lost the bridge reading. Check the local listener in Homebridge.'
       })
     }, 15_000)

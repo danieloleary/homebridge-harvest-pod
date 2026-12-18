@@ -14,6 +14,10 @@ Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos illustrate synthetic readings. Keep your Pod address and keys private.
+
+**Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
+[Build a synthetic ChatGPT Site or Muse Space](docs/CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
+Household enrollment is closed. Your real Pod can be used locally.
 [Owner guides and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
 
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
