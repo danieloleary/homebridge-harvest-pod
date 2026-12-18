@@ -134,6 +134,24 @@ test('all tool schemas reject undeclared, inherited, invalid and out-of-range in
   await assert.rejects(ask('last_night_recovery', { date: '2025-02-29' }), { code: 'invalid_arguments' })
 })
 
+test('production endpoint defaults to localhost and requires a valid owner key and port', () => {
+  const config = { agentToken: key }
+  assert.deepEqual(localEndpoint(config), { host: '127.0.0.1', port: 8932 })
+  for (const agentToken of [undefined, '', 'a'.repeat(31), 'a'.repeat(257), key + ' ']) {
+    assert.equal(localEndpoint({ agentToken }), null)
+  }
+  for (const listenerPort of [0, 1023, 65536, '8932']) {
+    assert.equal(localEndpoint({ ...config, listenerPort }), null)
+  }
+  // Validate address selection without binding a LAN socket.
+  for (const listenerAddress of ['10.0.0.1', '172.16.0.1', '172.31.0.1', '192.168.0.1']) {
+    assert.equal(localEndpoint({ ...config, listenerAddress }).host, listenerAddress)
+  }
+  for (const listenerAddress of ['172.15.0.1', '172.32.0.1', '192.0.2.1', 'localhost', '::1']) {
+    assert.equal(localEndpoint({ ...config, listenerAddress }), null)
+  }
+})
+
 test('listener limits requests, keeps errors generic and remains usable after invalid input', async (t) => {
   for (const listenerAddress of ['0.0.0.0', '::', 'example.invalid', [], false]) {
     assert.equal(localEndpoint({ listenerAddress, agentToken: key }), null)
