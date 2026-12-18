@@ -1,7 +1,7 @@
 {
   "name": "homebridge-harvest-pod",
   "version": "1.5.6",
-  "description": "Harvest Pod read-only HomeKit accessories and owner-local MCP",
+  "description": "See Harvest Pod tank charge, hot water and heating status in Apple Home and Harv. Local read-only dashboard and MCP.",
   "license": "MIT",
   "author": "O'Leary Good, LLC",
   "repository": {
@@ -19,6 +19,10 @@
     "harvest",
     "harvest-pod",
     "heat-pump",
+    "hot-water",
+    "thermal-battery",
+    "water-heater",
+    "homekit",
     "sanCO2"
   ],
   "engines": {

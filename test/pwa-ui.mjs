@@ -48,6 +48,8 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.clock.install({ time: new Date(now) })
+  // Screenshot and browser scheduling must not consume the five-minute interval.
+  await page.clock.pauseAt(new Date(now + 1000))
   await page.goto('http://127.0.0.1:' + app.address().port + '/pwa/')
   assert.equal(await page.title(), 'Harv · Thermal Battery')
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
@@ -104,6 +106,10 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.ok(!cache.includes('/pwa/glance.json'))
   assert.equal(requests, 1)
   await screenshot('pwa-15-fresh')
+  await page.setViewportSize({ width: 320, height: 740 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
+  assert.equal(await page.locator('header').evaluate(el => el.getBoundingClientRect().height), 44)
+  await page.setViewportSize({ width: 390, height: 844 })
 
   await page.clock.fastForward(299_000)
   assert.equal(requests, 1)

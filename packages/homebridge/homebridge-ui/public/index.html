@@ -16,7 +16,7 @@
       <div class="vessel"><div class="liquid"></div></div>
     </div>
     <div class="readout">
-      <h1 id="vessel-title">Thermal Battery</h1>
+      <h1 id="vessel-title" tabindex="-1">Thermal Battery</h1>
       <p class="charge" id="charge">—</p>
       <p class="equivalent" id="gallons">Equivalent gallons unavailable</p>
       <div class="reading-meta">
@@ -39,7 +39,10 @@
       <li>First fresh reading <span id="fresh-state">Checking…</span></li>
       <li>Apple Home <span id="pair-state">Checking…</span></li>
     </ol>
-    <button class="text-button" id="check-setup" type="button">Check bridge and pairing</button>
+    <div class="actions">
+      <button class="text-button" id="check-setup" type="button">Check bridge and pairing</button>
+      <a class="text-button" href="#pairing-title">Pairing</a>
+    </div>
   </section>
   <dl class="instruments" id="instruments" aria-label="Tank readings"></dl>
 
@@ -66,15 +69,18 @@
   <section class="material" id="settings" aria-labelledby="settings-title" hidden>
     <h2 id="settings-title" tabindex="-1">Connection</h2>
     <form id="settings-form">
+      <label for="platform-name">Name</label>
+      <input name="name" id="platform-name" placeholder="Harvest Pod" aria-describedby="name-hint">
+      <p id="name-hint" class="hint">The platform name in Homebridge. Your six Apple Home accessory names stay as paired.</p>
       <label for="transport">Connection type</label>
       <select id="transport" name="transport">
         <option value="native">Native Pod</option>
         <option value="logger-db">Segmented network</option>
       </select>
       <div class="fields" id="native-fields">
-        <p class="hint">Use the address your Pod has on your home network.</p>
+        <p class="hint">Use your Pod’s local network name or IP address, without a path or credentials.</p>
         <label for="pod-host">Pod address</label>
-        <input name="host" id="pod-host" placeholder="pod.example" autocapitalize="none" spellcheck="false">
+        <input name="host" id="pod-host" placeholder="pod.local" autocapitalize="none" spellcheck="false">
       </div>
       <div class="fields" id="logger-fields" hidden>
         <label for="db-path">Logger database path</label>
@@ -83,15 +89,19 @@
       </div>
       <div class="actions">
         <button id="test-connection" type="button">Test Connection</button>
+        <a id="view-preview" class="text-button" href="#vessel-title" hidden>View preview ↑</a>
         <p id="connection-result" role="status"></p>
       </div>
+      <p id="settings-validation" role="status" class="hint" hidden></p>
       <details>
         <summary>Local app, agents, and Siri</summary>
         <div class="fields">
           <label class="check"><input name="listenerEnabled" type="checkbox"> Enable local access</label>
+          <p class="hint">Optional. Apple Home works without it. Enable it to verify the child bridge’s reading here and use Harv.</p>
           <p><strong>LAN access uses unencrypted HTTP.</strong> Anyone who can see your network traffic can read your key and tank data. Keep local access on a trusted network and off the public internet.</p>
           <label for="listener-address">Local service address</label>
-          <input name="listenerAddress" id="listener-address" placeholder="127.0.0.1" spellcheck="false">
+          <input name="listenerAddress" id="listener-address" placeholder="127.0.0.1" spellcheck="false" aria-describedby="listener-address-hint">
+          <p id="listener-address-hint" class="hint">Use loopback or the Homebridge computer’s private IPv4 address.</p>
           <label for="listener-port">Local service port</label>
           <input name="listenerPort" id="listener-port" type="number" min="1024" max="65535" placeholder="8932">
           <label for="owner-key">Owner access key</label>
@@ -102,6 +112,8 @@
             <button type="button" id="generate-key">Generate owner key</button>
           </div>
           <p id="owner-key-result" role="status"></p>
+          <p class="hint">An owner key is required when local access is enabled.</p>
+          <p class="hint">After saving and restarting the child bridge, open the owner dashboard at <code id="dashboard-url"></code> or Harv at <code id="glance-url"></code> with a household key. The default address works on the Homebridge computer only. Use its private IPv4 address for other devices on your trusted network.</p>
           <p class="hint">To rotate the owner key, generate a new one, save in Homebridge, and restart the child bridge. Update your dashboard and agents with the new key. Your Apple Home pairing and household keys stay in place.</p>
           <label for="paired-data">Paired analysis export path</label>
           <input name="pairedDataPath" id="paired-data" placeholder="/path/to/harvest-analysis.json" spellcheck="false">
@@ -152,7 +164,7 @@
   </section>
 
   <section class="material pairing" id="pairing" hidden>
-    <h2>Pair with Apple Home</h2>
+    <h2 id="pairing-title" tabindex="-1">Pair with Apple Home</h2>
     <p id="pairing-instructions">In Homebridge, enable Child Bridge for Harvest Pod. Then scan its QR code from the Home app.</p>
     <img id="bridge-qr" alt="Harvest Pod child bridge pairing QR code" width="168" height="168" hidden>
     <details id="numeric-fallback" hidden>
