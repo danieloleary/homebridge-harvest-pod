@@ -73,6 +73,6 @@ time. For backoff, use relative event times and keep Native polls at least
 identity guidance. Do not ask owners to delete persistence or expose their
 pairing details. Never request installer access.
 
-See the [support intake reference](../SUPPORT-REPORT.md) for additional
+See the [support intake reference](../docs/reports/_archive/SUPPORT-REPORT.md) for additional
 event guidance. Maintainers preserve the [Muse review gates](../AGENTS.md)
 when staging replies, patches, live changes and releases.
