@@ -1,87 +1,60 @@
 # Homebridge verification checklist
 
-This historical review covers the release below. It does not confer official
-Homebridge verification or extend the results to later builds.
+**homebridge-harvest-pod 1.5.6 · 2026-12-18 UTC · submission staged**
 
-Evidence for **homebridge-harvest-pod v1.4.1** reviewed on **2026-12-17 UTC**.
-The tag and the release-day `main` run both point to
-`f7e92b3be007e52e942fbe36153a85b69d0f39b9`. **Verified** means a named
-check passed in the stated environment. **Live** means a readback from the
-identified release or installed target. **Staged** means a check or draft
-awaits evidence or approval. Homebridge grants the official Verified
-Plugins designation. [v1.4.1 release](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.4.1) · [Homebridge requirements](https://github.com/homebridge/plugins/wiki/Verified-Plugins)
+This review covers only [v1.5.6](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.6).
+Homebridge decides [Verified Plugin status](https://github.com/homebridge/plugins/wiki/Verified-Plugins).
+No request was sent. [Detailed receipts and draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-16-REPORT.md)
 
 ## Candidate evidence
 
-For every subsequent candidate, attach the source commit, approved exact
-archive SHA-512 and SHA-256, reviewed file inventory, disposable install and
-supported-runtime receipts, privacy scans, and authorized registry and
-published-link readbacks to its own release report. All following checkmarks
-refer to v1.4.1. See the [maintenance release checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist).
+Fetched main and the peeled tag both resolved to
+`1b4a6631250de8d52218b9d93927e4a4d324e9af`. The evidence commit is separate.
 
-## Release evidence
-
-| Status | Check and evidence |
+| Gate | Result |
 | --- | --- |
-| Live on npm | v1.4.1 was published at 20:48:07 UTC. The downloaded 51-file tarball matched npm’s SHA-512. A source rebuild had the same file paths and bytes. [Published package](https://www.npmjs.com/package/homebridge-harvest-pod/v/1.4.1) · [Tarball audit](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#published-tarball-audit) |
-| Verified on hosted CI | The `main` run finished at 20:56 UTC. macOS jobs passed the fixture suite, coverage, fresh-prefix installs, and Gitleaks scans of history, synthetic logs, and the rebuilt archive. [Node 22.23.4](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174605) · [Node 24.22.2](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174494) · [Node 26.13.0](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174393) |
-| Verified on hosted CI | Linux ARM64, Node 24.22.2, installed a rebuilt archive and exercised platform registration and the packaged SQLite worker. [ARM64 job](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174046) |
-| Tag run incomplete | GitHub marked the `v1.4.1` run failed at 21:01 UTC. Linux ARM64 and macOS Node 24.22.2 passed. The Node 22.23.4 and 26.13.0 jobs were canceled before any steps ran. The complete evidence for the identical commit is the `main` run above. [Tag run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153517106) |
-| Verified locally | Linux x86-64, Node 24.22.3 and npm 11.19.1. The published archive installed in two disposable prefixes, including an offline replay from cache. The plugin and 125 dependencies ran zero install hooks. Packed fixture traces covered outbound traffic and plugin file writes. [Published tarball audit](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#published-tarball-audit) |
+| Approved archive | **Staged.** No independent approval receipt located. Obtain the recorded digest and compare it before closing this gate. |
+| Registry | **Live.** npm latest was 1.5.6. [Downloaded archive](https://registry.npmjs.org/homebridge-harvest-pod/-/homebridge-harvest-pod-1.5.6.tgz), npm integrity and exact-install locks agree. |
+| Source comparison | **Verified.** All 67 paths and file bytes matched the reviewed inventory and source build. With standard permissions the tar streams matched. Direct Linux npm gzip output differed. |
+| Exact install | **Verified.** Three clean Linux x64 prefixes installed the download with scripts disabled and strict engines. A fresh-cache registry install of `homebridge-harvest-pod@1.5.6` also passed registration and packaged SQLite worker checks. |
+| Published links | **Partial.** GitHub release and main README responded. Pages readback was blocked. npm publication was December 18 UTC, while the changelog says December 17. |
 
-## Fixture checks
+Observed registry archive digests, pending independent approval comparison
 
-All checks below use synthetic data and disposable storage. The hosted
-fixtures run on Homebridge 2.5.1. Local runs used the same Homebridge version
-and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763) · [Local checks](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#fixture-and-compatibility-checks)
+```text
+SHA-256  9b5365d2d0e41479028f9fc244e13fa6aa44f4161ef0b196f9dc2ab4cbbbc567
+SRI      sha512-zRzRUbZ1T6aPTAE2SZvNuN5/EFpS8laus3KGXemx6fKEvFuy44VOjExd4u6usUws/obzb1SaxWcgOpgQgJtWmw==
+```
 
-- [x] **Verified** — The dynamic `HarvestPod` platform starts on a disposable
-  child bridge with standard Homebridge flags and no TTY. A software HAP
-  client paired using the code decoded from the generated child bridge setup
-  payload. It read the same accessory and service IDs using the same pairing
-  after restart and reinstall. It saw communication faults when data exceeded
-  15 minutes and read fresh values after recovery.
-- [x] **Verified** — Chromium exercised the custom settings and dashboard at
-  phone and desktop widths, including Pod address, Test Connection, and a
-  separate settings process over disposable IPC.
-- [x] **Verified** — An unconfigured packed platform starts no polling or
-  listener. A denied Native snapshot makes one credential-free GET and ends
-  the attempt. A saved five-second interval still has a 300-second floor.
-- [x] **Verified** — Native and legacy logger configurations provide the same
-  six instruments. The logger source is read-only. The worker’s snapshot and
-  SQLite sidecars stay under Homebridge storage. Zero and missing readings
-  stay distinct, and repeated observations do not clear stale status.
-- [x] **Verified** — Structured fixture logs cover startup, denied reads,
-  polling, source drift, stale faults, and recovery. The synthetic error body
-  and credential canaries stay out of the sample. Hosted and local scans are
-  listed above and in the report.
-- [x] **Verified** — MCP exposes the 20 existing tool names. The
-  [25-question fixture grades](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#original-25-mcp-questions)
-  record which answers are supported, which need more inputs, and which
-  contracts remain pending or gated.
+## Runtime and fixture evidence
 
-## Hardware and client evidence
+Homebridge 2.5.1. Local coverage used tagged source and synthetic fixtures.
+The installed smoke test used the downloaded archive. Hosted jobs built their own packages.
 
-- [ ] **Staged** — Authorized hardware readback for Native and logger-db.
-- [ ] **Staged** — Apple Home camera pairing, accessory categories and tiles,
-  favorites, and Control Center eligibility. The software HAP test verifies
-  the accessories and pairing protocol.
-- [ ] **Staged** — Successful native Siri answers and spoken Shortcut delivery.
-  The [family test](PAIRED-WALKTHROUGH.md) failed on three native questions.
-- [x] **Verified** — [Disposable Home Assistant proof](HOME-ASSISTANT.md#disposable-home-assistant-proof)
-  on Core 2026.12.1 with plugin 1.4.1 covered pairing and seven readings
-  across six accessories. Stale values persisted until a manual reload
-  during the test. Recovery kept entity IDs. Automatic expiry remains open.
-- [ ] **Staged** — Household discovery and Glance rendering.
+| Node | Linux x64 coverage suite | Exact archive smoke | macOS 26 CI |
+| --- | --- | --- | --- |
+| 22.23.4 | 201 passed | Passed | [Passed](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50247271275/job/154973813521) |
+| 24.22.2 | 201 passed | Passed | [Passed](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50247271275/job/154973813829) |
+| 26.13.0 | 201 passed | Passed | [Passed](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50247271275/job/154973813798) |
 
-- [ ] **Staged** — An end-to-end Home Assistant Matter bridge run. Matter
-  remains a goal.
+The [tag run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50247271275)
+also passed Linux ARM64 packed smoke on Node 24.22.2, Linux child bridge
+and SQLite canary, and Chromium and WebKit first-run jobs.
 
-## Muse gates
+**Verified in fixtures.** A software HAP client paired from the disposable
+child setup payload. Pairing and accessory/service IDs survived restart
+and reinstall. Stale observations beyond 15 minutes faulted reads. Fresh
+data restored readings. The logger rollback retained identity.
 
-- [ ] Review the exact candidate and privacy evidence. The closeout uses
-  synthetic fixtures. Any live check requires separate owner approval and an
-  identified target, identity plan, and rollback plan.
-- [ ] Review the [verification request draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#draft-homebridge-verification-request)
-  and its equivalence search. Obtain approval for submission and record the
-  designation when Homebridge grants it.
+**Privacy receipts.** Gitleaks 8.30.1 reported zero findings in fetched
+history, exported source, four synthetic log samples, the downloaded archive
+and extracted package. Structured log tests covered startup, denied reads,
+polling, drift, stale faults and recovery. The installed privacy fixture
+passed both tests with only loopback Internet socket connections observed.
+
+## Open gates
+
+- [ ] Obtain the approved archive receipt, run the [release comparison](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist), reconcile the UTC date and finish Pages readback.
+- [ ] Obtain separate owner approval and an identity and rollback plan before live Native or logger-db testing. Hardware and firmware remain unverified here.
+- [ ] Collect candidate-specific Apple Home camera pairing and tile evidence, Siri and Shortcut results, household dashboard and Glance rendering, Home Assistant recovery and an end-to-end Matter route.
+- [ ] Complete equivalence review and Muse review of this candidate and privacy evidence. Obtain explicit submission approval. Record Homebridge's decision separately.
