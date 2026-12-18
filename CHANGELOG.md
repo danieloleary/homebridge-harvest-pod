@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.5.6 (December 17, 2026)
+
+Red-team survivors: release integrity, claim accuracy, telemetry continuity.
+
 ## 1.5.5 (December 17, 2026)
 
 Added a [Siri family test](docs/SIRI-FAMILY-TEST.md). In Garage, native Siri

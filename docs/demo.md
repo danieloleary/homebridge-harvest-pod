@@ -6,7 +6,7 @@ title: Harv demo
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
-Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below. Both demos use synthetic examples. Keep your address and keys private.
 
