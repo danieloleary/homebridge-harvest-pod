@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.5.0 (December 17, 2026)
+
+Reachable Harv: PWA home-screen surface, community clubhouse, remote MCP pilot design with privacy terms, consistency sweep with CI drift check, demo sites woven through the docs.
+
 ## 1.4.2 — 2026-12-17
 ## Unreleased
 
