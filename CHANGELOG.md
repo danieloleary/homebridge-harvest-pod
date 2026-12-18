@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.5.4 (December 17, 2026)
+
+Harv personality in every sentence, facts exact. Hardening: MCP attack-surface docs, docs index, synthetic-label audit, firmware breakage playbook.
+
 ## 1.5.3 (December 17, 2026)
 
 Natural language everywhere: human units, rounded numbers, plain reasons when unavailable, spoken-aloud fixtures on all twenty tools.
