@@ -9,7 +9,7 @@ title: Harvest Pod for Homebridge
   <p style="font-size: 0.875rem">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <span style="white-space: nowrap">O'Leary Good, LLC</span></p>
 </header>
 
-Harvest Pod for Homebridge v1.4.2 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
 
 Ask your local agent about the Thermal Battery through the Model Context
 Protocol (MCP). The dashboard and HomeKit use the same readings. Harv
@@ -18,25 +18,40 @@ can’t change the Pod or thermostat.
 **The unofficial UI for Harvest: HARV.**
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
-Try a bath or shower estimate without connecting your Pod.
+Both demos use synthetic examples. Keep your address and keys private.
 
 ![Thermal Battery vessel showing a synthetic 32 percent charge](images/thermal-battery.png)
 
-*Dashboard preview with synthetic data.*
+*Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
 
 [Set up and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#setup) · [Agent documentation index](llms.txt)
 
-## Guides and specifications
+## For owners
 
-- [Connect your agent or set up a Shortcut](CONNECT-YOUR-AGENT.md). Native Siri answers and spoken Shortcut delivery remain unverified.
-- [Home Assistant](HOME-ASSISTANT.md) documents the disposable pairing test and limits of the evidence.
-- [Meet Harv](meet-harv.md)
-- [Companion app design](app-design.md)
-- [Master plan](HARVEST-POD-MASTER-PLAN.md) and [design language](HARVEST-POD-DESIGN.md)
-- [MCP tool catalog](HARVEST-POD-MCP-CATALOG.md) and [25 acceptance questions](HARVEST-POD-MCP-TEST-CASES.md)
+- [Start with the child bridge QR and walk through recovery](PAIRED-WALKTHROUGH.md). The illustrations use synthetic data.
+- [Understand the six Apple Home accessories](ACCESSORY-PRESENTATION.md) and [check safety limits or missing readings](SAFETY-AND-FAILURE-MODES.md).
+- [Connect a local agent, a Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md). Native Siri answers and spoken Shortcut delivery still need client evidence.
+- [Pair Home Assistant](HOME-ASSISTANT.md) and review the limits of the disposable test.
+- [Troubleshoot readings after an update](FIRMWARE-API-BREAKAGE.md) without resetting pairing.
+- [Add an optional thermostat or utility export](PAIRED-ANALYSIS.md).
+
+## What the evidence covers
+
+The [tool catalog](HARVEST-POD-MCP-CATALOG.md) separates shipped reads from
+proposals. The [25 questions](HARVEST-POD-MCP-TEST-CASES.md) include future
+work. [Engineering reports](reports/index.md) describe specific builds.
+The [remote pilot](REMOTE-PILOT-15.md) uses synthetic fixtures only.
+[Privacy review](REMOTE-PILOT-PRIVACY.md) remains open and enrollment is closed.
+
+## For contributors
+
+- [Master plan](HARVEST-POD-MASTER-PLAN.md), [design language](HARVEST-POD-DESIGN.md), [app design](app-design.md) and [Meet Harv](meet-harv.md)
 - [API census](API-CENSUS.md) and [OpenAPI specification](openapi.yaml)
-- [HomeKit accessory mapping](ACCESSORY-PRESENTATION.md) and [Homebridge verification checklist](HOMEBRIDGE-VERIFICATION.md)
-- [Builder prompts](BUILDER-PROMPTS.md), [paired analysis](PAIRED-ANALYSIS.md), and [scorecard](SCORECARD.md)
-- [Maintenance](MAINTENANCE.md) and [engineering reports](reports/index.md)
+- [Maintenance](MAINTENANCE.md) and [scorecard definitions](SCORECARD.md)
+
+## Archive
+
+- [Historical Homebridge checks](HOMEBRIDGE-VERIFICATION.md) apply only to the build named there.
+- [Early builder prompts](archive/BUILDER-PROMPTS.md) record prototype ideas.
 
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)

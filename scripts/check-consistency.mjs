@@ -28,6 +28,8 @@ check(readme.includes('/releases/tag/v' + version + ')'), 'README.md', 'release 
 check(thanks?.includes('](https://www.harvest-thermal.com/)'), 'README.md', 'Harvest Thermal link')
 for (const path of ['README.md', 'docs/index.md', 'docs/demo.md', 'llms.txt', 'docs/llms.txt']) {
   const text = read(path)
+  const demoParagraph = text.split('\n\n').find(section => section.includes(chat))
+  check(/synthetic/i.test(demoParagraph ?? ''), path, 'synthetic demo disclosure')
   check(text.split('\n').includes(summary), path, summary)
   for (const [, number] of text.matchAll(/\bv(\d+\.\d+\.\d+)\b/g)) {
     check(number === version, path, `v${version}, found v${number}`)
