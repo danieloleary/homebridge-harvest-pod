@@ -36,6 +36,8 @@ for (const path of ['README.md', 'docs/index.md', 'docs/demo.md', 'llms.txt', 'd
   const text = read(path)
   const demoParagraph = text.split('\n\n').find(section => section.includes(chat))
   check(/synthetic/i.test(demoParagraph ?? ''), path, 'synthetic demo disclosure')
+  check(text.includes('Household enrollment is closed.') && text.includes('CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces'),
+    path, 'closed household enrollment and synthetic builder guide')
   check(text.split('\n').includes(summary), path, summary)
   for (const [, number] of text.matchAll(/\bv(\d+\.\d+\.\d+)\b/g)) {
     check(number === version, path, `v${version}, found v${number}`)

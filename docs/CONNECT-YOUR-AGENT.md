@@ -2,7 +2,30 @@
 
 Ask Harv about your hot water in the app where you already talk. Harv shares the same read-only answers with every local agent.
 
+## Connect your own Pod
+
+[Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install) and follow the [setup steps](https://github.com/danieloleary/homebridge-harvest-pod#setup). Enable the child bridge,
+choose **Native Pod** (or **Segmented network** with an existing logger),
+choose **Test Connection**, save and restart. Wait for a first fresh reading.
+The Pod address is for the plugin. Your apps use the Homebridge computer's
+local service address.
+
 In Homebridge → Harvest Pod → **Local app, agents, and Siri**, turn on **Enable local access** and choose **Generate owner key**. Use **Show key** to copy it, save, and restart the child bridge. The examples use `http://127.0.0.1:8932` on the Homebridge computer. For another device on your trusted home network, set **Local service address** to the Homebridge computer’s private IPv4 address and use that address and **Local service port** in every URL below.
+
+Choose the smallest key for the job:
+
+| Where you want to use Harv | Key and address |
+| --- | --- |
+| Harv home-screen glance | Generate a separate household key under **Household keys**. Open `/pwa/` on the local service. |
+| Siri Shortcut or tank-only REST | Generate a separate household key. Use `GET /tank.json`. |
+| Full local dashboard | Owner key. Open the local service root `/`. |
+| Local Muse, Codex or other MCP client | Owner key. Use `POST /mcp` with Streamable HTTP and bearer authorization. |
+| ChatGPT Sites or Muse Spaces hosted on the internet | Household enrollment is closed. Use only synthetic examples. |
+
+A household key only opens the tank and glance routes, and cannot connect to
+MCP. The full local dashboard takes the owner key. The home-screen glance
+requires a household key even when you're the owner. These are local bearer
+keys, separate from the Homebridge account, Pod password and Apple Home QR.
 
 **Local network only.** HTTP sends the owner key and answers in clear text. Keep the listener on your trusted LAN and off the public internet. Keep the owner key in the client’s local environment and out of Git, chat, and logs. Use a separate household key for each shared Siri Shortcut or Harv home-screen app.
 
@@ -105,14 +128,64 @@ curl -fsS --header @- "$HARVEST_URL/sentence" <<< "Authorization: Bearer $HARVES
 curl -fsS --header @- "$HARVEST_URL/tank.json" <<< "Authorization: Bearer $HARVEST_OWNER_ACCESS_KEY"
 ```
 
-## ChatGPT
+<a id="chatgpt"></a>
 
-**External clients remain untested. Household enrollment is closed.** The [remote pilot](REMOTE-PILOT-15.md) runs only with a synthetic Pod on loopback. There is no public endpoint. Keep your local listener private. The [privacy and liability review](REMOTE-PILOT-PRIVACY.md) must be complete before any household connects.
+## ChatGPT Sites and Muse Spaces
+
+**Household enrollment is closed.** You can build a synthetic Harv demo
+or use your Pod locally today. There is no household enrollment link,
+remote login, hosted Harv API or hosted MCP endpoint for your Pod. A
+platform account or private Site/Space sign-in controls access to that
+app, and does not authorize a connection to your home.
+
+### Make your own synthetic demo
+
+- **ChatGPT Sites:** open the [synthetic Harv demo](https://harv.superdanno.chatgpt.site/).
+  If your account offers **Remix**, create your own copy and keep its
+  audience private. Otherwise, start a new private Site with the prompt
+  below. The demo's remix setting is enabled, but availability to a
+  stranger account, sign-in, and use of a remixed Site are unverified.
+- **Muse Spaces:** a Harv Space, template link, and stranger-account
+  creation or login flow have not been verified. If your Muse build supports
+  creating a private Space, use the same synthetic-only prompt. For a
+  local agent connection, follow [Muse](#muse) instead.
+
+Starter prompt for either builder:
+
+> Build a private Harv demo with a Thermal Battery glance. Label every
+> view **Synthetic demo**. Use a fixed fictional reading of 32% and about
+> 49 equivalent gallons. Show source as Synthetic fixture and observation
+> time as example only. Let me ask “How much hot water is there?” and
+> answer using that fictional reading, clearly labeled. Use the
+> [Harv design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md) and keep it read-only.
+> Use no network requests to a Pod, collector, relay or Homebridge. Request
+> no addresses, household keys or owner keys. Keep all sample data fictional.
+
+Use your platform's normal sign-in to open your own private demo, check the
+synthetic label on the first glance, and ask the example question. This is
+an illustration of the interaction. Hosted sign-in and actual tool calls
+have no client evidence yet. Keep your household data out of the builder,
+site code, chat, runtime secret settings and logs.
+
+### Connect your real Pod later
+
+The [remote pilot](REMOTE-PILOT-15.md) is a loopback-only synthetic
+protocol exercise. Its proposed grants separately approve tank readings
+(`tank.read`) and flow history (`flow.history`). Existing household and
+owner keys are local-only, and cannot be exchanged for those grants.
+
+Real account login and reauthentication, device enrollment and certificate
+rotation, verified consent, cross-household isolation, durable revocation,
+privacy and deletion operations, incident drills, and security, legal and
+owner approval are still required by the [privacy and liability gate](REMOTE-PILOT-PRIVACY.md).
+Keep your local listener private. Never forward a port or publish a tunnel
+to connect a Site or Space. Revisit this guide after the gate opens.
 
 ## Share a Siri Shortcut
 
 1. In plugin settings, open **Household keys** and generate one key for the
-   Shortcut. Copy the value when it appears.
+   Shortcut. Give it a recognizable name. Copy the value when it appears,
+   then hide it. If you lose it, revoke it and generate a new one.
 2. In Shortcuts, add **Get Contents of URL** with **GET** and the `/tank.json`
    URL from settings. Set `Authorization` to `Bearer <household key>`.
 3. Add **Get Dictionary Value** for `sentence` and then **Speak Text**.
@@ -123,10 +196,11 @@ key. **Revoke** in settings takes effect on the next request.
 ## Harv on your home screen
 
 1. Enable local access in Homebridge. Generate a new key under **Household
-   keys** for this device.
-2. Open the brain's local address ending in `/pwa/`. Enter the household
-   key and connect. The device remembers the key and the last tank charge
-   reading in browser storage.
+   keys** for this device. Name it and copy the key while it is shown.
+2. Open the **Home-screen glance** address shown in settings after saving
+   and restarting the child bridge. Enter the household key and connect.
+   The device remembers the key and the last tank charge reading in browser
+   storage.
 3. On a browser-trusted HTTPS local origin (or loopback on the Homebridge
    computer), use **Add to Home Screen**. In Safari, use Share → Add to Home
    Screen. On compatible Chromium browsers, use Install app.
@@ -162,7 +236,7 @@ stale observation.
 | --- | --- |
 | Anyone who can reach the enabled listener | Sign-in page, static assets, and `GET /presentation`. |
 | Household key | `GET /tank.json` for Siri and other tank-only clients, and `GET /pwa/glance.json` for Harv. |
-| Owner key | Tank data, dashboard readings, `GET /sentence`, MCP, and `GET /audit.json`. |
+| Owner key | Tank data, dashboard readings, `GET /sentence`, MCP, and `GET /audit.json`. The glance requires a household key. |
 
 The listener starts disabled. It uses a numeric address and port you enter
 on each client. Apple Home discovers the child bridge separately. HTTP
