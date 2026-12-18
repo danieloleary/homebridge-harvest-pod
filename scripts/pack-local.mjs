@@ -23,6 +23,7 @@ export function stagePackage(destination) {
     'docs/CONNECT-YOUR-AGENT.md',
     'docs/HOME-ASSISTANT.md',
     'docs/REMOTE-PILOT-15.md',
+    'docs/REMOTE-PILOT-PRIVACY.md',
     'docs/PAIRED-WALKTHROUGH.md',
     'docs/images/paired-room.svg',
     'docs/images/paired-stale.svg',
