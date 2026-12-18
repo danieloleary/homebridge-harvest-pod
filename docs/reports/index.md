@@ -23,6 +23,7 @@ scope of each check.
 - [NATURAL 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/NATURAL-15-REPORT.md)
 - [NATIVE HISTORY 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/NATIVE-HISTORY-14-REPORT.md)
 - [PAIRED WALKTHROUGH 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PAIRED-WALKTHROUGH-14-REPORT.md)
+- [PERSONALITY 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PERSONALITY-15-REPORT.md)
 - [PI LOGGER 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PI-LOGGER-13-REPORT.md)
 - [PIERRE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PIERRE-REPORT.md)
 - [POD SPACING 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POD-SPACING-14-REPORT.md)

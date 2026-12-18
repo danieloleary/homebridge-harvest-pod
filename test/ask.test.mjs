@@ -147,13 +147,13 @@ test('recovery and costs follow paired evidence independently of Pod freshness',
     assert.equal(state.read().meta.status, status)
     const recovery = await ask('last_night_recovery')
     assert.equal(recovery.source, 'paired-thermostat-export')
-    assert.equal(recovery.sentence, 'I saw 1 of 2 rooms at or above their target temperatures that morning.')
+    assert.equal(recovery.sentence, 'That morning, I saw 1 of 2 rooms at or above their target temperatures.')
     assert.deepEqual(recovery.rooms.map(({ room, differenceF, ageSeconds }) => [room, differenceF, ageSeconds]),
       [['A', 0, status === 'stale' ? 960 : 0], ['B', -2, status === 'stale' ? 960 : 0]])
     assert.partialDeepStrictEqual(await ask('cost_truth', range), {
       source: 'paired-meter-and-tariff-export', cost: 0.5, coveredSeconds: 960,
       windows: [{ window: 'Peak', kwh: 2, cost: 0.5 }],
-      sentence: 'I counted 50 cents in heating costs for the full period.',
+      sentence: "I've added up 50 cents in heating costs for the full period.",
     })
   }
 })
@@ -180,7 +180,7 @@ test('null flow splits draws and preserves only bounded volumes at the history l
   const ask = askTools(podState(transportFor({ dbPath: path }), { now }), { now })
   write({ time: familyTime, draw: 0 })
   const complete = await ask('flow_events', range)
-  assert.equal(complete.sentence, 'I saw hot water flowing once in those readings.')
+  assert.equal(complete.sentence, 'In those readings, I spotted hot water flowing once.')
   assert.partialDeepStrictEqual(complete.events[0], { seconds: 900, gallons: 15, partial: false })
   write({ time: familyTime - 5 * minute, draw: null })
   write({ time: familyTime, draw: 2 })
@@ -197,12 +197,12 @@ test('house calls separate a fan request from unknown delivery and staged coolin
   await state.refresh()
   assert.partialDeepStrictEqual(await ask('house_calls'), {
     heatRequested: false, tankDeliveringHeat: null,
-    sentence: "The thermostat's asking for the fan, but I can't tell if I'm sending heat to the house.",
+    sentence: "I see the thermostat's asking for the fan, but I can't tell if I'm sending heat to the house.",
   })
   write({ time: familyTime, call: 'Cool stage 2', cooling: 700 })
   await state.refresh()
   assert.partialDeepStrictEqual(await ask('house_calls'), {
     heatRequested: false, coolingApparentVA: 700, tankDeliveringHeat: false,
-    sentence: "The thermostat's asking for cooling stage 2, and I'm not sending heat to the house.",
+    sentence: "I see the thermostat's asking for cooling stage 2, and I'm not sending heat to the house.",
   })
 })

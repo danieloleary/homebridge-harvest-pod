@@ -105,7 +105,7 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   }
   if (window.open) {
     // This answers the wait until cheap charging is available, not whether the Pod will charge.
-    return { ...result, reason: 'cheap_window_open', sentence: 'The lower rate period is already open on the assumed EV2-A plan, so there is no wait to estimate.' }
+    return { ...result, reason: 'cheap_window_open', sentence: "On the EV2-A plan I'm assuming, the lower rate period is already open. I have no wait to estimate." }
   }
   if (historyUnavailable) {
     return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
@@ -127,13 +127,13 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
     return observed / coverage
   })
   const caveat = result.evenings.some((evening) => evening.estimated)
-    ? ' This estimate leans on partial evenings.' : ''
+    ? ' My estimate leans on partial evenings.' : ''
   // Use the largest adjusted draw and round up to whole gallons for a cautious estimate.
   const estimate = Math.ceil(Math.max(...totals))
   const lasts = charge >= reserve && estimate <= usable
   const budget = `I've got ${quantity(charge, 'gallon')} in the tank, with the ${reserveLabel} reserve set at ${quantity(reserve, 'gallon')}.`
-  const judgment = lasts ? "Yes, we should still have our reserve" : 'No, my estimate puts us below reserve'
+  const judgment = lasts ? "I think we should still have our reserve" : 'My estimate puts us below reserve'
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
-    sentence: `${judgment} at midnight Pacific, when I expect the lower EV2-A rate to start. ${budget} Based on ${evenings.length} evenings, I'd expect up to ${quantity(estimate, 'gallon')} of hot water use if we follow the same routine. That leaves out home heating and heat lost from the tank.${caveat}` }
+    sentence: `${judgment} at midnight Pacific, when I expect the lower EV2-A rate to start. ${budget} Based on ${evenings.length} evenings, I'd expect up to ${quantity(estimate, 'gallon')} of hot water use if we follow the same routine. I've left out home heating and heat lost from the tank.${caveat}` }
 }

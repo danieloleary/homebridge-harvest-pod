@@ -12,8 +12,8 @@ export function temperatureSafety(meta, tankF, mixedF) {
   const notes = []
   if (tankAtOrBelowFloor) notes.push(`My tank reading is at or below ${STORAGE_FLOOR_F} degrees Fahrenheit.`)
   if (mixedAboveCeiling) notes.push(`My mixed-water reading is above ${DELIVERY_CEILING_F} degrees Fahrenheit.`)
-  notes.push(`To help control Legionella, stored water should stay above ${STORAGE_FLOOR_F} degrees Fahrenheit.`,
-    `To reduce the risk of scalding, water at the tap should be no hotter than ${DELIVERY_CEILING_F} degrees Fahrenheit. Water can still burn at that temperature.`)
+  notes.push(`To help control Legionella, I recommend keeping stored water above ${STORAGE_FLOOR_F} degrees Fahrenheit.`,
+    `To reduce scalding risk, I recommend keeping water at the tap no hotter than ${DELIVERY_CEILING_F} degrees Fahrenheit. I'd still be careful, since water can burn at that temperature.`)
   return {
     storage_floor_f: STORAGE_FLOOR_F,
     delivery_ceiling_f: DELIVERY_CEILING_F,

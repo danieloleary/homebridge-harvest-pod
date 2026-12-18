@@ -62,14 +62,14 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
     if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
     if (baths !== null) counts.push(`${baths} shared ${uses(baths, 'bath')}`)
     const capacity = showers === 0 && baths === 0
-      ? "I don't have enough above the reserve for a full shower or a shared bath."
+      ? "I'd be careful here. I don't have enough above the reserve for a full shower or a shared bath."
       : `I'd budget for an estimated ${counts.join(' or ')}.`
     const together = afterBath === null ? '' : afterBath === 0
-      ? " After one shared bath, I wouldn't have enough left for a full shower."
+      ? " After one shared bath, I'd be short of a full shower."
       : ` After one shared bath, I'd have room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
     sentence = `${capacity}${together} I've got ${quantity(aboveReserve, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}. I use estimates of ${quantity(perShower, 'gallon')} per shower and ${quantity(perBath, 'gallon')} per shared bath.${plan.caution}`
   } else if (aboveReserve !== null) {
-    sentence = "Those shower and bath counts are too big for me to report."
+    sentence = "I can't report shower and bath counts that big."
   }
   return { availability: availability(baths ?? showers), showers_available: showers, baths_available: baths,
     showers_after_one_bath: afterBath, ...plan.budget,
@@ -84,7 +84,7 @@ function drawAnswers(observation, meta, draw) {
   // Keep tiny positive rates distinct from zero and from a qualifying draw.
   const missing = agedReading(meta, 'flow reading') ?? "I don't have a flow reading."
   const trickle = flowing && !inUse ? "I see a trickle of hot water." : null
-  const verdict = trickle ?? (inUse ? "Yes, hot water's flowing." : 'No.')
+  const verdict = trickle ?? (inUse ? "I see hot water flowing." : "I don't see hot water flowing.")
   const runningSentence = inUse === null ? `I can't tell if the hot water is running. ${missing}`
     : `${verdict} My latest hot water flow reading is ${flowRate(gpm)}.`
   const run = inUse ? draw : null
@@ -100,10 +100,10 @@ function drawAnswers(observation, meta, draw) {
   if (run) {
     const firstSeen = `I first saw flow at ${clock.format(run.start)}.`
     const estimate = sustained
-      ? `That's about ${duration(minutes * 60)} and ${quantity(gallons, 'gallon')} so far.`
+      ? `I've counted about ${duration(minutes * 60)} and ${quantity(gallons, 'gallon')} so far.`
       : 'I need another reading while the water is flowing to estimate the time and gallons.'
-    const cadence = loggerSampling ? `The logger gives me a flow reading about every ${LOGGER_SAMPLE_MINUTES} minutes.` : 'I get flow readings periodically.'
-    const activity = likelyBath ? "That's likely a bath fill." : likelyShower ? "That's likely a shower." : 'I can see hot water flowing.'
+    const cadence = loggerSampling ? `I get a flow reading from the logger about every ${LOGGER_SAMPLE_MINUTES} minutes.` : 'I get flow readings periodically.'
+    const activity = likelyBath ? "From my readings, that's likely a bath fill." : likelyShower ? "From my readings, that's likely a shower." : 'I can see hot water flowing.'
     showerSentence = `${activity} ${firstSeen} ${estimate} ${cadence}`
   }
   return {
@@ -124,7 +124,7 @@ function heatPumpAnswer(observation, meta, failure) {
   const pump = observation?.HeatPump
   const age = agedReading(meta, pump?.running == null ? 'Pod reading' : 'heat pump reading')
   if (age) {
-    const evidence = meta.status === 'stale' && pump?.running == null ? age + ' It had no heat pump power reading.' : age
+    const evidence = meta.status === 'stale' && pump?.running == null ? age + ' I had no heat pump power reading then.' : age
     return { pump_status: 'stale', sentence: evidence + " I can't tell if the heat pump is running now." }
   }
   if (pump?.running == null) {
@@ -137,8 +137,8 @@ function heatPumpAnswer(observation, meta, failure) {
   }
   const power = quantity(pump.watts, 'watt')
   return pump.running
-    ? { pump_status: 'running', sentence: `Yes, the heat pump's running and drawing ${power}.` }
-    : { pump_status: 'idle', sentence: `No, the heat pump isn't running, and I'm seeing ${power}.` }
+    ? { pump_status: 'running', sentence: `My heat pump is running, drawing ${power}.` }
+    : { pump_status: 'idle', sentence: `My heat pump is resting, and I'm seeing ${power}.` }
 }
 
 // A stale tank can still describe the past. Current activity and remaining

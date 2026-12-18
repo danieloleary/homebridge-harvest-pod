@@ -211,7 +211,7 @@ export function tankCharging({ HeatPump, WaterFlow, HeatCall, tankDeliveringHeat
 }
 
 export function agedReading(meta, subject) {
-  if (meta.status === 'dead') return `My last ${subject} is ${readingAge(meta.ageSeconds)} old and has expired.`
+  if (meta.status === 'dead') return `I've only got an expired ${subject}, ${readingAge(meta.ageSeconds)} old.`
   if (meta.status === 'stale') return `My last ${subject} is ${readingAge(meta.ageSeconds)} old, so it's stale.`
   return null
 }
@@ -257,7 +257,7 @@ export function describeTank(observation, meta, plan) {
   }
   if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
     const sentence = meta.status === 'stale'
-      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
+      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I had no Thermal Battery charge reading then.`
       : "I can't see a Thermal Battery reading right now."
     return { trend: null, sentence }
   }
@@ -275,26 +275,29 @@ export function describeTank(observation, meta, plan) {
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
   if (percent === null && equivalentGallons === null) {
     const sentence = meta.status === 'stale'
-      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
+      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I had no Thermal Battery charge reading then.`
       : "I can't see a Thermal Battery reading right now."
     return { trend: null, sentence: sentence + temperatureSentence }
   }
   if (meta.status === 'stale') {
-    return { trend: null, sentence: `My last Thermal Battery reading is stale. It was ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
+    return { trend: null, sentence: `My last Thermal Battery reading is stale. I was at ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
   }
   const trend = tankCharging(observation) ? 'charging' : null
-  let judgment = trend === 'charging' ? ' The heat pump is charging me up.' : ''
+  let judgment = trend === 'charging' ? " I'm charging up with the heat pump." : ''
   const { gallons_above_reserve: usable, reserve_gal: reserve } = plan.budget
   if (usable !== null) {
     judgment += ` I estimate ${quantity(usable, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}.`
+    if (usable === 0) judgment += " I'd be careful with hot water."
     if (plan.enough_for_plan !== null) {
       judgment += plan.enough_for_plan
         ? " I think I've got enough for the hot water you planned to use."
-        : " I think I'm short of the hot water you planned to use."
+        : " I'm afraid I'm short of the hot water you planned to use."
     }
     judgment += plan.caution
   } else {
     judgment += " I need a gallon reading to estimate what's left above reserve."
   }
-  return { trend, sentence: `My Thermal Battery is at ${measures}.${temperatureSentence}${judgment}` }
+  const opening = observation.ThermalBattery.exactPercent >= 98 && usable > 0
+    ? "I'm comfortably full at" : 'My Thermal Battery is at'
+  return { trend, sentence: `${opening} ${measures}.${temperatureSentence}${judgment}` }
 }

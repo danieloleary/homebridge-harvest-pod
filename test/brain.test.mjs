@@ -26,7 +26,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
 
   assert.equal(running.in_use, true)
   assert.equal(running.hot_water_gpm, 2)
-  assert.equal(running.sentence, "Yes, hot water's flowing. My latest hot water flow reading is 2 gallons per minute.")
+  assert.equal(running.sentence, "I see hot water flowing. My latest hot water flow reading is 2 gallons per minute.")
   assert.equal(shower.in_use, true)
   assert.equal(shower.sustained, true)
   assert.equal(shower.likely_shower, true)
@@ -36,7 +36,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(shower.approximate_gallons, 10) // 0.5 gpm × 5 min + 1.5 gpm × 5 min.
   assert.equal(shower.flow_samples, 3)
   assert.equal(shower.nominal_sample_minutes, 5)
-  assert.match(shower.sentence, /^That's likely a shower\..*about 10 minutes and 10 gallons.*every 5 minutes/)
+  assert.match(shower.sentence, /^From my readings, that's likely a shower\..*about 10 minutes and 10 gallons.*every 5 minutes/)
   assert.deepEqual(readFileSync(path), before)
 })
 
@@ -88,7 +88,7 @@ test('zero flow, flow below the draw threshold, and a missing rate are distinct'
   const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
   const { answers } = await state.refresh()
   assert.deepEqual(answers.hot_water_running, {
-    availability: 'available', measured_flow: false, in_use: false, hot_water_gpm: 0, sentence: 'No. My latest hot water flow reading is 0 gallons per minute.',
+    availability: 'available', measured_flow: false, in_use: false, hot_water_gpm: 0, sentence: "I don't see hot water flowing. My latest hot water flow reading is 0 gallons per minute.",
   })
   assert.equal(answers.shower_in_progress.draw_started_at, null)
   assert.equal(answers.shower_in_progress.likely_shower, false)
