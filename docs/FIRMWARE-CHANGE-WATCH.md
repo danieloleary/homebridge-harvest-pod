@@ -1,3 +1,8 @@
+---
+title: "Watching for Harvest Pod firmware changes | Harv"
+description: "Review reports of changed Pod readings and use synthetic replays to check for firmware changes without monitoring households."
+---
+
 # Watch for firmware changes
 
 The maintainer reviews drift weekly and after an owner reports a change.

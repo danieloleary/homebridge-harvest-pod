@@ -1,12 +1,14 @@
 ---
-title: "Harv demo | Harvest Pod hot water estimates"
-description: "Try a synthetic Harvest Pod charge slider and see estimated showers or shared baths above an assumed reserve. No household connection is needed."
+title: "Harv demo | Synthetic Harvest Pod hot water estimates"
+description: "Try a synthetic Harvest Pod charge slider and see estimated showers or shared baths above an assumed reserve. The demo runs locally without connecting to a Pod."
 software: true
 faq:
   - question: "Is the Harv demo connected to a real Harvest Pod?"
     answer: "Both the Pages and ChatGPT Sites demos use synthetic examples. Keep your Pod address and keys private. Install the Homebridge plugin for local readings from your own system."
   - question: "How does the Harv demo estimate baths and showers?"
     answer: "The example assumes 218.96 equivalent gallons at full charge, a 60-gallon reserve, 30 gallons per shared bath and 10 gallons per shower. The estimates are alternative uses of the same remaining budget. Actual draws vary."
+  - question: "How many showers does the demo show at 79% charge?"
+    answer: "At the starting charge of 79%, the synthetic example leaves about 113 gallons above reserve. That covers eleven showers or three shared baths. Both estimates draw from the same water."
   - question: "Can the Harv demo control a Harvest Pod?"
     answer: "The Pages slider calculates locally from synthetic inputs. Harv for Homebridge is read-only and cannot change the Pod or thermostat."
 ---
@@ -22,8 +24,8 @@ Harvest Pod for Homebridge v1.6.0 · 20 read-only MCP tools
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
 
-[Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below.
-Both demos use synthetic examples. Keep your Pod address and keys private.
+[Try the synthetic Harv demo on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below.
+Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 [Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
@@ -63,7 +65,7 @@ shared baths <strong>or</strong> fifteen showers under these assumptions. Actual
 
 ## Watch a day with Harv
 
-<video class="demo-walkthrough" controls playsinline muted loop preload="metadata" width="360" src="images/harvest-app-demo.mp4"></video>
+<video aria-label="Earlier synthetic Harv app concept" class="demo-walkthrough" controls playsinline muted loop preload="metadata" width="360" src="images/harvest-app-demo.mp4"></video>
 
 *Earlier synthetic app concept showing a morning charge, bath, shower, and
 refill. See the current home-screen glance in the [owner guide](index.md#see-it-at-home).*
@@ -71,7 +73,7 @@ refill. See the current home-screen glance in the [owner guide](index.md#see-it-
 ## Get your own
 
 [Install the Harvest Pod Homebridge plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
-· [Owner guides](index.md) · [Connect your local agent](CONNECT-YOUR-AGENT.md)
+· [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/) · [Connect your local agent](CONNECT-YOUR-AGENT.md)
 · [Meet Harv](meet-harv.html) · [Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases)
 
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)

@@ -28,12 +28,18 @@
         "@context": "https://schema.org",
         "@graph": [
           {
+            "@type": "Organization",
+            "@id": {{ site.publisher_url | append: '#organization' | jsonify }},
+            "name": {{ site.publisher | jsonify }},
+            "url": {{ site.publisher_url | jsonify }}
+          },
+          {
             "@type": "WebSite",
             "@id": {{ home | append: '#website' | jsonify }},
             "name": {{ site.title | jsonify }},
             "url": {{ home | jsonify }},
             "inLanguage": {{ site.lang | jsonify }},
-            "publisher": {"@type": "Organization", "name": {{ site.publisher | jsonify }}}
+            "publisher": {"@id": {{ site.publisher_url | append: '#organization' | jsonify }}}
           },
           {
             "@type": {% if page.faq %}"FAQPage"{% else %}"WebPage"{% endif %},
@@ -60,10 +66,12 @@
             "@id": {{ home | append: '#software' | jsonify }},
             "name": {{ site.title | jsonify }},
             "description": {{ site.description | jsonify }},
-            "url": "https://github.com/danieloleary/homebridge-harvest-pod",
+            "alternateName": "Harv",
+            "url": {{ home | jsonify }},
+            "sameAs": "https://github.com/danieloleary/homebridge-harvest-pod",
             "applicationCategory": "UtilitiesApplication",
             "image": {{ image | jsonify }},
-            "publisher": {"@type": "Organization", "name": {{ site.publisher | jsonify }}}
+            "publisher": {"@id": {{ site.publisher_url | append: '#organization' | jsonify }}}
           }{% endif %}
         ]
       }
@@ -98,7 +106,7 @@
       {% endif %}
     </main>
     <footer class="site-footer">
-      <span>Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></span>
+      <span>Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="{{ site.publisher_url | escape }}">{{ site.publisher | escape }}</a></span>
       <a href="{{ '/#for-contributors' | relative_url }}">Contributor guides</a>
     </footer>
   </body>
