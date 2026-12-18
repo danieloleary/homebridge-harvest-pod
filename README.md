@@ -70,6 +70,23 @@ Past 15 minutes, HomeKit reports a fault and the dashboard shows **Stale**.
 At one hour the dashboard shows **Expired** and hides the readings.
 [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)
 
+## Update or remove
+
+Back up Homebridge before updating in **Plugins**. Keep the Harvest Pod child
+bridge and its configuration, accessory cache, and persistent storage together.
+Update the plugin, restart the child, then check **Setup progress** and the
+source age. Leave Apple Home paired. If a rollback is needed, restore the
+matching plugin version and private Homebridge backup together.
+
+To stop using Harvest Pod, choose **Uninstall** in Homebridge **Plugins** and
+restart Homebridge when prompted. If reinstalling later, keep your private
+backup, including the child bridge identity and storage. For permanent removal,
+remove the Harvest child bridge from Apple Home and delete its saved settings
+from Homebridge if still present. Native history and household keys may remain
+in `homebridge-harvest-pod/` under Homebridge storage. Remove that directory
+only if you intend to discard that history and all household keys. The external
+logger database belongs to your logger and is read-only to this plugin.
+
 ## Native history
 
 I keep fresh readings in Homebridge storage so I can answer questions about

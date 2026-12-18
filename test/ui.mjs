@@ -23,6 +23,7 @@ const publicRoot = join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public
 const css = readFileSync(join(publicRoot, 'dashboard.css'))
 const js = readFileSync(join(publicRoot, 'dashboard.js'))
 const html = readFileSync(join(publicRoot, 'index.html'), 'utf8')
+const auditEvidence = process.env.HARVEST_PLUGIN_UX_SCREENSHOTS
 const logo = readFileSync(join(publicRoot, 'homebridge-harvest-pod.png'))
 
 async function closeServer(server) {
@@ -64,7 +65,7 @@ async function connectCompanion(page, key) {
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
 }
 
-test('the companion app and custom settings render at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
+test('the companion app and custom settings render at desktop and mobile widths', { timeout: auditEvidence ? 60_000 : 30_000 }, async (t) => {
   let clock = fixtureTime + 10_000
   const { path } = loggerFixture(t)
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
@@ -174,9 +175,36 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await once(hostServer, 'listening')
   t.after(() => closeServer(hostServer))
   await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
+  assert.equal(await settings.page.getByLabel('Name', { exact: true }).inputValue(), 'Harvest Pod')
+  assert.equal(await settings.page.getByLabel('Connection type').inputValue(), 'native')
+  assert.equal(await settings.page.getByLabel('Pod address').inputValue(), '')
+  if (auditEvidence) await settings.page.locator('#settings').screenshot({ path: join(auditEvidence, 'connection-defaults.png') })
+  await settings.page.getByLabel('Name', { exact: true }).fill('Synthetic Harvest')
   await settings.page.getByLabel('Pod address').fill(host)
   await settings.page.getByText('Local app, agents, and Siri', { exact: true }).click()
   await settings.page.getByText(/LAN access uses unencrypted HTTP/).waitFor()
+  assert.equal(await settings.page.getByLabel('Enable local access').isChecked(), false)
+  for (const [label, placeholder] of [
+    ['Local service address', '127.0.0.1'], ['Local service port', '8932'],
+    ['Hot water per shower (equivalent gal)', '10'], ['Hot water per shared bath (equivalent gal)', '30'],
+    ['Hot water estimate reserve override (equivalent gal)', 'Pod setting or 60'],
+  ]) assert.equal(await settings.page.getByLabel(label).getAttribute('placeholder'), placeholder)
+  assert.match(await settings.page.locator('#glance-url').textContent(), /\/pwa\/$/)
+  assert.equal(await settings.page.getByLabel('Paired analysis export path').inputValue(), '')
+  assert.equal(await settings.page.getByLabel('Planned hot water use (equivalent gal)').inputValue(), '')
+  if (auditEvidence) await settings.page.locator('#settings details').first().screenshot({ path: join(auditEvidence, 'local-access-defaults.png') })
+  await settings.page.getByLabel('Enable local access').check()
+  assert.equal(await settings.page.locator('#owner-key').evaluate(input => input.validity.valueMissing), true)
+  const listener = settings.page.getByLabel('Local service address')
+  await listener.fill('0.0.0.0')
+  await listener.dispatchEvent('change')
+  assert.equal(await listener.evaluate(input => input.validity.customError), true)
+  await settings.page.getByText(/Enter a loopback or private IPv4 address/).waitFor()
+  await listener.fill('127.0.0.1')
+  assert.equal(await listener.evaluate(input => input.validity.customError), false)
+  await settings.page.getByLabel('Local service port').fill('8933')
+  await settings.page.getByLabel('Paired analysis export path').fill('/example-analysis.json')
+  await settings.page.getByLabel('Planned hot water use (equivalent gal)').fill('30')
   await settings.page.getByRole('button', { name: 'Generate owner key' }).click()
   await settings.page.getByText(/Owner key generated/).waitFor()
   await settings.page.getByRole('button', { name: 'Show key', exact: true }).click()
@@ -207,13 +235,22 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.getByLabel('Hot water estimate reserve override (equivalent gal)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   await settings.page.getByText('32%', { exact: true }).waitFor()
+  await settings.page.getByRole('link', { name: 'View preview' }).click()
+  assert.equal(await settings.page.locator('#vessel-title').evaluate(el => el === document.activeElement), true)
+  if (auditEvidence) await settings.page.locator('.vessel-card').screenshot({ path: join(auditEvidence, 'native-preview.png'), animations: 'disabled' })
   // Loading an old config must preserve child settings without forwarding the retired field.
   assert.deepEqual(await settings.page.evaluate(() => ({
     forwarded: Boolean(window.forwardedLegacyField),
     retained: 'labelPassword' in window.stagedConfig,
+    name: window.stagedConfig.name,
+    listener: window.stagedConfig.listenerEnabled,
+    port: window.stagedConfig.listenerPort,
+    address: window.stagedConfig.listenerAddress,
+    analysis: window.stagedConfig.pairedDataPath,
+    plan: window.stagedConfig.plannedGallons,
     interval: window.stagedConfig.pollIntervalSeconds,
     bridge: window.stagedConfig._bridge,
-  })), { forwarded: false, retained: false, interval: 300, bridge: { name: 'Scratch Child' } })
+  })), { forwarded: false, retained: false, name: 'Synthetic Harvest', listener: true, port: 8933, address: '127.0.0.1', analysis: '/example-analysis.json', plan: 30, interval: 300, bridge: { name: 'Scratch Child' } })
   assert.equal(preview.answers.showers_available.gal_per_shower, 12)
   assert.equal(preview.answers.showers_available.gal_per_shared_bath, 24)
   assert.equal(preview.answers.showers_available.baths_available, 2)
@@ -229,6 +266,9 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.clock.fastForward(FRESHNESS_MS + 2000)
   await settings.page.getByText(/My preview went stale after .+ UTC/).waitFor()
   await settings.page.getByText(/scan its QR code/).waitFor()
+  await settings.page.getByRole('link', { name: 'Pairing', exact: true }).click()
+  assert.equal(await settings.page.locator('#pairing-title').evaluate(el => el === document.activeElement), true)
+  if (auditEvidence) await settings.page.locator('#pairing').screenshot({ path: join(auditEvidence, 'pairing-pending.png') })
   await settings.page.getByLabel('Connection type').selectOption('logger-db')
   assert.equal(await settings.page.locator('#charge').textContent(), '—')
   assert.match(await settings.page.locator('#save-state').textContent(), /Unsaved/)
@@ -244,6 +284,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   }
   assert.equal(await settings.page.locator('#baths').textContent(), 'Unavailable')
   assert.equal(await settings.page.locator('#refill').textContent(), 'Unavailable')
+  if (auditEvidence) await settings.page.locator('.vessel-card').screenshot({ path: join(auditEvidence, 'stale-logger-preview.png'), animations: 'disabled' })
   assert.match(await settings.page.locator('#test-state').textContent(), /logger last wrote/)
   await settings.page.clock.fastForward(45 * 60_000)
   await settings.page.getByText(/Preview · Expired · Logger/).waitFor()
@@ -262,6 +303,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
     await settings.page.locator('#test-connection').click()
     assert.match(await settings.page.locator('#test-state').textContent(), action)
     assert.equal(await settings.page.locator('#charge').textContent(), '—')
+    if (auditEvidence && code === 'logger_unavailable') await settings.page.locator('#connection-result').screenshot({ path: join(auditEvidence, 'logger-error.png') })
   }
   await settings.page.evaluate(() => {
     window.homebridge.request = () => new Promise(resolve => { window.finishTest = resolve })
@@ -288,7 +330,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
 
 // Both layouts use the same synthetic charging run. The settings fixture
 // simulates Homebridge IPC. Dashboard reads go through HTTP.
-test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, async (t) => {
+test('first-run evidence at phone and desktop widths', { timeout: auditEvidence ? 60_000 : 30_000 }, async (t) => {
   const logger = loggerFixture(t, { rows: [] })
   let clock = fixtureTime
   const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })
@@ -306,7 +348,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
   for (const surface of ['settings', 'dashboard']) {
     const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
     if (surface === 'settings') {
-      const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 900 }
+      const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, agentToken: randomBytes(24).toString('hex'), pollIntervalSeconds: 900 }
       await page.exposeFunction('fixtureRead', async (config) => {
         const reading = state.read()
         return { ...reading, childBridge: true, siri: siriState(reading), polling: pollingPreview(reading.meta, config?.pollIntervalSeconds, clock - 3500, clock) }
@@ -373,10 +415,10 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await page.evaluate(() => window.scrollTo(0, 0))
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-      if (process.env.HARVEST_FIRST_RUN) {
+      if (process.env.HARVEST_FIRST_RUN || auditEvidence) {
         // Stop before the local connection form and Shortcut URL.
         const height = await page.locator('#health').evaluate(el => Math.ceil(el.getBoundingClientRect().bottom) + 8)
-        await page.screenshot({ path: join(repo, 'docs/images', `first-run-${surface}-${width}.png`),
+        await page.screenshot({ path: join(auditEvidence ?? join(repo, 'docs/images'), `first-run-${surface}-${width}.png`),
           fullPage: true, clip: { x: 0, y: 0, width, height } })
       }
     }

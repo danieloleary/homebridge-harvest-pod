@@ -92,6 +92,14 @@ p, h1 { margin: 0; }
 #instruments[data-status="stale"], #instruments[data-status="dead"], #instruments[data-status="unavailable"] { filter: var(--frost); }
 .message { margin: calc(var(--grid) * 2) 0 var(--grid); font-size: 14px; line-height: 1.4; text-align: center; }
 .observation { text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 425px) {
+  main { padding-inline: max(calc(var(--grid) * 2), env(safe-area-inset-left)) max(calc(var(--grid) * 2), env(safe-area-inset-right)); }
+  header, .brand { gap: calc(var(--grid) / 2); }
+  .brand { font-size: 16px; }
+  .brand img { width: 24px; height: 24px; }
+  .actions { gap: 0; }
+  .actions button { padding-inline: calc(var(--grid) / 2); white-space: nowrap; }
+}
 @media (max-height: 740px) {
   .hero { width: min(100%, 216px); }
   .freshness { margin-top: var(--grid); }
