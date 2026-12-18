@@ -1,0 +1,225 @@
+(() => {
+  const byId = id => document.getElementById(id)
+  const text = (id, value) => {
+    if (byId(id).textContent !== String(value)) byId(id).textContent = value
+  }
+  const storageKey = 'harv-glance-v1'
+  const household = /^hp-tank\+[a-f0-9]{48}$/
+  const interval = 300_000
+  const staleAfter = 900_000
+  const expiresAfter = 3600_000
+  let key = null
+  let reading = null
+  let connected = false
+  let lastAttempt = -Infinity
+  let pending
+  let generation = 0
+  let installPrompt
+
+  // Remember only the scoped credential and a minimal past tank observation.
+  // Current estimates are never restored from storage.
+  function save() {
+    try {
+      if (!key) localStorage.removeItem(storageKey)
+      else {
+        const past = reading && {
+          source: reading.source, status: reading.status, observedAt: reading.observedAt,
+          ageSeconds: reading.ageSeconds, receivedAt: reading.receivedAt,
+          percent: reading.percent, gallons: reading.gallons,
+        }
+        localStorage.setItem(storageKey, JSON.stringify({ key, past }))
+      }
+    } catch {
+      // Storage can be disabled in a browser. The current page still works.
+    }
+  }
+
+  function ageMs() {
+    if (!reading || !Number.isFinite(Date.parse(reading.observedAt))) return null
+    return Math.max(0, Date.now() - Date.parse(reading.observedAt),
+      reading.ageSeconds * 1000 + Math.max(0, Date.now() - reading.receivedAt))
+  }
+
+  function ageWords(age) {
+    if (age === null) return 'age unavailable'
+    const minutes = Math.floor(age / 60_000)
+    if (minutes < 1) return 'less than a minute ago'
+    const hours = Math.floor(minutes / 60)
+    if (hours < 1) return minutes + (minutes === 1 ? ' minute ago' : ' minutes ago')
+    const days = Math.floor(hours / 24)
+    if (days < 1) return hours + (hours === 1 ? ' hour ago' : ' hours ago')
+    return days + (days === 1 ? ' day ago' : ' days ago')
+  }
+
+  const value = number => Number.isFinite(number) ? number : '—'
+  function render() {
+    byId('login').hidden = Boolean(key)
+    byId('glance').hidden = !key
+    byId('sign-out').hidden = !key
+    if (!key) return
+
+    const age = ageMs()
+    let status = reading?.status ?? 'unavailable'
+    if (age !== null && age >= expiresAfter) status = 'dead'
+    else if (status === 'fresh' && (!connected || age === null || age > staleAfter)) status = 'stale'
+    const fresh = status === 'fresh'
+    const measured = fresh || status === 'stale'
+    const percent = measured && Number.isFinite(reading?.percent) ? reading.percent : null
+    const source = { 'logger-db': 'Logger', native: 'Native Pod' }[reading?.source] ?? ''
+    const badge = !connected ? (status === 'dead' ? 'Offline · expired' : status === 'stale' ? 'Offline · stale' : 'Offline · unavailable')
+      : { fresh: 'Fresh', stale: 'Stale', dead: 'Expired', unavailable: 'Unavailable' }[status]
+    text('status', reading ? badge : navigator.onLine ? 'Connecting' : 'Offline')
+    byId('status').dataset.status = status
+    text('age', reading ? [source, ageWords(age)].filter(Boolean).join(' · ') : '')
+    byId('instruments').dataset.status = status
+    byId('instruments').dataset.charging = String(fresh && reading.charging === true)
+    text('percent', value(percent))
+    text('gallons', measured && Number.isFinite(reading?.gallons) ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
+    byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'
+    byId('arc').setAttribute('stroke-dasharray', (percent ?? 0) + ' 100')
+
+    text('baths', value(fresh ? reading.baths : null))
+    text('showers', value(fresh ? reading.showers : null))
+    text('capacity-note', fresh && reading.confidence === 'low'
+      ? (age >= interval ? 'I may have missed some use.' : 'I’m assuming the reserve.')
+      : '')
+    const minutes = fresh ? reading.refillMinutes : null
+    text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Full' : 'About ' + minutes + ' min' : '—')
+    text('refill-detail', Number.isFinite(minutes) && minutes > 0
+      ? (reading.charging ? 'Charging now' : 'Once charging starts') : '')
+    text('message', !reading ? 'I’m waiting for a tank reading.'
+      : !connected ? 'I can’t reach the brain. My last reading may have changed.'
+      : status === 'dead' ? 'My last reading has expired.'
+      : status === 'stale' ? 'My last reading is stale. I need a fresh one for estimates.'
+      : status === 'unavailable' ? 'I can’t see the tank right now.'
+      : percent === null ? 'I don’t have a charge reading.' : '')
+    text('observed', age === null ? 'Observation time unavailable'
+      : 'Observed ' + new Date(reading.observedAt).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC'))
+  }
+
+  function signOut(message = '', removeStored = true) {
+    generation++
+    pending?.abort()
+    pending = null
+    key = null
+    reading = null
+    connected = false
+    lastAttempt = -Infinity
+    if (removeStored) save()
+    byId('key').value = ''
+    text('login-notice', message)
+    render()
+  }
+
+  async function refresh(candidate = key) {
+    if (!candidate || pending) return
+    const currentGeneration = generation
+    const controller = new AbortController()
+    pending = controller
+    lastAttempt = Date.now()
+    const timeout = setTimeout(() => controller.abort(), 10_000)
+    byId('login-form').querySelector('button').disabled = true
+    try {
+      const response = await fetch('/pwa/glance.json', {
+        headers: { Authorization: 'Bearer ' + candidate },
+        cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal,
+      })
+      if (generation !== currentGeneration) return
+      if (response.status === 401 || response.status === 403) {
+        signOut('That household key no longer opens Harv. Ask for a new one.')
+        return
+      }
+      if (response.status === 429 && !key) {
+        text('login-notice', 'Too many attempts. Try again in a minute.')
+        return
+      }
+      if (!response.ok) throw new Error('Read unavailable')
+      const next = await response.json()
+      if (generation !== currentGeneration) return
+      if (!['fresh', 'stale', 'dead', 'unavailable'].includes(next.status)) throw new Error('Invalid reading')
+      key = candidate
+      reading = { ...next, receivedAt: Date.now() }
+      connected = true
+      byId('key').value = ''
+      text('login-notice', '')
+      save()
+    } catch {
+      if (generation !== currentGeneration) return
+      connected = false
+      if (!key) text('login-notice', 'I can’t connect right now. Check your network and try again.')
+    } finally {
+      clearTimeout(timeout)
+      if (pending === controller) pending = null
+      byId('login-form').querySelector('button').disabled = false
+      render()
+    }
+  }
+
+  function tick() {
+    render()
+    if (key && navigator.onLine && !document.hidden && Date.now() - lastAttempt >= interval) refresh()
+  }
+
+  byId('login-form').addEventListener('submit', event => {
+    event.preventDefault()
+    const candidate = byId('key').value.trim()
+    if (!household.test(candidate)) {
+      text('login-notice', 'Enter a household key from Homebridge settings.')
+      return
+    }
+    refresh(candidate)
+  })
+  byId('sign-out').addEventListener('click', () => signOut())
+  window.addEventListener('offline', () => { connected = false; pending?.abort(); render() })
+  window.addEventListener('online', tick)
+  document.addEventListener('visibilitychange', tick)
+  window.addEventListener('storage', event => {
+    // Signing out or switching credentials in another tab removes this view.
+    if (event.key === storageKey || event.key === null) {
+      try {
+        const stored = event.newValue && JSON.parse(event.newValue)
+        if (stored?.key !== key) signOut('', false)
+      } catch {
+        signOut('', false)
+      }
+    }
+  })
+
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault()
+    installPrompt = event
+  })
+  byId('transport-note').hidden = window.isSecureContext
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone
+  byId('install').hidden = Boolean(standalone)
+  byId('install').addEventListener('click', async () => {
+    if (installPrompt) {
+      await installPrompt.prompt()
+      installPrompt = null
+    } else {
+      byId('install-help').hidden = false
+      text('install-help', window.isSecureContext
+        ? 'In Safari, use Share → Add to Home Screen. In other browsers, look for Install app in the menu.'
+        : 'Use a trusted HTTPS address for offline installation. This LAN HTTP page can show readings while connected.')
+    }
+  })
+  window.addEventListener('appinstalled', () => { byId('install').hidden = true })
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('/pwa/sw.js').catch(() => {
+      byId('install-help').hidden = false
+      text('install-help', 'Offline installation is unavailable in this browser.')
+    })
+  }
+
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey))
+    if (household.test(stored?.key)) {
+      key = stored.key
+      reading = stored.past
+    }
+  } catch {
+    // A blocked or invalid stored value starts with a clean sign-in.
+  }
+  tick()
+  setInterval(tick, 1000)
+})()

@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
+import { join } from 'node:path'
+import test from 'node:test'
+import { chromium, webkit } from 'playwright'
+import { podState, transportFor } from '../packages/core/index.mjs'
+import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
+import { localHttpServer } from '../packages/homebridge/http.mjs'
+import { fixtureTime, loggerFixture, scratch } from './support.mjs'
+
+const executablePath = process.env.HARVEST_CHROMIUM
+const browserName = process.env.HARVEST_UI_BROWSER ?? (executablePath ? 'chromium' : 'webkit')
+const minute = 60_000
+
+test('Harv installs its shell, shows the shared estimates and ages offline until expiry', { timeout: 45_000 }, async t => {
+  const storagePath = scratch(t)
+  const keys = openHouseholdKeys(storagePath)
+  t.after(() => keys.close())
+  const { id, key } = keys.generate('Synthetic PWA')
+  const owner = randomBytes(24).toString('hex')
+  const rows = [
+    { time: fixtureTime - 10 * minute, charge: 55, gallons: 110, power: 1500 },
+    { time: fixtureTime - 5 * minute, charge: 61, gallons: 122, power: 1500 },
+    { time: fixtureTime, charge: 68, gallons: 136, power: 1500 },
+  ]
+  let now = fixtureTime + 10_000
+  const { path } = loggerFixture(t, { rows })
+  const state = podState(transportFor({ dbPath: path }), { now: () => now })
+  await state.refresh()
+  const expected = state.read().answers
+  assert.ok(expected.time_to_full.minutes_to_full > 0)
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: owner }, undefined, { storagePath })
+  await once(app, 'listening')
+  t.after(() => new Promise(resolve => { app.close(resolve); app.closeAllConnections() }))
+  let requests = 0
+  app.on('request', request => { if (request.url === '/pwa/glance.json') requests++ })
+  const engine = browserName === 'chromium' ? chromium : webkit
+  const context = await engine.launchPersistentContext(scratch(t), {
+    ...(browserName === 'chromium' && { executablePath }),
+    viewport: { width: 390, height: 844 }, timezoneId: 'UTC',
+    colorScheme: 'light', reducedMotion: 'reduce',
+  })
+  t.after(() => context.close())
+  t.diagnostic(`Browser: ${browserName} ${context.browser()?.version() ?? 'persistent context'}`)
+  const page = context.pages()[0]
+  page.setDefaultTimeout(8_000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.clock.install({ time: new Date(now) })
+  await page.goto('http://127.0.0.1:' + app.address().port + '/pwa/')
+  assert.equal(await page.title(), 'Harv · Thermal Battery')
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+  assert.equal(await page.evaluate(() => navigator.serviceWorker.controller.scriptURL.endsWith('/pwa/sw.js')), true)
+  if (browserName === 'chromium') {
+    const cdp = await context.newCDPSession(page)
+    const manifest = await cdp.send('Page.getAppManifest')
+    assert.deepEqual(manifest.errors, [])
+    const installability = await cdp.send('Page.getInstallabilityErrors')
+    assert.deepEqual(installability.installabilityErrors, [])
+  }
+
+  async function connect(value) {
+    try {
+      await page.getByLabel('Household key').fill(value)
+      await page.getByRole('button', { name: 'Connect', exact: true }).click()
+    } catch (error) {
+      throw new Error(error.message.replaceAll(value, '[redacted]'))
+    }
+  }
+  async function screenshot(name) {
+    if (!process.env.HARVEST_PWA_SCREENSHOTS) return
+    await page.evaluate(() => {
+      const label = document.createElement('p')
+      label.id = 'fixture-label'
+      label.className = 'hint'
+      label.textContent = 'Synthetic fixture'
+      document.querySelector('header').after(label)
+    })
+    await page.screenshot({ path: join(process.env.HARVEST_PWA_SCREENSHOTS, name + '.png') })
+    await page.locator('#fixture-label').evaluate(el => el.remove())
+  }
+
+  await connect(owner)
+  await page.getByText('Enter a household key from Homebridge settings.').waitFor()
+  assert.equal(requests, 0)
+  await connect(key)
+  await page.getByText('Fresh', { exact: true }).waitFor()
+  assert.equal(await page.locator('#percent').textContent(), '68')
+  assert.equal(await page.locator('#showers').textContent(), String(expected.showers_available.showers_available))
+  assert.equal(await page.locator('#baths').textContent(), String(expected.showers_available.baths_available))
+  assert.equal(await page.locator('#refill').textContent(), 'About ' + expected.time_to_full.minutes_to_full + ' min')
+  assert.equal(await page.locator('#refill-detail').textContent(), 'Charging now')
+  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '68 100')
+  assert.equal(await page.locator('#harv').getAttribute('data-level'), 'mostly')
+  assert.equal(await page.locator('#observed').textContent(), 'Observed 2026-01-01 12:00:00 UTC')
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+  assert.ok(await page.locator('#observed').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
+  const cache = await page.evaluate(async () => {
+    const shell = await caches.open('harv-glance-v1')
+    return (await shell.keys()).map(request => new URL(request.url).pathname)
+  })
+  assert.ok(cache.includes('/pwa/'))
+  assert.ok(!cache.includes('/pwa/glance.json'))
+  assert.equal(requests, 1)
+  await screenshot('pwa-15-fresh')
+
+  await page.clock.fastForward(299_000)
+  assert.equal(requests, 1)
+  now += 300_000
+  await page.clock.fastForward(2_000)
+  await page.getByText(/5 minutes ago/).waitFor()
+  await page.waitForFunction(() => document.querySelector('#capacity-note').textContent.includes('missed'))
+  assert.equal(requests, 2)
+  assert.equal(await page.locator('#observed').textContent(), 'Observed 2026-01-01 12:00:00 UTC')
+
+  await context.setOffline(true)
+  await page.getByText('Offline · stale', { exact: true }).waitFor()
+  await page.reload()
+  await page.getByText('Offline · stale', { exact: true }).waitFor()
+  assert.equal(await page.locator('#percent').textContent(), '68')
+  assert.equal(await page.locator('#baths').textContent(), '—')
+  assert.equal(await page.locator('#showers').textContent(), '—')
+  assert.equal(await page.locator('#refill').textContent(), '—')
+  assert.equal(await page.locator('#instruments').evaluate(el => getComputedStyle(el).filter), 'saturate(0.2) opacity(0.55)')
+  await page.clock.fastForward(13 * minute)
+  await page.getByText(/18 minutes ago/).waitFor()
+  await screenshot('pwa-15-offline')
+  await page.clock.fastForward(42 * minute)
+  await page.getByText('Offline · expired', { exact: true }).waitFor()
+  assert.equal(await page.locator('#percent').textContent(), '—')
+  assert.equal(await page.locator('#harv').getAttribute('data-level'), 'unknown')
+  assert.equal(requests, 2)
+
+  keys.revoke(id)
+  await context.setOffline(false)
+  // Browser network emulation can leave navigator.onLine true after an
+  // offline reload. Allow the normal five-minute cached-read cadence.
+  await page.clock.fastForward(301_000)
+  await page.getByText(/That household key no longer opens Harv/).waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('harv-glance-v1') === null), true)
+  assert.equal(await page.locator('#glance').isHidden(), true)
+  assert.deepEqual(errors, [])
+  const freshKey = keys.generate('Synthetic replacement').key
+  await connect(freshKey)
+  await page.locator('#glance').waitFor()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  assert.equal(await page.evaluate(() => localStorage.getItem('harv-glance-v1') === null), true)
+  assert.equal(await page.getByLabel('Household key').inputValue(), '')
+})
