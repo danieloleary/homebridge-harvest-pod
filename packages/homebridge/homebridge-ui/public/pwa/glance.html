@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F4EF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Harv">
+  <title>Harv · Thermal Battery</title>
+  <link rel="manifest" href="/pwa/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/pwa/icon-192.png">
+  <link rel="icon" href="/pwa/icon-192.png">
+  <link rel="stylesheet" href="/pwa/tokens.css">
+  <link rel="stylesheet" href="/pwa/glance.css">
+  <script defer src="/pwa/glance.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><img src="/pwa/icon-192.png" alt="" width="36" height="36">Harv</div>
+      <div class="actions">
+        <button type="button" id="install">Add to Home Screen</button>
+        <button type="button" id="sign-out" hidden>Sign out</button>
+      </div>
+    </header>
+    <p id="install-help" class="hint" hidden></p>
+    <section id="login" class="login card">
+      <h1>Meet your hot water.</h1>
+      <p>Ask your household for a Harv key from Homebridge settings.</p>
+      <form id="login-form">
+        <label for="key">Household key</label>
+        <input id="key" type="password" required autocomplete="off" autocapitalize="none" spellcheck="false">
+        <button class="primary" type="submit">Connect</button>
+      </form>
+      <p class="hint">This device remembers your key and last tank reading. Sign out to remove both.</p>
+      <p id="transport-note" class="hint" hidden>LAN HTTP sends keys in clear text. Use a trusted local network.</p>
+      <p id="login-notice" role="status"></p>
+    </section>
+    <section id="glance" hidden>
+      <div class="freshness" role="status">
+        <span id="status" class="status">Connecting</span>
+        <span id="age"></span>
+      </div>
+      <h1 class="label">Thermal Battery</h1>
+      <div id="instruments" data-status="unavailable">
+        <div class="hero">
+          <svg class="arc" viewBox="0 0 280 280" aria-hidden="true">
+            <path class="track" d="M 45 219 A 124 124 0 1 1 235 219" pathLength="100"/>
+            <path id="arc" d="M 45 219 A 124 124 0 1 1 235 219" pathLength="100" stroke-dasharray="0 100"/>
+          </svg>
+          <div id="harv" class="harv" data-level="unknown" aria-hidden="true"></div>
+        </div>
+        <div class="readout"><span id="percent">—</span><span class="unit">%</span></div>
+        <p id="gallons" class="gallons">—</p>
+        <section class="capacity card" aria-label="Estimated hot water available">
+          <p class="label">Estimated above reserve</p>
+          <div class="alternatives">
+            <div class="use">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 28h28v5a7 7 0 0 1-7 7H17a7 7 0 0 1-7-7zM8 28h32M15 40l-2 4m20-4 2 4M13 28V12a5 5 0 0 1 10 0v2m-3 0h6"/></svg>
+              <span id="baths" class="count">—</span><span>shared baths</span>
+            </div>
+            <span class="or">or</span>
+            <div class="use">
+              <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 40V13a7 7 0 0 1 7-7h7v8M15 21a7 7 0 0 1 14 0zM16 26l-2 4m8-4v5m6-5 2 4m-13 5-2 4m8-4v5m6-5 2 4"/></svg>
+              <span id="showers" class="count">—</span><span>showers</span>
+            </div>
+          </div>
+          <p class="hint" id="capacity-note"></p>
+        </section>
+        <section class="refill card" aria-label="Refill estimate">
+          <div><p class="label">Refill to full</p><p id="refill">—</p></div>
+          <span id="refill-detail"></span>
+        </section>
+      </div>
+      <p id="message" class="message" role="status"></p>
+      <p id="observed" class="observation"></p>
+    </section>
+    <noscript>Harv needs JavaScript to show tank readings.</noscript>
+  </main>
+</body>
+</html>
