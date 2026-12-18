@@ -1,9 +1,7 @@
 # Harvest Pod MCP tool catalog
 
 **Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
-
 ## Ask (state and history)
-
 1. **tank_state**: charge, equivalent gallons, temperatures and readiness for a supplied plan.
 2. **hot_water_now**: mixed hot water temperature and measured flow.
 3. **heat_pump_state**: run state, power draw and observed runtime.
@@ -13,8 +11,8 @@
 7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
 9. **schedule_read** reports observed rate and firmware when available. Schedule intervals and reserve return null. A reserve used in a hot water estimate does not establish the current app setting.
+9. **schedule_read** returns `availability: partial` with a rate selector and `unavailable` without one. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
-
 Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
 for the primary measurement or estimate. Available answers can have partial
@@ -29,14 +27,17 @@ history could not be read. Even covered intervals are sampled estimates.
 `heat_pump_state` speaks the observed runtime and its coverage when available,
 with UTC midnight as the default start. Supply both timestamps for a custom
 period. Native metadata receipts are null until the endpoint has been checked.
-
+For metric answers use `tank_state.equivalentLiters`, `capacityEquivalentLiters`,
+`equivalentAtCelsius`, `tank_temp_c` and `hot_water_temp_c`, or
+`hot_water_now.temperatureC` and `litersPerMinute`. Each US gallon is
+3.785411784 liters. Metric fields round to three decimals, share the source
+age and preserve missing values as null. Keep the original safety assessment.
 For `tank_state`, compare `planned_gal` with `gallons_above_reserve` through
 `enough_for_plan`. A missing plan or missing fresh gallons yields null.
 Both tank and capacity answers give `confidence` in that budget. It is
 `moderate` for a known reserve and a reading under five minutes old,
 `low` for an assumed reserve or older fresh sample, and `unavailable`
 without fresh gallons. Counts use the same budget.
-
 Temperature guidance in `tank_state` and `hot_water_now` pairs a **140 °F
 storage floor** for Legionella control (stored hot water stays above it)
 with a **120 °F scald ceiling** at fixtures for mixed water. The structured
@@ -46,9 +47,7 @@ because it reports the mixed sensor. `pump_status` distinguishes running,
 idle, stale, and unavailable. Read-only reserve logic estimates volume and
 must never advise or issue changes to the Pod, thermostat, or Homebridge.
 [Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
-
 The Ask section also includes five tools for the owner's hot water questions.
-
 - **showers_available** estimates full showers and shared baths as alternative
   uses of the same gallons above reserve. Each shared bath counts as one
   fill. The defaults are 30 equivalent gallons per shared bath (`galPerBath`)
@@ -80,7 +79,6 @@ The Ask section also includes five tools for the owner's hot water questions.
   losses. The tool reports when the cheap window is already open or when
   the reading or evening history is insufficient. The same answer appears
   in `/state.json` and at `/sentence?question=will_it_last`.
-
 - **time_to_full** treats an unrounded charge of at least 98 percent as full.
   Otherwise it subtracts current equivalent gallons from capacity and divides
   the deficit by the measured refill rate. In **tank_state**, `exactPercent`
@@ -94,15 +92,12 @@ The Ask section also includes five tools for the owner's hot water questions.
   the charging time alone. Missing evidence or a reading over 15 minutes
   old withholds the estimate. Also available in `/state.json` and at
   `/sentence?question=time_to_full`.
-
 The current-reading tools share the source observation time, age, and
 `fresh`, `stale`, `dead`, or `unavailable` status. At one hour old
 the last observation has expired. `system_health` includes each native
 metadata endpoint's last check, last successful receipt, and current failure.
 [Reading contract](API-CENSUS.md#plugin-reading-contract)
-
 ### Family plans and history
-
 - `guests_tonight` takes a positive whole `showers` count, optional whole shared
   `baths` and optional `extraGallons` for dishes or other uses. Omitted extras
   are zero. Use the household's per-use estimates. Count showers, not people.
@@ -115,14 +110,10 @@ metadata endpoint's last check, last successful receipt, and current failure.
 - `leak_watch` checks a supplied `from` and `to` once. Even a trickle counts.
   A missing reading, zero or gap of at least 7.5 minutes breaks a span.
   A single positive sample spans zero seconds. This cannot diagnose leaks.
-
 History tools keep current source freshness separate from historical coverage.
 See the [question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS.md) for fixture evidence.
-
 The remaining numbered cases are roadmap questions. They are absent from `tools/list`.
-
 ## Understand (analytics from the measured truth library)
-
 11. **recovery_grade**: the season's morning recovery score against the climate baseline.
 12. **coast_grade**: peak-window glide performance, degrees lost across the window versus plan.
 13. **free_cooling_share**: ventilator hours versus compressor hours (paired ecobee, logger mode).
@@ -131,25 +122,18 @@ The remaining numbered cases are roadmap questions. They are absent from `tools/
 16. **anomaly_scan**: long runs, odd flows, sensor disagreement flags (the multi-voice humidity rule).
 17. **carbon_mix**: run timing weighted by grid carbon intensity, estimated.
 18. **what_if**: simulate a room-temperature target or schedule change against logged history.
-
 ## Watch (agent standing jobs)
-
 19. **away_watch**: arm and check the empty-house watch; hot-water flow while away is a leak alarm.
 20. **morning_brief**: the daily one-line thermal brief, written for the owner's agent to deliver.
 21. **drift_check**: firmware and API shape drift versus the pinned fixtures (the maintenance lane, exposed as a tool).
 22. **freeze_guard**: before a cold night, charge plan plus recovery risk, stated plainly.
 23. **guest_ready**: can the tank cover N guests tonight and tomorrow morning, and when should it charge to be sure.
-
 ## Act (gated: opt-in, safety-reviewed, later)
-
 24. **boost_hot_water**: request a charge cycle ahead of demand (guests arriving, early morning).
 25. **set_reserve**: adjust the hot water reserve within owner-set bounds.
-
 ## What humans actually say
-
 The table maps owner questions to shipped Ask tools and proposed capabilities.
 Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each original Ask case.
-
 | Human says | Tool |
 |---|---|
 | "What's the hot water?" / "How much hot water is there?" / "Can we all shower tonight?" | tank_state |
@@ -172,11 +156,8 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "Can we fit two showers and a shared bath tonight?" | guests_tonight |
 | "Can I run a wash with this much hot water?" | laundry_ok |
 | "Did hot water keep flowing while we were out?" | leak_watch |
-
 ### Proposed questions (unavailable)
-
 | Human says | Proposed capability |
-|---|---|
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |
@@ -192,5 +173,4 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "Six guests this weekend. Will the hot water hold?" | guest_ready |
 | "Heat extra water before everyone gets home." | boost_hot_water |
 | "Keep more hot water in reserve from now on." | set_reserve |
-
 *Catalog owner: Muse, for O'Leary Good, LLC. Companion: HARVEST-POD-MASTER-PLAN.md v2, HARVEST-POD-DESIGN.md.*

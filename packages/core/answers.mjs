@@ -9,6 +9,9 @@ import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE
 const DEFAULT_GALLONS_PER_SHOWER = 10
 
 const round = (value, places) => Number(value.toFixed(places))
+// Display equivalents only. Safety and budget comparisons use the original readings.
+export const liters = gallons => Number.isFinite(gallons) ? round(gallons * 3.785411784, 3) : null
+export const celsius = degreesF => Number.isFinite(degreesF) ? round((degreesF - 32) * 5 / 9, 3) : null
 const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC', timeZoneName: 'short' })
 const availability = (value) => value === null ? 'unavailable' : 'available'
 
@@ -164,7 +167,10 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
       ...tank, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
       sentence: sentence.join(' '),
       availability: availability(tank?.percent ?? tank?.equivalentGallons ?? null),
-      equivalentAtFahrenheit: 110,
+      equivalentAtFahrenheit: 110, equivalentAtCelsius: celsius(110),
+      equivalentLiters: liters(tank?.equivalentGallons),
+      capacityEquivalentLiters: liters(tank?.capacityEquivalentGallons),
+      tank_temp_c: celsius(tankF), hot_water_temp_c: celsius(mixedF),
       tank_temp_f: tankF,
       hot_water_temp_f: mixedF,
       temperature_safety: safety,

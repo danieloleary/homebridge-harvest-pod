@@ -14,13 +14,14 @@ const quantity = description => ({ type: ['number', 'null'], description })
 const seconds = quantity('Seconds')
 const minutes = quantity('Minutes')
 const gallons = quantity('US gallons equivalent at 110 °F')
+const liters = quantity('Liters equivalent at 110 °F (about 43.33 °C)')
+const celsius = quantity('Degrees Celsius')
 const flow = quantity('US gallons per minute')
 const temperature = quantity('Degrees Fahrenheit')
 const percent = quantity('Percent')
 const count = { type: ['integer', 'null'], minimum: 0 }
 const answer = {
-  availability: { type: 'string', enum: ['available', 'unavailable'],
-    description: 'Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason.' },
+  availability: { type: 'string', enum: ['available', 'unavailable'] },
   sentence: string,
 }
 const budget = {
@@ -40,7 +41,7 @@ const shower = {
 const window = { cheap_window_starts_at: timestamp, cheap_window_open: flag, assumed_rate_plan: string, reason: text }
 const range = { from: timestamp, to: timestamp }
 const failure = nullable(record({ code: string, message: string }))
-const metadataReceipt = nullable(record({ checkedAt: timestamp, observedAt: nullable(timestamp), failure }))
+const metadataReceipt = record({ checkedAt: timestamp, observedAt: nullable(timestamp), failure })
 const temperatureSafety = record({
   storage_floor_f: temperature, delivery_ceiling_f: temperature,
   tank_at_or_below_floor: flag, mixed_above_ceiling: flag, sentence: string,
@@ -61,10 +62,13 @@ const payloads = {
   tank_state: {
     ...budget, confidence, planned_gal: gallons, enough_for_plan: flag, percent, exactPercent: percent,
     equivalentGallons: gallons, capacityEquivalentGallons: gallons, capacitySource: text, trend: text,
+    equivalentLiters: liters, capacityEquivalentLiters: liters, equivalentAtCelsius: celsius,
+    tank_temp_c: celsius, hot_water_temp_c: celsius,
     equivalentAtFahrenheit: temperature, tank_temp_f: temperature, hot_water_temp_f: temperature,
     temperature_safety: temperatureSafety,
   },
   hot_water_now: {
+    temperatureC: celsius, litersPerMinute: quantity('Liters per minute'),
     temperatureF: temperature, active: flag, gallonsPerMinute: flow,
     temperature_safety: temperatureSafety, shower_in_progress: record({ ...answer, ...shower }),
   },
@@ -74,7 +78,7 @@ const payloads = {
   },
   house_calls: { call: text, heatRequested: flag, tankDeliveringHeat: flag, heatPumpRunning: flag, coolingApparentVA: quantity('Volt-amperes') },
   last_night_recovery: {
-    reason: string, date: string, rooms: list(record({ room: { ...string, description: 'Room label from the paired export, as data.' }, observedAt: timestamp, ageSeconds: seconds,
+    reason: string, date: string, rooms: list(record({ room: string, observedAt: timestamp, ageSeconds: seconds,
       targetF: temperature, actualF: temperature, differenceF: temperature, metTarget: flag })),
   },
   energy_report: { reason: string },
@@ -83,7 +87,7 @@ const payloads = {
     windows: list(record({ window: string, cost, kwh })),
   },
   flow_events: {
-    ...range, reason: string, method: string, samples: count, coveredSeconds: seconds, requestedSeconds: seconds,
+    ...range, reason: string, method: string, samples: count,
     events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
       samples: count, partial: flag, classification: text })),
   },
@@ -131,10 +135,10 @@ export function unitsFor(name) {
 
 export function outputSchema(name) {
   const common = {
-    ...answer, source: { ...text, description: 'Source of the readings.' },
-    observedAt: { ...nullable(timestamp), description: 'Source observation time, not the time of this call. Paired reports have individual evidence times.' },
-    ageSeconds: { ...seconds, description: 'Seconds' },
-    status: { type: 'string', description: 'Source freshness: fresh up to 15 minutes, stale over 15 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.', enum: ['fresh', 'stale', 'dead', 'unavailable', 'historical'] },
+    ...answer,
+    ...(name === 'schedule_read' && { availability: { enum: ['partial', 'unavailable'] } }),
+    source: text, observedAt: nullable(timestamp), ageSeconds: seconds,
+    status: { enum: ['fresh', 'stale', 'dead', 'unavailable', 'historical'] },
     units: { type: 'object', const: unitsFor(name) },
   }
   const fields = payloads[name]
