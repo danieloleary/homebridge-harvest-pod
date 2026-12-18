@@ -8,7 +8,7 @@
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 
-Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
 
 **The unofficial UI for Harvest: HARV.**
 
@@ -30,7 +30,7 @@ or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.3) ·
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.5) ·
 [Release procedure](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist)
 
 ## Setup
@@ -61,6 +61,11 @@ with it. If a check is running, failed or was interrupted by a restart,
 I wait before trying again. If I can't check the clock, I skip the read.
 Separate Homebridge storage directories have independent clocks.
 
+Intervals of 900 seconds or longer are unsuitable for continuous HomeKit
+availability. Even a shorter interval can exceed freshness when the source
+is already delayed, a read takes time, or failures trigger retries. Advanced
+settings shows the source deadline and estimates lag, read time and retry
+delays from Test Connection, starting from the configured base interval.
 Past 15 minutes, HomeKit reports a fault and the dashboard shows **Stale**.
 At one hour the dashboard shows **Expired** and hides the readings.
 [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)

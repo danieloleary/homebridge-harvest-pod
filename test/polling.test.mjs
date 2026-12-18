@@ -5,7 +5,9 @@ import test from 'node:test'
 import { FRESHNESS_MS, podState } from '../packages/core/index.mjs'
 import { mapNative } from '../packages/core/model.mjs'
 import { startPolling } from '../packages/homebridge/index.mjs'
-import { fixtureTime } from './support.mjs'
+import { fixtureTime, loggerFixture, scratch } from './support.mjs'
+import { pollingPreview } from '../packages/homebridge/polling.mjs'
+import { previewHandler } from '../packages/homebridge/homebridge-ui/reads.mjs'
 
 test('polling schema keeps the accepted range and explains the freshness gap', () => {
   const schema = JSON.parse(readFileSync(new URL('../packages/homebridge/config.schema.json', import.meta.url), 'utf8'))
@@ -13,7 +15,8 @@ test('polling schema keeps the accepted range and explains the freshness gap', (
   assert.deepEqual({ type, interval, minimum, maximum }, { type: 'integer', interval: 300, minimum: 300, maximum: 3600 })
   assert.match(description, /5-minute default \(300 seconds\)/)
   assert.match(description, /more than 15 minutes past its source timestamp/)
-  assert.match(description, /900 seconds or longer, HomeKit may show No Response/)
+  assert.match(description, /900 seconds or longer, the interval is unsuitable for continuous HomeKit availability/)
+  assert.match(description, /source lag, read time or retry delays/)
   assert.match(description, /goes stale in UTC/)
 })
 
@@ -135,4 +138,84 @@ test('an expiry failure during a slow poll shares that poll’s next attempt', a
   assert.equal(refresh.mock.callCount(), 2)
   t.mock.timers.tick(1)
   assert.equal(refresh.mock.callCount(), 3)
+})
+
+
+test('preview timing includes source lag, read duration, base cadence and retry', async (t) => {
+  const observedAt = new Date(fixtureTime).toISOString()
+  const logger = loggerFixture(t)
+  const preview = await previewHandler(() => fixtureTime + 240_500)({ dbPath: logger.path, pollIntervalSeconds: 660 })
+  assert.equal(preview.meta.status, 'fresh')
+  assert.deepEqual(preview.polling, {
+    intervalSeconds: 660, sourceLagMs: 240_500, readDurationMs: 0,
+    nextDelaySeconds: 660, retryDelaySeconds: 1320,
+  })
+  const timing = (status, seconds) => pollingPreview({ status, observedAt }, seconds, fixtureTime + 237_000, fixtureTime + 240_500)
+  assert.deepEqual(timing('fresh', 660), { ...preview.polling, readDurationMs: 3500 })
+  assert.deepEqual(timing('stale', 660), timing('fresh', 660))
+  assert.deepEqual(timing('dead', 1800), {
+    intervalSeconds: 1800, sourceLagMs: 240_500, readDurationMs: 3500,
+    nextDelaySeconds: 3600, retryDelaySeconds: 3600,
+  })
+  const missing = await previewHandler(() => fixtureTime)({ dbPath: scratch(t) + '/absent.db' })
+  assert.equal(missing.meta.status, 'unavailable')
+  assert.deepEqual(missing.polling, {
+    intervalSeconds: 300, sourceLagMs: null, readDurationMs: 0,
+    nextDelaySeconds: 600, retryDelaySeconds: 1200,
+  })
+})
+
+test('source return to fresh publication is measured under stale, expired and capped failure cadence', async (t) => {
+  const cases = [
+    { status: 'stale', initialAge: FRESHNESS_MS + 1, waits: [], delay: 300 },
+    { status: 'dead', initialAge: 3600_000, waits: [], delay: 600 },
+    { status: 'unavailable', initialAge: null, waits: [600, 1200, 2400], delay: 3600 },
+  ]
+  for (const { status, initialAge, waits, delay } of cases) {
+    await t.test(status, async (t) => {
+      t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: fixtureTime })
+      const sample = time => mapNative({ snapshot: { TS: time, SOC: 0 } }, null)
+      let returned = false
+      const latest = t.mock.fn(async () => {
+        if (!returned) return initialAge === null ? null : sample(fixtureTime - initialAge)
+        const observation = sample(Date.now())
+        await new Promise(resolve => setTimeout(resolve, 2000))
+        return observation
+      })
+      const state = podState({ source: 'native', latest })
+      const update = t.mock.fn(() => state.read().meta.status)
+      t.after(startPolling(state, update, 300))
+      await nextTurn()
+      assert.equal(update.mock.calls.at(-1).result, status)
+      for (const seconds of waits) {
+        t.mock.timers.tick(seconds * 1000)
+        await nextTurn()
+        assert.equal(update.mock.calls.at(-1).result, status)
+      }
+      const calls = latest.mock.callCount()
+      t.mock.timers.tick(1000)
+      returned = true
+      const returnedAt = Date.now()
+      t.mock.timers.tick((delay - 1) * 1000 - 1)
+      assert.equal(latest.mock.callCount(), calls)
+      t.mock.timers.tick(1)
+      assert.equal(latest.mock.callCount(), calls + 1)
+      t.mock.timers.tick(1999)
+      assert.equal(state.read().meta.status === 'fresh', false)
+      t.mock.timers.tick(1)
+      await nextTurn()
+      assert.equal(update.mock.calls.at(-1).result, 'fresh')
+      assert.equal(state.read().meta.ageSeconds, 2)
+      const recoveryMs = Date.now() - returnedAt
+      assert.equal(recoveryMs, (delay + 1) * 1000)
+      t.diagnostic(`Source return to fresh publication: ${recoveryMs / 1000} s (including 2 s read).`)
+      t.mock.timers.tick(299_999)
+      assert.equal(latest.mock.callCount(), calls + 1)
+      t.mock.timers.tick(1)
+      assert.equal(latest.mock.callCount(), calls + 2)
+      t.mock.timers.tick(2000)
+      await nextTurn()
+      assert.equal(update.mock.calls.at(-1).result, 'fresh')
+    })
+  }
 })
