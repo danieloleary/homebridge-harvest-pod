@@ -1,6 +1,7 @@
 ---
 title: "Harvest Pod engineering reports | Harv"
 description: "Find dated engineering reports for Harvest Pod for Homebridge, including fixture evidence, fixes and open verification work."
+---
 
 # Engineering reports
 These reports record individual builds and experiments. For setup, use the
@@ -23,6 +24,8 @@ scope of each check.
 - [HARDEN-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HARDEN-15-REPORT.md)
 - [PWA-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PWA-15-REPORT.md)
 ## Current candidate
+
+- [FIX-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/FIX-16-REPORT.md)
 - [POLISH-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLISH-16-REPORT.md)
 ## v1.5.6 base evidence
 - [TELEMETRY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TELEMETRY-15-REPORT.md)

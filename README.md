@@ -4,27 +4,36 @@
 
 <h1 align="center">Harvest Pod for Homebridge</h1>
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
-<p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
+
 Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
+
 **The unofficial UI for Harvest: HARV.**
+
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
+
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos illustrate synthetic readings. Keep your Pod address and keys private.
+
 **Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 [Build a synthetic ChatGPT Site or Muse Space](docs/CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
 Household enrollment is closed. Your real Pod can be used locally.
+
 [Your household’s privacy](docs/PRIVACY.md) ·
 [Owner guides and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
+
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
-*Your thermal battery, beautifully visible. Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md).*
+
+*Your thermal battery, beautifully visible. Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
+
 See your stored heat in Homebridge and Apple Home, or ask your local agent
 how much hot water is left. Harv reads your Harvest Pod without changing
 its settings or the thermostat.
+
 [Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/) ·
 [Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
-*Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
+
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod. It
 shows thermal battery charge, hot water temperature and heating system status
 in Apple Home (HomeKit), a local dashboard and local agents through the Model
@@ -104,9 +113,12 @@ To limit SD card writes, I save a batch after 12 readings or on the next
 new reading after an hour. I also save pending readings on a normal shutdown.
 A sudden power loss can lose the pending batch. Asking a history question
 doesn't trigger a Pod read or flush the batch.
+
 ## What Harv sends to Apple Home
+
 Put the accessories in a room called **Harvest**. If Home offers **Add to
 Favorites**, put Thermal Battery first. Home chooses which services appear.
+
 | Suggested order | Accessory | Shows |
 | --- | --- | --- |
 | 1 | Thermal Battery | Charge percent. Low below 25%. |
@@ -115,6 +127,7 @@ Favorites**, put Thermal Battery first. Home chooses which services appear.
 | 4 | Water Flow | Measured flow on a valve. |
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state on a status switch. |
+
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured
 state. When a source observation is more than 15 minutes old, HomeKit reports
