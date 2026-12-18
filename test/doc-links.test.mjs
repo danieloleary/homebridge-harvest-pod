@@ -24,6 +24,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     '[Guide][guide].',
     '[guide]: ' + siteUrl + '/nested/guide.html#caf%C3%A9--recovery',
     '<img src="docs/image.svg" alt="Illustration">',
+    '[Discussions](' + repoUrl + '/discussions).',
     '[Issues](' + repoUrl + '/issues).',
     '[Releases](' + repoUrl + '/releases).',
     '[Release notes](' + repoUrl + '/releases/tag/v1.2.3).',
@@ -47,7 +48,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     'docs/llms.txt', 'packages/fake-pod/README.md',
   ]) write(path)
   write('EXAMPLE-REPORT.md', '[Source](' + repoUrl + '/tree/v1.2.3)')
-  assert.deepEqual(checkDocLinks(root), { checked: 12, problems: [] })
+  assert.deepEqual(checkDocLinks(root), { checked: 13, problems: [] })
   write('EXAMPLE-REPORT.md', '[Retired section](README.md#faq)')
 
   write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#homebridge-onboarding\n')

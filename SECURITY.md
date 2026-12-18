@@ -18,16 +18,32 @@ maintainer privately which kind of credential was involved.
 
 ## Trust boundaries
 
-- **Owner-local.** The plugin runs in the owner's Homebridge child bridge.
-  Keep the Pod and optional HTTP listener on a trusted local network. The
-  listener defaults to loopback. Paired HomeKit clients receive telemetry
-  through Homebridge.
-- **Token-gated.** The owner access key unlocks MCP and dashboard telemetry.
-  Household keys are separately revocable in Homebridge settings and open
-  only `GET /tank.json`. Static dashboard assets and presentation metadata
-  are available before unlock. HTTP carries the keys and readings in clear
-  text. [Discovery, authorization, rate limits, and query audit](docs/CONNECT-YOUR-AGENT.md#local-access-and-key-rotation)
-- **Read-only to the Pod.** Native Pod uses local GET requests to read
-  telemetry. Segmented network reads a local SQLite logger snapshot in
-  read-only mode. HomeKit controls reflect measured state and writes snap
-  back to that state. Neither transport can send control commands to the Pod.
+Local HTTP access starts disabled. With **Enable local access** on and a
+valid owner key, the child bridge binds to localhost (`127.0.0.1:8932`)
+by default. Use the numeric URL. The listener accepts only IPv4 loopback
+or an explicitly chosen private IPv4 address (10/8, 172.16/12 or
+192.168/16) and ports 1024–65535. A private LAN bind exposes the listener
+to other devices. HTTP carries keys and readings in clear text. Keep it
+on a trusted network and never forward the port or publish a tunnel.
+
+| Credential | Access on this listener |
+| --- | --- |
+| None | Static dashboard and PWA files, token styles and `GET /presentation` (design metadata). |
+| Owner bearer token | `POST /mcp` including initialization, tool listing and calls. Also GET for `/state`, `/state.json`, `/sentence`, `/tank.json` and `/audit.json`. |
+| Scoped household bearer token | Only `GET /tank.json` and `GET /pwa/glance.json`. No MCP, dashboard state, audit or key administration. The glance requires a household key even for the owner. |
+
+Use the Authorization header. Host must match the numeric address and
+port, and a supplied browser origin must match the HTTP origin. These
+checks supplement the token gate. Homebridge settings manage keys
+separately. Protect Homebridge admin access, config and backups. Issue
+one household key per client. Revocation blocks the next connected read,
+but an offline glance may retain a stale copy. Rotate an exposed owner key
+and restart the child bridge. HomeKit pairing is independent.
+[Rotation, rate limits and audit](docs/CONNECT-YOUR-AGENT.md#local-access-and-key-rotation)
+
+### Read-only to the Pod
+
+Native Pod uses local GET requests to read
+telemetry. Segmented network reads a local SQLite logger snapshot in
+read-only mode. HomeKit controls reflect measured state and writes snap
+back to that state. Neither transport can send control commands to the Pod.
