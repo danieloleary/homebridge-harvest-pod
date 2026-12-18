@@ -1,3 +1,8 @@
+---
+title: "Archived Harvest Pod builder prompts | Harv"
+description: "Historical prototype prompts that precede the current Harvest Pod MCP tool catalog and owner guides."
+---
+
 # Archived Harvest Pod starter prompts
 
 These prototype prompts predate the current tool catalog. Use the

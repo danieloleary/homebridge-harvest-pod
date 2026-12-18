@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod MCP acceptance questions | Harv"
+description: "Review the 25 Harvest Pod owner questions, dated test evidence, required inputs, partial answers and planned capabilities."
+---
+
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
 ## Version 1.5.5 evidence ledger

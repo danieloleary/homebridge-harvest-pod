@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod scorecard definitions | Harv"
+description: "Review the defined Harvest Pod metrics and measurement requirements for disposable tests and private canary evidence."
+---
+
 # Product scorecard definitions
 
 Use disposable test runs and authorized private canary receipts. Report the

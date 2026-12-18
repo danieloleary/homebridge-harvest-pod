@@ -1,3 +1,8 @@
+---
+title: "Test Siri with Harvest Pod HomeKit readings | Harv"
+description: "Try the five-minute Siri family test for Harvest Pod accessory names and rooms. Native Siri answers remain unverified."
+---
+
 # Five minutes with Siri and Harv
 
 “I keep an eye on the heat in your tank. My battery percentage tells you how full I am. For gallons and shower estimates, ask me through your agent.”

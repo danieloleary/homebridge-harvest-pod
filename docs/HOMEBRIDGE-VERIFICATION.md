@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod Homebridge verification checklist | Harv"
+description: "Review historical Homebridge integration checks and their stated scope. The checklist records dated evidence for specific builds."
+---
+
 # Homebridge verification checklist
 
 **homebridge-harvest-pod 1.5.6 · 2026-12-18 UTC · submission staged**

@@ -1,3 +1,8 @@
+---
+title: "Harv remote pilot privacy and liability gate"
+description: "Review the proposed safeguards and outstanding approvals for the Harv remote pilot. Household enrollment is closed."
+---
+
 # Remote Harv privacy and liability gate
 
 **Blocked for every household, including volunteers.** These are proposed operating limits. The synthetic lab handles no household data. Before enrollment the operator must name accountable security, privacy and support leads, identify the controller, processors, jurisdictions and hosting regions, and obtain documented privacy, legal, security and owner approval. Record the notice version and evidence of each drill below. Any missing control keeps enrollment closed.

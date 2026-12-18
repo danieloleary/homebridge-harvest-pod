@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod hot water safety and missing readings | Harv"
+description: "Understand temperature bounds, missing readings, stale data and limits of Harvest Pod estimates for household hot water."
+---
+
 # Hot-water safety and missing readings
 
 ## Two different temperature bounds

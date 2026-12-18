@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod firmware troubleshooting | Harv"
+description: "Diagnose changed or missing Harvest Pod readings after a firmware or API update while preserving your existing Homebridge pairing."
+---
+
 # When readings change after a firmware or API update
 
 Leave the child bridge paired. Harv reads the system and cannot confirm
