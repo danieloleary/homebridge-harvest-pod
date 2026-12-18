@@ -4,6 +4,7 @@ These reports record individual builds and experiments. For setup, use the
 [owner guide](https://github.com/danieloleary/homebridge-harvest-pod#setup).
 See the [verification checklist](../HOMEBRIDGE-VERIFICATION.md) for the
 scope of each check.
+- [VERIFY-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-16-REPORT.md)
 
 - [CLAIM-ACCURACY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLAIM-ACCURACY-15-REPORT.md)
 - [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
