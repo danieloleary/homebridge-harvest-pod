@@ -14,14 +14,18 @@ Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos illustrate synthetic readings. Keep your Pod address and keys private.
-[Owner guides and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
+[Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/) ·
+[Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
 
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
 *Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
 
-Harvest Pod for Homebridge reads your thermal battery and your heating
-system. It keeps readings local and leaves the Pod and thermostat settings alone.
+Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod. It
+shows thermal battery charge, hot water temperature and heating system status
+in Apple Home (HomeKit), a local dashboard and local agents through the Model
+Context Protocol (MCP). It keeps readings local and leaves the Pod and
+thermostat settings alone.
 
 ## Install
 
@@ -205,6 +209,24 @@ If readings changed or stopped after an update, follow the
   readings describe separate points in the system.
   [Hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md)
 
+## Frequently asked questions
+
+### What is Harv for Harvest Pod?
+
+Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP).
+
+### Can Harv control the Harvest Pod or thermostat?
+
+Harv reads the system. It cannot change the Pod, thermostat, heat pump or water flow.
+
+### How does Harv handle stale readings?
+
+Harv ages readings from the source observation time. After 15 minutes, HomeKit reports a fault and the dashboard marks readings stale. At one hour the dashboard hides expired readings.
+
+### Can Siri tell me how much hot water is left?
+
+Native Siri answers are unverified. A local household-key Shortcut can read a sentence from Harv. Spoken delivery still needs client verification.
+
 ## Community clubhouse
 
 Come to the clubhouse to ask about your setup, share a variant report, or
@@ -221,8 +243,6 @@ straight through the private form.
 [Report a vulnerability privately](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#report-a-vulnerability-privately)
 
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)
-
-[Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
 
 ## Building and contributing
 

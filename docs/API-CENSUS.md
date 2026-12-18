@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod local API census | Harv"
+description: "Review the dated Harvest Pod API evidence, observed routes and response shapes used to develop the read-only integration."
+---
+
 # Harvest Pod local API census
 
 Evidence reviewed December 14, 2026. The census uses the Harvest Home app

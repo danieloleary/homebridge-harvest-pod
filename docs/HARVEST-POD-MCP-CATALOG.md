@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod MCP tool catalog | Harv"
+description: "Find owner questions and shipped read-only Model Context Protocol tools for Harvest Pod, with proposed capabilities clearly identified."
+---
+
 # Harvest Pod MCP tool catalog
 
 **Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.

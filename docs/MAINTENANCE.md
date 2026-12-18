@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod maintenance guides | Harv"
+description: "Find firmware troubleshooting and repository maintenance guidance for Harvest Pod for Homebridge."
+---
+
 # Maintenance
 
 [Handle firmware or API breakage](FIRMWARE-API-BREAKAGE.md)

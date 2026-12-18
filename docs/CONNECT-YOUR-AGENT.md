@@ -1,3 +1,8 @@
+---
+title: "Connect your local agent to Harvest Pod | Harv"
+description: "Set up local MCP access to Harvest Pod readings, a household Siri Shortcut or Harv on your home screen using Homebridge."
+---
+
 # Connect your agent to Harv
 
 Ask Harv about your hot water in the app where you already talk. Harv shares the same read-only answers with every local agent.

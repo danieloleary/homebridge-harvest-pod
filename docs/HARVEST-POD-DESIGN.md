@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod design language | Harv"
+description: "The design authority for the Harvest Pod vessel, read-only readings, owner language and stale presentation across Harv surfaces."
+---
+
 # Harvest Pod by O'Leary Good: Design Language
 
 **Muse designs, Codex maintains.** This document is the design authority for every surface the project ships: the Homebridge settings UI, the README and docs site, the Home app presentation guide, and the Home Palantir. Ultra premium is the bar. The audience is small and technical; we design for the owner who notices.

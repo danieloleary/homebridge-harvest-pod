@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://danieloleary.github.io/homebridge-harvest-pod/sitemap.xml

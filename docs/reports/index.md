@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod engineering reports | Harv"
+description: "Find dated engineering reports for Harvest Pod for Homebridge, including fixture evidence, fixes and open verification work."
+---
+
 # Engineering reports
 
 These reports record individual builds and experiments. For setup, use the
@@ -5,6 +10,7 @@ These reports record individual builds and experiments. For setup, use the
 See the [verification checklist](../HOMEBRIDGE-VERIFICATION.md) for the
 scope of each check.
 
+- [SEO-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SEO-16-REPORT.md)
 - [CLAIM-ACCURACY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLAIM-ACCURACY-15-REPORT.md)
 - [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
 - [CLUBHOUSE-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLUBHOUSE-15-REPORT.md)
