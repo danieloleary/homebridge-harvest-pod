@@ -64,7 +64,8 @@
     else if (status === 'fresh' && (!connected || age === null || age > staleAfter)) status = 'stale'
     const fresh = status === 'fresh'
     const measured = fresh || status === 'stale'
-    const percent = measured && Number.isFinite(reading?.percent) ? reading.percent : null
+    const percent = measured && Number.isFinite(reading?.percent)
+      ? Math.max(0, Math.min(100, reading.percent)) : null
     const source = { 'logger-db': 'Logger', native: 'Native Pod' }[reading?.source] ?? ''
     const badge = !connected ? (status === 'dead' ? 'Offline · expired' : status === 'stale' ? 'Offline · stale' : 'Offline · unavailable')
       : { fresh: 'Fresh', stale: 'Stale', dead: 'Expired', unavailable: 'Unavailable' }[status]

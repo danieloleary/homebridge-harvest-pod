@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { mapNative } from '../core/model.mjs'
 
 const host = '127.0.0.1'
 const idle = { CALL: 0, DF1: 0, DF2: 0, P1: 1, P2: 0 }
@@ -59,11 +60,13 @@ export function fakePod({
   Object.assign(observation, scenarios.get(scenario), {
     TS: now() - (scenario === 'stale' ? staleAgeMs : 0),
   })
-  const tank = properties.data.tank
   const profile = fixture('system-profile')
   const requests = []
   let dropped = false
-  const charge = () => Math.round(100 * observation.SOC / (tank.primary.volume * (tank.soc_multiplier || 1.84)))
+  const charge = () => {
+    const { percent } = mapNative(snapshot.data, properties.data).ThermalBattery
+    return percent === null ? '—' : `${percent}%`
+  }
   const observedAt = () => new Date(observation.TS).toISOString()
 
   const routes = new Map([
@@ -72,7 +75,7 @@ export function fakePod({
 <li><a href="/user/data">Data</a></li>
 </ul>`)],
     ['/user/pod-status', () => html('Pod Status', `<dl>
-<dt>Thermal Battery</dt><dd>${charge()}%</dd>
+<dt>Thermal Battery</dt><dd>${charge()}</dd>
 <dt>Scenario</dt><dd>${scenario}</dd>
 <dt>Observation time (UTC)</dt><dd><time datetime="${observedAt()}">${observedAt()}</time></dd>
 </dl>

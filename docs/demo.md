@@ -56,8 +56,8 @@ Household enrollment is closed. Your real Pod can be used locally.
 
 <p id="demo-assumptions">This example uses a 60-gallon reserve, 30 gallons per shared bath, 10 per
 shower, and 218.96 equivalent gallons at full charge. The slider calculates
-locally. At 100% it leaves 158.96 gallons above reserve, enough for five
-shared baths <strong>or</strong> fifteen showers under these assumptions. Actual draws vary.</p>
+locally. In this synthetic example, 100% leaves 158.96 gallons above reserve, enough for five
+shared baths <strong>or</strong> fifteen showers under these assumptions. Actual draws vary. A Pod can report more equivalent gallons than nominal capacity. Harv keeps the gauge at 100% and counts all gallons above reserve.</p>
 
 [Slider calculations](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/assets/demo.js) · [Read-only tools](HARVEST-POD-MCP-CATALOG.md)
 

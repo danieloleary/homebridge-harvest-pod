@@ -99,7 +99,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.ok(await page.locator('#observed').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   const cache = await page.evaluate(async () => {
-    const shell = await caches.open('harv-glance-v1')
+    const shell = await caches.open('harv-glance-v2')
     return (await shell.keys()).map(request => new URL(request.url).pathname)
   })
   assert.ok(cache.includes('/pwa/'))
@@ -132,6 +132,16 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   await page.clock.fastForward(13 * minute)
   await page.getByText(/18 minutes ago/).waitFor()
   await screenshot('pwa-15-offline')
+  // Synthetic saved reading from an older client. Keep it stale and bound the arc and text together.
+  await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('harv-glance-v1'))
+    saved.past.percent = 120
+    localStorage.setItem('harv-glance-v1', JSON.stringify(saved))
+  })
+  await page.reload()
+  await page.getByText('Offline · stale', { exact: true }).waitFor()
+  assert.equal(await page.locator('#percent').textContent(), '100')
+  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '100 100')
   await page.clock.fastForward(42 * minute)
   await page.getByText('Offline · expired', { exact: true }).waitFor()
   assert.equal(await page.locator('#percent').textContent(), '—')

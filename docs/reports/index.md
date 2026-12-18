@@ -8,6 +8,7 @@ These reports record individual builds and experiments. For setup, use the
 [owner guide](https://github.com/danieloleary/homebridge-harvest-pod#setup).
 See the [verification checklist](../HOMEBRIDGE-VERIFICATION.md) for the
 scope of each check.
+- [PCT-CLAMP-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PCT-CLAMP-17-REPORT.md)
 - [VERIFY-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-16-REPORT.md)
 - [DOCS-REVIEW-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/DOCS-REVIEW-16-REPORT.md)
 - [PLUGIN-UX-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PLUGIN-UX-16-REPORT.md)

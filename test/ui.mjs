@@ -481,3 +481,30 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
     assert.deepEqual(errors, [])
   }
 })
+
+test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all gallons', async t => {
+  const { path } = loggerFixture(t, { rows: [{ gallons: 260, charge: 99 }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  await state.refresh()
+  const key = randomBytes(24).toString('hex')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: key }, undefined, { storagePath: scratch(t) })
+  await once(app, 'listening')
+  t.after(() => closeServer(app))
+  const base = `http://127.0.0.1:${app.address().port}`
+  const response = await fetch(base + '/tank.json', { headers: { Authorization: `Bearer ${key}` } })
+  assert.partialDeepStrictEqual(await response.json(), { tank_charge_pct: 100, tank_gal: 260 })
+
+  const browser = await launchBrowser(t)
+  const { page } = await localPage(t, browser, { width: 1024, height: 900 })
+  await page.route('**/state.json', async route => {
+    const reading = await (await route.fetch()).json()
+    // Simulate a legacy response reaching the dashboard.
+    reading.observation.ThermalBattery.percent = 119
+    await route.fulfill({ json: reading })
+  })
+  await page.goto(base)
+  await connectCompanion(page, key)
+  await page.getByText('100%', { exact: true }).waitFor()
+  assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '100%')
+  assert.match(await page.locator('#gallons').textContent(), /^260 gal left/)
+})
