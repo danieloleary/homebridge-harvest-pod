@@ -17,11 +17,18 @@
 
 Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
-for the requested answer. A stale tank can describe its last observation.
+for the primary measurement or estimate. Available answers can have partial
+coverage or missing fields. A stale tank can describe its last observation.
 It cannot answer a current readiness question. Paired reports use
 `historical` with null top-level time and age. Use the room observations
 or billed interval coverage instead. The `units` map describes top-level
 measurements. Nested measurements have units in their property descriptions.
+`flow_events` reports `coveredSeconds` and `requestedSeconds` for the queried
+interval. Zero coverage means no bounded intervals, while null means the
+history could not be read. Even covered intervals are sampled estimates.
+`heat_pump_state` speaks the observed runtime and its coverage when available,
+with UTC midnight as the default start. Supply both timestamps for a custom
+period. Native metadata receipts are null until the endpoint has been checked.
 
 For `tank_state`, compare `planned_gal` with `gallons_above_reserve` through
 `enough_for_plan`. A missing plan or missing fresh gallons yields null.
