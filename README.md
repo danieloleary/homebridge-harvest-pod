@@ -6,7 +6,7 @@
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
-Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.6.0 · 20 read-only MCP tools
 
 **The unofficial UI for Harvest: HARV.**
 
@@ -43,7 +43,7 @@ thermostat settings alone.
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**. Use Homebridge 2.5.1 or later in the 2.x series and Node.js
 22.23.4 or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.6) · [Owner guides](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.6.0) · [Owner guides](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
 ## Setup
 **Already paired?** Keep your child bridge identity and Homebridge storage.
 For a new installation, you’ll pair in Apple Home using the child bridge QR.
@@ -172,7 +172,7 @@ saw all seven readings about 12 seconds after the bridge faulted. A manual
 reload showed them as unavailable. How long Home Assistant retains them
 without reload is unknown. Entity IDs stayed stable and both charge readings
 returned about 52 seconds after bridge recovery. Check source age before
-using readings in automations. Home Assistant behavior on 1.5.6, Glance,
+using readings in automations. Home Assistant behavior on 1.6.0, Glance,
 and household discovery remain unverified. Matter is a goal.
 Keep an existing Apple Home bridge paired. [Use a separate unpaired bridge](docs/HOME-ASSISTANT.md)
 for Home Assistant testing.
@@ -195,7 +195,7 @@ after the bridge faulted. A manual reload showed them as unavailable.
 How long they persist without a reload is unknown. Both charge readings
 returned about 52 seconds after bridge recovery. Entity IDs stayed stable.
 Check source age independently before relying on charge for automations.
-This run leaves 1.5.6, Glance and household discovery unverified. Matter is a goal.
+This run leaves 1.6.0, Glance and household discovery unverified. Matter is a goal.
 Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
 **Keep an Apple Home bridge paired.** Moving it to Home Assistant can disrupt
