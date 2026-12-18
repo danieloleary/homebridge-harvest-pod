@@ -25,6 +25,11 @@ test('saved settings require a matching disk block and never probe the draft lis
   })
   assert.equal(result.saved, false)
   assert.equal(result.source, 'logger-db')
+  // An explicit selection overrides a leftover path from the previous source.
+  save([{ ...config, transport: 'native', listenerEnabled: false, host: draft.host }])
+  assert.deepEqual(await setupView(path, { ...draft, dbPath: config.dbPath }), {
+    saved: true, child: false, access: false, reading: null, source: 'native',
+  })
 })
 
 test('first fresh proof and recent answer coverage follow distinct observations through failure', async t => {

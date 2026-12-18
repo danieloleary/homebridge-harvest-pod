@@ -230,3 +230,42 @@ test('the listener refuses excess simultaneous tools and releases completed slot
   for (const response of await batch) assert.equal(response.status, 200)
   assert.equal((await call()).status, 200)
 })
+
+
+test('a listener bind collision reports a safe failure and the original listener remains usable', async t => {
+  const state = podState({ source: 'native' })
+  const listener = localHttpServer(state, { listenerPort: 0, agentToken: key })
+  await once(listener, 'listening')
+  t.after(() => new Promise(resolve => listener.close(resolve)))
+  const port = listener.address().port
+  const events = []
+  const duplicate = localHttpServer(state, { listenerPort: port, agentToken: key }, (...args) => events.push(args))
+  const [error] = await once(duplicate, 'error')
+  assert.equal(error.code, 'EADDRINUSE')
+  assert.deepEqual(events, [['warn', 'local_server_error', {
+    code: 'EADDRINUSE', message: 'The local MCP and app listener could not start.',
+  }]])
+  const response = await fetch(`http://127.0.0.1:${port}/tank.json`, { headers: { Authorization: 'Bearer ' + key } })
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).status, 'unavailable')
+})
+
+test('an unexpected read failure returns a generic HTTP response and releases the listener', async t => {
+  const state = podState({ source: 'native' })
+  const read = state.read
+  const privateValue = randomBytes(24).toString('hex')
+  state.read = () => { throw Error(privateValue) }
+  const listener = localHttpServer(state, { listenerPort: 0, agentToken: key })
+  await once(listener, 'listening')
+  t.after(() => new Promise(resolve => listener.close(resolve)))
+  const get = path => fetch(`http://127.0.0.1:${listener.address().port}${path}`, {
+    headers: { Authorization: 'Bearer ' + key },
+  })
+  const failed = await get('/tank.json')
+  assert.equal(failed.status, 500)
+  assert.deepEqual(await failed.json(), { error: 'Request could not be completed.' })
+  state.read = read
+  const recovered = await get('/tank.json')
+  assert.equal(recovered.status, 200)
+  assert.equal((await recovered.json()).status, 'unavailable')
+})

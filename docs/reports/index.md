@@ -17,6 +17,7 @@ scope of each check.
 - [COMMENTS](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMMENTS-REPORT.md)
 - [CONSISTENCY 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONSISTENCY-15-REPORT.md)
 - [COVERAGE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COVERAGE-REPORT.md)
+- [COVERAGE-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COVERAGE-16-REPORT.md)
 - [CREDENTIALS 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CREDENTIALS-13-REPORT.md)
 - [DATA QUALITY 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/DATA-QUALITY-13-REPORT.md)
 - [DOCS](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/DOCS-REPORT.md)

@@ -85,6 +85,17 @@ test('synthetic OAuth rejects downgrade, substitution, escalation, expired codes
   assert.equal((await fetch(resource, { headers })).status, 401)
 })
 
+test('a withdrawn connector cannot activate a previously approved authorization code', async t => {
+  const pilot = await lab(t, () => fixtureTime, () => true)
+  const { authorize, exchange } = await discover(pilot.resource)
+  const code = await authorize()
+  pilot.connector.stop()
+  assert.deepEqual(await exchange(code, 403), { error: 'access_denied' })
+  assert.deepEqual(pilot.relay.listGrants(), [])
+  assert.deepEqual(await exchange(code, 400), { error: 'invalid_grant' })
+  assert.equal((await fetch(new URL('/unavailable', pilot.resource))).status, 404)
+})
+
 test('synthetic Pod through outbound pull and MCP with independent owner grants', { timeout: 30000 }, async t => {
   let clock = fixtureTime
   const now = () => clock

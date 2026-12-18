@@ -255,3 +255,21 @@ test('a logger without SQLite rowids retains timestamp-ordered reads', async (t)
   assert.equal(reading.meta.observedAt, iso(fixtureTime))
   assert.equal(reading.observation.ThermalBattery.equivalentGallons, 0)
 })
+
+
+test('Native boost distinguishes the two heat stages without inventing a disconnected thermostat call', async t => {
+  let time = fixtureTime
+  const { host, pod } = await fake(t, { now: () => time, scenario: 'heat-call' })
+  const state = podState(transportFor({ host }), { now: () => time })
+  for (const [boost, label] of [[false, 'heat stage 1'], [true, 'heat stage 2']]) {
+    pod.observe({ TS: time, HEATER_BOOST: boost })
+    const reading = await state.refresh()
+    assert.deepEqual(reading.observation.HeatCall, { label, active: true })
+    assert.equal(siriState(reading).thermostat_call, label)
+    time += 300_000
+  }
+  pod.observe({ TS: time, DS: 0 })
+  const disconnected = await state.refresh()
+  assert.deepEqual(disconnected.observation.HeatCall, { label: null, active: null })
+  assert.equal(siriState(disconnected).thermostat_call, null)
+})

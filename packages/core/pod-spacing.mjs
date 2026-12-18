@@ -80,6 +80,7 @@ export function sharedNative(transport, origin, storagePath, now) {
         ? await transport.settings(beforeRead).catch(() => null) : null
       const result = { observation, metadata: transport.metadata(), software: transport.software(), settings }
       update((db, row) => {
+        // The final response can arrive after another process has claimed the cycle.
         if (row?.owner !== owner) throw busy()
         // Never let a future timestamp become credible just by waiting.
         if (freshness(observation, now()).status === 'fresh') {

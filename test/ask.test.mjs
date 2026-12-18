@@ -206,3 +206,21 @@ test('house calls separate a fan request from unknown delivery and staged coolin
     sentence: "I see the thermostat's asking for cooling stage 2, and I'm not sending heat to the house.",
   })
 })
+
+
+test('paired cost evidence speaks whole and fractional currency amounts with exact partial coverage', async t => {
+  const state = podState({ source: 'logger-db' }, { now })
+  const evidencePath = join(scratch(t), 'analysis.json')
+  const ask = askTools(state, { evidencePath, now })
+  const interval = { from, to: observedAt, kwh: 3, ratePerKwh: 0.5, window: 'Peak' }
+  writeFileSync(evidencePath, JSON.stringify({ currency: 'USD', heatingIntervals: [interval] }))
+  const result = await ask('cost_truth', range)
+  assert.partialDeepStrictEqual(result, {
+    cost: 1.5, currency: 'USD', coveredSeconds: 900, requestedSeconds: 960,
+    sentence: "I've added up 1.5 US dollars in heating costs. My readings cover only part of that time, about 15 minutes out of 16 minutes.",
+  })
+  writeFileSync(evidencePath, JSON.stringify({ currency: 'CAD', heatingIntervals: [{ ...interval, kwh: 1, ratePerKwh: 0.01, to }] }))
+  const canadian = await ask('cost_truth', range)
+  assert.partialDeepStrictEqual(canadian, { currency: 'CAD', cost: 0.01, coveredSeconds: 960 })
+  assert.match(canadian.sentence, /0\.01 Canadian dollars.*full period/)
+})
