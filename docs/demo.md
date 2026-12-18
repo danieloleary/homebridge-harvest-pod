@@ -6,7 +6,7 @@ title: Harv demo
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
-Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below. Both demos use synthetic examples. Keep your address and keys private.
 
@@ -25,12 +25,13 @@ shared baths **or** fifteen showers under these assumptions. Actual draws vary.
 [Slider calculations](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/demo.md) · [Read-only tools](HARVEST-POD-MCP-CATALOG.md)
 
 <div style="max-width:420px;margin:1rem 0;padding:1rem;border:1px solid #d8d2c4;border-radius:24px;background:#F7F4EF;color:#101418">
+  <strong>Synthetic example · assumed reserve of 60 gallons</strong>
   <div style="font-size:2.2rem;font-weight:700"><span id="pct">79</span>% full</div>
   <div id="gal" style="opacity:.75"></div>
-  <input id="charge" type="range" min="0" max="100" value="79" style="width:100%">
+  <input id="charge" aria-label="Synthetic charge percentage" type="range" min="0" max="100" value="79" style="width:100%">
   <div style="display:flex;gap:1rem;justify-content:space-between;text-align:center">
-    <div><div id="left" style="font-size:1.4rem;font-weight:700"></div><div>Gallons left</div></div>
-    <div><div id="baths" style="font-size:1.4rem;font-weight:700"></div><div>Baths tonight</div></div>
+    <div><div id="left" style="font-size:1.4rem;font-weight:700"></div><div>Whole gallons above reserve</div></div>
+    <div><div id="baths" style="font-size:1.4rem;font-weight:700"></div><div>Shared baths</div></div>
     <div><div id="showers" style="font-size:1.4rem;font-weight:700"></div><div>Showers</div></div>
   </div>
   <p id="sentence" style="margin:.8rem 0 0"></p>
@@ -44,12 +45,17 @@ function render(){
   const baths=Math.floor(left/30), showers=Math.floor(left/10);
   document.getElementById('pct').textContent=pct;
   document.getElementById('gal').textContent='about '+gal.toFixed(0)+' equivalent gallons';
-  document.getElementById('left').textContent=left.toFixed(0);
+  document.getElementById('left').textContent=Math.floor(left);
   document.getElementById('baths').textContent=baths;
   document.getElementById('showers').textContent=showers;
-  document.getElementById('sentence').textContent = baths>0
-    ? "I'm at "+pct+" percent. That's "+baths+" shared bath"+(baths>1?"s":"")+" or "+showers+" showers tonight."
-    : "I'm at "+pct+" percent and near my reserve. Give me time to refill.";
+  const showerCount = showers + (showers === 1 ? ' shower' : ' showers');
+  let message;
+  if (gal < RES) message = "I'm below reserve.";
+  else if (gal === RES) message = "I'm at reserve.";
+  else if (!showers) message = "I'm above reserve, but there's too little for a full shower or bath.";
+  else if (!baths) message = "There's enough for " + showerCount + ", but no full shared bath.";
+  else message = "There's enough for " + baths + (baths === 1 ? ' shared bath' : ' shared baths') + ' or ' + showerCount + '.';
+  document.getElementById('sentence').textContent = message;
 }
 document.getElementById('charge').addEventListener('input',render); render();
 </script>

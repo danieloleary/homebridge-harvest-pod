@@ -2,6 +2,11 @@
 
 “I keep an eye on the heat in your tank. My battery percentage tells you how full I am. For gallons and shower estimates, ask me through your agent.”
 
+In the [December 17, 2026 Garage test](PAIRED-WALKTHROUGH.md), native Siri
+missed the quantity, outlet temperature and summary questions. Client and
+voice details for those misses are unrecorded. No native phrase or spoken
+Shortcut delivery is verified.
+
 Use an already paired, approved installation. Note the installed version so a baseline test stays separate from a candidate test. No install, reset, Shortcut or new key needed. Siri chooses its own words. These are tests, and the answers below are what to listen for.
 
 ## Before the clock starts
@@ -42,6 +47,6 @@ Ask for status only. Leave switches and valves alone. A room average, range or w
 
 Have another family member repeat the outlet and battery questions on HomePod if available, otherwise on iPhone. Say “Hey Siri” before each on HomePod. On a miss, retry once without “in Harvest” and record that separately.
 
-Keep a private note per attempt with UTC time, client and OS, phrase, fresh reference and reply. Share only question number or phrase without household labels, client type and **match / partial / wrong target / no match / unavailable / unclear / skipped**. Record the tile result separately. A named retry never replaces a failed original. Restore temporary labels and rooms if desired.
+Keep a private note per attempt with UTC time, client and OS, room, anonymous voice label, phrase, fresh reference and reply. Share only question number or phrase without household labels, client type and **match / partial / wrong target / no match / unavailable / unclear / skipped**. Record the tile result separately. A named retry never replaces a failed original. Restore temporary labels and rooms if desired.
 
 For a spoken tank summary, try the [separate Shortcut](CONNECT-YOUR-AGENT.md#share-a-siri-shortcut) only if already configured. Keep its whole sentence, including age warnings. Score it separately from native Siri.

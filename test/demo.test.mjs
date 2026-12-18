@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { runInNewContext } from 'node:vm'
+import { parseFragment } from 'parse5'
+
+test('synthetic demo keeps assumptions and alternatives with the result at every charge', () => {
+  const page = readFileSync(new URL('../docs/demo.md', import.meta.url), 'utf8')
+  const fragment = parseFragment(page.slice(page.indexOf('<div'), page.indexOf('</script>')))
+  const card = fragment.childNodes.find(node => node.tagName === 'div')
+  const nodes = {}
+  function collect(node) {
+    const id = node.attrs?.find(attr => attr.name === 'id')?.value
+    if (id) nodes[id] = node
+    return node.value ?? node.childNodes.map(collect).join('')
+  }
+  assert.match(collect(card), /Synthetic example · assumed reserve of 60 gallons/)
+  let update
+  nodes.charge.value = '79'
+  nodes.charge.addEventListener = (event, listener) => {
+    assert.equal(event, 'input')
+    update = listener
+  }
+  const script = fragment.childNodes.find(node => node.tagName === 'script')
+  runInNewContext(script.childNodes[0].value, { document: { getElementById: id => nodes[id] } })
+  assert.equal(nodes.pct.textContent, 79)
+  for (let pct = 0; pct <= 100; pct++) {
+    nodes.charge.value = String(pct)
+    update()
+    const budget = Math.max(0, 21896 * pct - 600000)
+    const baths = Math.floor(budget / 300000)
+    const showers = Math.floor(budget / 100000)
+    assert.equal(nodes.left.textContent, Math.floor(budget / 10000))
+    assert.equal(nodes.baths.textContent, baths)
+    assert.equal(nodes.showers.textContent, showers)
+    const message = nodes.sentence.textContent
+    if (pct <= 27) assert.match(message, /below reserve/)
+    else if (pct <= 31) assert.match(message, /too little for a full shower or bath/)
+    else if (pct <= 41) assert.ok(message.includes(showers + ' shower') && message.includes('no full shared bath'))
+    else assert.ok(message.includes(baths + ' shared bath') && message.includes(' or ' + showers + ' showers'))
+  }
+})
