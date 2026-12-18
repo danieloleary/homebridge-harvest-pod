@@ -6,7 +6,7 @@ import { parseFragment } from 'parse5'
 
 test('synthetic demo keeps assumptions and alternatives with the result at every charge', () => {
   const page = readFileSync(new URL('../docs/demo.md', import.meta.url), 'utf8')
-  const fragment = parseFragment(page.slice(page.indexOf('<div'), page.indexOf('</script>')))
+  const fragment = parseFragment(page.slice(page.indexOf('<div'), page.indexOf('</script>') + '</script>'.length))
   const card = fragment.childNodes.find(node => node.tagName === 'div')
   const nodes = {}
   function collect(node) {
@@ -22,11 +22,16 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
     update = listener
   }
   const script = fragment.childNodes.find(node => node.tagName === 'script')
-  runInNewContext(script.childNodes[0].value, { document: { getElementById: id => nodes[id] } })
+  assert.equal(script.attrs.find(attr => attr.name === 'src').value, 'assets/demo.js')
+  nodes.liquid.style = {}
+  const source = readFileSync(new URL('../docs/assets/demo.js', import.meta.url), 'utf8')
+  runInNewContext(source, { document: { getElementById: id => nodes[id] } })
   assert.equal(nodes.pct.textContent, 79)
   for (let pct = 0; pct <= 100; pct++) {
     nodes.charge.value = String(pct)
     update()
+    assert.equal(nodes.liquid.style.height, `${pct}%`)
+    assert.equal(nodes.pct.textContent, pct)
     const budget = Math.max(0, 21896 * pct - 600000)
     const baths = Math.floor(budget / 300000)
     const showers = Math.floor(budget / 100000)

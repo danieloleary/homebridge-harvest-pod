@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { toolDefinitions } from '../packages/mcp/tools.mjs'
+import { siteTokenStyles } from './site-tokens.mjs'
+import { toolDefinitions } from '../packages/mcp/catalog.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 const { version } = JSON.parse(read('packages/homebridge/package.json'))
@@ -13,9 +14,11 @@ function check(ok, path, expected) {
 
 check(JSON.parse(read('package-lock.json')).packages['packages/homebridge'].version === version,
   'package-lock.json', version)
-check(read('CHANGELOG.md').match(/^## (\S+)/m)?.[1] === version, 'CHANGELOG.md', version)
+const releases = [...read('CHANGELOG.md').matchAll(/^## (\d+\.\d+\.\d+)\b/gm)].map(([, release]) => release)
+check(releases[0] === version, 'CHANGELOG.md', version)
+check(new Set(releases).size === releases.length, 'CHANGELOG.md', 'one entry per published version')
 check(new Set(names).size === count && toolDefinitions.every(t => t.annotations?.readOnlyHint),
-  'packages/mcp/tools.mjs', 'distinct, read-only tools')
+  'packages/mcp/catalog.mjs', 'distinct, read-only tools')
 
 // The README owns public copy. Evidence and past releases keep their original versions.
 const readme = read('README.md')
@@ -27,6 +30,7 @@ const demo = 'https://danieloleary.github.io/homebridge-harvest-pod/demo.html'
 // Candidate links are intended destinations. Publication checks read them back separately.
 check(readme.includes('https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v' + version + ')'),
   'README.md', 'candidate release notes URL for ' + version)
+check(wedge?.endsWith('Harv.'), 'README.md', 'canonical Harv name')
 check(thanks?.includes('](https://www.harvest-thermal.com/)'), 'README.md', 'Harvest Thermal link')
 for (const path of ['README.md', 'docs/index.md', 'docs/demo.md', 'llms.txt', 'docs/llms.txt']) {
   const text = read(path)
@@ -44,6 +48,7 @@ for (const path of ['README.md', 'docs/index.md', 'docs/demo.md', 'llms.txt', 'd
     check(thanks && text.includes(thanks), path, 'README acknowledgment')
   }
 }
+check(read('docs/assets/tokens.css') === siteTokenStyles, 'docs/assets/tokens.css', 'generated design tokens (node scripts/site-tokens.mjs)')
 check(read('llms.txt') === read('docs/llms.txt'), 'docs/llms.txt', 'the same content as llms.txt')
 
 // Catch additional, contradictory claims even if the summary still matches.
@@ -53,6 +58,15 @@ for (const path of ['README.md', 'llms.txt', ...readdirSync(new URL('../docs/', 
   .map(file => 'docs/' + file)]) {
   for (const [, number] of read(path).matchAll(/\b(\d+)[ -](?:read-only )?(?:MCP |Ask )?tools?\b/gi)) {
     check(Number(number) === count, path, `${count} tools, found ${number}`)
+  }
+}
+
+// Every current guide should be reachable from the Pages index.
+const docsIndex = read('docs/index.md')
+for (const file of readdirSync(new URL('../docs/', import.meta.url))) {
+  if (file.endsWith('.md') && file !== 'index.md') {
+    const html = file.replace(/\.md$/, '.html')
+    check(docsIndex.includes(file + ')') || docsIndex.includes(html + ')'), 'docs/index.md', file)
   }
 }
 

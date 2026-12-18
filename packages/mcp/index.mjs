@@ -36,7 +36,7 @@ export function mcpHandler(state, options) {
       // Only catalog names can enter the audit. An unknown name is client input.
       if (toolDefinitions.some(({ name }) => name === params.name)) recordTool?.(params.name)
       let data
-      let isError = false
+      let isError
       try {
         data = await ask(params.name, params.arguments)
         isError = data.reason === 'unknown_tool'

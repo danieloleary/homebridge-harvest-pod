@@ -1,7 +1,9 @@
 import { podState, safeError, transportFor } from '../core/index.mjs'
 import { configureAccessories } from './accessories.mjs'
 import { localEndpoint, localHttpServer } from './http.mjs'
-import { nextPollInterval, pollInterval, retryInterval } from './polling.mjs'
+import { startPolling } from './polling.mjs'
+
+export { startPolling } from './polling.mjs'
 
 const plugin = 'homebridge-harvest-pod'
 const platform = 'HarvestPod'
@@ -73,83 +75,5 @@ export class HarvestPodPlatform {
     }
     refreshHomeKit()
     this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds)
-  }
-}
-
-export function startPolling(state, refreshHomeKit, seconds) {
-  // Existing faster intervals fall back to five minutes on upgrade.
-  const base = pollInterval(seconds)
-  let delay = base
-  let timer
-  let expiryTimer
-  let polling = false
-  let stopped = false
-
-  const backoff = () => retryInterval(delay)
-
-  function schedulePoll() {
-    clearTimeout(timer)
-    timer = setTimeout(poll, delay * 1000)
-  }
-
-  function callbackFailed(phase) {
-    if (stopped) return
-    clearTimeout(expiryTimer)
-    delay = backoff()
-    try {
-      state.faultPolling(phase)
-    } catch {
-      // The state is already faulted if its log sink throws.
-    }
-    try {
-      if (!stopped) refreshHomeKit()
-    } catch {
-      // A second push failure leaves direct reads faulted. Retry once by timer.
-    }
-  }
-
-  function scheduleExpiry() {
-    clearTimeout(expiryTimer)
-    const remaining = state.expiryDelay?.()
-    if (remaining == null || stopped) return
-    expiryTimer = setTimeout(() => {
-      try {
-        state.checkFreshness()
-        refreshHomeKit()
-        // Recheck the source deadline if the local clock moved during the wait.
-        scheduleExpiry()
-      } catch {
-        callbackFailed('expiry')
-        // An in-flight poll will schedule its own successor when it settles.
-        if (!stopped && !polling) schedulePoll()
-      }
-    }, remaining)
-  }
-
-  async function poll() {
-    polling = true
-    try {
-      const { meta } = await state.refresh()
-      if (stopped) return
-      scheduleExpiry()
-      refreshHomeKit()
-      // A stale observation can still describe the past. With no usable
-      // observation, leave more time between attempts.
-      delay = nextPollInterval(meta.status, base, delay)
-    } catch {
-      callbackFailed('poll')
-    } finally {
-      polling = false
-      // Schedule after completion so slow reads never overlap.
-      if (!stopped) schedulePoll()
-    }
-  }
-
-  void poll()
-  return () => {
-    // A read in flight during shutdown must not restart the timer.
-    stopped = true
-    clearTimeout(timer)
-    clearTimeout(expiryTimer)
   }
 }

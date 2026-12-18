@@ -6,9 +6,11 @@ title: Meet Harv
 
 ![Harv, a smiling glass tank with blue water, rosy cheeks, an orange belly, and a wheat stalk on top](images/harv/harv.png)
 
-This is Harv, the Harvest Pod helper. His water level shows how much charge is
-left in the tank, and his face shows what the system is doing. His orange belly
-is the heat core. It glows when the heat pump runs.
+Harv is the little glass tank who keeps an eye on your hot water. His wheat
+stalk, blue water, rosy cheeks, and orange heat core are his signature.
+The home-screen app uses the model sheet’s four illustrative water levels
+alongside the exact charge percentage and separately reported refill state.
+The illustration also frosts when the reading becomes stale.
 
 ![Harv at four water levels, with four expressions and front, side, and back views](images/harv/harv-model-sheet.png)
 
@@ -19,11 +21,11 @@ is the heat core. It glows when the heat pump runs.
 - **Half full.** The water sits around the middle of the glass.
 - **Low.** A little water is left at the bottom, and Harv looks worried.
 
-## Expressions
+## Expressions in the character model
 
 - **Smiling.** The tank is ready.
-- **Sleepy.** It is night and the tank is charging on cheap power.
-- **Surprised.** The splash means someone is using hot water.
-- **Bubbly.** Bath time. The tub is filling.
+- **Sleepy.** The moon illustrates nighttime charging on cheap power.
+- **Surprised.** The splash illustrates hot water in use.
+- **Bubbly.** The bubbles illustrate bath time.
 
-Harv is an original O'Leary Good character.
+Harv is an original O'Leary Good character. [See his synthetic app demo](demo.md) or [install the local glance](CONNECT-YOUR-AGENT.md#harv-on-your-home-screen).
