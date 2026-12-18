@@ -1,6 +1,6 @@
 # Harvest Pod MCP tool catalog
 
-**Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch tools are agent standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
+**Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
 
 ## Ask (state and history)
 
@@ -141,7 +141,7 @@ The remaining numbered cases are roadmap questions. They are absent from `tools/
 ## What humans actually say
 
 The table maps owner questions to shipped Ask tools and proposed capabilities.
-Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md#v1-release-evidence) for limits on each original Ask case.
+Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each original Ask case.
 
 | Human says | Tool |
 |---|---|

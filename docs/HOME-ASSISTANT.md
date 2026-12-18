@@ -1,21 +1,19 @@
 # See your Thermal Battery in Home Assistant
 
-Open the Harvest Pod child bridge QR in Homebridge. For Home Assistant,
-you’ll use the pairing code beside it. Leave the QR unscanned in Apple Home.
+The [disposable test](#disposable-home-assistant-proof) used Home Assistant
+Core 2026.12.1 and Harvest Pod **1.4.1** with synthetic readings. Stale
+values lingered. The test did not measure automatic expiry or cover 1.5.5.
 
-Home Assistant pairs to the child bridge through **HomeKit Device**. The
-disposable proof below used Home Assistant Core 2026.12.1 and synthetic
-readings. Follow the pairing steps for your setup and use the entity IDs
-Home Assistant gives you.
+**Keep any existing Apple Home pairing.** HomeKit Device discovery needs
+an unpaired bridge. Removing a bridge from Apple Home can disrupt rooms
+and automations. Leave its identity and saved data intact.
+
 [HomeKit Device guide](https://www.home-assistant.io/integrations/homekit_controller/)
 
 ## Pair the child bridge
 
-1. Start with an unpaired Harvest Pod child bridge. If Apple Home already
-   owns the pairing, discovery in Home Assistant needs you to remove that
-   bridge from Apple Home first. Stop here if you depend on that setup.
-   Removing it can disrupt rooms and automations. Keep the Homebridge
-   identity and saved data intact.
+1. Use a separate unpaired Harvest Pod child bridge. Leave its QR unscanned
+   in Apple Home. Use the code beside the QR for Home Assistant.
 2. In Homebridge, enable **Child Bridge Config** for Harvest Pod. Choose
    **Native Pod**, enter the local Pod address, and run **Test Connection**.
    Check the preview and save. Native polling cycles start at least 300 seconds apart.
@@ -110,7 +108,10 @@ stayed **On**.
 **Check the source age in Harvest Pod.** A number, switch state, or
 `in_use` value can linger in HA after the reading expires. The separate
 Problem sensors raise a fault for the non-Battery services. Both Battery
-services rely on failed HomeKit reads.
+services rely on failed HomeKit reads. Neither has a Problem flag.
+Avoid automations based on charge alone. Require independent evidence
+that the source observation is at most 15 minutes old. The reload ended
+the observation, so 12 seconds is no upper bound on stale display time.
 
 A newer source sample reached the bridge on its next scheduled poll.
 Both temperatures recovered to 60 °C and 43.3 °C, Water Flow went Off

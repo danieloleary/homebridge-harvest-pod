@@ -69,8 +69,9 @@ and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harve
 - [ ] **Staged** — Successful native Siri answers and spoken Shortcut delivery.
   The [family test](PAIRED-WALKTHROUGH.md) failed on three native questions.
 - [x] **Verified** — [Disposable Home Assistant proof](HOME-ASSISTANT.md#disposable-home-assistant-proof)
-  on Core 2026.12.1 covered pairing, seven readings across six accessories,
-  stale behavior and recovery with stable entity IDs.
+  on Core 2026.12.1 with plugin 1.4.1 covered pairing and seven readings
+  across six accessories. Stale values persisted until a manual reload
+  during the test. Recovery kept entity IDs. Automatic expiry remains open.
 - [ ] **Staged** — Household discovery and Glance rendering.
 
 - [ ] **Staged** — An end-to-end Home Assistant Matter bridge run. Matter

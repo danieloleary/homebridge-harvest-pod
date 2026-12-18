@@ -31,7 +31,7 @@ Both demos use synthetic examples. Keep your address and keys private.
 - [Start with the child bridge QR and walk through recovery](PAIRED-WALKTHROUGH.md). The illustrations use synthetic data.
 - [Understand the six Apple Home accessories](ACCESSORY-PRESENTATION.md) and [check safety limits or missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Connect a local agent, a Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md). Native Siri answers and spoken Shortcut delivery still need client evidence.
-- [Pair Home Assistant](HOME-ASSISTANT.md) and review the limits of the disposable test.
+- Home Assistant Core 2026.12.1 retained stale readings in a synthetic plugin 1.4.1 test. Moving an Apple Home pairing can disrupt rooms and automations. [Review the disposable test](HOME-ASSISTANT.md) before using an unpaired bridge.
 - [Troubleshoot readings after an update](FIRMWARE-API-BREAKAGE.md) without resetting pairing.
 - [Add an optional thermostat or utility export](PAIRED-ANALYSIS.md).
 

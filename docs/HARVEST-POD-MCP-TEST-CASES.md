@@ -1,17 +1,41 @@
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
-The first review graded whether available data could answer each catalog question. **Validated** means the data supported an answer. **Partial** identifies a missing input or run. **Not yet** identifies a blocker. A release that regresses a validated case does not ship. The historical grades describe data feasibility. The [catalog](HARVEST-POD-MCP-CATALOG.md) separates shipped Ask tools from planned cases. See the [1.3 fixture grades](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RESERVE-MODEL-13-REPORT.md#fixture-grades) and [family question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS.md) for build coverage.
+## Version 1.5.5 evidence ledger
 
-Score at first grading, Dec 14, 2026: **17 validated, 4 partial, 4 not yet.**
+These grades cover the [registered contracts](HARVEST-POD-MCP-CATALOG.md)
+and local synthetic fixtures in `test/ask.test.mjs`, `test/brain.test.mjs`
+and `test/mcp.test.mjs`. **Client result for every row is unverified.**
+Calling a tool directly does not demonstrate that an agent routes the
+question correctly. Current judgments require fresh source observations.
+An old measurement may describe the past. Missing readings stay unknown.
 
-## v1 release evidence
-
-Fixtures verify Ask cases 1–5, 7–8, and 10. Cases 5 and 7 use synthetic
-paired thermostat and utility exports. Case 6 returns unsupported until the
-vendor report contract is verified. Case 9 returns the observed rate and
-firmware when available. Reserve and optimization intervals still need
-evidence. Cases 11–23 are roadmap work. Cases 24–25 remain gated behind the
-control safety review.
+| Case | Question or capability | 1.5.5 result | Required evidence or limitation |
+| --- | --- | --- | --- |
+| 1 | tank_state | Fixture | Charge and equivalent gallons. Readiness depends on reserve and plan. |
+| 2 | Is someone in the shower? | Fixture, inference | `shower_in_progress` uses sustained flow. It cannot identify a person. `hot_water_now` reports temperature and flow. |
+| 3 | heat_pump_state | Fixture | Run state and power where measured. Missing power cannot establish idle. |
+| 4 | house_calls | Fixture | Compare demand with observed equipment response. |
+| 5 | last_night_recovery | Conditional fixture | Requires a paired thermostat export with room readings and targets. |
+| 6 | energy_report | Unavailable | Registered, but no supported vendor report contract. |
+| 7 | cost_truth | Conditional fixture | Requires paired meter and tariff data with priced heating intervals for the requested period. |
+| 8 | flow_events | Fixture, estimate | Sampled draws with estimated volume. Short draws can fall between samples. |
+| 9 | schedule_read | Partial fixture | Rate selector and firmware when available. Reserve and optimization intervals are null. |
+| 10 | system_health | Fixture | Source age and reachability distinguish unavailable telemetry from idle equipment. |
+| 11 | recovery_grade | Absent | No morning target grading. |
+| 12 | coast_grade | Absent | No peak and overnight comparison. |
+| 13 | free_cooling_share | Absent | No cooling runtime share calculation. |
+| 14 | shifting_value | Absent | No comparison dispatch pricing. |
+| 15 | compare_periods | Absent | No weather-normalized comparison. |
+| 16 | anomaly_scan | Absent | No recurring anomaly scanner. |
+| 17 | carbon_mix | Absent | No grid intensity join. |
+| 18 | what_if | Absent | No scenario simulator. |
+| 19 | away_watch | Absent | `leak_watch` reviews past flow only. No continuous watch. |
+| 20 | morning_brief | Absent | No scheduled morning summary. |
+| 21 | drift_check | Absent | `system_health` exposes metadata. No standing drift check. |
+| 22 | freeze_guard | Absent | No freeze forecast. |
+| 23 | guest_ready | Absent | `guests_tonight` estimates a current budget. No predictive watch. |
+| 24 | boost_hot_water | Gated, absent | No control. Requires opt-in and safety review. |
+| 25 | set_reserve | Gated, absent | No write. Requires opt-in and safety review. |
 
 Both transports exercise the storage floor, scald ceiling, zero readings,
 and missing or stale sensors for cases 1–3. Case 10 reports unreadable
@@ -19,6 +43,13 @@ telemetry separately from an observed idle heat pump. Temperature guidance
 pairs the 140 °F Legionella storage floor (keep stored hot water above it)
 with the 120 °F scald ceiling for mixed water at fixtures.
 [Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
+
+## Historical data feasibility
+
+The December 14, 2026 review below counted 17 validated, 4 partial and
+4 blocked cases. Validated meant the reference data supported an analysis.
+Use the versioned ledger above for build coverage. The historical names
+and inputs can differ from today's contracts.
 
 ## Ask
 
