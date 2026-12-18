@@ -28,6 +28,7 @@ export function stagePackage(destination) {
     'docs/images/paired-room.svg',
     'docs/images/paired-stale.svg',
     'docs/SAFETY-AND-FAILURE-MODES.md',
+    'docs/SIRI-FAMILY-TEST.md',
     'docs/images/thermal-battery.png',
     'docs/images/harv/harv-model-sheet.png',
   ]) {
