@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.5.5 (December 17, 2026)
+
+Siri pass with family test script, remote route pilot build with local proof, poller cutover prep.
+
 ## 1.5.4 (December 17, 2026)
 
 Harv personality in every sentence, facts exact. Hardening: MCP attack-surface docs, docs index, synthetic-label audit, firmware breakage playbook.
