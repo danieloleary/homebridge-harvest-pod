@@ -1,3 +1,8 @@
+---
+title: "Telemetry continuity | H6 and M1 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Telemetry continuity | H6 and M1”."
+---
+
 # Telemetry continuity | H6 and M1
 
 2026-12-18 UTC · `telemetry-15` · Main v1.5.5

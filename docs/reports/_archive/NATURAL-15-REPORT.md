@@ -1,3 +1,8 @@
+---
+title: "Natural speech for Harv | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Natural speech for Harv”."
+---
+
 # Natural speech for Harv
 
 Branch `natural-15` starts at `84512ee` (main v1.5.2). Verification used synthetic fixtures in the cloud workspace. No live Pod, installed bridge, pairing data or service was touched.

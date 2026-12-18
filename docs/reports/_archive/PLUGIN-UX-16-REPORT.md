@@ -1,3 +1,8 @@
+---
+title: "Plugin experience audit · December 18, 2026 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Plugin experience audit · December 18, 2026”."
+---
+
 # Plugin experience audit · December 18, 2026
 
 The audit follows a new Homebridge owner who wants to see how much hot

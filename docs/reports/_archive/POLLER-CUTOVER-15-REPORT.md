@@ -1,3 +1,8 @@
+---
+title: "Link poller cutover preparation | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Link poller cutover preparation”."
+---
+
 # Link poller cutover preparation
 
 Lane `poller-cutover-15` · base `main` and tag `v1.5.4` ·

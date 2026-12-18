@@ -1,3 +1,8 @@
+---
+title: "Home Assistant proof for Harvest Pod v1.4.1 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Home Assistant proof for Harvest Pod v1.4.1”."
+---
+
 # Home Assistant proof for Harvest Pod v1.4.1
 
 Branch `ha-proof-14` starts at fetched `origin/main`,

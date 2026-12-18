@@ -1,3 +1,8 @@
+---
+title: "Pod spacing audit | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Pod spacing audit”."
+---
+
 # Pod spacing audit
 
 Branch `pod-spacing-14` starts at `origin/main` commit `f080cdb` (v1.3.0).

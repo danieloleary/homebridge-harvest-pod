@@ -1,3 +1,8 @@
+---
+title: "MCP-16 level-up audit | Harv archive"
+description: "Archived Harvest Pod engineering report covering “MCP-16 level-up audit”."
+---
+
 # MCP-16 level-up audit
 
 Dan · December 18, 2026 · `mcp-16` · base `main` / `v1.5.6` at

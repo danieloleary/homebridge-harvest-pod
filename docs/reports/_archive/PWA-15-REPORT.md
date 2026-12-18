@@ -1,3 +1,8 @@
+---
+title: "PWA-15 · Harv on the home screen | Harv archive"
+description: "Archived Harvest Pod engineering report covering “PWA-15 · Harv on the home screen”."
+---
+
 # PWA-15 · Harv on the home screen
 
 Candidate from `main` v1.4.2 (`034a6a0`) on `pwa-15`. Verified on

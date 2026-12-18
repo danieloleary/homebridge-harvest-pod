@@ -1,3 +1,8 @@
+---
+title: "NUX 16 · Connect your own Pod | Harv archive"
+description: "Archived Harvest Pod engineering report covering “NUX 16 · Connect your own Pod”."
+---
+
 # NUX 16 · Connect your own Pod
 
 Lane requested by Dan, December 18, 2026. Candidate `nux-16`, fetched

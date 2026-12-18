@@ -1,3 +1,8 @@
+---
+title: "Siri diagnosis for Harvest Pod 1.3.0 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Siri diagnosis for Harvest Pod 1.3.0”."
+---
+
 # Siri diagnosis for Harvest Pod 1.3.0
 
 Base `origin/main` at `f080cdb`. The family reported three failures on December 17, 2026. No successful native Siri request has been verified here. The installation’s Home names, rooms, observation age and Siri replies were unavailable. The cache defect below is reproducible, but its role in those failures remains unknown.

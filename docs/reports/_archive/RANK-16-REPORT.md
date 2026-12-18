@@ -1,3 +1,8 @@
+---
+title: "RANK-16 — What should ship next | Harv archive"
+description: "Archived Harvest Pod engineering report covering “RANK-16 — What should ship next”."
+---
+
 # RANK-16 — What should ship next
 
 **December 18, 2026 · Dan's impact-ranking lane · main v1.5.6**

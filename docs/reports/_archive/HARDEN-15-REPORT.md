@@ -1,3 +1,8 @@
+---
+title: "HARDEN 15 review | Harv archive"
+description: "Archived Harvest Pod engineering report covering “HARDEN 15 review”."
+---
+
 # HARDEN 15 review
 
 December 17 review lane · branch `harden-15` · fetched main and tag

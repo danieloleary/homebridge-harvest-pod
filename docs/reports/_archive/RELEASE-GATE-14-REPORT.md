@@ -1,3 +1,8 @@
+---
+title: "Release gate 14 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Release gate 14”."
+---
+
 # Release gate 14
 
 Audit item 5 · 2026-12-17 UTC · Linux x64 · Node.js 24.22.3 · npm 11.19.1

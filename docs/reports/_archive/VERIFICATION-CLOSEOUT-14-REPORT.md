@@ -1,3 +1,8 @@
+---
+title: "Homebridge verification closeout for v1.4.1 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Homebridge verification closeout for v1.4.1”."
+---
+
 # Homebridge verification closeout for v1.4.1
 
 **Audit item 3 · 2026-12-17 UTC · branch `verification-closeout-14`**

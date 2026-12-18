@@ -1,3 +1,8 @@
+---
+title: "First run under continuous test | Harv archive"
+description: "Archived Harvest Pod engineering report covering “First run under continuous test”."
+---
+
 # First run under continuous test
 
 Audit item 4 · 2026-12-17 UTC · `firstrun-ci-14` starts from

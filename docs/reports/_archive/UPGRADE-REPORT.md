@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod upgrade and rollback | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Harvest Pod upgrade and rollback”."
+---
+
 # Harvest Pod upgrade and rollback
 
 ## Draft owner notes for the next release

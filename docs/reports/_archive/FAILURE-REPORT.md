@@ -1,3 +1,8 @@
+---
+title: "Failure honesty report | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Failure honesty report”."
+---
+
 # Failure honesty report
 
 Verified on Cloud Linux for `failure-honesty-12`, based on `origin/main` at `bee9d14`. The regression fixture uses a loopback fake Pod, synthetic SQLite files, and a scratch bridge configuration. It exercises the plugin's HAP read handlers, a Streamable HTTP MCP client, and REST `/sentence` and `/state.json` over loopback. The full suite also pairs a disposable Homebridge child with a software HAP client and verifies stale reads and recovery on the wire.

@@ -1,3 +1,8 @@
+---
+title: "Reserve model and answer contracts for 1.3 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Reserve model and answer contracts for 1.3”."
+---
+
 # Reserve model and answer contracts for 1.3
 
 Branch `reserve-model-13` starts at `dab31ee` on main (v1.2.1). Verification

@@ -1,3 +1,8 @@
+---
+title: "Documentation review for 1.1.3 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Documentation review for 1.1.3”."
+---
+
 # Documentation review for 1.1.3
 
 Based on `origin/main` at `bee9d14`. This branch changes documentation only.

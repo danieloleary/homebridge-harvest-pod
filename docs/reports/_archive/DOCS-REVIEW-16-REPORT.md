@@ -1,3 +1,8 @@
+---
+title: "Harvest documentation re-review | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Harvest documentation re-review”."
+---
+
 # Harvest documentation re-review
 
 December 18, 2026 · Harvest Pod for Homebridge team · main v1.5.6 (`1b4a663`)

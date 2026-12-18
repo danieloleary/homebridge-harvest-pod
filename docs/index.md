@@ -7,7 +7,6 @@ faq:
     answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
-    answer: "Harv reads the system. It cannot change the Pod, thermostat, heat pump or water flow."
   - question: "Do I need an installer login to connect my Harvest Pod?"
     answer: "No. Choose Native Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead."
   - question: "How often does Harv check for new readings?"
@@ -16,6 +15,7 @@ faq:
     answer: "When the source observation is more than 15 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings."
   - question: "Can Siri tell me how much hot water is left?"
     answer: "Native Siri can’t count baths. For an estimate, check the Harv app or ask your local agent."
+---
 
 <section class="site-hero" aria-labelledby="hero-title">
   <div>
@@ -59,20 +59,20 @@ This open release starts with one user. You can install Harv locally without an 
     </figure>
     <p><a href="PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six accessories.</p>
   </article>
+  <article class="evidence-card">
     <h3>Harv on your home screen</h3>
     <div class="phone-pair">
       <figure>
-        <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Fresh 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
-        <figcaption>Synthetic fresh reading</figcaption>
-      </figure>
-        <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
-        <figcaption>Synthetic offline reading, stale</figcaption>
         <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Synthetic fresh reading at 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
         <figcaption>Synthetic example · fresh reading</figcaption>
+      </figure>
+      <figure>
         <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Synthetic offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
         <figcaption>Synthetic example · offline and stale</figcaption>
+      </figure>
     </div>
     <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key.</p>
+  </article>
 </div>
 
 The dashboard, Apple Home, local MCP tools and Shortcut response share the same

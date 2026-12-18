@@ -1,3 +1,8 @@
+---
+title: "Coverage 16 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Coverage 16”."
+---
+
 # Coverage 16
 
 Dec 18, 2026. Candidate branch `coverage-16` starts at release 1.5.6,

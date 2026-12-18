@@ -1,3 +1,8 @@
+---
+title: "Privacy review of Harvest Pod 1.1.3 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Privacy review of Harvest Pod 1.1.3”."
+---
+
 # Privacy review of Harvest Pod 1.1.3
 
 Reviewed main at `bee9d14` on Linux with Node 24.22.3 and the workspace lockfile.

@@ -1,3 +1,8 @@
+---
+title: "Home Assistant setup evidence | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Home Assistant setup evidence”."
+---
+
 # Home Assistant setup evidence
 
 2026-12-17 15:36 UTC · branch `home-assistant-13` · fetched `origin/main`

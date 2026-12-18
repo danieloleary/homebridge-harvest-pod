@@ -1,3 +1,8 @@
+---
+title: "Safety bounds and failure messages for 1.3 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Safety bounds and failure messages for 1.3”."
+---
+
 # Safety bounds and failure messages for 1.3
 
 Candidate branch `safety-bounds-13`, based on `origin/main` at `dab31ee` (v1.2.1).

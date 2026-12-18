@@ -1,3 +1,8 @@
+---
+title: "Clubhouse lane 15 report | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Clubhouse lane 15 report”."
+---
+
 # Clubhouse lane 15 report
 
 **2026-12-18 UTC · `clubhouse-15` · base `main` / `v1.4.2`**

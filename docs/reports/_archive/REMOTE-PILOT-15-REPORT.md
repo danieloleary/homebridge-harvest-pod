@@ -1,3 +1,8 @@
+---
+title: "Remote MCP pilot 15 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Remote MCP pilot 15”."
+---
+
 # Remote MCP pilot 15
 
 **Verified locally with a synthetic Pod. Household connections remain blocked.** No public endpoint, deployment, compatibility claim or live installation change.

@@ -1,3 +1,8 @@
+---
+title: "Remote build 15 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Remote build 15”."
+---
+
 # Remote build 15
 
 **Verified locally with a synthetic Pod. Household enrollment remains closed.** Candidate branch `remote-build-15` is based on fetched `main` at `a38c877b4879b5d09e8305c39a419197c6f5f96f` (v1.5.4). No public endpoint, household connection, client compatibility claim, or live installation change. Dan's house was never connected.
