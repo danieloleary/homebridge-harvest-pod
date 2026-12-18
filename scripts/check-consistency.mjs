@@ -85,8 +85,11 @@ check(shipped.includes(`Each of the ${count} read-only MCP tools`), catalog, `${
 check(read('QUESTION-CENSUS.md').includes(`${count}-tool catalog`), 'QUESTION-CENSUS.md', `${count} tools`)
 
 const index = read('docs/reports/index.md')
-for (const file of readdirSync(new URL('..', import.meta.url))) {
-  if (file.endsWith('-REPORT.md')) check(index.includes('/' + file + ')'), 'docs/reports/index.md', file)
+// Keep archived evidence off Pages while checking both new and legacy report links.
+for (const directory of ['', 'docs/reports/_archive/']) {
+  for (const file of readdirSync(new URL('../' + directory, import.meta.url))) {
+    if (file.endsWith('-REPORT.md')) check(index.includes('/main/' + directory + file + ')'), 'docs/reports/index.md', file)
+  }
 }
 if (problems.length) {
   console.error(problems.join('\n'))

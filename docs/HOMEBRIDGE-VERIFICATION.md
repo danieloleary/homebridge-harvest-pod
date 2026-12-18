@@ -9,7 +9,7 @@ description: "Review historical Homebridge integration checks and their stated s
 
 This review covers only [v1.5.6](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.6).
 Homebridge decides [Verified Plugin status](https://github.com/homebridge/plugins/wiki/Verified-Plugins).
-No request was sent. [Detailed receipts and draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-16-REPORT.md)
+No request was sent. [Detailed receipts and draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/reports/_archive/VERIFY-16-REPORT.md)
 
 ## Candidate evidence
 
