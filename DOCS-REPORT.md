@@ -4,7 +4,7 @@ Based on `origin/main` at `bee9d14`. This branch changes documentation only.
 
 The [troubleshooting guide](README.md#troubleshooting) covers reachability,
 mesh handoffs, preview versus live readings, stale data and charge above
-100%. The [FAQ](README.md#faq) covers Apple Home, Siri, units, evening
+100%. The [owner guide](README.md) covers Apple Home, Siri, units, evening
 forecasts and estimated refill times. The accessory guide now matches the
 README on battery details and display units.
 

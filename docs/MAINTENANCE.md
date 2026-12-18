@@ -1,5 +1,5 @@
 # Maintenance
 
-OLeary Good, LLC maintains the plugin. The repository's maintenance guide
+O'Leary Good, LLC maintains the plugin. The repository's maintenance guide
 covers weekly firmware drift checks, issue triage, and the release checklist.
 [Maintainer guide](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md)

@@ -2,15 +2,15 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
-## 1.4.2 (December 17, 2026)
+## 1.4.2 — 2026-12-17
 
 Paired-experience walkthrough with honest Siri guidance, first-run tests in CI, verification evidence closeout, bounded Native history for default installs, and a disposable Home Assistant proof.
 
-## 1.4.1 (December 17, 2026)
+## 1.4.1 — 2026-12-17
 
-Harv learned five new answers: guests tonight, laundry okay, yesterday summary, week summary, and leak watch. Twenty tools now cover 97 family questions, with honest limits where data cannot answer.
+Harv learned five new answers: guests tonight, laundry okay, yesterday summary, week summary, and leak watch. The census maps 97 family questions to the 20 tools and flags partial and missing answers.
 
-## 1.4.0 candidate (2026-12-17)
+## 1.4.0 — 2026-12-17
 
 - Harv repairs the accessory names and main readings sent to Apple Home
   while keeping your existing child bridge pairing. The setup guide shows

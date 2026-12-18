@@ -22,7 +22,7 @@ function readJson(text, description) {
 
 export function verifyRelease(version, npm = runNpm) {
   if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version ?? '')) {
-    throw new Error('Give me the expected stable release version, such as 1.3.0.')
+    throw new Error('Give me the expected stable release version, in major.minor.patch format.')
   }
 
   const spec = name + '@' + version

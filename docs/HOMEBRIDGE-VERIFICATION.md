@@ -1,5 +1,8 @@
 # Homebridge verification checklist
 
+This historical review covers the release below. It does not confer official
+Homebridge verification or extend the results to later builds.
+
 Evidence for **homebridge-harvest-pod v1.4.1** reviewed on **2026-12-17 UTC**.
 The tag and the release-day `main` run both point to
 `f7e92b3be007e52e942fbe36153a85b69d0f39b9`. **Verified** means a named
@@ -12,17 +15,17 @@ Plugins designation. [v1.4.1 release](https://github.com/danieloleary/homebridge
 
 | Status | Check and evidence |
 | --- | --- |
-| Live on npm | v1.4.1 was published at 20:48:07 UTC. The downloaded 51-file tarball matched npm’s SHA-512. A source rebuild had the same file paths and bytes. [Published package](https://www.npmjs.com/package/homebridge-harvest-pod/v/1.4.1) · [Tarball audit](../VERIFICATION-CLOSEOUT-14-REPORT.md#published-tarball-audit) |
+| Live on npm | v1.4.1 was published at 20:48:07 UTC. The downloaded 51-file tarball matched npm’s SHA-512. A source rebuild had the same file paths and bytes. [Published package](https://www.npmjs.com/package/homebridge-harvest-pod/v/1.4.1) · [Tarball audit](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#published-tarball-audit) |
 | Verified on hosted CI | The `main` run finished at 20:56 UTC. macOS jobs passed the fixture suite, coverage, fresh-prefix installs, and Gitleaks scans of history, synthetic logs, and the rebuilt archive. [Node 22.23.4](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174605) · [Node 24.22.2](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174494) · [Node 26.13.0](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174393) |
 | Verified on hosted CI | Linux ARM64, Node 24.22.2, installed a rebuilt archive and exercised platform registration and the packaged SQLite worker. [ARM64 job](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763/job/154657174046) |
 | Tag run incomplete | GitHub marked the `v1.4.1` run failed at 21:01 UTC. Linux ARM64 and macOS Node 24.22.2 passed. The Node 22.23.4 and 26.13.0 jobs were canceled before any steps ran. The complete evidence for the identical commit is the `main` run above. [Tag run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153517106) |
-| Verified locally | Linux x86-64, Node 24.22.3 and npm 11.19.1. The published archive installed in two disposable prefixes, including an offline replay from cache. The plugin and 125 dependencies ran zero install hooks. Packed fixture traces covered outbound traffic and plugin file writes. [Published tarball audit](../VERIFICATION-CLOSEOUT-14-REPORT.md#published-tarball-audit) |
+| Verified locally | Linux x86-64, Node 24.22.3 and npm 11.19.1. The published archive installed in two disposable prefixes, including an offline replay from cache. The plugin and 125 dependencies ran zero install hooks. Packed fixture traces covered outbound traffic and plugin file writes. [Published tarball audit](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#published-tarball-audit) |
 
 ## Fixture checks
 
 All checks below use synthetic data and disposable storage. The hosted
 fixtures run on Homebridge 2.5.1. Local runs used the same Homebridge version
-and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763) · [Local checks](../VERIFICATION-CLOSEOUT-14-REPORT.md#fixture-and-compatibility-checks)
+and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50153512763) · [Local checks](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#fixture-and-compatibility-checks)
 
 - [x] **Verified** — The dynamic `HarvestPod` platform starts on a disposable
   child bridge with standard Homebridge flags and no TTY. A software HAP
@@ -45,7 +48,7 @@ and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harve
   and credential canaries stay out of the sample. Hosted and local scans are
   listed above and in the report.
 - [x] **Verified** — MCP exposes the 20 existing tool names. The
-  [25-question fixture grades](../VERIFICATION-CLOSEOUT-14-REPORT.md#original-25-mcp-questions)
+  [25-question fixture grades](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#original-25-mcp-questions)
   record which answers are supported, which need more inputs, and which
   contracts remain pending or gated.
 
@@ -55,12 +58,13 @@ and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harve
 - [ ] **Staged** — Apple Home camera pairing, accessory categories and tiles,
   favorites, and Control Center eligibility. The software HAP test verifies
   the accessories and pairing protocol.
-- [ ] **Staged** — Siri phrasings and Shortcut execution on an approved Apple
-  client. The local endpoint’s fixture evidence covers its data and
-  authorization behavior.
-- [ ] **Staged** — Home Assistant pairing through HomeKit Device and readback
-  of all six entities and their dashboard presentation. The
-  [Home Assistant guide](HOME-ASSISTANT.md) labels expected mappings.
+- [ ] **Staged** — Successful native Siri answers and spoken Shortcut delivery.
+  The [family test](PAIRED-WALKTHROUGH.md) failed on three native questions.
+- [x] **Verified** — [Disposable Home Assistant proof](HOME-ASSISTANT.md#disposable-home-assistant-proof)
+  on Core 2026.12.1 covered pairing, seven readings across six accessories,
+  stale behavior and recovery with stable entity IDs.
+- [ ] **Staged** — Household discovery and Glance rendering.
+
 - [ ] **Staged** — An end-to-end Home Assistant Matter bridge run. Matter
   remains a goal.
 
@@ -69,6 +73,6 @@ and Node 24.22.3. [Main CI run](https://github.com/danieloleary/homebridge-harve
 - [ ] Review the exact candidate and privacy evidence. The closeout uses
   synthetic fixtures. Any live check requires separate owner approval and an
   identified target, identity plan, and rollback plan.
-- [ ] Review the [verification request draft](../VERIFICATION-CLOSEOUT-14-REPORT.md#draft-homebridge-verification-request)
+- [ ] Review the [verification request draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFICATION-CLOSEOUT-14-REPORT.md#draft-homebridge-verification-request)
   and its equivalence search. Obtain approval for submission and record the
   designation when Homebridge grants it.

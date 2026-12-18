@@ -89,7 +89,7 @@ entities:
 ```
 
 HomeKit carries neither equivalent gallons nor the bath estimate. Use the
-[Harvest Pod dashboard](../README.md#dashboard-agents-and-the-shortcut)
+[Harvest Pod dashboard](https://github.com/danieloleary/homebridge-harvest-pod#dashboard-agents-and-the-shortcut)
 for all three. Only uncomment the last two entries if you already have
 matching sensors with reliable freshness checks. Replace both IDs and set
 `columns: 3`. Rounded charge alone can’t tell you how many baths are left.
