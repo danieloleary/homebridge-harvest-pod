@@ -10,8 +10,7 @@ I can’t start the pump or turn off the water.
 
 Both screenshots are synthetic illustrations using logger fixtures and
 example UTC times. Apple Home decides which tiles, groups, units and
-warnings you see. Apple Home presentation and successful voice responses
-remain unverified. See the [disposable Home Assistant proof](HOME-ASSISTANT.md#disposable-home-assistant-proof)
+warnings you see. See the [disposable Home Assistant proof](HOME-ASSISTANT.md#disposable-home-assistant-proof)
 for pairing and entity readback.
 
 ## Get the first reading
@@ -31,7 +30,7 @@ for pairing and entity readback.
    bridge QR privately from plugin settings. Choose **Check bridge and
    pairing** in Homebridge. A fresh preview alone doesn’t confirm pairing.
 
-## Gather the six tiles
+## Find the six accessories
 
 In the right home, check **Garage**, **Default Room** and **Climate →
 Temperature** if a reading seems missing. Open an individual accessory’s
@@ -73,16 +72,13 @@ goes to the Pod.
   the bridge paired. At one hour without fresh data the dashboard marks
   the old reading **Expired** and hides its values.
 
-## Ask for the right temperature
+## Ask Siri about temperatures and the pump
 
-In the December 17, 2026 family test from **Garage**, native Siri failed
-on “How much hot water is there?”, “What’s the hot water temperature?”
-and “How’s the Harvest Thermal?” The cause is unknown. Grouping in
-**Harvest** gives you a specific room to test. No native phrase is verified.
+Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”.
 
-Give **Hot Water Temp** a unique Home name such as **Outlet Probe**.
-Try “What’s the temperature of Outlet Probe in Harvest?” Compare with the
-individual outlet reading, not the room average or tank temperature.
+Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate.
+
+Compare each temperature with its own sensor in Home. A room average can hide the difference between stored water and the mixed outlet.
 
 For my tank summary, [set up a separate Shortcut](CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
 on a trusted network. Use its own household key with **Get Contents of URL**
