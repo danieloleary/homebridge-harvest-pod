@@ -12,6 +12,7 @@ scope of each check.
 - [GITHUB-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/GITHUB-16-REPORT.md)
 - [PRIVACY-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PRIVACY-16-REPORT.md)
 - [SWEEP-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SWEEP-16-REPORT.md)
+- [RANK-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RANK-16-REPORT.md)
 - [CLAIM-ACCURACY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLAIM-ACCURACY-15-REPORT.md)
 - [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
 - [CLUBHOUSE-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLUBHOUSE-15-REPORT.md)
