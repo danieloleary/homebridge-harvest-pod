@@ -1,3 +1,8 @@
+---
+title: "Sweep 16 · December 18, 2026 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Sweep 16 · December 18, 2026”."
+---
+
 # Sweep 16 · December 18, 2026
 
 Staged on `sweep-16` from fetched `main` at `1b4a663` (1.5.6).

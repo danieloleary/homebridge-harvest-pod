@@ -1,3 +1,8 @@
+---
+title: "Consistency sweep | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Consistency sweep”."
+---
+
 # Consistency sweep
 
 Base `034a6a0` (main, v1.4.2). Reviewed December 18, 2026 UTC.

@@ -1,3 +1,8 @@
+---
+title: "Poller survival 14 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Poller survival 14”."
+---
+
 # Poller survival 14
 
 Verified on Cloud Linux x64 with Node 24.22.3 on 2026-12-17 UTC.

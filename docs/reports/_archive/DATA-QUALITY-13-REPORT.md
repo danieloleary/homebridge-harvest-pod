@@ -1,3 +1,8 @@
+---
+title: "Data quality and source recovery for 1.3 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Data quality and source recovery for 1.3”."
+---
+
 # Data quality and source recovery for 1.3
 
 Candidate branch `data-quality-13`, based on `main` at `dab31ee` (v1.2.1).

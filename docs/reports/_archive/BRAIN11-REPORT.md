@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod Brain v1.1 candidate | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Harvest Pod Brain v1.1 candidate”."
+---
+
 # Harvest Pod Brain v1.1 candidate
 
 The local `v1.1-candidate` branch starts at `v1.0.1-candidate` commit

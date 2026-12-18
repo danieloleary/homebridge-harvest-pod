@@ -1,3 +1,8 @@
+---
+title: "Paired walkthrough · audit item 1 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Paired walkthrough · audit item 1”."
+---
+
 # Paired walkthrough · audit item 1
 
 Branch `paired-walkthrough-14` from `origin/main` at `f7e92b3` (plugin

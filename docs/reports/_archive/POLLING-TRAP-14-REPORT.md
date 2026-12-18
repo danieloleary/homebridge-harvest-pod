@@ -1,3 +1,8 @@
+---
+title: "Polling interval and reading expiry | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Polling interval and reading expiry”."
+---
+
 # Polling interval and reading expiry
 
 2026-12-17 UTC · Audit item 2 · `polling-trap-14` · Base `origin/main` at `f080cdb` (v1.3.0)

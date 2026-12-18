@@ -1,3 +1,8 @@
+---
+title: "Contributor comment pass | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Contributor comment pass”."
+---
+
 # Contributor comment pass
 
 Branch `comments-12` starts at `origin/main` (`bee9d14`).

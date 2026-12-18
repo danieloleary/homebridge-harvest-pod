@@ -1,3 +1,8 @@
+---
+title: "Credentials 1.3 report | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Credentials 1.3 report”."
+---
+
 # Credentials 1.3 report
 
 This lane covers 1.3 must-fix item 4. The candidate is on `credentials-13`

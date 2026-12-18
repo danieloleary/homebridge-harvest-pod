@@ -1,3 +1,8 @@
+---
+title: "Refill time for Harvest Pod v1.1 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Refill time for Harvest Pod v1.1”."
+---
+
 # Refill time for Harvest Pod v1.1
 
 **Candidate ready for review** on `refill-time-11`, based on `v1.1-candidate` at `87f22f8`.

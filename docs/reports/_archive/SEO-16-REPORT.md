@@ -1,3 +1,8 @@
+---
+title: "SEO-16 report | Harv archive"
+description: "Archived Harvest Pod engineering report covering “SEO-16 report”."
+---
+
 # SEO-16 report
 
 December 18, 2026 · Dan · `seo-16` · staged candidate from `main` release

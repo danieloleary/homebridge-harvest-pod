@@ -1,3 +1,8 @@
+---
+title: "Support readiness report | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Support readiness report”."
+---
+
 # Support readiness report
 
 Staged on `support-ready-12` from `main`. The changes cover issue intake,

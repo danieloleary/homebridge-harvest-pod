@@ -1,3 +1,8 @@
+---
+title: "First run and WebUI evidence | Harv archive"
+description: "Archived Harvest Pod engineering report covering “First run and WebUI evidence”."
+---
+
 # First run and WebUI evidence
 
 Branch `first-run-13` starts at `dab31ee` on main, version 1.2.1. Verified locally on Linux with Node 24.22.3, Homebridge 2.5.1 and synthetic inputs. No installed system or public release was changed.

@@ -1,3 +1,8 @@
+---
+title: "VERIFY-16 · Homebridge evidence refresh | Harv archive"
+description: "Archived Harvest Pod engineering report covering “VERIFY-16 · Homebridge evidence refresh”."
+---
+
 # VERIFY-16 · Homebridge evidence refresh
 
 **2026-12-18 UTC · H2 remains open · draft unsent**

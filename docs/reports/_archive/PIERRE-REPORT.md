@@ -1,3 +1,8 @@
+---
+title: "Pierre fixes for 1.0.1 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Pierre fixes for 1.0.1”."
+---
+
 # Pierre fixes for 1.0.1
 
 **Ready for candidate review.** Branch `pierre-101` starts at

@@ -1,3 +1,8 @@
+---
+title: "Pi logger and Homebridge verification | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Pi logger and Homebridge verification”."
+---
+
 # Pi logger and Homebridge verification
 
 Candidate branch `pi-logger-13`, based on `main` at `dab31ee` (v1.2.1).

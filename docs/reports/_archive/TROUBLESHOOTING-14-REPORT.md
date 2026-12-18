@@ -1,3 +1,8 @@
+---
+title: "Troubleshooting and support path | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Troubleshooting and support path”."
+---
+
 # Troubleshooting and support path
 
 Audit item 7 · `troubleshooting-path-14` · 2026-12-17 UTC

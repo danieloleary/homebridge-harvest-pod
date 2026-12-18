@@ -1,3 +1,8 @@
+---
+title: "Siri native pass · 1.5.4 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Siri native pass · 1.5.4”."
+---
+
 # Siri native pass · 1.5.4
 
 **Staged for the family.** [Open the five-minute test](../../../docs/SIRI-FAMILY-TEST.md). Run on iPhone first. Have a second person repeat the two key questions. Keep the three original outcomes even when a more specific phrase works. No Apple client or household installation was accessed. Live acceptance remains open.

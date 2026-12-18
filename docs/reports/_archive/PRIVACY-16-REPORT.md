@@ -1,3 +1,8 @@
+---
+title: "Privacy and security review · December 18, 2026 | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Privacy and security review · December 18, 2026”."
+---
+
 # Privacy and security review · December 18, 2026
 
 **Staged on privacy-16** from main v1.5.6 (`1b4a663`). Remote enrollment

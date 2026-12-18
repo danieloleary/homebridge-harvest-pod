@@ -1,3 +1,8 @@
+---
+title: "Spelling and report organization | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Spelling and report organization”."
+---
+
 # Spelling and report organization
 
 2026-12-18 UTC · Base `5463a4a` · Homebridge plugin v1.6.0

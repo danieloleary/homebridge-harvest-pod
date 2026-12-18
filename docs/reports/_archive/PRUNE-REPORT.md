@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod npm package audit | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Harvest Pod npm package audit”."
+---
+
 # Harvest Pod npm package audit
 
 The plugin now unpacks to **246,660 bytes**, down **1,292,141 bytes (84.0%)**.

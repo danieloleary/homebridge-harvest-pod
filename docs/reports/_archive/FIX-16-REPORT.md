@@ -1,3 +1,8 @@
+---
+title: "FIX-16 merge-train repair | Harv archive"
+description: "Archived Harvest Pod engineering report covering “FIX-16 merge-train repair”."
+---
+
 # FIX-16 merge-train repair
 
 December 18, 2026 · Gate clone `main` · Base `5aa6b7c` · Node.js 26.13.0,

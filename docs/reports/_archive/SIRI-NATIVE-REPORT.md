@@ -1,3 +1,8 @@
+---
+title: "Siri-native HomeKit audit | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Siri-native HomeKit audit”."
+---
+
 # Siri-native HomeKit audit
 
 Candidate `siri-native-12` is based on `origin/main` at `b90a79e`. Verification used an isolated Homebridge child bridge and synthetic observations.

@@ -1,3 +1,8 @@
+---
+title: "POLISH-16 · Whole-tree polish | Harv archive"
+description: "Archived Harvest Pod engineering report covering “POLISH-16 · Whole-tree polish”."
+---
+
 # POLISH-16 · Whole-tree polish
 
 December 18, 2026 (UTC) · branch `polish-16` · base `main` v1.5.6,

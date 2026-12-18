@@ -1,3 +1,8 @@
+---
+title: "GITHUB-16 · GitHub feature audit | Harv archive"
+description: "Archived Harvest Pod engineering report covering “GITHUB-16 · GitHub feature audit”."
+---
+
 # GITHUB-16 · GitHub feature audit
 
 **Dan · December 18, 2026 · Candidate branch `github-16`**

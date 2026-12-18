@@ -1,3 +1,8 @@
+---
+title: "Agent Connect 13 report | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Agent Connect 13 report”."
+---
+
 # Agent Connect 13 report
 
 **2026-12-17 UTC · `agent-connect-13` · base `origin/main` at `c502a4ef87c5389dfdead8ac5a4ef8c7911f9e29`**

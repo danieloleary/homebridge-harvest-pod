@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod v1.0.1 candidate | Harv archive"
+description: "Archived Harvest Pod engineering report covering “Harvest Pod v1.0.1 candidate”."
+---
+
 # Harvest Pod v1.0.1 candidate
 
 The local `v1.0.1` branch starts at `main` commit `da1a3fd`. The release
