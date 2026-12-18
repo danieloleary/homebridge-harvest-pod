@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { toolDefinitions } from '../packages/mcp/tools.mjs'
+import { toolDefinitions } from '../packages/mcp/catalog.mjs'
 
 const repository = 'https://github.com/danieloleary/homebridge-harvest-pod'
 const site = 'https://danieloleary.github.io/homebridge-harvest-pod'

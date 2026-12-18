@@ -58,6 +58,46 @@ Refill time uses measured charging history and treats 98% unrounded charge
 as full. The evening forecast uses an assumed Pacific tariff window and
 returns the boundary in UTC.
 
+## Polling and reading health
+
+Both Native Pod and Segmented network wait at least five minutes (300
+seconds) between scheduled cycles and back off after failures. A Native
+cycle makes four sequential read-only requests for snapshot, properties,
+profile, and software, with one second after each reply. A schedule question
+can request the rate plan on the next cycle as a fifth read. Until then the
+rate plan can be unavailable.
+
+Test Connection and the bridge share one clock in Homebridge storage. During
+the five minutes after the last request, a fresh reading from the same
+address can be reused with its original observation time. A check in progress,
+a failed check, or one interrupted by a restart still requires waiting. If the
+clock cannot be checked, Harv skips the read. Separate Homebridge storage
+directories have independent clocks.
+
+Intervals of 900 seconds or longer are unsuitable for continuous HomeKit
+availability. Even a shorter interval can exceed freshness when the source
+is already delayed, the read takes time, or a failure triggers backoff.
+Advanced settings shows the source deadline and estimates lag, read time,
+and retry delays from Test Connection, starting at the configured interval.
+**Reading health** shows sensor coverage and source age.
+
+## Native history
+
+Native retains fresh observations for water use, runtime, refill time,
+and the evening forecast. A forecast needs sufficient coverage from at
+least three of the last seven Pacific evenings. If history is unavailable,
+Harv says so while a fresh tank reading still works.
+
+For each Native address, history retains up to 31 days from the latest
+observation and at most 8,928 readings. The SQLite database uses up to 16 MiB
+under `homebridge-harvest-pod/` in Homebridge storage. It contains household
+usage patterns. Keep the directory and backups private.
+
+To limit SD card writes, history is saved in batches of 12 readings or on the
+next new reading after an hour, and pending readings are saved at normal
+shutdown. Sudden power loss can lose a pending batch. A history question
+neither triggers a Pod read nor flushes the batch.
+
 ## Pairing continuity
 
 Start onboarding with the child bridge QR, then offer the numeric fallback.

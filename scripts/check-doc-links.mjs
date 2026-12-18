@@ -88,9 +88,11 @@ function findFile(root, { path, pages }) {
 }
 
 export function checkDocLinks(root) {
-  const docs = readdirSync(join(root, 'docs'), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+  const docs = ['docs', 'community', '.github']
+    .filter(directory => statSync(join(root, directory), { throwIfNoEntry: false })?.isDirectory())
+    .flatMap(directory => readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
+      .filter(entry => entry.isFile() && entry.name.endsWith('.md'))
+      .map(entry => relative(root, join(entry.parentPath, entry.name))))
   const rootDocs = readdirSync(root).filter(name => name.endsWith('.md') && !guides.includes(name))
   const sources = [...guides, ...rootDocs.sort(), ...docs.sort()]
   const documents = new Map()

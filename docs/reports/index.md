@@ -5,15 +5,22 @@ These reports record individual builds and experiments. For setup, use the
 See the [verification checklist](../HOMEBRIDGE-VERIFICATION.md) for the
 scope of each check.
 
-- [CLAIM-ACCURACY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLAIM-ACCURACY-15-REPORT.md)
-- [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
-- [CLUBHOUSE-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLUBHOUSE-15-REPORT.md)
-- [HARDEN-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HARDEN-15-REPORT.md)
-- [PWA-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PWA-15-REPORT.md)
+## Current candidate
+
+- [POLISH-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLISH-16-REPORT.md)
+
+## v1.5.6 base evidence
+
+- [TELEMETRY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TELEMETRY-15-REPORT.md)
+- [POLLER CUTOVER 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLER-CUTOVER-15-REPORT.md)
 - [RELEASE-INTEGRITY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RELEASE-INTEGRITY-15-REPORT.md)
-- [REMOTE-PILOT-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-PILOT-15-REPORT.md)
+- [CLAIM-ACCURACY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLAIM-ACCURACY-15-REPORT.md)
+
+## Other lane reports
+
 - [AGENT CONNECT 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENT-CONNECT-13-REPORT.md)
 - [BRAIN11](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/BRAIN11-REPORT.md)
+- [CLUBHOUSE-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLUBHOUSE-15-REPORT.md)
 - [COMMENTS](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMMENTS-REPORT.md)
 - [CONSISTENCY 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONSISTENCY-15-REPORT.md)
 - [COVERAGE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COVERAGE-REPORT.md)
@@ -25,32 +32,34 @@ scope of each check.
 - [FIRSTRUN CI 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/FIRSTRUN-CI-14-REPORT.md)
 - [FORECASTFIX](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/FORECASTFIX-REPORT.md)
 - [HA PROOF 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HA-PROOF-14-REPORT.md)
+- [HARDEN-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HARDEN-15-REPORT.md)
 - [HOME ASSISTANT 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HOME-ASSISTANT-13-REPORT.md)
 - [MERGE101](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MERGE101-REPORT.md)
-- [NATURAL 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/NATURAL-15-REPORT.md)
 - [NATIVE HISTORY 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/NATIVE-HISTORY-14-REPORT.md)
+- [NATURAL 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/NATURAL-15-REPORT.md)
 - [PAIRED WALKTHROUGH 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PAIRED-WALKTHROUGH-14-REPORT.md)
 - [PERSONALITY 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PERSONALITY-15-REPORT.md)
 - [PI LOGGER 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PI-LOGGER-13-REPORT.md)
 - [PIERRE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PIERRE-REPORT.md)
 - [POD SPACING 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POD-SPACING-14-REPORT.md)
-- [POLLER CUTOVER 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLER-CUTOVER-15-REPORT.md)
 - [POLLER SURVIVAL 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLER-SURVIVAL-14-REPORT.md)
 - [POLLING TRAP 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLING-TRAP-14-REPORT.md)
 - [PRIVACY](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PRIVACY-REPORT.md)
 - [PRUNE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PRUNE-REPORT.md)
+- [PWA-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PWA-15-REPORT.md)
 - [QUESTION CENSUS 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS-14-REPORT.md)
 - [REFILL FIX](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REFILL-FIX-REPORT.md)
 - [REFILL](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REFILL-REPORT.md)
 - [RELEASE GATE 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RELEASE-GATE-14-REPORT.md)
+- [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
+- [REMOTE-PILOT-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-PILOT-15-REPORT.md)
 - [RESERVE MODEL 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RESERVE-MODEL-13-REPORT.md)
 - [SAFETY BOUNDS 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SAFETY-BOUNDS-13-REPORT.md)
 - [SECURITY](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY-REPORT.md)
-- [SIRI PASS 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-PASS-15-REPORT.md)
 - [SIRI DIAGNOSIS 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-DIAGNOSIS-14-REPORT.md)
 - [SIRI NATIVE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-NATIVE-REPORT.md)
+- [SIRI PASS 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-PASS-15-REPORT.md)
 - [SUPPORT](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SUPPORT-REPORT.md)
-- [TELEMETRY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TELEMETRY-15-REPORT.md)
 - [TOKENS](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md)
 - [TROUBLESHOOTING 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TROUBLESHOOTING-14-REPORT.md)
 - [UPGRADE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/UPGRADE-REPORT.md)

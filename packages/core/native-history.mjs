@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { normalizeObservation, PodError } from './model.mjs'
-import { MAX_HISTORY_DAYS, timeRange } from './logger-db.mjs'
+import { MAX_HISTORY_DAYS, timeRange } from './history-range.mjs'
 import { pluginStorage } from './storage.mjs'
 
 const SAMPLE_BYTES = 4096
