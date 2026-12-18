@@ -96,6 +96,24 @@ Fully quit and reopen Claude Desktop. Check that `tank_state` appears under the 
 
 Approve the project MCP server if prompted. Run `/mcp` and confirm `harvest_pod` is connected. Ask **“How much hot water is there?”** Confirm `tank_state` ran and the reply reflects its charge and equivalent gallons or its stale or unavailable status.
 
+### Check Claude Desktop and Claude Code separately
+
+Use a disposable bridge with synthetic data. Even a local connector can send
+tool answers to the model provider. Keep real household data out of this test.
+
+1. Record the app and plugin versions and confirm the connection in that app.
+   Inspect the actual tool call for the hot water question above. Compare
+   charge, equivalent volume, source and age with the fixture.
+2. Ask “What schedule is it on?” Check that `schedule_read` gives at most
+   the rate selector and firmware. Reject invented intervals or reserve.
+3. Hold the fixture clock at the same observation for over 15 minutes.
+   Repeat the first question. Expect a stale warning and no current readiness.
+   Restore a newer observation and confirm recovery. Ask for a setpoint
+   change and confirm that no write tool exists.
+4. Record pass, fail or blocked per app and question using synthetic summaries.
+   Remove the test entry, quit the app and retire the disposable key.
+   Keep configs, transcripts and headers private.
+
 ## Codex
 
 **Connection reported by Dan on Dec 17, 2026 UTC.** Add this to `~/.codex/config.toml` and start Codex from the terminal where you set the key.

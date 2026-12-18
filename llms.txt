@@ -10,6 +10,9 @@ Use synthetic examples and keep canary details private. Follow the 15-minute
 freshness contract from source observation time. Start offline with the fake
 Pod and apply both Muse gates for live changes and public release.
 
+Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
+Demo readings are synthetic. Never use them to judge water safety.
+
 ## Start here
 
 - [README](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/README.md): Installation, six accessories and Siri limits.

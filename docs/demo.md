@@ -36,6 +36,8 @@ refill. See the current home-screen glance in the [owner guide](index.md#see-it-
 Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or use the slider above.
 Both demos use synthetic examples. Keep your Pod address and keys private.
+Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
+Demo readings are synthetic. Never use them to judge water safety.
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below. Both demos use synthetic examples. Keep your address and keys private.
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 [Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).

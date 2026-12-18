@@ -61,7 +61,7 @@ and inputs can differ from today's contracts.
 6. **energy_report** ("Show me the Pod's energy report") — NOT YET. No supported local read for these reports has been verified.
 7. **cost_truth** ("What did heating cost in November?") — VALIDATED. The analysis priced heating at draw times using meter intervals joined to runtime history.
 8. **flow_events** ("When did we use hot water today?") — VALIDATED. The logger supported event extraction with observed intervals, flow, and estimated draw volume.
-9. **schedule_read** ("What schedule is it on?") — VALIDATED in the reference evidence for the configured rate plan, reserve, and firmware.
+9. **schedule_read** ("What schedule is it on?") — PARTIAL. Only the rate selector and firmware have supporting evidence. Intervals and schedule reserve remain unknown.
 10. **system_health** ("Is everything ok?") — VALIDATED. Source freshness, reachability, and a firmware change were observable.
 
 ## Understand
@@ -86,6 +86,6 @@ and inputs can differ from today's contracts.
 ## Act (gated by design)
 
 24. **boost_hot_water** — NOT YET, intentionally. Read-only era; no control path exists and none was attempted. Passes only after the control safety review.
-25. **set_reserve** — NOT YET, intentionally. The reference evidence covers a reserve read. A write needs the same gate as 24.
+25. **set_reserve** — NOT YET, intentionally. A water budget reserve does not establish a schedule reserve read. A write needs the same gate as 24.
 
 *Grading owner: Muse, for O'Leary Good, LLC. Evidence classes: logger telemetry, thermostat runtime, utility intervals, and private analysis. Re-grade after verification of report reads, the first away-watch run, and the Phase 2 build.*

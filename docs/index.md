@@ -1,6 +1,12 @@
 ---
 title: Harvest Pod for Homebridge
 
+<header style="text-align: center">
+  <img src="images/logo.svg" alt="Harvest Pod logo" width="120" height="120" style="margin-inline: auto">
+  <h1>Harvest Pod for Homebridge</h1>
+  <p>Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
+  <p style="font-size: 0.875rem">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <span style="white-space: nowrap"><a href="https://olearygood.com/">O'Leary Good, LLC</a></span></p>
+</header>
 <section class="site-hero" aria-labelledby="hero-title">
   <div>
     <h1 id="hero-title">Your thermal battery, beautifully visible.</h1>
@@ -14,6 +20,12 @@ title: Harvest Pod for Homebridge
 </section>
 Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 **The unofficial UI for Harvest: Harv.**
+Ask your local agent about the Thermal Battery through the Model Context
+Protocol (MCP). The dashboard and HomeKit use the same readings. Harv
+can’t change the Pod or thermostat.
+**The unofficial UI for Harvest: HARV.**
+Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
+Demo readings are synthetic. Never use them to judge water safety.
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos use synthetic examples. Keep your Pod address and keys private.
 ## See it at home

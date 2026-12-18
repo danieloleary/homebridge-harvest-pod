@@ -19,8 +19,8 @@ test('before the first logger sample Ask distinguishes missing measurements from
   await state.refresh()
   const ask = askTools(state, { now })
   const missing = {
-    tank_state: { trend: null, tank_temp_f: null },
-    hot_water_now: { temperatureF: null, shower_in_progress: { in_use: null } },
+    tank_state: { trend: null, tank_temp_f: null, tank_temp_c: null, equivalentLiters: null },
+    hot_water_now: { temperatureF: null, temperatureC: null, litersPerMinute: null, shower_in_progress: { in_use: null } },
     heat_pump_state: { runtime: null, runtimeWindow: null },
     house_calls: { call: null, heatRequested: null, tankDeliveringHeat: null },
     flow_events: { samples: 0, events: [] },
@@ -73,7 +73,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
     time_to_full: { minutes_to_full: 109, gallons_to_full: 108.96, charge_gal_per_hour: 60 },
   }
   const withdrawn = {
-    hot_water_now: { temperatureF: null, shower_in_progress: { in_use: null } },
+    hot_water_now: { temperatureF: null, temperatureC: null, litersPerMinute: null, shower_in_progress: { in_use: null } },
     house_calls: { call: null, heatRequested: null, tankDeliveringHeat: null },
     showers_available: { showers_available: null, showers_after_one_bath: null },
     shower_in_progress: { likely_bath: null, approximate_gallons: null },
@@ -118,7 +118,7 @@ test('schedule_read can still read a native rate plan after telemetry expires', 
   const ask = askTools(state, { now })
   for (const status of ['fresh', 'stale']) {
     assert.partialDeepStrictEqual(await ask('schedule_read'), {
-      status, observedAt, availability: 'available', ratePlan: 'Example TOU', reserve: null, intervals: null,
+      status, observedAt, availability: 'partial', ratePlan: 'Example TOU', reserve: null, intervals: null,
       limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'],
     })
     if (status === 'stale') assert.match((await ask('schedule_read')).sentence, /16 minutes old.*stale.*The last rate plan I saw was Example TOU/)
