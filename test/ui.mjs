@@ -10,6 +10,7 @@ import test from 'node:test'
 import { FRESHNESS_MS, podState, siriState, transportFor } from '../packages/core/index.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
+import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
 import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
@@ -70,7 +71,11 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
   await state.refresh()
   const key = randomBytes(24).toString('hex')
-  const app = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 })
+  const storagePath = scratch(t)
+  const keys = openHouseholdKeys(storagePath)
+  t.after(() => keys.close())
+  const { key: householdKey } = keys.generate('Synthetic glance')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: key, plannedGallons: 30 }, undefined, { storagePath })
   await once(app, 'listening')
   t.after(() => closeServer(app))
   const browser = await launchBrowser(t)
@@ -78,6 +83,30 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const desktop = await localPage(t, browser, { width: 1024, height: 900 })
   await desktop.page.goto(base)
   assert.equal(await desktop.page.title(), 'Harvest Pod')
+  const glance = desktop.page.getByRole('link', { name: 'Open the home-screen glance' })
+  await glance.waitFor()
+  assert.equal(await glance.getAttribute('href'), '/pwa/')
+  await connectCompanion(desktop.page, householdKey)
+  await desktop.page.getByText('Enter the owner key from Harvest Pod settings.').waitFor()
+  assert.ok(desktop.errors.every(line => /401/.test(line)))
+  desktop.errors.length = 0
+  await desktop.page.clock.install({ time: new Date(clock) })
+  await glance.click()
+  assert.equal(new URL(desktop.page.url()).pathname, '/pwa/')
+  try {
+    await desktop.page.getByLabel('Household key').fill(householdKey)
+  } catch (error) {
+    throw new Error(error.message.replaceAll(householdKey, '[redacted]'))
+  }
+  await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await desktop.page.getByText('Fresh', { exact: true }).waitFor()
+  assert.equal(await desktop.page.locator('#percent').textContent(), '32')
+  await desktop.page.getByRole('button', { name: 'Sign out' }).click()
+  await desktop.page.getByLabel('Household key').waitFor()
+  await desktop.page.goto(base)
+  await connectCompanion(desktop.page, '   ')
+  await desktop.page.getByText('Enter the owner key from Harvest Pod settings.').waitFor()
+  assert.equal(await desktop.page.locator('#unlock').isVisible(), true)
   await connectCompanion(desktop.page, key)
   await desktop.page.getByText('32%', { exact: true }).waitFor()
   await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
@@ -177,6 +206,13 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.getByLabel('Pod address').fill(host)
   await settings.page.getByText('Local app, agents, and Siri', { exact: true }).click()
   await settings.page.getByText(/LAN access uses unencrypted HTTP/).waitFor()
+  assert.equal(await settings.page.locator('#dashboard-url').textContent(), 'http://127.0.0.1:8932/')
+  assert.equal(await settings.page.locator('#glance-url').textContent(), 'http://127.0.0.1:8932/pwa/')
+  assert.equal(await settings.page.locator('#mcp-url').textContent(), 'http://127.0.0.1:8932/mcp')
+  await settings.page.getByLabel('Local service port').fill('8933')
+  assert.equal(await settings.page.locator('#glance-url').textContent(), 'http://127.0.0.1:8933/pwa/')
+  assert.equal(await settings.page.locator('#mcp-url').textContent(), 'http://127.0.0.1:8933/mcp')
+  await settings.page.getByText(/Household enrollment is closed/).waitFor()
   await settings.page.getByRole('button', { name: 'Generate owner key' }).click()
   await settings.page.getByText(/Owner key generated/).waitFor()
   await settings.page.getByRole('button', { name: 'Show key', exact: true }).click()

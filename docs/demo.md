@@ -10,6 +10,10 @@ Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or try the slider below. Both demos use synthetic examples. Keep your address and keys private.
 
+**Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
+[Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
+Household enrollment is closed. Your real Pod can be used locally.
+
 <video controls playsinline muted loop width="360" src="images/harvest-app-demo.mp4"></video>
 
 *Synthetic walkthrough of a morning charge, bath, shower and refill.
