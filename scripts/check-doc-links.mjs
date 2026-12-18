@@ -14,7 +14,7 @@ const guides = [
   'README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'MAINTENANCE.md', 'SECURITY.md',
   'llms.txt', 'docs/llms.txt', 'packages/fake-pod/README.md',
 ]
-const githubServiceRoutes = new Set(['/issues', '/releases', '/security/advisories/new'])
+const githubServiceRoutes = new Set(['/discussions', '/issues', '/releases', '/security/advisories/new'])
 const githubVersionRelease = /^\/(?:releases\/tag|tree)\/v\d+\.\d+\.\d+$/
 const githubActionsRun = /^\/actions\/runs\/\d+(?:\/job\/\d+)?$/
 

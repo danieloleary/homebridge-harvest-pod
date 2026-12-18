@@ -8,16 +8,17 @@
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 
-Harvest Pod for Homebridge v1.4.2 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
 
 **The unofficial UI for Harvest: HARV.**
 
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
-Both demos use examples. Keep your Pod address and keys private.
+Both demos illustrate synthetic readings. Keep your Pod address and keys private.
+[Owner guides and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
 
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 
-*Dashboard preview with synthetic data.*
+*Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
 
 Harvest Pod for Homebridge reads your thermal battery and your heating
 system. It keeps readings local and leaves the Pod and thermostat settings alone.
@@ -29,7 +30,7 @@ or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.4.2) ·
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.3) ·
 [Release procedure](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist)
 
 ## Setup
@@ -131,12 +132,21 @@ summary, see the separate Shortcut setup below.
 
 ## Dashboard, agents, and the Shortcut
 
-Under **Local app, agents, and Siri**, choose **Enable local access**. Open
-`http://127.0.0.1:8932/` on the Homebridge computer and use the owner key.
+Local access starts off. Under **Local app, agents, and Siri**, choose
+**Enable local access**, generate an owner key, save and restart the child
+bridge. The default bind is localhost (`http://127.0.0.1:8932/`) on the
+Homebridge computer. The dashboard readings and `POST /mcp` require the
+owner bearer token. A revocable household key opens only `GET /tank.json`
+and `GET /pwa/glance.json`. It cannot call MCP.
+
+For another device, explicitly select the Homebridge computer's private
+IPv4 address. HTTP exposes keys and readings to anyone who can observe
+the traffic. Never forward this port to the internet.
+[Security and key rotation](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#trust-boundaries)
+
 For a shared Siri Shortcut, generate a household key for `GET /tank.json`.
 Pass `sentence` to **Speak Text** and run it manually before testing by voice.
 Spoken delivery still needs client verification.
-Keep LAN access on a trusted network. It uses unencrypted HTTP.
 [Set up a Siri Shortcut](docs/CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
 
 For Harv on your home screen, open the same local address ending in
@@ -160,6 +170,9 @@ Glance rendering and household discovery remain unverified. Matter is a goal.
 [Pair with Home Assistant](docs/HOME-ASSISTANT.md)
 
 ## Troubleshooting
+
+If readings changed or stopped after an update, follow the
+[firmware and API playbook](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FIRMWARE-API-BREAKAGE.md).
 
 - If Homebridge can't reach your Pod, check its address in your router and
   choose **Test Connection**. For a logger, check the database path and

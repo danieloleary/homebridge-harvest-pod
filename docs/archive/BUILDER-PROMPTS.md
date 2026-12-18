@@ -1,9 +1,12 @@
-# Harvest Pod starter prompts
+# Archived Harvest Pod starter prompts
 
-Attach the [API census](API-CENSUS.md), [OpenAPI draft](openapi.yaml), and
-[accessory presentation](ACCESSORY-PRESENTATION.md) before using these prompts.
+These prototype prompts predate the current tool catalog. Use the
+[owner index](../index.md) for setup and current references.
+
+Attach the [API census](../API-CENSUS.md), [OpenAPI draft](../openapi.yaml), and
+[accessory presentation](../ACCESSORY-PRESENTATION.md) before using these prompts.
 Use synthetic data for the staged candidate. Review the
-[design language](HARVEST-POD-DESIGN.md) and the [Muse gates](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENTS.md#muse-gates)
+[design language](../HARVEST-POD-DESIGN.md) and the [Muse gates](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENTS.md#muse-gates)
 before proposing a live or public action.
 
 ## Lovable
