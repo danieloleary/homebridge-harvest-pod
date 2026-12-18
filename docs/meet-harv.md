@@ -8,7 +8,7 @@ description: "Meet Harv, the original O’Leary Good glass tank character whose 
 Harv is the little glass tank who keeps an eye on your hot water. His wheat
 stalk, blue water, rosy cheeks, and orange heat core are his signature.
 The home-screen app uses the model sheet’s four illustrative water levels
-alongside the exact charge percentage and separately reported refill state.
+alongside the 0–100% charge gauge and separately reported refill state.
 The illustration also frosts when the reading becomes stale.
 ![Harv at four water levels, with four expressions and front, side, and back views](images/harv/harv-model-sheet.png)
 ## Water levels

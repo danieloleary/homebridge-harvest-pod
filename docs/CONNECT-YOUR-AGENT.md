@@ -145,6 +145,12 @@ npx -y @modelcontextprotocol/inspector@2.19.0 --cli "$HARVEST_URL/mcp" \
 
 For anything else that can make a local HTTP request, **“How much hot water is there?”** maps to either GET below. Use the same bearer key from your environment. Read `sentence` from the JSON. Both routes give the same wording and freshness status, and `/tank.json` also gives `tank_charge_pct` and `tank_gal`.
 
+Harv’s gauge stays between 0% and 100% in MCP, REST, and the home-screen
+glance. Equivalent gallons can keep rising after the gauge reaches 100%.
+For a **synthetic example** with 260 equivalent gallons and a 60-gallon
+reserve, Harv has 200 gallons to budget for 20 showers or 6 shared baths
+at the default draw sizes.
+
 ```bash
 # Pick one. Both answer the same question.
 curl -fsS --header @- "$HARVEST_URL/sentence" <<< "Authorization: Bearer $HARVEST_OWNER_ACCESS_KEY"

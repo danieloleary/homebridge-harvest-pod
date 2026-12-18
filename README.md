@@ -128,6 +128,11 @@ Favorites**, put Thermal Battery first. Home chooses which services appear.
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state on a status switch. |
 
+Harv shows charge from 0% to 100%. Equivalent gallons measure how much
+110 °F water the stored heat can provide. That estimate can exceed nominal
+capacity even when the gauge reads 100%. Harv counts showers or shared
+baths from all the gallons above reserve.
+
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured
 state. When a source observation is more than 15 minutes old, HomeKit reports

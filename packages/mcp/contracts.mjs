@@ -18,7 +18,7 @@ const liters = quantity('Liters equivalent at 110 °F (about 43.33 °C)')
 const celsius = quantity('Degrees Celsius')
 const flow = quantity('US gallons per minute')
 const temperature = quantity('Degrees Fahrenheit')
-const percent = quantity('Percent')
+const percent = { ...quantity('Percent'), minimum: 0, maximum: 100 }
 const count = { type: ['integer', 'null'], minimum: 0 }
 const answer = {
   availability: { type: 'string', enum: ['available', 'unavailable'],
