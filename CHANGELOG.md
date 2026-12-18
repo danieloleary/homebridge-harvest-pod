@@ -2,6 +2,13 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## Unreleased
+
+- The Harvest Pod clubhouse welcomes owners, Harvest employees and builders
+  to ask questions, share variant reports and show synthetic Harv builds.
+  Discussions are the first stop for support, with Issues for actionable
+  plugin work and a private path for security reports.
+
 ## 1.4.2 (December 17, 2026)
 
 Paired-experience walkthrough with honest Siri guidance, first-run tests in CI, verification evidence closeout, bounded Native history for default installs, and a disposable Home Assistant proof.

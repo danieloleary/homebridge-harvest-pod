@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Harvest Pod clubhouse
+    url: https://github.com/danieloleary/homebridge-harvest-pod/discussions
+    about: Ask setup questions, share variant reports and discuss ideas before filing an actionable issue.
   - name: Homebridge setup and troubleshooting
     url: https://github.com/danieloleary/homebridge-harvest-pod#setup
     about: Check pairing, connection types, and stale readings before opening a bug.

@@ -17,7 +17,8 @@ test('documentation links resolve against the candidate tree and reject missing 
   }
   const chooser = '.github/ISSUE_TEMPLATE/config.yml'
   const guide = 'docs/nested/guide.md'
-  write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#setup\n')
+  write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#setup\n  - url: ' + repoUrl + '/discussions\n')
+  write('community/discussions/welcome.md', '[Community guide](../../CONTRIBUTING.md)')
   write('README.md', [
     '# Setup',
     '[Relative](docs/nested/guide.md#café--recovery-1).',
@@ -46,7 +47,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     'AGENTS.md', 'CONTRIBUTING.md', 'MAINTENANCE.md', 'llms.txt',
     'docs/llms.txt', 'packages/fake-pod/README.md',
   ]) write(path)
-  assert.deepEqual(checkDocLinks(root), { checked: 11, problems: [] })
+  assert.deepEqual(checkDocLinks(root), { checked: 13, problems: [] })
 
   write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#homebridge-onboarding\n')
   write(guide, [
