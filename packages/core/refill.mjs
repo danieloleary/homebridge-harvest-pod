@@ -67,7 +67,7 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   // precise finish time for a tiny gap, even with no charging history.
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
-      sentence: `At ${Math.round(percent)} percent the tank is already full, so there's nothing to refill.` }
+      sentence: `I'm already comfortably full at ${Math.round(percent)} percent. I've got nothing to refill.` }
   }
   const capacity = tank?.capacityEquivalentGallons
   if (!(capacity > 0) || gallons === null) {
@@ -86,10 +86,10 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   }
   if (!measurement) {
     return { ...result, reason: 'insufficient_charging_history',
-      sentence: "I don't have enough recent charging history to measure the refill rate." }
+      sentence: "I need more recent charging history to measure my refill rate." }
   }
   if (charging === null) {
-    return { ...result, reason: 'charging_unknown', sentence: "I don't have enough readings to tell whether the tank is charging right now." }
+    return { ...result, reason: 'charging_unknown', sentence: "I don't have enough readings to tell whether I'm charging right now." }
   }
 
   const { rate, episodes } = measurement
@@ -100,8 +100,8 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   const speed = `${quantity(rate, 'gallon')} per hour`
   const timing = window.open ? 'already applies' : 'starts at midnight Pacific'
   const sentence = charging
-    ? `The tank is charging at an estimated ${speed} and should be full in ${wait}.`
-    : `Assuming the EV2-A plan, the lower rate ${timing}. Refilling should take ${wait} once charging starts at ${speed}.`
+    ? `I'm charging away at an estimated ${speed}. I should be full in ${wait}.`
+    : `On the EV2-A plan I'm assuming, the lower rate ${timing}. I should fill up in ${wait} once charging starts at ${speed}.`
   return { ...result, availability: 'available', reason: null, minutes_to_full: minutes,
     charge_gal_per_hour: rate, charging_episodes: episodes, sentence }
 }

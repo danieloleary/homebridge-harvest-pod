@@ -182,7 +182,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       // Runtime describes the requested historical window independently of
       // whether there is enough evidence for a current operating state.
       const sentence = pump_status === 'unavailable' && runtime
-        ? `${current} I tracked it for ${duration(runtime.coveredSeconds)} in that period. It ran for ${duration(runtime.runtimeSeconds)}.`
+        ? `${current} I tracked it for ${duration(runtime.coveredSeconds)} in that period. I saw it run for ${duration(runtime.runtimeSeconds)}.`
         : current
       return { ...source, ...pump, pump_status, availability: availability(pump?.running ?? runtime),
         sentence, stage: null, runtime,
@@ -258,17 +258,17 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
 // Never speak raw errors, paths, or caller-supplied values.
 function errorSentence(code, name) {
   if (code === 'invalid_arguments') {
-    if (name === 'guests_tonight') return 'I need at least one shower. Please check the shower and bath counts and any extra gallons.'
+    if (name === 'guests_tonight') return 'I need at least one shower. I need valid shower and bath counts and any extra gallons.'
     if (name === 'laundry_ok') return 'I need a hot water estimate between 0 and 10,000 gallons for that wash.'
     if (name === 'last_night_recovery') return 'I need a valid calendar date for that morning.'
     if (name === 'tank_state') return 'I need a planned amount between 1 and 10,000 gallons.'
     if (['flow_events', 'leak_watch', 'cost_truth', 'energy_report', 'heat_pump_state'].includes(name)) {
       return 'I need a start and end time to check a specific period.'
     }
-    return "I don't need any extra details for that question. Please try it on its own."
+    return "I don't need any extra details for that question. I can answer it on its own."
   }
   if (code === 'invalid_range') return 'I need both times with their time zones, and the end must come after the start.'
-  if (code === 'history_limit') return "There's too much history to read at once. I can check up to 31 days at a time."
+  if (code === 'history_limit') return "I have too much history to read at once. I can check up to 31 days at a time."
   if (code === 'overlapping_intervals') return "Some heating readings overlap, so I can't add up the cost reliably."
   if (code === 'evidence_unavailable' || name === 'cost_truth' || name === 'last_night_recovery') {
     return "I couldn't read the file with the readings for that question."

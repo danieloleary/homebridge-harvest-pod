@@ -24,13 +24,13 @@ export function familyPlan(name, args, capacity, meta) {
     : args.hotGallons
   const enough_for_plan = gallons_above_reserve === null ? null : gallons_above_reserve >= planned_gal
   const plan = guests ? 'that guest plan' : 'that wash'
-  const verdict = enough_for_plan ? 'I have enough' : "I'm short"
+  const verdict = enough_for_plan ? "I've got enough" : "I'm short"
   const need = quantity(planned_gal, 'gallon')
   const available = gallons_above_reserve === null ? null : quantity(gallons_above_reserve, 'gallon')
   const estimate = !enough_for_plan && need === available
-    ? "It's close, but that would dip into the reserve."
+    ? "I'd be careful, because that would dip into the reserve."
     : `I estimate you'll need ${need}. I have ${available} above the reserve.`
-  const caution = confidence === 'low' ? ' This is a rough estimate.' : ''
+  const caution = confidence === 'low' ? ' My estimate is rough.' : ''
   return {
     soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, planned_gal, enough_for_plan,
     ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
@@ -64,7 +64,7 @@ export function flowWatch(rows) {
   if (!samples) return null
   const span = longest?.seconds ? ` The longest stretch of flow I saw was ${duration(longest.seconds)}.` : ''
   return { samples, positiveSamples, longest,
-    sentence: `I saw hot water moving in ${positiveSamples} of ${samples} ${samples === 1 ? 'reading' : 'readings'}.${span} These readings alone can't confirm or rule out a leak.` }
+    sentence: `I saw hot water moving in ${positiveSamples} of ${samples} ${samples === 1 ? 'reading' : 'readings'}.${span} I can't confirm or rule out a leak from these readings alone.` }
 }
 
 export function periodSummary(rows, name) {
@@ -91,9 +91,9 @@ export function periodSummary(rows, name) {
   if (runtime) {
     const coverage = duration(runtime.coveredSeconds)
     pump = runtime.runtimeSeconds
-      ? `The heat pump ran for ${duration(runtime.runtimeSeconds)} during ${coverage} of readings.`
+      ? `I saw the heat pump run for ${duration(runtime.runtimeSeconds)} during ${coverage} of readings.`
       : `I didn't see the heat pump run during ${coverage} of readings.`
   }
   return { flowSeconds, estimatedGallons, runtime,
-    sentence: `Here's what I saw for ${period} in UTC. ${water} ${pump} I left out gaps in the readings.` }
+    sentence: `I've looked back at ${period} in UTC. ${water} ${pump} I left out gaps in the readings.` }
 }

@@ -16,8 +16,8 @@ export function houseSentence(meta, call, delivering) {
   const age = agedReading(meta, 'thermostat reading')
   if (age) return age
   if (!call) return "I can't see what the thermostat's asking for right now."
-  const demand = call === 'off' ? "The thermostat isn't calling for anything"
-    : `The thermostat's asking for ${call === 'fan' ? 'the fan' : call.replace('cool', 'cooling')}`
+  const demand = call === 'off' ? "I see the thermostat isn't calling for anything"
+    : `I see the thermostat's asking for ${call === 'fan' ? 'the fan' : call.replace('cool', 'cooling')}`
   if (delivering == null) return `${demand}, but I can't tell if I'm sending heat to the house.`
   return `${demand}, and I'm ${delivering ? '' : 'not '}sending heat to the house.`
 }
@@ -28,7 +28,7 @@ export function recoverySentence({ rooms }) {
     return `That morning, I saw ${degrees(room.actualF)} degrees Fahrenheit in the room with the thermostat set to ${degrees(room.targetF)} degrees Fahrenheit.`
   }
   const met = rooms.filter((room) => room.metTarget).length
-  return `I saw ${met} of ${rooms.length} rooms at or above their target temperatures that morning.`
+  return `That morning, I saw ${met} of ${rooms.length} rooms at or above their target temperatures.`
 }
 
 export function costSentence({ cost, currency, coveredSeconds, requestedSeconds }) {
@@ -36,7 +36,7 @@ export function costSentence({ cost, currency, coveredSeconds, requestedSeconds 
   const amount = currency === 'USD' && cost < 1 ? `${cents} ${cents === 1 ? 'cent' : 'cents'}` : new Intl.NumberFormat('en-US', {
     style: 'currency', currency, currencyDisplay: 'name', minimumFractionDigits: 0, maximumFractionDigits: 2,
   }).format(cost)
-  const total = `I counted ${amount} in heating costs`
+  const total = `I've added up ${amount} in heating costs`
   if (coveredSeconds === requestedSeconds) return total + ' for the full period.'
   return `${total}. My readings cover only part of that time, about ${duration(coveredSeconds)} out of ${duration(requestedSeconds)}.`
 }
@@ -48,7 +48,7 @@ export function flowSentence(events, samples) {
   const count = `hot water flowing ${events.length === 1 ? 'once' : `${events.length} times`}`
   if (partial === 1) return `I saw ${count}, but I missed part of ${events.length === 1 ? 'it' : 'one'}.`
   if (partial) return `I saw ${count}, but my readings are incomplete for ${partial} of them.`
-  return `I saw ${count} in those readings.`
+  return `In those readings, I spotted ${count}.`
 }
 
 export function healthSentence(meta, reachable, failure) {
