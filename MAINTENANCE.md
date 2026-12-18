@@ -35,7 +35,9 @@ environment, and **live** for a readback from the authorized live target.
    Run `npm run check:consistency` and `npm run check:docs`. Use the plugin
    manifest for the version and the MCP registry for the tool count. Copy
    the README tagline, demo links and acknowledgment to Pages. Keep
-   `docs/llms.txt` identical to `llms.txt`. Date historical evidence separately.
+   `docs/llms.txt` identical to `llms.txt`. Regenerate Pages token CSS with
+   `node scripts/site-tokens.mjs` when approved design tokens change. Date
+   historical evidence separately.
    Candidate checks validate version copy, the intended release URL and local
    link targets offline. A planned tag link may precede publication.
    Run CI and the supported-runtime fixture suite on Node.js 22.23.4, 24.22.2, and

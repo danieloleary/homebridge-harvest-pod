@@ -48,7 +48,9 @@ test('documentation links resolve against the candidate tree and reject missing 
     'docs/llms.txt', 'packages/fake-pod/README.md',
   ]) write(path)
   write('EXAMPLE-REPORT.md', '[Source](' + repoUrl + '/tree/v1.2.3)')
-  assert.deepEqual(checkDocLinks(root), { checked: 13, problems: [] })
+  write('community/README.md', '[Support](../README.md#setup)')
+  assert.deepEqual(checkDocLinks(root), { checked: 14, problems: [] })
+  write('community/README.md', '[Broken support](../README.md#removed)')
   write('EXAMPLE-REPORT.md', '[Retired section](README.md#faq)')
 
   write(chooser, 'contact_links:\n  - url: ' + repoUrl + '#homebridge-onboarding\n')
@@ -65,6 +67,7 @@ test('documentation links resolve against the candidate tree and reject missing 
     'README.md → docs/nested/guide.md#caf%C3%A9--recovery-1 (missing anchor #café--recovery-1 in docs/nested/guide.md)',
     'README.md → ' + siteUrl + '/nested/guide.html#caf%C3%A9--recovery (missing anchor #café--recovery in docs/nested/guide.md)',
     'EXAMPLE-REPORT.md → README.md#faq (missing anchor #faq in README.md)',
+    'community/README.md → ../README.md#removed (missing anchor #removed in README.md)',
     guide + ' → missing.md (missing target docs/nested/missing.md)',
     guide + ' → ' + siteUrl + '/nested/guide.html#example (missing anchor #example in docs/nested/guide.md)',
     guide + ' → ../../README.md#example (missing anchor #example in README.md)',

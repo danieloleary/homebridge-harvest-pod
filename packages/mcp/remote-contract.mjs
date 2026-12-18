@@ -1,6 +1,6 @@
 // Explicit, closed pilot scope. New catalog tools never become remote tools.
 import { createHash, randomBytes, sign, verify } from 'node:crypto'
-import { toolDefinitions, checkInput } from './tools.mjs'
+import { toolDefinitions, checkInput } from './catalog.mjs'
 
 export const scopes = Object.freeze({ 'tank.read': 'tank_state', 'flow.history': 'flow_events' })
 export const codeLifetime = 60_000

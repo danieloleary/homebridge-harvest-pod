@@ -3,7 +3,7 @@ import { FRESHNESS_MS } from './model.mjs'
 
 const round = (number) => Math.round(number * 100) / 100
 
-export function observedFlow(rows) {
+function observedFlow(rows) {
   const events = []
   let current = null
   for (const [index, row] of rows.entries()) {

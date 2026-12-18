@@ -25,6 +25,21 @@ export class PodError extends Error {
   }
 }
 
+// Logs and local clients see these messages. Raw exceptions can include
+// owner paths, addresses or response data, even when the read failed.
+export function safeError(error) {
+  if (error instanceof PodError) return { code: error.code, message: error.message }
+  if (error?.code === 'ERR_SQLITE_ERROR') {
+    const reason = error.errstr
+    return {
+      code: 'sqlite_error',
+      message: typeof reason === 'string' && /^[a-z][a-z ]{1,60}$/i.test(reason)
+        ? `Logger database: ${reason}.` : 'Logger database could not be read.',
+    }
+  }
+  return { code: 'read_failed', message: 'The telemetry read failed.' }
+}
+
 export function firmwareVersion(value) {
   return typeof value === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value) ? value : null
 }

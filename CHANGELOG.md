@@ -2,6 +2,12 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## Unreleased
+
+- Start with a shorter owner setup guide, clearer documentation navigation,
+  synthetic fresh and stale app examples, and an interactive Thermal Battery
+  demo. The local integration retains its read-only behavior.
+
 ## 1.5.6 (December 17, 2026)
 
 Red-team survivors: release integrity, claim accuracy, telemetry continuity.
@@ -32,9 +38,6 @@ Pack list fix: remote pilot doc staged and expected.
 ## 1.5.0 (December 17, 2026)
 
 Reachable Harv: PWA home-screen surface, community clubhouse, remote MCP pilot design with privacy terms, consistency sweep with CI drift check, demo sites woven through the docs.
-
-## 1.4.2 — 2026-12-17
-## Unreleased
 
 - The Harvest Pod clubhouse welcomes owners, Harvest employees and builders
   to ask questions, share variant reports and show synthetic Harv builds.
