@@ -107,7 +107,7 @@ curl -fsS --header @- "$HARVEST_URL/tank.json" <<< "Authorization: Bearer $HARVE
 
 ## ChatGPT
 
-**Untested. Requires the remote pilot.** ChatGPT cannot use your private LAN URL. In ChatGPT’s Developer mode, add the app with the pilot’s HTTPS URL and authentication settings. Attach it to a new chat and ask **“How much hot water is there?”** Check that the app lists and calls `tank_state` and that the reply gives the charge and equivalent gallons, the last reading with its age, or an unavailable answer. Keep your local listener private.
+**Untested. Household enrollment is closed.** The [remote pilot](REMOTE-PILOT-15.md) runs only with a synthetic Pod on loopback. There is no public endpoint. Keep your local listener private. The [privacy and liability review](REMOTE-PILOT-PRIVACY.md) must be complete before any household connects.
 
 ## Share a Siri Shortcut
 
