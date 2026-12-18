@@ -1,6 +1,8 @@
 import { podState, safeError, transportFor } from '../core/index.mjs'
 import { configureAccessories } from './accessories.mjs'
 import { localEndpoint, localHttpServer } from './http.mjs'
+import { remoteConnector } from './remote-connector.mjs'
+import { nextPollInterval, pollInterval, retryInterval } from './polling.mjs'
 
 const plugin = 'homebridge-harvest-pod'
 const platform = 'HarvestPod'
@@ -77,14 +79,14 @@ export class HarvestPodPlatform {
 
 export function startPolling(state, refreshHomeKit, seconds) {
   // Existing faster intervals fall back to five minutes on upgrade.
-  const base = Number.isInteger(seconds) && seconds >= 300 && seconds <= 3600 ? seconds : 300
+  const base = pollInterval(seconds)
   let delay = base
   let timer
   let expiryTimer
   let polling = false
   let stopped = false
 
-  const backoff = () => Math.min(delay * 2, 3600)
+  const backoff = () => retryInterval(delay)
 
   function schedulePoll() {
     clearTimeout(timer)
@@ -134,7 +136,7 @@ export function startPolling(state, refreshHomeKit, seconds) {
       refreshHomeKit()
       // A stale observation can still describe the past. With no usable
       // observation, leave more time between attempts.
-      delay = meta.status === 'unavailable' || meta.status === 'dead' ? backoff() : base
+      delay = nextPollInterval(meta.status, base, delay)
     } catch {
       callbackFailed('poll')
     } finally {
