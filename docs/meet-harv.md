@@ -22,6 +22,5 @@ The illustration also frosts when the reading becomes stale.
 - **Surprised.** The splash illustrates hot water in use.
 - **Bubbly.** The bubbles illustrate bath time.
 Harv is an original O'Leary Good character. [See his synthetic app demo](demo.md) or [install the local glance](CONNECT-YOUR-AGENT.md#harv-on-your-home-screen).
-Harv is an original O'Leary Good character.
 [Try the synthetic Harv demo](demo.html) · [Harvest Pod owner guides](index.md) · [Connect your local agent](CONNECT-YOUR-AGENT.md)
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)

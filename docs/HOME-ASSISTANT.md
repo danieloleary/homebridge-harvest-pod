@@ -7,7 +7,7 @@ description: "Review a disposable synthetic Home Assistant pairing test, its sta
 
 The [disposable test](#disposable-home-assistant-proof) used Home Assistant
 Core 2026.12.1 and Harvest Pod **1.4.1** with synthetic readings. Stale
-values lingered. The test did not measure automatic expiry or cover 1.5.5.
+values lingered. The test did not measure automatic expiry or cover 1.6.0.
 
 **Keep any existing Apple Home pairing.** HomeKit Device discovery needs
 an unpaired bridge. Removing a bridge from Apple Home can disrupt rooms

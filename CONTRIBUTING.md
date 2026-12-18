@@ -134,3 +134,58 @@ Follow `showers_available` from tank to owner: the rule and Harv sentence go
 in `ownerAnswers` (packages/core/answers.mjs), the tool definition in
 packages/mcp/catalog.mjs and its dispatch in packages/mcp/tools.mjs, fixtures in test/brain.test.mjs and
 test/mcp.test.mjs covering stale data, missing fields, and valid zeroes.
+
+## Native polling and history
+
+Both sources wait at least five minutes (300 seconds) between scheduled
+cycles and back off after failures. A Native cycle makes four read-only
+requests in sequence for the snapshot, properties, profile and software.
+Harv waits a second after each reply before asking for the next one. If you
+ask about the schedule, Harv can check the rate plan with a fifth request
+on the next cycle. Until then Harv may have no rate plan to show.
+Even with a plan name, `schedule_read` is partial. Harv can't read optimization
+intervals or schedule reserve. The water budget uses a separate reserve.
+Test Connection and the bridge share one clock in Homebridge storage.
+During the five minutes after the last request, Harv can reuse a fresh
+reading from the same address. Its original observation time stays
+with it. If a check is running, failed or was interrupted by a restart,
+Harv waits before trying again. If Harv can't check the clock, Harv skips the read.
+Separate Homebridge storage directories have independent clocks.
+
+For each Native address, Harv keeps up to 31 days from the latest observation
+and at most 8,928 readings. The SQLite database uses up to 16 MiB under
+`homebridge-harvest-pod/` in Homebridge storage. It contains household
+usage patterns, so keep that directory and its backups private.
+To limit SD card writes, Harv saves a batch after 12 readings or on the next
+new reading after an hour. Harv also saves pending readings on a normal shutdown.
+A sudden power loss can lose the pending batch. Asking a history question
+doesn't trigger a Pod read or flush the batch.
+
+## Make your own synthetic demo
+
+- **ChatGPT Sites:** open the [synthetic Harv demo](https://harv.superdanno.chatgpt.site/).
+  If your account offers **Remix**, create your own copy and keep its
+  audience private. Otherwise, start a new private Site with the prompt
+  below. The demo's remix setting is enabled, but availability to a
+  stranger account, sign-in, and use of a remixed Site are unverified.
+- **Muse Spaces:** a Harv Space, template link, and stranger-account
+  creation or login flow have not been verified. If your Muse build supports
+  creating a private Space, use the same synthetic-only prompt. For a
+  local agent connection, follow [Muse](docs/CONNECT-YOUR-AGENT.md#muse) instead.
+
+Starter prompt for either builder:
+
+> Build a private Harv demo with a Thermal Battery glance. Label every
+> view **Synthetic demo**. Use a fixed fictional reading of 32% and about
+> 49 equivalent gallons. Show source as Synthetic fixture and observation
+> time as example only. Let me ask “How much hot water is there?” and
+> answer using that fictional reading, clearly labeled. Use the
+> [Harv design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md) and keep it read-only.
+> Use no network requests to a Pod, collector, relay or Homebridge. Request
+> no addresses, household keys or owner keys. Keep all sample data fictional.
+
+Use your platform's normal sign-in to open your own private demo, check the
+synthetic label on the first glance, and ask the example question. This is
+an illustration of the interaction. Hosted sign-in and actual tool calls
+have no client evidence yet. Keep your household data out of the builder,
+site code, chat, runtime secret settings and logs.

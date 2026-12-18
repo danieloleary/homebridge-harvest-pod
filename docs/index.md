@@ -6,11 +6,11 @@ faq:
   - question: "What is Harv for Harvest Pod?"
     answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
   - question: "Can Harv control the Harvest Pod or thermostat?"
-    answer: "Harv reads the system. It cannot change the Pod, thermostat, heat pump or water flow."
+    answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
   - question: "How does Harv handle stale readings?"
     answer: "Harv ages readings from the source observation time. After 15 minutes, HomeKit reports a fault and the dashboard marks readings stale. At one hour the dashboard hides expired readings."
   - question: "Can Siri tell me how much hot water is left?"
-    answer: "Native Siri answers are unverified. A local household-key Shortcut can read a sentence from Harv. Spoken delivery still needs client verification."
+    answer: "Native Siri can’t count baths. For an estimate, check the Harv app or ask your local agent."
 ---
 
 <section class="site-hero" aria-labelledby="hero-title">
@@ -27,12 +27,12 @@ faq:
 
 Harvest Pod for Homebridge v1.6.0 · 20 read-only MCP tools
 
-**The unofficial UI for Harvest: HARV.**
+**The unofficial UI for Harvest: Harv.**
 
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod.
 Ask your local agent about the Thermal Battery through the Model Context
 Protocol (MCP), check the local dashboard or see the same readings in
-Apple Home (HomeKit). Harv can’t change the Pod or thermostat.
+Apple Home (HomeKit). Harv can’t change the Pod or thermostat. There’s no boost button.
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -41,8 +41,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 Both demos use synthetic examples. Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-[Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
-Household enrollment is closed. Your real Pod can be used locally.
+This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed.
 [Your household’s privacy](PRIVACY.md)
 
 ## See it at home
@@ -54,18 +53,18 @@ Household enrollment is closed. Your real Pod can be used locally.
       <a href="images/paired-room.svg"><img src="images/paired-room.svg" alt="Illustrated Harvest room with six accessories and their fixture values" loading="lazy"></a>
       <figcaption>Synthetic illustration. Apple Home chooses how accessories appear.</figcaption>
     </figure>
-    <p><a href="PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six readings.</p>
+    <p><a href="PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six accessories.</p>
   </article>
   <article class="evidence-card">
     <h3>Harv on your home screen</h3>
     <div class="phone-pair">
       <figure>
         <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Fresh 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
-        <figcaption>Fresh fixture reading</figcaption>
+        <figcaption>Synthetic fresh reading</figcaption>
       </figure>
       <figure>
         <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
-        <figcaption>Offline and stale</figcaption>
+        <figcaption>Synthetic offline reading, stale</figcaption>
       </figure>
     </div>
     <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key.</p>
@@ -85,7 +84,7 @@ fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#ex
   and the [QR walkthrough](PAIRED-WALKTHROUGH.md).
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
-- [Five-minute Siri family test](SIRI-FAMILY-TEST.md). Native answers and spoken Shortcut delivery still need client evidence.
+- Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 - [Home Assistant](HOME-ASSISTANT.md). In the synthetic plugin 1.4.1 test, readings still appeared about 12 seconds after the bridge faulted. A manual reload showed them as unavailable. Use a separate unpaired bridge for testing.
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) and [optional paired exports](PAIRED-ANALYSIS.md).
@@ -96,7 +95,7 @@ fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#ex
 - [Repository guide](architecture.md) and [agent documentation index](llms.txt).
 - [Master plan](HARVEST-POD-MASTER-PLAN.md), [design language](HARVEST-POD-DESIGN.md), and [companion app design](app-design.md).
 - [MCP catalog](HARVEST-POD-MCP-CATALOG.md), [25 acceptance questions](HARVEST-POD-MCP-TEST-CASES.md), [API census](API-CENSUS.md), and [OpenAPI specification](openapi.yaml).
-- [Maintenance](MAINTENANCE.md), [scorecard definitions](SCORECARD.md), and [contributing and clubhouse guidance](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md).
+- [Maintenance](MAINTENANCE.md), [scorecard definitions](SCORECARD.md), and [building and contributing](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md).
 - [Engineering reports](reports/index.md) and [Homebridge verification checklist](HOMEBRIDGE-VERIFICATION.md). Results apply to the build and environment named in each report.
 - [Remote pilot](REMOTE-PILOT-15.md) and [privacy review](REMOTE-PILOT-PRIVACY.md). The pilot uses synthetic fixtures only and enrollment is closed.
 - [Early builder prompts](archive/BUILDER-PROMPTS.md) (archive).
