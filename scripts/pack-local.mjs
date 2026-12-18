@@ -27,6 +27,7 @@ export function stagePackage(destination) {
     'docs/images/paired-stale.svg',
     'docs/SAFETY-AND-FAILURE-MODES.md',
     'docs/images/thermal-battery.png',
+    'docs/images/harv/harv-model-sheet.png',
   ]) {
     cpSync(join(root, file), join(destination, file))
   }

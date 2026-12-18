@@ -60,6 +60,23 @@ The references are Apple's materials and restraint, the instrument clarity of Te
   Generate, Revoke, and Show key actions. Put the HTTP cleartext warning next
   to the local access switch.
 
+### Home-screen glance (PWA)
+
+- The household glance opens directly to the Thermal Battery. Use Harv's
+  existing model sheet for the four illustrative water levels, with the exact
+  charge percentage and a refill arc carrying the reading. Keep the
+  illustrations quiet and frost them with the instruments when stale.
+- Shower and shared bath pictograms show alternative estimated counts above
+  the reserve. The refill arc shows charge toward full, with the brain's
+  estimated active charging time when available. Do not imply a scheduled
+  finish when charging has yet to start.
+- Keep source, age in words and UTC observation time visible. A disconnected
+  shell marks its last reading stale immediately, withholds current capacity
+  and refill estimates, and removes expired readings after 60 minutes.
+- Use the existing household keys for the glance. The install icon uses the
+  existing vessel mark. All color, type, spacing, motion and frost use the
+  shared tokens.
+
 ### README and docs site (the storefront)
 - Hero: the vessel at a real charge level, dark background, one line: "Your thermal battery, beautifully visible." Then install. Beauty first, but the install command is never more than one screen away.
 - Docs pages inherit the tokens; code blocks in ink, prose in paper.

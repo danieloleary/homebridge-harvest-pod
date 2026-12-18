@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
 import { existsSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -22,6 +24,8 @@ test('the installed tarball registers Homebridge and reads logger history using 
   })
   assert.equal(typeof platform, 'function')
   const { podState, transportFor } = await import(new URL('../core/index.mjs', entry))
+  const { localHttpServer } = await import(new URL('http.mjs', entry))
+  const { openHouseholdKeys } = await import(new URL('household-keys.mjs', entry))
   const { askTools, toolDefinitions } = await import(new URL('../mcp/index.mjs', entry))
   assert.equal(toolDefinitions.length, 20)
 
@@ -36,6 +40,23 @@ test('the installed tarball registers Homebridge and reads logger history using 
   t.after(() => transport.close())
   const state = podState(transport, { now: () => time })
   assert.equal((await state.refresh()).meta.status, 'fresh')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: randomBytes(24).toString('hex') },
+    undefined, { storagePath })
+  await once(app, 'listening')
+  t.after(() => new Promise(resolve => app.close(resolve)))
+  const credentials = openHouseholdKeys(storagePath)
+  t.after(() => credentials.close())
+  const { key } = credentials.generate('Synthetic packed glance')
+  const base = 'http://127.0.0.1:' + app.address().port
+  for (const path of ['/pwa/', '/pwa/harv.png', '/pwa/manifest.webmanifest', '/pwa/sw.js']) {
+    const response = await fetch(base + path)
+    assert.equal(response.status, 200)
+    assert.ok((await response.arrayBuffer()).byteLength > 0)
+  }
+  const glance = await fetch(base + '/pwa/glance.json', { headers: { Authorization: 'Bearer ' + key } })
+  assert.equal(glance.status, 200)
+  assert.equal((await glance.json()).percent, 0)
+
   const ask = askTools(state)
   assert.equal((await ask('tank_state')).percent, 0)
   assert.equal((await ask('hot_water_now')).temperatureF, null)

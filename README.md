@@ -132,6 +132,11 @@ Spoken delivery still needs client verification.
 Keep LAN access on a trusted network. It uses unencrypted HTTP.
 [Set up a Siri Shortcut](docs/CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
 
+For Harv on your home screen, open the same local address ending in
+`/pwa/` and connect with a household key. The glance shows charge,
+estimated showers or baths, and estimated refill time.
+[Install Harv](docs/CONNECT-YOUR-AGENT.md#harv-on-your-home-screen)
+
 ## Connect your agent
 
 Ask “How much hot water is there?” Harv's 20 read-only tools report the

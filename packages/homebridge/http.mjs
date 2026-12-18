@@ -8,17 +8,19 @@ import { designTokens, instruments } from '../core/presentation.mjs'
 import { mcpHandler } from '../mcp/index.mjs'
 import { openHouseholdKeys } from './household-keys.mjs'
 import { queryAccess } from './query-access.mjs'
+import { glance, pwaAssets, tokenStyles } from './pwa.mjs'
 
 const assets = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/dashboard.js': ['dashboard.js', 'text/javascript; charset=utf-8'],
   '/dashboard.css': ['dashboard.css', 'text/css; charset=utf-8'],
   '/homebridge-harvest-pod.png': ['homebridge-harvest-pod.png', 'image/png'],
+  ...pwaAssets,
 }
 const digest = (value) => createHash('sha256').update(value).digest()
 const auditedPaths = new Map([
   ['/mcp', 'mcp'], ['/state.json', 'dashboard'], ['/state', 'dashboard'],
-  ['/tank.json', 'tank'], ['/sentence', 'sentence'],
+  ['/tank.json', 'tank'], ['/sentence', 'sentence'], ['/pwa/glance.json', 'glance'],
 ])
 
 export function localEndpoint(config, allowEphemeral = false) {
@@ -79,7 +81,7 @@ export function localHttpServer(state, config, onEvent = () => {}, {
     if (request.method === 'GET' && Object.hasOwn(assets, path)) {
       const [filename, contentType] = assets[path]
       try {
-        // Only four immutable package assets. Share reads across slow clients.
+        // Only allowlisted package assets. Share reads across slow clients.
         if (!files.has(path)) files.set(path, readFile(new URL(`homebridge-ui/public/${filename}`, import.meta.url)))
         const file = await files.get(path)
         const body = filename === 'index.html'
@@ -93,18 +95,23 @@ export function localHttpServer(state, config, onEvent = () => {}, {
       }
       return
     }
+    if (path === '/pwa/tokens.css' && request.method === 'GET') {
+      response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' })
+      response.end(tokenStyles)
+      return
+    }
     if (path === '/presentation' && request.method === 'GET') {
       sendJson(response, 200, { tokens: designTokens, instruments })
       return
     }
     try {
-      // Check household keys only on the exact Shortcut route. Existing
-      // owner clients can still read it while their Shortcuts migrate.
+      // Household keys open only the two exact, read-only tank routes.
       const header = request.headers.authorization ?? ''
       const owner = timingSafeEqual(key, digest(header))
       const tank = request.method === 'GET' && path === '/tank.json'
-      const keyId = !owner && tank ? household?.identify(header) ?? null : null
-      const scope = owner ? 'owner' : keyId ? 'household' : 'denied'
+      const pwa = request.method === 'GET' && path === '/pwa/glance.json'
+      const keyId = !owner && (tank || pwa) ? household?.identify(header) ?? null : null
+      const scope = owner && !pwa ? 'owner' : keyId ? 'household' : 'denied'
       const retry = access.retryAfter(scope, keyId)
       if (retry) {
         sendJson(response, 429, { error: 'Too many requests. Try again shortly.' },
@@ -117,7 +124,7 @@ export function localHttpServer(state, config, onEvent = () => {}, {
       const operation = path.startsWith('/sentence?') ? 'sentence' : auditedPaths.get(path)
       const recordTool = operation ? access.record(scope, keyId, operation, response) : undefined
       if (scope === 'denied') {
-        sendJson(response, 401, { error: tank ? 'Tank access key required.' : 'Owner access key required.' },
+        sendJson(response, 401, { error: (tank || pwa) ? 'Tank access key required.' : 'Owner access key required.' },
           { 'WWW-Authenticate': 'Bearer realm="Harvest Pod"' })
         return
       }
@@ -130,6 +137,8 @@ export function localHttpServer(state, config, onEvent = () => {}, {
         // plugin. A persisted pairing alone cannot prove a child is running.
         const childBridge = basename(process.argv[1] ?? '') === 'childBridgeFork.js'
         sendJson(response, 200, { ...reading, childBridge, siri: siriState(reading) })
+      } else if (pwa) {
+        sendJson(response, 200, glance(read()))
       } else if (tank) {
         sendJson(response, 200, siriState(read()))
       } else if (request.method === 'GET' && path === '/audit.json') {
