@@ -5,6 +5,8 @@ description: "Review the 25 Harvest Pod owner questions, dated test evidence, re
 
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
+The 25 questions include proposals. See the [20 read-only MCP tools](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say) available in 1.6.0.
+
 ## Version 1.5.5 evidence ledger
 
 These grades cover the [registered contracts](HARVEST-POD-MCP-CATALOG.md)

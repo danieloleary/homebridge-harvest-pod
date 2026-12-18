@@ -5,7 +5,7 @@ description: "Set up local MCP access to Harvest Pod readings, a household Siri 
 
 # Connect your agent to Harv
 
-Ask Harv about your hot water in the app where you already talk. Harv shares the same read-only answers with every local agent.
+Ask Harv about your hot water in the app where you already talk. Harv offers 20 read-only MCP tools. There’s no boost button.
 
 ## Connect your own Pod
 
@@ -161,56 +161,13 @@ curl -fsS --header @- "$HARVEST_URL/tank.json" <<< "Authorization: Bearer $HARVE
 
 ## ChatGPT Sites and Muse Spaces
 
-**Household enrollment is closed.** You can build a synthetic Harv demo
-or use your Pod locally today. There is no household enrollment link,
-remote login, hosted Harv API or hosted MCP endpoint for your Pod. A
-platform account or private Site/Space sign-in controls access to that
-app, and does not authorize a connection to your home.
+Use synthetic data only in hosted demos. This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed. Never forward a port or publish a tunnel to your home.
 
-### Make your own synthetic demo
-
-- **ChatGPT Sites:** open the [synthetic Harv demo](https://harv.superdanno.chatgpt.site/).
-  If your account offers **Remix**, create your own copy and keep its
-  audience private. Otherwise, start a new private Site with the prompt
-  below. The demo's remix setting is enabled, but availability to a
-  stranger account, sign-in, and use of a remixed Site are unverified.
-- **Muse Spaces:** a Harv Space, template link, and stranger-account
-  creation or login flow have not been verified. If your Muse build supports
-  creating a private Space, use the same synthetic-only prompt. For a
-  local agent connection, follow [Muse](#muse) instead.
-
-Starter prompt for either builder:
-
-> Build a private Harv demo with a Thermal Battery glance. Label every
-> view **Synthetic demo**. Use a fixed fictional reading of 32% and about
-> 49 equivalent gallons. Show source as Synthetic fixture and observation
-> time as example only. Let me ask “How much hot water is there?” and
-> answer using that fictional reading, clearly labeled. Use the
-> [Harv design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md) and keep it read-only.
-> Use no network requests to a Pod, collector, relay or Homebridge. Request
-> no addresses, household keys or owner keys. Keep all sample data fictional.
-
-Use your platform's normal sign-in to open your own private demo, check the
-synthetic label on the first glance, and ask the example question. This is
-an illustration of the interaction. Hosted sign-in and actual tool calls
-have no client evidence yet. Keep your household data out of the builder,
-site code, chat, runtime secret settings and logs.
-
-### Connect your real Pod later
-
-The [remote pilot](REMOTE-PILOT-15.md) is a loopback-only synthetic
-protocol exercise. Its proposed grants separately approve tank readings
-(`tank.read`) and flow history (`flow.history`). Existing household and
-owner keys are local-only, and cannot be exchanged for those grants.
-
-Real account login and reauthentication, device enrollment and certificate
-rotation, verified consent, cross-household isolation, durable revocation,
-privacy and deletion operations, incident drills, and security, legal and
-owner approval are still required by the [privacy and liability gate](REMOTE-PILOT-PRIVACY.md).
-Keep your local listener private. Never forward a port or publish a tunnel
-to connect a Site or Space. Revisit this guide after the gate opens.
+[Build a synthetic demo](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md#make-your-own-synthetic-demo) · [Remote pilot](REMOTE-PILOT-15.md) · [Privacy review](REMOTE-PILOT-PRIVACY.md)
 
 ## Share a Siri Shortcut
+
+Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate. A Shortcut can request a summary separately. Spoken delivery remains unverified.
 
 1. In plugin settings, open **Household keys** and generate one key for the
    Shortcut. Give it a recognizable name. Copy the value when it appears,

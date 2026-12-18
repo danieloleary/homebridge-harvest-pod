@@ -119,7 +119,7 @@ metadata endpoint's last check, last successful receipt, and current failure.
 History tools keep current source freshness separate from historical coverage.
 See the [question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS.md) for fixture evidence.
 The remaining numbered cases are roadmap questions. They are absent from `tools/list`.
-## Understand (analytics from the measured truth library)
+## Proposed analytics (unavailable)
 11. **recovery_grade**: the season's morning recovery score against the climate baseline.
 12. **coast_grade**: peak-window glide performance, degrees lost across the window versus plan.
 13. **free_cooling_share**: ventilator hours versus compressor hours (paired ecobee, logger mode).
@@ -128,18 +128,22 @@ The remaining numbered cases are roadmap questions. They are absent from `tools/
 16. **anomaly_scan**: long runs, odd flows, sensor disagreement flags (the multi-voice humidity rule).
 17. **carbon_mix**: run timing weighted by grid carbon intensity, estimated.
 18. **what_if**: simulate a room-temperature target or schedule change against logged history.
-## Watch (agent standing jobs)
+## Proposed standing jobs (unavailable)
 19. **away_watch**: arm and check the empty-house watch; hot-water flow while away is a leak alarm.
 20. **morning_brief**: the daily one-line thermal brief, written for the owner's agent to deliver.
 21. **drift_check**: firmware and API shape drift versus the pinned fixtures (the maintenance lane, exposed as a tool).
 22. **freeze_guard**: before a cold night, charge plan plus recovery risk, stated plainly.
 23. **guest_ready**: can the tank cover N guests tonight and tomorrow morning, and when should it charge to be sure.
-## Act (gated: opt-in, safety-reviewed, later)
+## Proposed controls (unavailable)
+
+Harv has no boost button or reserve control. Both proposals require opt-in and a separate safety review.
+
 24. **boost_hot_water**: request a charge cycle ahead of demand (guests arriving, early morning).
 25. **set_reserve**: adjust the hot water reserve within owner-set bounds.
 ## What humans actually say
-The table maps owner questions to shipped Ask tools and proposed capabilities.
+These are local agent questions for the 20 read-only MCP tools. Siri has no native bath-count question.
 Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each original Ask case.
+
 | Human says | Tool |
 |---|---|
 | "What's the hot water?" / "How much hot water is there?" / "Can we all shower tonight?" | tank_state |
@@ -163,7 +167,9 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "Can I run a wash with this much hot water?" | laundry_ok |
 | "Did hot water keep flowing while we were out?" | leak_watch |
 ### Proposed questions (unavailable)
+
 | Human says | Proposed capability |
+| --- | --- |
 | "How's our morning warm-up doing this winter?" | recovery_grade |
 | "How do we hold up through the expensive hours?" | coast_grade |
 | "How much cooling did the night air give us free?" | free_cooling_share |

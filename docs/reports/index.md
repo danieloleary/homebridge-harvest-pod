@@ -10,6 +10,8 @@ scope of each check.
 - [PCT-CLAMP-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PCT-CLAMP-17-REPORT.md)
 
 - [BACKLOG-AUDIT-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/BACKLOG-AUDIT-17-REPORT.md) · v1.6.0 backlog and evidence
+
+- [DOCS-MISSES-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/DOCS-MISSES-17-REPORT.md)
 - [VERIFY-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-16-REPORT.md)
 - [DOCS-REVIEW-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/DOCS-REVIEW-16-REPORT.md)
 - [PLUGIN-UX-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PLUGIN-UX-16-REPORT.md)
