@@ -205,6 +205,27 @@ If readings changed or stopped after an update, follow the
   readings describe separate points in the system.
   [Hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md)
 
+### Comparing Harv with the Harvest Home App
+
+For **Classic SANCO2 systems with Pod S/N 1200–1899**, the
+[Harvest Home App](https://docs.harvest-thermal.com/sanco2-legacy/classic/user/user-manual/the-harvest-home-app/)
+is where you manage Hot water reserve, Full charge and the optimization
+schedule. Harv's reserve override changes only the estimate. Without an
+override, Harv uses a reserve value from Native Pod properties if available,
+otherwise it assumes 60 equivalent gallons.
+
+Harv's evening and refill estimates assume the PG&E EV2-A lower rate
+from midnight to 3 p.m. Pacific every day, even if Harv can read a different
+plan name. The pump can run at peak prices to keep up with demand.
+For the [Energy Usage Report](https://docs.harvest-thermal.com/sanco2-legacy/classic/user/user-manual/understanding-energy-usage-reports/),
+open **Data** in the Harvest Home App.
+
+A stale reading tells you how old Harv's data is. If the SANCO2 display
+shows a code, note it and consult [Harvest troubleshooting](https://docs.harvest-thermal.com/sanco2-legacy/classic/user/user-manual/troubleshooting/)
+or your contractor. Harv can't tell when a filter needs changing.
+See [Harvest maintenance](https://docs.harvest-thermal.com/sanco2-legacy/classic/user/user-manual/maintenance/)
+for filter and service intervals.
+
 ## Community clubhouse
 
 Come to the clubhouse to ask about your setup, share a variant report, or
