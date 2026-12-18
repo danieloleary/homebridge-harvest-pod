@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
 import { readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
@@ -170,4 +171,34 @@ test('authorization limits keep working keys independent and the private audit s
   time += 60_000
   await status('/mcp', owner, 200, rpc('tank_state'))
   await status('/tank.json', first.key, 200)
+})
+
+
+test('the key store validates local changes and rejects an incompatible existing database', t => {
+  const storage = scratch(t)
+  const store = openHouseholdKeys(storage)
+  try {
+    const { key, ...record } = store.generate('Fixture')
+    for (const label of [null, '  ', 'x'.repeat(49), 'line\nbreak']) {
+      assert.throws(() => store.generate(label), RangeError)
+    }
+    for (const id of [null, 'invalid']) assert.throws(() => store.revoke(id), RangeError)
+    assert.deepEqual(store.list().map(row => ({ ...row })), [record])
+    assert.equal(store.identify('Bearer ' + key), record.id)
+    assert.deepEqual(store.revoke(record.id), [])
+    assert.equal(store.identify('Bearer ' + key), null)
+  } finally {
+    store.close()
+  }
+  const db = new DatabaseSync(join(storage, 'harvest-pod', 'access.sqlite'))
+  try {
+    db.exec('DROP TABLE household_keys; CREATE TABLE household_keys (unexpected TEXT)')
+    assert.throws(() => openHouseholdKeys(storage), { code: 'ERR_SQLITE_ERROR' })
+    db.exec('DROP TABLE household_keys')
+  } finally {
+    db.close()
+  }
+  const reopened = openHouseholdKeys(storage)
+  assert.deepEqual(reopened.list(), [])
+  reopened.close()
 })

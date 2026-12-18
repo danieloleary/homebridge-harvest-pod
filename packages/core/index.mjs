@@ -11,11 +11,17 @@ import { workerTransport } from './worker-transport.mjs'
 export { CLOCK_SKEW_MS, DEAD_MS, FRESHNESS_MS, KNOWN_FIRMWARE, LOW_CHARGE_PERCENT, PodError, tankSummary } from './model.mjs'
 export { timeRange } from './logger-db.mjs'
 
+// A saved SQLite path still selects the logger for legacy settings without a
+// transport field. Preview and bridge must agree so an upgrade keeps its source.
+export function transportMode(config) {
+  return config?.transport ?? (config?.dbPath ? 'logger-db' : 'native')
+}
+
 export function transportFor(config, dependencies = {}) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     throw new PodError('invalid_config', 'Harvest Pod settings must be a configuration object.')
   }
-  const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
+  const mode = transportMode(config)
   const { retainSnapshot, storagePath, onEvent } = dependencies
   if (mode === 'native') {
     const client = nativeTransport({ host: config.host, ...dependencies })

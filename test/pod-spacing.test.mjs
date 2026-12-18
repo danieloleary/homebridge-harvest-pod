@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { once } from 'node:events'
-import { readFileSync, statSync } from 'node:fs'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { transportFor } from '../packages/core/index.mjs'
 import { fake, fixtureTime, iso, scratch } from './support.mjs'
 
 // Each call uses a new process. Synchronize startup so module loading can't
@@ -74,4 +75,57 @@ test('killing a reader mid-cycle leaves the reservation intact', async t => {
   const retry = await (await reader(t)).run({ ...input, role: 'preview', time: fixtureTime + 299999 })
   assert.equal(retry.failure.code, 'busy')
   assert.equal(pod.requests.length, 1)
+})
+
+
+test('a suspended Native cycle cannot continue or publish after another reader takes its lease', { timeout: 20_000 }, async t => {
+  let time = fixtureTime
+  const now = () => time
+  const { host, pod } = await fake(t, { now })
+  for (const route of ['/api/installer-data', '/get-software-status']) {
+    const storagePath = scratch(t)
+    const entered = Promise.withResolvers()
+    const resume = Promise.withResolvers()
+    t.after(() => resume.resolve())
+    const old = transportFor({ host }, { storagePath, now, request: async (url, options) => {
+      const response = await fetch(url, options)
+      if (url.pathname === route) {
+        entered.resolve()
+        await resume.promise
+      }
+      return response
+    } })
+    const suspended = old.latest()
+    const rejected = assert.rejects(suspended, { code: 'busy' })
+    await entered.promise
+    const oldReads = pod.requests.length
+    time += 300_000
+    pod.observe({ TS: time, SOC: 80 })
+    const current = transportFor({ host }, { storagePath, now })
+    const accepted = await current.latest()
+    assert.equal(accepted.time, time)
+    assert.equal(accepted.ThermalBattery.equivalentGallons, 80)
+    resume.resolve()
+    await rejected
+    assert.equal(pod.requests.length, oldReads + 4)
+    const cached = transportFor({ host }, { storagePath, now })
+    assert.deepEqual(await cached.latest(), accepted)
+    assert.equal(pod.requests.length, oldReads + 4)
+    pod.observe({ TS: time, SOC: 48.6 })
+  }
+})
+
+test('missing or damaged Native spacing storage fails closed before any Pod request', async t => {
+  const storagePath = scratch(t)
+  const directory = join(storagePath, 'homebridge-harvest-pod')
+  mkdirSync(directory)
+  const path = join(directory, 'spacing.db')
+  writeFileSync(path, 'fixture invalid SQLite')
+  const { host, pod } = await fake(t)
+  for (const path of [undefined, 'relative-storage', storagePath]) {
+    const transport = transportFor({ host }, { storagePath: path, now: () => fixtureTime })
+    await assert.rejects(transport.latest(), { code: 'storage_unavailable' })
+  }
+  assert.deepEqual(pod.requests, [])
+  assert.equal(readFileSync(path, 'utf8'), 'fixture invalid SQLite')
 })

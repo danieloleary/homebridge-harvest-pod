@@ -1,4 +1,4 @@
-import { podState, safeError, transportFor } from '../core/index.mjs'
+import { podState, safeError, transportFor, transportMode } from '../core/index.mjs'
 import { configureAccessories } from './accessories.mjs'
 import { localEndpoint, localHttpServer } from './http.mjs'
 import { nextPollInterval, pollInterval, retryInterval } from './polling.mjs'
@@ -31,7 +31,7 @@ export class HarvestPodPlatform {
 
   start(pilot, connectPilot) {
     const config = this.config
-    const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
+    const mode = transportMode(config)
     const source = ['native', 'logger-db'].includes(mode) ? mode : 'unknown'
     this.logEvent('info', 'startup', { source })
     let transport

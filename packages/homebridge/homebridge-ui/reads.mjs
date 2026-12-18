@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { networkInterfaces } from 'node:os'
-import { podState, safeError, siriState, transportFor } from '../../core/index.mjs'
+import { podState, safeError, siriState, transportFor, transportMode } from '../../core/index.mjs'
 import { localEndpoint } from '../http.mjs'
 import { pollingPreview } from '../polling.mjs'
 
@@ -10,7 +10,7 @@ export function previewHandler(now = Date.now, storagePath) {
   let next = 0
   return async (config) => {
     try {
-      const mode = config?.transport ?? (config?.dbPath ? 'logger-db' : 'native')
+      const mode = transportMode(config)
       const transport = transportFor(config, { now, storagePath, retainSnapshot: mode === 'logger-db' && Boolean(storagePath) })
       try {
         if (transport.source === 'native') {
@@ -66,11 +66,10 @@ export async function setupView(path, draft, read = dashboard) {
   if (!saved) return { saved: false }
   const fields = ['host', 'dbPath', 'listenerAddress', 'listenerPort', 'agentToken', 'pairedDataPath',
     'plannedGallons', 'reserveGallons', 'galPerShower', 'galPerBath', 'pollIntervalSeconds']
-  const mode = config => config.transport ?? (config.dbPath ? 'logger-db' : 'native')
-  const matches = fields.every(key => saved[key] === draft[key]) && mode(saved) === mode(draft) &&
+  const matches = fields.every(key => saved[key] === draft[key]) && transportMode(saved) === transportMode(draft) &&
     Boolean(saved.listenerEnabled) === Boolean(draft.listenerEnabled)
   const child = Boolean(saved._bridge?.username)
   const access = saved.listenerEnabled === true
   const reading = access ? await read(saved) : null
-  return { saved: matches, child, access, reading, source: mode(saved) }
+  return { saved: matches, child, access, reading, source: transportMode(saved) }
 }

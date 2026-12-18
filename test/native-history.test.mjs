@@ -160,3 +160,33 @@ test('an incompatible database page size cannot bypass the byte budget', t => {
   assert.throws(() => reopened.history(iso(familyTime), iso(familyTime + step)), { code: 'history_unavailable' })
   reopened.close()
 })
+
+
+test('a failed Native batch rolls back all writes and retries after the write cooldown', t => {
+  const storage = scratch(t)
+  const seed = nativeHistory(storage, host)
+  seed.record(sample(familyTime), familyTime)
+  seed.close()
+  const db = new DatabaseSync(file(storage))
+  t.after(() => db.close())
+  const rejectedTime = familyTime + 2 * step
+  db.exec(`CREATE TRIGGER reject_fixture BEFORE INSERT ON observations
+    WHEN NEW.time = ${rejectedTime} BEGIN SELECT RAISE(ABORT, 'fixture write denied'); END`)
+  const store = nativeHistory(storage, host)
+  t.after(() => store.close())
+  const first = sample(familyTime + step)
+  const rejected = sample(rejectedTime)
+  const failureTime = first.time + 3_600_000
+  assert.equal(store.record(first, first.time), 0)
+  assert.throws(() => store.record(rejected, failureTime), { code: 'ERR_SQLITE_ERROR' })
+  const diskTimes = () => db.prepare('SELECT time FROM observations ORDER BY time').all().map(row => row.time)
+  assert.deepEqual(diskTimes(), [familyTime])
+  assert.deepEqual(store.history(iso(first.time), iso(rejected.time + 1)), [first, rejected])
+  db.exec('DROP TRIGGER reject_fixture')
+  const third = sample(rejectedTime + step)
+  assert.equal(store.record(third, failureTime + 3_599_999), 0)
+  assert.deepEqual(diskTimes(), [familyTime])
+  const fourth = sample(third.time + step)
+  assert.equal(store.record(fourth, failureTime + 3_600_000), 1)
+  assert.deepEqual(diskTimes(), [familyTime, first.time, rejected.time, third.time, fourth.time])
+})

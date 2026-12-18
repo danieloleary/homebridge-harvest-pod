@@ -80,6 +80,7 @@ export function nativeHistory(storagePath, host) {
       connection.prepare('DELETE FROM observations WHERE time < (SELECT time FROM observations ORDER BY time DESC LIMIT 1 OFFSET ?)').run(HISTORY_MAX_ROWS - 1)
       connection.exec('COMMIT')
     } catch (error) {
+      // A failed insert must leave the entire pending batch eligible for retry.
       if (connection.isTransaction) connection.exec('ROLLBACK')
       throw error
     }
