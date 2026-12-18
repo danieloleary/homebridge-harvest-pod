@@ -16,8 +16,6 @@ const guides = [
 ]
 const githubServiceRoutes = new Set(['/issues', '/releases', '/security/advisories/new'])
 const githubVersionRelease = /^\/(?:releases\/tag|tree)\/v\d+\.\d+\.\d+$/
-const githubServiceRoutes = new Set(['/issues', '/discussions', '/releases', '/security/advisories/new'])
-const githubVersionRelease = /^\/releases\/tag\/v\d+\.\d+\.\d+$/
 const githubActionsRun = /^\/actions\/runs\/\d+(?:\/job\/\d+)?$/
 
 function* descendants(node) {
@@ -95,11 +93,6 @@ export function checkDocLinks(root) {
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
   const rootDocs = readdirSync(root).filter(name => name.endsWith('.md') && !guides.includes(name))
   const sources = [...guides, ...rootDocs.sort(), ...docs.sort()]
-  const docs = ['docs', 'community'].flatMap((directory) =>
-    readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-      .map((entry) => relative(root, join(entry.parentPath, entry.name))))
-  const sources = [...guides, ...docs.sort()]
   const documents = new Map()
   function document(path) {
     if (!documents.has(path)) {
