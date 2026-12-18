@@ -32,7 +32,11 @@ MCP carries the name and icon key for clients with a display.
   measured state.
 - Show charge percent, equivalent gallons, and a unit on every measurement.
   Preserve sensor availability and valid zero readings. HomeKit receives
-  Celsius and the client chooses display units. The dashboard uses Fahrenheit, equivalent US gallons and US gallons per minute.
+  Celsius and the client chooses display units. The dashboard starts in
+  °F, equivalent US gallons and gallons per minute. **Show °C and liters**
+  switches the instruments to Celsius, liters and liters per minute.
+  The browser remembers your choice when local storage is available.
+  Safety guidance keeps its original units.
 - Render each measurement's source and observation time. At 5 minutes and
   exactly 15 minutes the reading is fresh. Past 15 minutes, mark it **Stale**,
   frost the last values and fault HomeKit from the observation's expiry.
