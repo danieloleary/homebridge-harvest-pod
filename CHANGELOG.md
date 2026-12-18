@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.5.3 (December 17, 2026)
+
+Natural language everywhere: human units, rounded numbers, plain reasons when unavailable, spoken-aloud fixtures on all twenty tools.
+
 ## 1.5.2 (December 17, 2026)
 
 Pack list complete: remote pilot privacy doc staged. Gate green before ship.
