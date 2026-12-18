@@ -79,7 +79,7 @@ const tools = [
 
 export const toolDefinitions = tools.map(({ definition }) => definition)
 
-function checkInput(tool, args) {
+export function checkInput(tool, args) {
   const { properties, required = [] } = tool.inputSchema
   if (!args || typeof args !== 'object' || Array.isArray(args) ||
       ![Object.prototype, null].includes(Object.getPrototypeOf(args)) ||
