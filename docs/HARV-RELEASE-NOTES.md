@@ -1,3 +1,8 @@
+---
+title: "Harv release notes template for maintainers"
+description: "Draft Harvest Pod for Homebridge release notes and check links, artwork and evidence before requesting publication."
+---
+
 # Harv release notes template
 
 Draft privately. Replace brackets, remove unused lines and verify the

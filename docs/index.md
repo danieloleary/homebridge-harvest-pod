@@ -1,14 +1,18 @@
 ---
-title: "Harvest Pod for Homebridge | Harv"
-description: "Monitor Harvest Pod charge, hot water and heating with Harv, an unofficial read-only Homebridge integration for Apple Home, a local dashboard and MCP agents."
+title: "Harvest Pod for Homebridge | Ask Harv about hot water"
+description: "Ask a local MCP agent how much hot water is left or check Thermal Battery charge in Apple Home. Harv is an unofficial, read-only Homebridge plugin."
 software: true
 faq:
   - question: "What is Harv for Harvest Pod?"
     answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv reads the system. It cannot change the Pod, thermostat, heat pump or water flow."
+  - question: "Do I need an installer login to connect my Harvest Pod?"
+    answer: "No. Choose Native Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead."
+  - question: "How often does Harv check for new readings?"
+    answer: "Harv waits at least five minutes (300 seconds) between scheduled cycles and backs off after failures. Reading the same observation again does not make it fresh."
   - question: "How does Harv handle stale readings?"
-    answer: "Harv ages readings from the source observation time. After 15 minutes, HomeKit reports a fault and the dashboard marks readings stale. At one hour the dashboard hides expired readings."
+    answer: "When the source observation is more than 15 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings."
   - question: "Can Siri tell me how much hot water is left?"
     answer: "Native Siri answers are unverified. A local household-key Shortcut can read a sentence from Harv. Spoken delivery still needs client verification."
 ---
@@ -20,7 +24,7 @@ faq:
     <a class="action" href="https://github.com/danieloleary/homebridge-harvest-pod#install">Install in Homebridge</a>
   </div>
   <figure>
-    <a href="images/thermal-battery.png"><img src="images/thermal-battery.png" width="752" height="318" alt="Thermal Battery vessel at 32 percent, about 49 equivalent gallons"></a>
+    <a href="images/thermal-battery.png"><img src="images/thermal-battery.png" width="752" height="318" alt="Synthetic Thermal Battery vessel at 32 percent, about 49 equivalent gallons"></a>
     <figcaption>Synthetic dashboard capture from a <a href="https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md">logger fixture</a>. The slider uses separate example settings.</figcaption>
   </figure>
 </section>
@@ -37,8 +41,8 @@ Apple Home (HomeKit). Harv can’t change the Pod or thermostat.
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
 
-[Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
-Both demos use synthetic examples. Keep your Pod address and keys private.
+[Try the synthetic Harv demo on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the synthetic charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
+Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 [Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
@@ -51,7 +55,7 @@ Household enrollment is closed. Your real Pod can be used locally.
   <article class="evidence-card">
     <h3>Apple Home</h3>
     <figure>
-      <a href="images/paired-room.svg"><img src="images/paired-room.svg" alt="Illustrated Harvest room with six accessories and their fixture values" loading="lazy"></a>
+      <a href="images/paired-room.svg"><img src="images/paired-room.svg" alt="Synthetic illustration of a Harvest room with six accessories and their fixture values" loading="lazy"></a>
       <figcaption>Synthetic illustration. Apple Home chooses how accessories appear.</figcaption>
     </figure>
     <p><a href="PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six readings.</p>
@@ -60,12 +64,12 @@ Household enrollment is closed. Your real Pod can be used locally.
     <h3>Harv on your home screen</h3>
     <div class="phone-pair">
       <figure>
-        <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Fresh 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
-        <figcaption>Fresh fixture reading</figcaption>
+        <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Synthetic fresh reading at 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
+        <figcaption>Synthetic example · fresh reading</figcaption>
       </figure>
       <figure>
-        <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
-        <figcaption>Offline and stale</figcaption>
+        <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Synthetic offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
+        <figcaption>Synthetic example · offline and stale</figcaption>
       </figure>
     </div>
     <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key.</p>
