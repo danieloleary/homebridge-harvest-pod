@@ -1,5 +1,6 @@
 ---
-title: Repository guide
+title: "How Harv reads a Harvest Pod | Repository guide"
+description: "Trace a reading from Native Pod or a local logger database through the Homebridge child bridge to MCP, HomeKit and the dashboard."
 ---
 
 # Repository guide
