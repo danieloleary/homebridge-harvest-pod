@@ -107,12 +107,13 @@ health** for a newer, fresh observation, then reopen Home. Keep the pairing.
 
 ## Checking names and rooms for Siri
 
-[Run the five-minute family test](docs/SIRI-FAMILY-TEST.md) for exact phrases, expected readings and a battery visibility check.
-
 The family test from Garage on December 17, 2026 got no answer for hot water quantity,
 hot water temperature, or a Harvest Thermal summary. No native Siri phrase
 is verified. HomeKit gets individual readings. For gallons or a spoken
-summary, see the separate Shortcut setup below.
+summary, see the separate Shortcut setup below. Spoken delivery is unverified.
+
+[Run the five-minute family test](docs/SIRI-FAMILY-TEST.md) to try names and rooms.
+The cause of the misses is unknown. Renaming is an experiment.
 
 1. On iPhone, open **Home** and select the right home under **…**. Check
    the accessory’s room, including **Default Room** if it appears. For
@@ -158,17 +159,26 @@ estimated showers or baths, and estimated refill time.
 
 ## Connect your agent
 
+See the [25-case evidence ledger](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-TEST-CASES.md)
+for required inputs, partial answers and planned questions.
+
 Ask “How much hot water is there?” Harv’s tools report the
 source, observation time in UTC, and age. Current estimates require fresh
 readings. [Connect Muse, Codex, or another agent](docs/CONNECT-YOUR-AGENT.md)
 
 ## Home Assistant
 
-Home Assistant Core 2026.12.1 paired with a disposable bridge.
-The [synthetic test](docs/HOME-ASSISTANT.md#disposable-home-assistant-proof)
-verified seven readings across six accessories and recovery with stable
-entity IDs. Values can linger after a fault. Check the source age in Harv.
-Glance rendering and household discovery remain unverified. Matter is a goal.
+Home Assistant Core 2026.12.1 paired with a disposable **plugin 1.4.1**
+bridge. In the [synthetic test](docs/HOME-ASSISTANT.md#disposable-home-assistant-proof),
+all seven readings across six accessories still appeared about 12 seconds
+after the bridge faulted. A manual reload showed them as unavailable.
+How long they persist without a reload is unknown. Both charge readings
+returned about 52 seconds after bridge recovery. Entity IDs stayed stable.
+Check source age independently before relying on charge for automations.
+This run leaves 1.5.5, Glance and household discovery unverified. Matter is a goal.
+
+**Keep an Apple Home bridge paired.** Moving it to Home Assistant can disrupt
+rooms and automations. Use a separate unpaired bridge for this test.
 [Pair with Home Assistant](docs/HOME-ASSISTANT.md)
 
 ## Troubleshooting
