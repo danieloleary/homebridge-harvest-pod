@@ -87,6 +87,15 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.match(safety, scaldWording)
   assert.match(safety, /My mixed-water reading is above 120 degrees Fahrenheit/)
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
+  const toggle = desktop.page.locator('#units')
+  await toggle.click()
+  await desktop.page.getByText('184 L left · 43.33 °C equivalent').waitFor()
+  await desktop.page.getByText('59.00 °C', { exact: true }).waitFor()
+  await desktop.page.getByText('48.94 °C', { exact: true }).waitFor()
+  await desktop.page.getByText('0.00 L/min', { exact: true }).waitFor()
+  assert.equal(await desktopSentence.textContent(), safety)
+  await toggle.click()
+  await desktop.page.getByText('120.1 °F', { exact: true }).waitFor()
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
     vessel: getComputedStyle(card.querySelector('.vessel')).borderTopLeftRadius,
@@ -102,6 +111,9 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
   await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
+  await mobile.page.locator('#units').click()
+  await mobile.page.getByText(/184 L at last read/).waitFor()
+  await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
   const pumpRow = mobile.page.locator('[data-field="HeatPump"]')
   await pumpRow.getByText('Status stale').waitFor()
   assert.equal(await pumpRow.locator('.wattage').isHidden(), true)

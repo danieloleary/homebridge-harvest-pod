@@ -12,7 +12,7 @@
 6. **energy_report** returns unsupported until the vendor report contract is verified.
 7. **cost_truth**: a period priced at actual draw times, split by TOU window.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read** reports observed rate and firmware when available. Reserve and optimization intervals still need evidence.
+9. **schedule_read** returns `availability: partial` with a rate selector and `unavailable` without one. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
 
 Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
@@ -22,6 +22,12 @@ It cannot answer a current readiness question. Paired reports use
 `historical` with null top-level time and age. Use the room observations
 or billed interval coverage instead. The `units` map describes top-level
 measurements. Nested measurements have units in their property descriptions.
+
+For metric answers use `tank_state.equivalentLiters`, `capacityEquivalentLiters`,
+`equivalentAtCelsius`, `tank_temp_c` and `hot_water_temp_c`, or
+`hot_water_now.temperatureC` and `litersPerMinute`. Each US gallon is
+3.785411784 liters. Metric fields round to three decimals, share the source
+age and preserve missing values as null. Keep the original safety assessment.
 
 For `tank_state`, compare `planned_gal` with `gallons_above_reserve` through
 `enough_for_plan`. A missing plan or missing fresh gallons yields null.

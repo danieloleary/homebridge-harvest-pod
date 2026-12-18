@@ -11,6 +11,7 @@ Follow the [support rota and clubhouse-first policy](SUPPORT.md), the
 
 ## Seed posts
 
+The following files are drafts. Publication needs separate owner approval.
 Each file is the source for a standalone Discussion. The heading is the
 Discussion title and the remaining Markdown is its body. The launch posts
 invite reports and examples; an empty thread represents an open invitation.
@@ -23,6 +24,8 @@ invite reports and examples; an empty thread represents an open invitation.
 | [Multifamily variant reports](discussions/multifamily.md) | Q&A |
 | [Native-only reports](discussions/native-only.md) | Q&A |
 | [Show your Harv](discussions/show-your-harv.md) | Show and tell |
+| [How do you ask about hot water?](discussions/ask-harv.md) | General |
+| [Did a firmware update change your readings?](discussions/firmware.md) | Q&A |
 
 Native-only is a connection cohort and can overlap any hardware variant.
 The threads gather reports over time. They do not establish a compatibility

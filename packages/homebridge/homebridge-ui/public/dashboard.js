@@ -144,6 +144,20 @@
     setText(target, `My ${reading} ${state} ${time}.`)
   }
 
+  const unitButton = byId('units')
+  const preference = 'harvest-pod.dashboard.units'
+  let metric = false
+  try { metric = localStorage.getItem(preference) === 'metric' } catch { /* Storage may be blocked. */ }
+  const unitLabel = () => setText(unitButton, metric ? 'Show °F and US gallons' : 'Show °C and liters')
+  unitLabel()
+  let updateUnits
+  unitButton.addEventListener('click', () => {
+    metric = !metric
+    try { localStorage.setItem(preference, metric ? 'metric' : 'us') } catch { /* Keep this page usable. */ }
+    unitLabel()
+    updateUnits?.()
+  })
+
   function render(reading, { preview = false, unavailable = 'Waiting for an observation' } = {}) {
     const { observation, meta, siri } = reading ?? {}
     const status = meta?.status ?? 'unavailable'
@@ -165,7 +179,6 @@
     const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
     gauge.style.setProperty('--fill', `${fill}%`)
     setText(byId('charge'), Number.isFinite(percent) ? `${Math.round(percent)}%` : '—')
-    setText(byId('gallons'), Number.isFinite(gallons) ? `${Math.round(gallons)} gal ${fresh ? 'left' : 'at last read'} · 110 °F equivalent` : 'Equivalent gallons unavailable')
     const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
     const ageLabel = { stale: 'Stale · ', dead: 'Expired · ' }[status] ?? ''
     const sourceUnavailable = reading?.reachable === false ? source + ' telemetry unavailable' : unavailable
@@ -173,20 +186,36 @@
       : `${preview ? 'Preview · ' : ''}${ageLabel}${source} · ${ageWords(meta.ageSeconds)}`
     setText(age, words)
     age.title = meta?.observedAt ?? ''
-    // Keep the measured precision so rounding cannot hide a crossed safety bound.
-    const temperature = (item) => Number.isFinite(item?.fahrenheit) ? `${item.fahrenheit} °F` : absent
-    const flow = WaterFlow?.gallonsPerMinute
+    // Reformat only the instruments. Never reset age, reconnect prompts or safety warnings.
+    updateUnits = () => {
+      const factor = metric ? 3.785411784 : 1
+      const volume = metric ? 'L' : 'gal'
+      const reference = metric ? '43.33 °C' : '110 °F'
+      setText(byId('gallons'), Number.isFinite(gallons)
+        ? `${Math.round(gallons * factor)} ${volume} ${fresh ? 'left' : 'at last read'} · ${reference} equivalent`
+        : metric ? 'Equivalent liters unavailable' : 'Equivalent gallons unavailable')
+      const temperature = (f) => !Number.isFinite(f) ? absent
+        : metric ? `${((f - 32) * 5 / 9).toFixed(2)} °C` : `${f} °F`
+      const flow = WaterFlow?.gallonsPerMinute
+      const values = {
+        TankTemp: temperature(TankTemp?.fahrenheit),
+        HotWaterTemp: temperature(HotWaterTemp?.fahrenheit),
+        WaterFlow: Number.isFinite(flow) ? `${(flow * factor).toFixed(2)} ${metric ? 'L/min' : 'gpm'}` : absent,
+      }
+      for (const [key, value] of Object.entries(values)) {
+        if (activeRows.has(key)) setText(activeRows.get(key).value, value)
+      }
+    }
+    updateUnits()
     const pumpStatus = siri?.heat_pump_status
     const pumpRunning = pumpStatus === 'running'
     const pumpLabels = { running: 'Running', idle: 'Idle', stale: 'Status stale' }
     const display = {
-      TankTemp: temperature(TankTemp), HotWaterTemp: temperature(HotWaterTemp),
-      WaterFlow: Number.isFinite(flow) ? `${flow.toFixed(2)} gpm` : absent,
       HeatCall: HeatCall?.active === true ? 'Heating requested' : HeatCall?.label ?? absent,
       HeatPump: status === 'dead' ? 'Status expired' : pumpLabels[pumpStatus] ?? absent,
     }
     for (const [key, { row, value, wattage }] of activeRows) {
-      setText(value, display[key] ?? absent)
+      if (key in display) setText(value, display[key] ?? absent)
       if (wattage) {
         const hasWatts = pumpRunning && Number.isFinite(HeatPump?.watts)
         setText(wattage, hasWatts ? ` ${Math.round(HeatPump.watts)} W` : '')

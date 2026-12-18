@@ -7,6 +7,8 @@ environment, and **live** for a readback from the authorized live target.
 
 ## Weekly checks
 
+Use the [firmware change watch](docs/FIRMWARE-CHANGE-WATCH.md) for the weekly comparison and escalation criteria.
+
 - Replay read-only checks against the authorized private firmware canary.
   Compare software version, route and field availability, units, observation
   age, and logger continuity against the prior receipt. Keep raw captures in
@@ -26,6 +28,8 @@ environment, and **live** for a readback from the authorized live target.
   Security reports go directly through [SECURITY.md](SECURITY.md).
 
 ## Release checklist
+
+Draft the owner summary from the [Harv release notes template](docs/HARV-RELEASE-NOTES.md).
 
 1. Choose the version based on compatibility. Use a patch for compatible
    fixes and doc changes, a minor version for compatible features, and a major

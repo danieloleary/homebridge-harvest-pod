@@ -14,6 +14,8 @@ const quantity = description => ({ type: ['number', 'null'], description })
 const seconds = quantity('Seconds')
 const minutes = quantity('Minutes')
 const gallons = quantity('US gallons equivalent at 110 °F')
+const liters = quantity('Liters equivalent at 110 °F (about 43.33 °C)')
+const celsius = quantity('Degrees Celsius')
 const flow = quantity('US gallons per minute')
 const temperature = quantity('Degrees Fahrenheit')
 const percent = quantity('Percent')
@@ -60,10 +62,13 @@ const payloads = {
   tank_state: {
     ...budget, confidence, planned_gal: gallons, enough_for_plan: flag, percent, exactPercent: percent,
     equivalentGallons: gallons, capacityEquivalentGallons: gallons, capacitySource: text, trend: text,
+    equivalentLiters: liters, capacityEquivalentLiters: liters, equivalentAtCelsius: celsius,
+    tank_temp_c: celsius, hot_water_temp_c: celsius,
     equivalentAtFahrenheit: temperature, tank_temp_f: temperature, hot_water_temp_f: temperature,
     temperature_safety: temperatureSafety,
   },
   hot_water_now: {
+    temperatureC: celsius, litersPerMinute: quantity('Liters per minute'),
     temperatureF: temperature, active: flag, gallonsPerMinute: flow,
     temperature_safety: temperatureSafety, shower_in_progress: record({ ...answer, ...shower }),
   },
@@ -130,7 +135,9 @@ export function unitsFor(name) {
 
 export function outputSchema(name) {
   const common = {
-    ...answer, source: text, observedAt: nullable(timestamp), ageSeconds: seconds,
+    ...answer,
+    ...(name === 'schedule_read' && { availability: { enum: ['partial', 'unavailable'] } }),
+    source: text, observedAt: nullable(timestamp), ageSeconds: seconds,
     status: { enum: ['fresh', 'stale', 'dead', 'unavailable', 'historical'] },
     units: { type: 'object', const: unitsFor(name) },
   }
