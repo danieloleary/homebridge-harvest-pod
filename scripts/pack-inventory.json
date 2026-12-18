@@ -55,6 +55,7 @@
   "packages/homebridge/http.mjs",
   "packages/homebridge/index.mjs",
   "packages/homebridge/package.json",
+  "packages/homebridge/polling.mjs",
   "packages/homebridge/pwa.mjs",
   "packages/homebridge/query-access.mjs",
   "packages/mcp/contracts.mjs",

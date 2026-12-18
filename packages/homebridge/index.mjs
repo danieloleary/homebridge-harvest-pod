@@ -1,7 +1,6 @@
 import { podState, safeError, transportFor } from '../core/index.mjs'
 import { configureAccessories } from './accessories.mjs'
 import { localEndpoint, localHttpServer } from './http.mjs'
-import { remoteConnector } from './remote-connector.mjs'
 import { nextPollInterval, pollInterval, retryInterval } from './polling.mjs'
 
 const plugin = 'homebridge-harvest-pod'
@@ -61,8 +60,8 @@ export class HarvestPodPlatform {
       }
       else this.logEvent('warn', 'local_server_setup_required', { message: 'Set a local listener address, port and owner access key.' })
     }
-    // Only the source-tree synthetic harness supplies a connector factory.
-    // Normal Homebridge launches have no binding or lab implementation.
+    // Only a programmatic synthetic harness can opt in. Normal Homebridge
+    // launches call start() with no pilot binding or credentials.
     if (pilot) {
       try {
         if (source !== 'native' || !/^127\.0\.0\.1:\d+$/.test(config.host)) throw Error('pilot_setup_denied')
