@@ -36,43 +36,55 @@ environment, and **live** for a readback from the authorized live target.
    manifest for the version and the MCP registry for the tool count. Copy
    the README tagline, demo links and acknowledgment to Pages. Keep
    `docs/llms.txt` identical to `llms.txt`. Date historical evidence separately.
-   Run CI
-   and the supported-runtime fixture suite on Node.js 22.23.4, 24.22.2, and
+   Candidate checks validate version copy, the intended release URL and local
+   link targets offline. A planned tag link may precede publication.
+   Run CI and the supported-runtime fixture suite on Node.js 22.23.4, 24.22.2, and
    26.13.0. Test pairing, identity after restart and reinstall, stale faults,
    and recovery on disposable storage. Record native, Apple Home, Home
    Assistant, and Matter evidence at the level each client actually passed.
 3. Run `npm run pack:local`, install the tarball in a disposable prefix, and
-   record its SHA-256. Scan public source, history, sample logs, the exact
+   review the exact file paths in `scripts/pack-inventory.json` and the npm
+   packing receipt. The lab modules stay in source and the installed UI uses
+   the generated root schema. Record the archive SHA-256 and SHA-512 integrity.
+   Scan public source, history, sample logs, the exact
    tarball, and the extracted package for secrets and household data.
-4. Give Muse the source revision, hash, test and privacy receipts, firmware
+4. Give Muse the source revision, exact archive and recorded SHA-512 integrity,
+   SHA-256, reviewed inventory, exact install, runtime and privacy receipts, firmware
    evidence, release notes, and rollback steps. Obtain owner approval for
    each public action and any separate live change.
 5. After authorized npm publication, run the release gate with the intended
-   version. Check the changelog date against npm's UTC publication date.
-   Once the gate passes, record its receipt and link the approved GitHub
-   release from the README. Read back the GitHub release and Pages site
-   after their authorized updates. Request official Homebridge verification
+   version and the previously approved archive integrity. Check the changelog
+   date against npm's UTC publication date.
+   Once the gate passes, record its receipt. After the separately authorized
+   GitHub release and Pages updates, run `npm run check:published-links` to
+   read back the tagged release destination, published README and Pages copy.
+   Record that receipt separately. Request official Homebridge verification
    when the listed requirements are met.
 
 ### Verify the npm release
 
 ```sh
 version=$(node -p "require('./packages/homebridge/package.json').version")
-npm run release:verify -- "$version"
+# Compute this before review, from the exact local tarball handed to Muse.
+node -e 'const fs = require("node:fs"), crypto = require("node:crypto"); console.log("sha512-" + crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' ".local-build/homebridge-harvest-pod-$version.tgz"
+# After publication, set approved_integrity from the recorded Muse approval.
+npm run release:verify -- "$version" "$approved_integrity"
 ```
 
 Run from the intended release checkout. Call a release **current** only
-after all three checks pass against public npm.
+after all checks pass against public npm. The approved integrity must come
+from the review receipt for that exact source revision and archive.
 
 1. The npm `latest` tag points to the intended version.
-2. The SHA-512 of the downloaded tarball matches npm's advertised integrity.
+2. npm's advertised SHA-512 must equal the approved local archive integrity.
+   The downloaded tarball must match both.
 3. npm installs the exact version into a disposable consumer with a fresh
    cache. The installed manifest and npm lockfile agree on the version,
    and the lockfile records the verified registry URL and integrity.
 
 The gate checks `latest` again before it prints a current-release receipt
-with the version, tarball URL, integrity, and UTC check time. It disables
-package lifecycle scripts and removes its disposable workspace. If a check
+with the version, tarball URL, registry and approved integrity, and UTC
+check time. It disables package lifecycle scripts and removes its disposable workspace. If a check
 fails, it exits with an error. Keep the release status unverified until a
 fresh run passes. A local tarball install is prepublication evidence for
 step 3 of the checklist.

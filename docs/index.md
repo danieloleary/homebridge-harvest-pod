@@ -9,7 +9,7 @@ title: Harvest Pod for Homebridge
   <p style="font-size: 0.875rem">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <span style="white-space: nowrap">O'Leary Good, LLC</span></p>
 </header>
 
-Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
 
 Ask your local agent about the Thermal Battery through the Model Context
 Protocol (MCP). The dashboard and HomeKit use the same readings. Harv

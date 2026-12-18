@@ -1,6 +1,6 @@
 # Harvest Pod for Homebridge
 
-Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
 
 > Local, read-only Harvest Pod integration by O'Leary Good, LLC. MCP is the
 > primary product surface. The Homebridge package includes the shared core

@@ -7,31 +7,18 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const readJson = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'))
 const writeJson = (path, value) => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`)
 
+export const packInventory = readJson('scripts/pack-inventory.json')
+
 export function stagePackage(destination) {
   const manifest = readJson('packages/homebridge/package.json')
   const mcp = readJson('packages/mcp/package.json')
   const schema = readJson('packages/homebridge/config.schema.json')
   schema.customUiPath = 'packages/homebridge/homebridge-ui'
   mkdirSync(destination, { recursive: true })
-  for (const name of ['core', 'homebridge', 'mcp']) {
-    cpSync(join(root, 'packages', name), join(destination, 'packages', name), { recursive: true })
-  }
-  // Pages uses the full docs tree. Only stage owner references and their assets for npm.
-  for (const file of [
-    'LICENSE', 'README.md', 'CHANGELOG.md', 'design-tokens.json', 'assets/logo.svg',
-    'docs/ACCESSORY-PRESENTATION.md',
-    'docs/CONNECT-YOUR-AGENT.md',
-    'docs/HOME-ASSISTANT.md',
-    'docs/REMOTE-PILOT-15.md',
-    'docs/REMOTE-PILOT-PRIVACY.md',
-    'docs/PAIRED-WALKTHROUGH.md',
-    'docs/images/paired-room.svg',
-    'docs/images/paired-stale.svg',
-    'docs/SAFETY-AND-FAILURE-MODES.md',
-    'docs/SIRI-FAMILY-TEST.md',
-    'docs/images/thermal-battery.png',
-    'docs/images/harv/harv-model-sheet.png',
-  ]) {
+  // The reviewed inventory is the complete package allowlist. The root
+  // manifest and UI schema are generated from their workspace sources.
+  for (const file of packInventory) {
+    if (file === 'package.json' || file === 'config.schema.json') continue
     cpSync(join(root, file), join(destination, file))
   }
   writeJson(join(destination, 'config.schema.json'), schema)
@@ -52,6 +39,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       '--ignore-scripts', '--json', ...process.argv.slice(2),
     ], { cwd: root, encoding: 'utf8' })
     if (result.status !== 0) throw new Error(result.stderr || 'Local packing failed.')
+    const [receipt] = JSON.parse(result.stdout)
+    const actual = receipt.files.map(file => file.path).sort()
+    if (JSON.stringify(actual) !== JSON.stringify(packInventory)) {
+      throw new Error('npm archive inventory differs from scripts/pack-inventory.json.')
+    }
     console.log(result.stdout.trim())
   } finally {
     rmSync(staging, { recursive: true, force: true })
