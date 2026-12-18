@@ -4,7 +4,10 @@ Dates use UTC. Published versions use their npm publication date.
 
 ## 1.5.5 (December 17, 2026)
 
-Siri pass with family test script, remote route pilot build with local proof, poller cutover prep.
+Added a [Siri family test](docs/SIRI-FAMILY-TEST.md). In Garage, native Siri
+missed all three questions about quantity, outlet temperature and overall
+status. No native phrase or spoken Shortcut delivery is verified.
+The remote pilot used local synthetic data. Poller cutover remains a plan.
 
 ## 1.5.4 (December 17, 2026)
 
@@ -36,7 +39,7 @@ Reachable Harv: PWA home-screen surface, community clubhouse, remote MCP pilot d
 
 ## 1.4.2 (December 17, 2026)
 
-Paired-experience walkthrough with honest Siri guidance, first-run tests in CI, verification evidence closeout, bounded Native history for default installs, and a disposable Home Assistant proof.
+Paired-experience walkthrough with honest Siri guidance, first-run tests in CI, verification evidence closeout, bounded Native history for default installs, and a disposable Home Assistant Core 2026.12.1 test with plugin 1.4.1.
 
 ## 1.4.1 — 2026-12-17
 
@@ -161,7 +164,7 @@ Harv learned five new answers: guests tonight, laundry okay, yesterday summary, 
 
 - View thermal battery charge and five supporting readings on a Homebridge
   child bridge. Read them in Apple Home or the local dashboard, ask a local
-  agent through 10 read-only MCP tools, or ask Siri for a tank summary.
+  agent through 10 read-only MCP tools, or prepare a tank summary for a Shortcut.
 - Use the local Pod connection, or read the SQLite
   logger across a segmented network. Readings more than 15 minutes old fault
   in HomeKit and show their age in the app and MCP.

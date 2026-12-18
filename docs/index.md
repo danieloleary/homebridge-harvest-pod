@@ -9,7 +9,7 @@ title: Harvest Pod for Homebridge
   <p style="font-size: 0.875rem">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <span style="white-space: nowrap">O'Leary Good, LLC</span></p>
 </header>
 
-Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
 
 Ask your local agent about the Thermal Battery through the Model Context
 Protocol (MCP). The dashboard and HomeKit use the same readings. Harv
@@ -31,7 +31,7 @@ Both demos use synthetic examples. Keep your address and keys private.
 - [Start with the child bridge QR and walk through recovery](PAIRED-WALKTHROUGH.md). The illustrations use synthetic data.
 - [Understand the six Apple Home accessories](ACCESSORY-PRESENTATION.md) and [check safety limits or missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Connect a local agent, a Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md). Native Siri answers and spoken Shortcut delivery still need client evidence.
-- [Pair Home Assistant](HOME-ASSISTANT.md) and review the limits of the disposable test.
+- Home Assistant Core 2026.12.1 retained stale readings in a synthetic plugin 1.4.1 test. Moving an Apple Home pairing can disrupt rooms and automations. [Review the disposable test](HOME-ASSISTANT.md) before using an unpaired bridge.
 - [Troubleshoot readings after an update](FIRMWARE-API-BREAKAGE.md) without resetting pairing.
 - [Add an optional thermostat or utility export](PAIRED-ANALYSIS.md).
 
