@@ -1,5 +1,6 @@
 ---
-title: Meet Harv
+title: "Meet Harv | The Harvest Pod helper"
+description: "Meet Harv, the original O’Leary Good glass tank character whose water level represents Harvest Pod thermal battery charge."
 ---
 
 # Meet Harv
@@ -27,3 +28,7 @@ is the heat core. It glows when the heat pump runs.
 - **Bubbly.** Bath time. The tub is filling.
 
 Harv is an original O'Leary Good character.
+
+[Try the synthetic Harv demo](demo.html) · [Harvest Pod owner guides](index.md) · [Connect your local agent](CONNECT-YOUR-AGENT.md)
+
+[Thank you, Harvest team.](https://www.harvest-thermal.com/)

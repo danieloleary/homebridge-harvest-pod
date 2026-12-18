@@ -1,3 +1,8 @@
+---
+title: "Pair Harvest Pod with Apple Home | Harv"
+description: "Walk through the Homebridge child bridge QR, Harvest room accessories and stale-reading recovery using synthetic illustrations."
+---
+
 # From setup to the Harvest room
 
 I’m Harv. I can tell you how much heat is stored and what’s running.

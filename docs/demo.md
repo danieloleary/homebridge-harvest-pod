@@ -1,8 +1,19 @@
 ---
-title: Harv demo
+title: "Harv demo | Harvest Pod hot water estimates"
+description: "Try a synthetic Harvest Pod charge slider and see estimated showers or shared baths above an assumed reserve. No household connection is needed."
+software: true
+faq:
+  - question: "Is the Harv demo connected to a real Harvest Pod?"
+    answer: "Both the Pages and ChatGPT Sites demos use synthetic examples. Keep your Pod address and keys private. Install the Homebridge plugin for local readings from your own system."
+  - question: "How does the Harv demo estimate baths and showers?"
+    answer: "The example assumes 218.96 equivalent gallons at full charge, a 60-gallon reserve, 30 gallons per shared bath and 10 gallons per shower. The estimates are alternative uses of the same remaining budget. Actual draws vary."
+  - question: "Can the Harv demo control a Harvest Pod?"
+    answer: "The Pages slider calculates locally from synthetic inputs. Harv for Homebridge is read-only and cannot change the Pod or thermostat."
 ---
 
-# The unofficial UI for Harvest: HARV.
+# Harv demo for the Harvest Pod
+
+**The unofficial UI for Harvest: HARV.**
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
@@ -64,7 +75,7 @@ document.getElementById('charge').addEventListener('input',render); render();
 
 ## Get your own
 
-[Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
-· [Meet Harv](meet-harv.html)
+[Install the Harvest Pod Homebridge plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
+· [Owner guides](index.md) · [Connect your local agent](CONNECT-YOUR-AGENT.md) · [Meet Harv](meet-harv.html)
 
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)

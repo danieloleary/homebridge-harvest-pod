@@ -1,9 +1,73 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ site.lang | escape }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page.title | default: site.title | escape }}</title>
+    {% assign title = page.title | default: site.title %}
+    {% assign description = page.description | default: site.description %}
+    {% assign canonical = page.url | replace: 'index.html', '' | absolute_url %}
+    {% assign home = '/' | absolute_url %}
+    {% assign image = site.image | absolute_url %}
+    <title>{{ title | escape }}</title>
+    <meta name="description" content="{{ description | escape }}">
+    <link rel="canonical" href="{{ canonical | escape }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ site.title | escape }}">
+    <meta property="og:title" content="{{ title | escape }}">
+    <meta property="og:description" content="{{ description | escape }}">
+    <meta property="og:url" content="{{ canonical | escape }}">
+    <meta property="og:image" content="{{ image | escape }}">
+    <meta property="og:image:alt" content="{{ site.image_alt | escape }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ title | escape }}">
+    <meta name="twitter:description" content="{{ description | escape }}">
+    <meta name="twitter:image" content="{{ image | escape }}">
+    <meta name="twitter:image:alt" content="{{ site.image_alt | escape }}">
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": {{ home | append: '#website' | jsonify }},
+            "name": {{ site.title | jsonify }},
+            "url": {{ home | jsonify }},
+            "inLanguage": {{ site.lang | jsonify }},
+            "publisher": {"@type": "Organization", "name": {{ site.publisher | jsonify }}}
+          },
+          {
+            "@type": {% if page.faq %}"FAQPage"{% else %}"WebPage"{% endif %},
+            "@id": {{ canonical | append: '#webpage' | jsonify }},
+            "url": {{ canonical | jsonify }},
+            "name": {{ title | jsonify }},
+            "description": {{ description | jsonify }},
+            "inLanguage": {{ site.lang | jsonify }},
+            "isPartOf": {"@id": {{ home | append: '#website' | jsonify }}},
+            "image": {{ image | jsonify }}{% if page.faq %},
+            "mainEntity": [
+              {% for entry in page.faq %}
+              {
+                "@type": "Question",
+                "name": {{ entry.question | jsonify }},
+                "acceptedAnswer": {"@type": "Answer", "text": {{ entry.answer | jsonify }}}
+              }{% unless forloop.last %},{% endunless %}
+              {% endfor %}
+            ]{% endif %}{% if page.software %},
+            "about": {"@id": {{ home | append: '#software' | jsonify }}}{% endif %}
+          }{% if page.software %},
+          {
+            "@type": "SoftwareApplication",
+            "@id": {{ home | append: '#software' | jsonify }},
+            "name": {{ site.title | jsonify }},
+            "description": {{ site.description | jsonify }},
+            "url": "https://github.com/danieloleary/homebridge-harvest-pod",
+            "applicationCategory": "UtilitiesApplication",
+            "image": {{ image | jsonify }},
+            "publisher": {"@type": "Organization", "name": {{ site.publisher | jsonify }}}
+          }{% endif %}
+        ]
+      }
+    </script>
     <style>
       /* Ink, Paper, and card radius from the Harvest Pod design language. */
       :root { color: #101418; background: #f7f4ef; }
@@ -19,10 +83,24 @@
   </head>
   <body>
     <main>
-      {% if page.name != 'index.md' %}
-        <nav aria-label="Documentation"><a href="{{ '/' | relative_url }}">Harvest Pod documentation</a></nav>
+      {% if canonical != home %}
+        <nav aria-label="Documentation">
+          <a href="{{ '/' | relative_url }}">Harvest Pod documentation</a> ·
+          <a href="{{ '/demo.html' | relative_url }}">Synthetic demo</a> ·
+          <a href="{{ '/CONNECT-YOUR-AGENT.html' | relative_url }}">Connect your agent</a> ·
+          <a href="{{ '/meet-harv.html' | relative_url }}">Meet Harv</a>
+        </nav>
       {% endif %}
       {{ content }}
+      {% if page.faq %}
+        <section aria-labelledby="frequently-asked-questions">
+          <h2 id="frequently-asked-questions">Frequently asked questions</h2>
+          {% for entry in page.faq %}
+            <h3>{{ entry.question | escape }}</h3>
+            <p>{{ entry.answer | escape }}</p>
+          {% endfor %}
+        </section>
+      {% endif %}
     </main>
   </body>
 </html>

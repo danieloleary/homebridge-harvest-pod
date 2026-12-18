@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod in Home Assistant | Harv"
+description: "Review a disposable synthetic Home Assistant pairing test, its stale-reading limitations and scope before using a separate unpaired bridge."
+---
+
 # See your Thermal Battery in Home Assistant
 
 The [disposable test](#disposable-home-assistant-proof) used Home Assistant

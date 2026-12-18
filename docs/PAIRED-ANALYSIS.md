@@ -1,3 +1,8 @@
+---
+title: "Harvest Pod paired analysis export | Harv"
+description: "Combine Harvest logger observations with separate thermostat or utility exports for analysis, with source and privacy boundaries."
+---
+
 # Paired analysis export
 
 The Harvest logger provides thermal observations and flow history. A separate

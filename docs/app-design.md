@@ -1,5 +1,6 @@
 ---
-title: Harvest Pod app design
+title: "Harvest Pod app design | Harv"
+description: "Explore the Harv app design, owner questions, thermal battery vessel and synthetic examples for the Harvest Pod."
 ---
 
 <header style="text-align: center">
