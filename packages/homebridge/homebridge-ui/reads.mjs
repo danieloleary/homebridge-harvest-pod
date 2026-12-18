@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { networkInterfaces } from 'node:os'
 import { podState, safeError, siriState, transportFor } from '../../core/index.mjs'
 import { localEndpoint } from '../http.mjs'
+import { pollingPreview } from '../polling.mjs'
 
 // A preview runs in the settings process, outside the bridge poller.
 // One cooldown covers all names and addresses, including failed attempts.
@@ -17,8 +18,10 @@ export function previewHandler(now = Date.now, storagePath) {
           next = now() + 300_000
         }
         const { plannedGallons, reserveGallons, galPerShower, galPerBath } = config
+        const startedAt = now()
         const reading = await podState(transport, { now, plannedGallons, reserveGallons, galPerShower, galPerBath }).refresh()
-        return { ...reading, siri: siriState(reading) }
+        const polling = pollingPreview(reading.meta, config.pollIntervalSeconds, startedAt, now())
+        return { ...reading, siri: siriState(reading), polling }
       } finally {
         await transport.close?.()
       }

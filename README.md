@@ -61,6 +61,11 @@ with it. If a check is running, failed or was interrupted by a restart,
 I wait before trying again. If I can't check the clock, I skip the read.
 Separate Homebridge storage directories have independent clocks.
 
+Intervals of 900 seconds or longer are unsuitable for continuous HomeKit
+availability. Even a shorter interval can exceed freshness when the source
+is already delayed, a read takes time, or failures trigger retries. Advanced
+settings shows the source deadline and estimates lag, read time and retry
+delays from Test Connection, starting from the configured base interval.
 Past 15 minutes, HomeKit reports a fault and the dashboard shows **Stale**.
 At one hour the dashboard shows **Expired** and hides the readings.
 [Reading and accessory behavior](docs/ACCESSORY-PRESENTATION.md)

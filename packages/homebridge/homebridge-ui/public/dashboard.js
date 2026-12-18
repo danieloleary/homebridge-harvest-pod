@@ -317,7 +317,7 @@
       }
       const warns = form.elements.pollIntervalSeconds.valueAsNumber >= freshnessMs / 1000
       setText(byId('poll-warning'), warns
-        ? 'At this interval, my reading can go stale before the next poll. HomeKit can show No Response until a fresh reading arrives.'
+        ? 'This interval is unsuitable for continuous HomeKit availability. HomeKit can show No Response until a fresh reading arrives.'
         : '')
       const data = values()
       byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
@@ -334,6 +334,8 @@
       clearTimeout(previewTimer)
       showingPreview = false
       returnLive.hidden = true
+      byId('poll-timing').hidden = true
+      setText(byId('poll-timing'), '')
       render(lastLive)
     }
     const invalidate = () => {
@@ -404,6 +406,23 @@
       try {
         const reading = await ui.request('/preview', values())
         if (tested !== revision) return
+        const timing = reading.polling
+        if (timing) {
+          const { intervalSeconds, sourceLagMs, readDurationMs, nextDelaySeconds, retryDelaySeconds } = timing
+          const seconds = ms => Math.ceil(ms / 1000)
+          const run = sourceLagMs === null ? null : sourceLagMs + nextDelaySeconds * 1000 + readDurationMs
+          const retry = run === null ? null : run + retryDelaySeconds * 1000 + readDurationMs
+          const lag = sourceLagMs === null ? 'unavailable' : `${seconds(sourceLagMs)} s`
+          const estimate = run === null ? 'I need a source timestamp to estimate reading age.'
+            : `Without a new observation, my age at the next completed read could be ${seconds(run)} s and after one further retry ${seconds(retry)} s.` +
+              (run > freshnessMs ? ' With this lag and read time, the cadence exceeds freshness.'
+                : retry > freshnessMs ? ' A failed read and retry could exceed freshness.' : '')
+          const target = byId('poll-timing')
+          setText(target, `Preview timing · source lag ${lag}, read time ${seconds(readDurationMs)} s. Starting from ${intervalSeconds} s, the next wait is ${nextDelaySeconds} s. If that read fails or is expired, the following retry waits ${retryDelaySeconds} s (up to 3600 s). ${estimate} This estimate assumes the same read time and starts from the base interval. Actual bridge retry timing may differ.`)
+          target.hidden = false
+          showingPreview = true
+          returnLive.hidden = false
+        }
         const action = nextAction(reading, logger)
         step('test', action ? 'attention' : 'complete', action || 'Connected.')
         setText(result, action || 'I received a fresh preview. Save in Homebridge to keep these settings.')
@@ -413,9 +432,10 @@
           // A preview is a single sample. Age it locally, without another read.
           const started = performance.now()
           const display = () => {
-            const ageSeconds = reading.meta.ageSeconds + Math.floor((performance.now() - started) / 1000)
-            const expired = reading.meta.status === 'dead' || ageSeconds >= 3600
-            const stale = reading.meta.status === 'stale' || ageSeconds > freshnessMs / 1000
+            const ageMs = (timing?.sourceLagMs ?? reading.meta.ageSeconds * 1000) + performance.now() - started
+            const ageSeconds = Math.floor(ageMs / 1000)
+            const expired = reading.meta.status === 'dead' || ageMs >= 3600_000
+            const stale = reading.meta.status === 'stale' || ageMs > freshnessMs
             const meta = { ...reading.meta, ageSeconds, status: expired ? 'dead' : stale ? 'stale' : 'fresh' }
             const siri = stale || expired ? {
               heat_pump_status: 'stale',
@@ -431,6 +451,8 @@
             previewTimer = setTimeout(display, 1000)
           }
           display()
+        } else if (timing) {
+          render(reading, { preview: true })
         }
       } catch {
         if (tested !== revision) return
