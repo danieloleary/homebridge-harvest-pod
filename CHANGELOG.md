@@ -2,6 +2,10 @@
 
 Dates use UTC. Published versions use their npm publication date.
 
+## 1.5.2 (December 17, 2026)
+
+Pack list complete: remote pilot privacy doc staged. Gate green before ship.
+
 ## 1.5.1 (December 17, 2026)
 
 Pack list fix: remote pilot doc staged and expected.
