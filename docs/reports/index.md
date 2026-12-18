@@ -31,6 +31,7 @@ scope of each check.
 - [PI LOGGER 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PI-LOGGER-13-REPORT.md)
 - [PIERRE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PIERRE-REPORT.md)
 - [POD SPACING 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POD-SPACING-14-REPORT.md)
+- [POLLER CUTOVER 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLER-CUTOVER-15-REPORT.md)
 - [POLLER SURVIVAL 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLER-SURVIVAL-14-REPORT.md)
 - [POLLING TRAP 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/POLLING-TRAP-14-REPORT.md)
 - [PRIVACY](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PRIVACY-REPORT.md)
