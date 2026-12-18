@@ -9,10 +9,11 @@ import { join } from 'node:path'
 import { setImmediate as nextTurn, setTimeout as pause } from 'node:timers/promises'
 import test from 'node:test'
 import hapNodeJs from '@homebridge/hap-nodejs'
+import { HomebridgeAPI } from '../node_modules/homebridge/dist/api.js'
 import hap from 'hap-controller/lib/transport/ip/http-client.js'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
-import { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
+import register, { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
 import { setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
@@ -164,6 +165,37 @@ test('legacy services gain spoken defaults in place and keep controller names on
   assert.equal(tank.services.length, 3)
   assert.equal(tank.getService(Service.Battery), battery)
   assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Storage Charge')
+})
+
+test('pairing view waits for persisted child identity and keeps paired status when setup data is unavailable', async t => {
+  const storage = scratch(t)
+  const configPath = join(storage, 'config.json')
+  const save = platforms => writeFileSync(configPath, JSON.stringify({ platforms }))
+  assert.deepEqual(await pairingView(storage, configPath), { status: 'pending' })
+  save([])
+  assert.deepEqual(await pairingView(storage, configPath), { status: 'setup' })
+  save([{ platform: 'HarvestPod', _bridge: { username: 'invalid' } }])
+  assert.deepEqual(await pairingView(storage, configPath), { status: 'setup' })
+  const username = mac()
+  save([{ platform: 'homebridge-harvest-pod.HarvestPod', _bridge: { username } }])
+  assert.deepEqual(await pairingView(storage, configPath), { status: 'pending' })
+  mkdirSync(join(storage, 'persist'))
+  const accessoryPath = join(storage, 'persist', `AccessoryInfo.${username.replaceAll(':', '')}.json`)
+  const pin = pinFormat(String(randomInt(10_000_000, 98_765_432)))
+  const accessory = { pincode: pin, category: 2, setupID: 'TEST' }
+  for (const missing of [{ pincode: undefined }, { category: 1 }, { setupID: 'bad' }]) {
+    writeFileSync(accessoryPath, JSON.stringify({ ...accessory, ...missing }), { mode: 0o600 })
+    assert.deepEqual(await pairingView(storage, configPath), { status: 'pending' })
+  }
+  writeFileSync(accessoryPath, JSON.stringify(accessory), { mode: 0o600 })
+  const ready = await pairingView(storage, configPath)
+  assert.equal(ready.status, 'ready')
+  assert.ok(ready.fallback === pin && ready.image.startsWith('data:image/png;base64,'))
+  // Even an incomplete persisted setup payload must never offer to pair again.
+  const paired = JSON.stringify({ pairedClients: { fixture: {} } })
+  writeFileSync(accessoryPath, paired, { mode: 0o600 })
+  assert.deepEqual(await pairingView(storage, configPath), { status: 'paired' })
+  assert.equal(readFileSync(accessoryPath, 'utf8'), paired)
 })
 
 test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, recovers, and rolls back a logger source change', { timeout: 65_000 }, async (t) => {
@@ -445,4 +477,46 @@ test('a logger outage faults HomeKit reads and writes, then measured values retu
   assert.equal(await battery.getCharacteristic(Characteristic.StatusLowBattery).handleGetRequest(), 1)
   const water = service('Hot Water Temp', Service.TemperatureSensor)
   await assert.rejects(water.getCharacteristic(Characteristic.CurrentTemperature).handleGetRequest(), offline)
+})
+
+
+test('the registered platform restores its cached accessory and serves the same logger reading locally', async t => {
+  const storage = scratch(t)
+  const { path } = loggerFixture(t, { rows: [{ time: Date.now(), charge: 41, gallons: 90 }] })
+  const api = new HomebridgeAPI()
+  t.mock.method(api.user, 'storagePath', () => storage)
+  const registration = once(api, 'registerPlatform')
+  register(api)
+  const [name, Platform, plugin] = await registration
+  assert.equal(name, 'HarvestPod')
+  assert.equal(plugin, 'homebridge-harvest-pod')
+  const cached = new api.platformAccessory('Fixture Tank', api.hap.uuid.generate(`${plugin}:tankTemperature`))
+  const probe = cached.addService(api.hap.Service.TemperatureSensor, 'Fixture Probe')
+  const restored = once(api, 'updatePlatformAccessories')
+  const created = once(api, 'registerPlatformAccessories')
+  const polled = Promise.withResolvers()
+  const events = []
+  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => {
+    const event = JSON.parse(line)
+    events.push(event)
+    if (event.event === 'poll_success') polled.resolve()
+  }]))
+  const config = { dbPath: path, listenerEnabled: true, listenerPort: await port(), agentToken: randomBytes(24).toString('hex') }
+  const platform = new Platform(log, config, api)
+  t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
+  platform.configureAccessory(cached)
+  let connectorCalled = false
+  platform.start({}, () => { connectorCalled = true })
+  assert.equal(connectorCalled, false)
+  assert.ok(events.some(({ event }) => event === 'remote_pilot_denied'))
+  assert.deepEqual((await restored)[0], [cached])
+  assert.equal((await created)[0].length, instruments.length - 1)
+  assert.equal(cached.getService(api.hap.Service.TemperatureSensor), probe)
+  await polled.promise
+  const response = await fetch(`http://127.0.0.1:${config.listenerPort}/tank.json`, {
+    headers: { Authorization: 'Bearer ' + config.agentToken },
+  })
+  assert.equal(response.status, 200)
+  assert.partialDeepStrictEqual(await response.json(), { source: 'logger-db', status: 'fresh', tank_charge_pct: 41, tank_gal: 90 })
+  assert.equal(await probe.getCharacteristic(api.hap.Characteristic.CurrentTemperature).handleGetRequest(), 59)
 })

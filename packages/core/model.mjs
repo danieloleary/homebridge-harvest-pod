@@ -288,12 +288,6 @@ export function describeTank(observation, meta, plan) {
     Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${degrees(hotWaterTemp)} degrees Fahrenheit` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
-  if (percent === null && equivalentGallons === null) {
-    const sentence = meta.status === 'stale'
-      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I had no Thermal Battery charge reading then.`
-      : "I can't see a Thermal Battery reading right now."
-    return { trend: null, sentence: sentence + temperatureSentence }
-  }
   if (meta.status === 'stale') {
     return { trend: null, sentence: `My last Thermal Battery reading is stale. I was at ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
   }

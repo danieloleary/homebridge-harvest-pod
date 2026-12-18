@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { fakePod } from '../server.mjs'
 
 const server = fileURLToPath(new URL('../server.mjs', import.meta.url))
 const freshnessMs = 15 * 60_000
@@ -142,4 +143,56 @@ test('invalid command-line input fails without echoing its value', () => {
   assert.equal(error.event, 'fake_pod_invalid_arguments')
   assert.equal(error.level, 'error')
   assert.doesNotMatch(result.stderr, /unrecognized-input/)
+})
+
+
+test('an updated fixture status uses the fallback capacity and rejects writes even during an outage', async t => {
+  const properties = fixture('open-properties')
+  delete properties.data.tank.soc_multiplier
+  const now = Date.UTC(2026, 0, 1, 12)
+  const pod = fakePod({ properties, now: () => now })
+  pod.server.listen(0, '127.0.0.1')
+  await once(pod.server, 'listening')
+  t.after(() => new Promise(resolve => pod.server.close(resolve)))
+  const request = (path, init) => fetch(`http://127.0.0.1:${pod.server.address().port}${path}`, init)
+  const updatedAt = now + 300_000
+  pod.observe({ TS: updatedAt, SOC: 83 * 1.84 / 2 })
+  const page = await request('/user/pod-status')
+  assert.equal(page.status, 200)
+  const html = await page.text()
+  assert.match(html, /Thermal Battery<\/dt><dd>50%/)
+  assert.ok(html.includes(new Date(updatedAt).toISOString()))
+  pod.drop(true)
+  const denied = await request('/api/installer-data', { method: 'POST' })
+  assert.equal(denied.status, 405)
+  assert.equal(denied.headers.get('allow'), 'GET')
+  assert.equal((await request('/api/installer-data')).status, 503)
+  pod.drop(false)
+  assert.equal((await getJson(request, '/api/installer-data')).data.snapshot.TS, updatedAt)
+  const absent = await request('/restart-harvester')
+  assert.equal(absent.status, 404)
+  assert.deepEqual(await absent.json(), { error: 'Fixture route not found' })
+})
+
+test('the fake Pod executable documents its options and reports a real bind collision', async t => {
+  const help = spawnSync(process.execPath, [server, '--help'], { encoding: 'utf8', timeout: 5_000 })
+  assert.equal(help.status, 0)
+  assert.match(help.stdout, /--scenario.*--port/)
+  assert.equal(help.stderr, '')
+  const unknown = spawnSync(process.execPath, [server, '--unrecognized'], { encoding: 'utf8', timeout: 5_000 })
+  assert.equal(unknown.status, 1)
+  assert.equal(JSON.parse(unknown.stderr).event, 'fake_pod_invalid_arguments')
+  const pod = fakePod()
+  pod.server.listen(0, '127.0.0.1')
+  await once(pod.server, 'listening')
+  t.after(() => new Promise(resolve => pod.server.close(resolve)))
+  const collision = spawnSync(process.execPath, [server, '--port', String(pod.server.address().port)], {
+    encoding: 'utf8', timeout: 5_000,
+  })
+  assert.equal(collision.status, 1)
+  assert.equal(collision.stdout, '')
+  const error = JSON.parse(collision.stderr)
+  assert.equal(error.level, 'error')
+  assert.equal(error.event, 'fake_pod_start_failed')
+  assert.match(error.message, /EADDRINUSE/)
 })
