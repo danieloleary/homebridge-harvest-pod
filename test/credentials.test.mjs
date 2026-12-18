@@ -1,8 +1,9 @@
+import { request } from 'node:http'
 import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { readFileSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, linkSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
@@ -170,4 +171,42 @@ test('authorization limits keep working keys independent and the private audit s
   time += 60_000
   await status('/mcp', owner, 200, rpc('tank_state'))
   await status('/tank.json', first.key, 200)
+})
+
+test('household store tightens older files and rejects linked storage', (t) => {
+  const root = scratch(t)
+  const file = join(root, 'harvest-pod', 'access.sqlite')
+  const store = openHouseholdKeys(root)
+  const { key, id } = store.generate('Fixture')
+  store.close()
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  chmodSync(file, 0o644)
+  const reopened = openHouseholdKeys(root)
+  assert.equal(reopened.identify(bearer(key).Authorization), id)
+  reopened.close()
+  assert.equal(statSync(file).mode & 0o777, 0o600)
+  const other = scratch(t)
+  symlinkSync(join(root, 'harvest-pod'), join(other, 'harvest-pod'))
+  assert.throws(() => openHouseholdKeys(other))
+  linkSync(file, join(root, 'alias'))
+  assert.throws(() => openHouseholdKeys(root))
+})
+
+test('listener rejects ambiguous headers and records audit reads without reflecting credentials', async t => {
+  const { owner, get } = await listener(t, podState({ source: 'native' }))
+  const first = await get('/audit.json', owner)
+  assert.deepEqual((await first.json()).entries, [])
+  const duplicate = await new Promise((resolve, reject) => {
+    request(first.url, { headers: { Authorization: ['Bearer ' + owner, 'Bearer ' + randomKey()] } }, res => {
+      res.resume()
+      resolve(res.statusCode)
+    }).on('error', reject).end()
+  })
+  assert.equal(duplicate, 400)
+  assert.equal((await get('/audit.json', owner, { headers: { Origin: '' } })).status, 403)
+  assert.equal((await get('/audit.json', randomKey())).status, 401)
+  const { entries } = await (await get('/audit.json', owner)).json()
+  assert.deepEqual(entries.map(e => [e.operation, e.scope, e.httpStatus]),
+    [['audit', 'owner', 200], ['audit', 'denied', 401]])
+  assert.ok(!JSON.stringify(entries).includes(owner))
 })

@@ -20,6 +20,8 @@ can’t change the Pod or thermostat.
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos use synthetic examples. Keep your address and keys private.
 
+[Your household’s privacy](PRIVACY.md)
+
 ![Thermal Battery vessel showing a synthetic 32 percent charge](images/thermal-battery.png)
 
 *Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*

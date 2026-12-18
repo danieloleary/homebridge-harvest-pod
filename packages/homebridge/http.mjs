@@ -19,7 +19,7 @@ const assets = {
 }
 const digest = (value) => createHash('sha256').update(value).digest()
 const auditedPaths = new Map([
-  ['/mcp', 'mcp'], ['/state.json', 'dashboard'], ['/state', 'dashboard'],
+  ['/audit.json', 'audit'], ['/mcp', 'mcp'], ['/state.json', 'dashboard'], ['/state', 'dashboard'],
   ['/tank.json', 'tank'], ['/sentence', 'sentence'], ['/pwa/glance.json', 'glance'],
 ])
 
@@ -66,14 +66,16 @@ export function localHttpServer(state, config, onEvent = () => {}, {
     // Check the listener address even for public assets to reject requests
     // from a rebound hostname. Non-browser clients may omit Origin.
     const authority = `${host}:${request.socket.localPort}`
-    const allowedHost = request.headers.host === authority
-    const allowedOrigin = !request.headers.origin || request.headers.origin === `http://${authority}`
+    // Node can discard duplicate Host and Authorization fields in headers.
+    const fields = request.headersDistinct
+    const allowedHost = fields.host?.length === 1 && request.headers.host === authority
+    const allowedOrigin = !fields.origin || (fields.origin.length === 1 && fields.origin[0] === `http://${authority}`)
     if (!allowedHost || !allowedOrigin) {
       sendJson(response, 403, { error: 'Local address required.' })
       return
     }
     const path = request.url
-    if (path.length > 256 || (request.method !== 'POST' &&
+    if (fields.authorization?.length > 1 || fields['content-type']?.length > 1 || path.length > 256 || (request.method !== 'POST' &&
         (request.headers['transfer-encoding'] || Number(request.headers['content-length']) > 0))) {
       sendJson(response, 400, { error: 'Invalid request.' }, { Connection: 'close' })
       return
@@ -122,6 +124,7 @@ export function localHttpServer(state, config, onEvent = () => {}, {
       // Record only known operations. Request paths, parameters, and headers
       // can carry private material, even when a request is denied.
       const operation = path.startsWith('/sentence?') ? 'sentence' : auditedPaths.get(path)
+      const previous = operation === 'audit' && owner ? access.entries().slice() : undefined
       const recordTool = operation ? access.record(scope, keyId, operation, response) : undefined
       if (scope === 'denied') {
         sendJson(response, 401, { error: (tank || pwa) ? 'Tank access key required.' : 'Owner access key required.' },
@@ -142,7 +145,7 @@ export function localHttpServer(state, config, onEvent = () => {}, {
       } else if (tank) {
         sendJson(response, 200, siriState(read()))
       } else if (request.method === 'GET' && path === '/audit.json') {
-        sendJson(response, 200, { entries: access.entries() })
+        sendJson(response, 200, { entries: previous })
       } else if (request.method === 'GET' && (path === '/sentence' || path.startsWith('/sentence?'))) {
         const query = new URLSearchParams(path.slice('/sentence'.length))
         if (query.size && (query.size !== 1 || !query.has('question'))) {
