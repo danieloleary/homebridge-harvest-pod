@@ -1,3 +1,4 @@
+import { quantity } from './speech.mjs'
 import { agedReading } from './model.mjs'
 import { measureCharging } from './refill.mjs'
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
@@ -104,7 +105,7 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   }
   if (window.open) {
     // This answers the wait until cheap charging is available, not whether the Pod will charge.
-    return { ...result, reason: 'cheap_window_open', sentence: 'Good news, the assumed EV2-A cheap-charge window is already open in Pacific time.' }
+    return { ...result, reason: 'cheap_window_open', sentence: 'The lower rate period is already open on the assumed EV2-A plan, so there is no wait to estimate.' }
   }
   if (historyUnavailable) {
     return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
@@ -130,9 +131,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   // Use the largest adjusted draw and round up to whole gallons for a cautious estimate.
   const estimate = Math.ceil(Math.max(...totals))
   const lasts = charge >= reserve && estimate <= usable
-  const budget = `I've got ${charge} gallons in the tank and a ${reserve}-gallon ${reserveLabel} reserve.`
-  const judgment = lasts ? "Yes, I estimate we'll have our reserve tucked away" : 'No, my estimate puts us below reserve'
+  const budget = `I've got ${quantity(charge, 'gallon')} in the tank, with the ${reserveLabel} reserve set at ${quantity(reserve, 'gallon')}.`
+  const judgment = lasts ? "Yes, we should still have our reserve" : 'No, my estimate puts us below reserve'
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
-    sentence: `${judgment} when the assumed EV2-A cheap window opens at midnight Pacific. ${budget} From ${evenings.length} sampled evenings, I'd expect up to ${estimate} gallons of hot water use, assuming similar use and no space heating or standby losses.${caveat}` }
+    sentence: `${judgment} at midnight Pacific, when I expect the lower EV2-A rate to start. ${budget} Based on ${evenings.length} evenings, I'd expect up to ${quantity(estimate, 'gallon')} of hot water use if we follow the same routine. That leaves out home heating and heat lost from the tank.${caveat}` }
 }

@@ -6,10 +6,12 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
+import { FRESHNESS_MS, PodError, podState, transportFor } from '../packages/core/index.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
+import { toolError } from '../packages/mcp/tools.mjs'
+import { costSentence } from '../packages/mcp/sentences.mjs'
 import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime, midCharge,
   minute, sampledEvening } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch, toolArguments } from './support.mjs'
@@ -32,6 +34,17 @@ test('MCP lists the 10 original Ask tools and ten additions with catalog utteran
   }
 })
 
+function assertSpoken({ sentence, availability }, context) {
+  assert.match(sentence, /^[A-Z].*[.!?]$/, context)
+  assert.doesNotMatch(sentence, /\d+\.\d{3}|\d[eE][+-]\d|\b(?:NaN|Infinity|null|undefined|telemetry|gpm)\b|couldn't get that answer/i, context)
+  for (const [, seconds] of sentence.matchAll(/(\d+(?:\.\d+)?) seconds?\b/g)) {
+    assert.ok(Number(seconds) < 3600, context)
+  }
+  if (availability === 'unavailable') {
+    assert.match(sentence, /\b(?:need|without|stale|expired|because|haven't checked|already open|too much history|overlap|don't have|can't (?:read|see|reach)|couldn't (?:read|reach))\b/i, context)
+  }
+}
+
 test('every catalog tool gives Harv a top-level sentence with or without fresh readings', async (t) => {
   let clock = fixtureTime
   const now = () => clock
@@ -44,11 +57,14 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
     if (status === 'stale') clock += 16 * minute
     assert.equal(state.read().meta.status, status)
     for (const { name, inputSchema } of toolDefinitions) {
-      const result = await ask(name, toolArguments(inputSchema, range))
+      const args = toolArguments(inputSchema, range)
+      const result = await ask(name, args)
+      if (name === 'guests_tonight') assert.equal(result.showers, 2)
+      if (name === 'laundry_ok') assert.equal(result.planned_gal, 5)
+      if (name === 'leak_watch') assert.partialDeepStrictEqual(result, range)
       const context = `${name} (${status})`
       assert.notEqual(result.reason, 'unknown_tool', context)
-      assert.equal(typeof result.sentence, 'string', context)
-      assert.ok(result.sentence.trim(), context)
+      assertSpoken(result, context)
       if (status === 'stale' && ['hot_water_now', 'heat_pump_state', 'house_calls', 'system_health'].includes(name)) {
         assert.match(result.sentence, /16 minutes old/, context)
         assert.match(result.sentence, /stale/, context)
@@ -72,7 +88,7 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   assert.equal(water.temperatureF, 120.1)
   assert.equal(water.active, false)
   assert.equal(water.gallonsPerMinute, 0)
-  assert.match(water.sentence, /^I'm seeing hot water at 120.1 degrees Fahrenheit and a flow of 0 gpm\./)
+  assert.match(water.sentence, /^I'm seeing hot water at 120.1 degrees Fahrenheit and a flow of 0 gallons per minute\./)
   const pump = await ask('heat_pump_state')
   assert.equal(pump.running, true)
   assert.equal(pump.sentence, "Yes, the heat pump's running and drawing 879 watts.")
@@ -109,7 +125,7 @@ test('logger Ask estimates draws and runtime and does not fill unobserved gaps',
   const ask = askTools(state, { now: () => clock })
   await state.refresh()
   const flow = await ask('flow_events', { from, to })
-  assert.equal(flow.sentence, 'I saw 2 hot water draws, but I missed part of one.')
+  assert.equal(flow.sentence, 'I saw hot water flowing 2 times, but I missed part of one.')
   assert.equal((await ask('heat_pump_state')).sentence, "No, the heat pump isn't running, and I'm seeing 0 watts.")
   assert.equal(flow.events.length, 2)
   assert.equal(flow.events[0].gallons, 3)
@@ -131,11 +147,11 @@ test('missing pump power keeps observed runtime separate from the current state'
   const ask = askTools(state, { now })
   const pump = await ask('heat_pump_state')
   assert.equal(pump.running, null)
-  assert.equal(pump.sentence, "I can't tell if the heat pump is running. I don't have a current power reading. In that period, it ran for 60 of the 60 seconds I observed.")
+  assert.equal(pump.sentence, "I can't tell if the heat pump is running. I don't have a current power reading. I tracked it for 1 minute in that period. It ran for 1 minute.")
   assert.equal(pump.pump_status, 'unavailable')
   assert.match((await ask('system_health')).sentence, /don't have a current power reading/)
   const from = iso(fixtureTime)
-  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see any hot water draws in those readings.")
+  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see hot water flowing in those readings.")
   assert.equal((await ask('flow_events', { from: iso(fixtureTime - minute), to: from })).sentence,
     "I don't have any flow readings for that stretch.")
 })
@@ -159,7 +175,7 @@ test('recovery and priced electricity use paired evidence with observation age a
   assert.equal(recovery.rooms[0].metTarget, false)
   assert.equal(recovery.rooms[0].ageSeconds, 3600)
   const cost = await ask('cost_truth', { from, to })
-  assert.equal(cost.sentence, 'I counted 0.8 USD in heating costs, but my readings cover only 30 of 60 minutes.')
+  assert.equal(cost.sentence, 'I counted 80 cents in heating costs. My readings cover only part of that time, about 30 minutes out of 1 hour.')
   assert.equal(cost.cost, 0.8)
   assert.equal(cost.coveredSeconds, 1800)
   assert.equal(cost.requestedSeconds, 3600)
@@ -220,6 +236,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     const result = await client.callTool({ name: tool.name, arguments: args })
     assert.equal(result.isError, false, tool.name)
     assert.equal(result.structuredContent.availability, 'available', tool.name)
+    assertSpoken(result.structuredContent, tool.name)
   }
   const water = await client.callTool({ name: 'hot_water_now' })
   assert.deepEqual(water.structuredContent.shower_in_progress, snapshot.answers.shower_in_progress)
@@ -267,7 +284,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.match(guests.structuredContent.sentence, /I don't know/)
   const invalid = await client.callTool({ name: 'flow_events', arguments: {} })
   assert.equal(invalid.isError, true)
-  assert.match(invalid.structuredContent.sentence, /I couldn't/)
+  assert.match(invalid.structuredContent.sentence, /need a start and end time/)
   assert.equal(guests.isError, true)
   assert.equal(guests.structuredContent.reason, 'unknown_tool')
   assert.equal((await client.callTool({ name: 'set_reserve' })).isError, true)
@@ -391,7 +408,7 @@ test('refill pools net gains over charging time, including plateaus and the late
   assert.equal(answer.charge_gal_per_hour, 40)
   assert.equal(answer.gallons_to_full, 58.96)
   assert.equal(answer.minutes_to_full, 89)
-  assert.equal(answer.sentence, 'The tank is charging at an estimated 40 equivalent gallons per hour and should be full in about 89 minutes.')
+  assert.equal(answer.sentence, 'The tank is charging at an estimated 40 gallons per hour and should be full in about 1 hour and 29 minutes.')
 })
 
 test('idle refill separates charging time from the wait for cheap power', async (t) => {
@@ -399,10 +416,10 @@ test('idle refill separates charging time from the wait for cheap power', async 
   const answer = await refill({})
   assert.equal(answer.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
   assert.equal(answer.minutes_to_full, 148)
-  assert.equal(answer.sentence, 'The assumed EV2-A cheap window starts at midnight Pacific, and refilling should take about 148 minutes once charging starts at 24 equivalent gallons per hour.')
+  assert.equal(answer.sentence, 'Assuming the EV2-A plan, the lower rate starts at midnight Pacific. Refilling should take about 2 hours and 28 minutes once charging starts at 24 gallons per hour.')
   const morning = familyTime + 8 * 60 * minute
   const open = refillFixture(t, run(60, [100, 102, 104], morning), morning)
-  assert.match((await open({})).sentence, /already open/)
+  assert.match((await open({})).sentence, /already applies/)
   const missingPower = await open({ power: null, draw: 1 })
   assert.equal(missingPower.charging, null)
   assert.equal(missingPower.minutes_to_full, null)
@@ -489,7 +506,7 @@ test('a lost logger withholds current readings and reports their last source age
   assert.deepEqual(JSON.parse(invalid.content[0].text), invalid.structuredContent)
   assert.deepEqual(invalid.structuredContent, {
     units: { ageSeconds: 'Seconds' }, source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
-    availability: 'unavailable', reason: 'history_limit', sentence: "I couldn't get that answer for you.",
+    availability: 'unavailable', reason: 'history_limit', sentence: "There's too much history to read at once. I can check up to 31 days at a time.",
     message: 'Request up to 31 days at a time.',
   })
   const health = await client.callTool({ name: 'system_health' })
@@ -502,4 +519,58 @@ test('a lost logger withholds current readings and reports their last source age
     status: 'unavailable', observedAt: range.from, ageSeconds: 60, availability: 'unavailable',
   })
   assert.equal(tank.structuredContent.equivalentGallons, undefined)
+})
+
+test('Harv explains errors without speaking raw details', () => {
+  for (const [name, code, reason] of [
+    ['system_health', 'invalid_arguments', /extra details/],
+    ['guests_tonight', 'invalid_arguments', /shower/],
+    ['laundry_ok', 'invalid_arguments', /gallons/],
+    ['last_night_recovery', 'invalid_arguments', /calendar date/],
+    ['tank_state', 'invalid_arguments', /planned amount/],
+    ['leak_watch', 'invalid_range', /time zones/],
+    ['week_summary', 'history_limit', /too much history/],
+    ['cost_truth', 'overlapping_intervals', /overlap/],
+    ['cost_truth', 'evidence_unavailable', /file/],
+    ['flow_events', 'sqlite_error', /logger/],
+    ['schedule_read', 'network_error', /reach the Pod/],
+    ['system_health', 'read_failed', /read the data/],
+  ]) {
+    const result = toolError(new PodError(code, 'synthetic detail'), name)
+    assertSpoken(result, name)
+    assert.match(result.sentence, reason)
+    assert.doesNotMatch(result.sentence, /synthetic/)
+    assert.equal(result.reason, code)
+  }
+})
+
+test('Harv rounds speech alone across a nearly complete day of fractional intervals', async () => {
+  const start = Date.UTC(2026, 0, 4)
+  const now = () => start + 86400000
+  const range = { from: iso(start), to: iso(now()) }
+  const rows = Array.from({ length: 289 }, (_, index) => ({
+    time: start + Math.round(index * 86152000 / 288),
+    WaterFlow: { active: true, gallonsPerMinute: 0.0123456789 },
+    HeatPump: { running: index < 12 },
+  }))
+  const state = podState({ source: 'native' }, { now })
+  const ask = askTools({ ...state, history: async () => rows }, { now })
+  for (const name of ['yesterday_summary', 'week_summary', 'leak_watch', 'heat_pump_state']) {
+    const result = await ask(name, ['leak_watch', 'heat_pump_state'].includes(name) ? range : {})
+    assertSpoken(result, name)
+    assert.match(result.sentence, /23 hours and 56 minutes/)
+    if (name === 'leak_watch') {
+      assert.equal(result.longest.seconds, 86152)
+    } else {
+      assert.ok(Math.abs(result.runtime.coveredSeconds - 86152) < 0.000001)
+      assert.match(result.sentence, /1 hour/)
+    }
+    if (name === 'yesterday_summary') {
+      assert.partialDeepStrictEqual(result, { ...range, estimatedGallons: 17.73 })
+      assert.match(result.sentence, /about 18 gallons/)
+    }
+  }
+  const sentence = costSentence({ cost: 0.01, currency: 'USD', coveredSeconds: 86152.0000000001, requestedSeconds: 86400 })
+  assertSpoken({ sentence }, 'cost_truth')
+  assert.match(sentence, /1 cent.*23 hours and 56 minutes out of 24 hours/)
 })

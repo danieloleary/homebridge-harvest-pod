@@ -1,3 +1,5 @@
+import { degrees, quantity } from './speech.mjs'
+
 export const FRESHNESS_MS = 15 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
@@ -218,7 +220,7 @@ export function agedReading(meta, subject) {
 // 70.1 minus 60). Never use the rounded spoken amount for a decision.
 export const budgetValue = value => Number(value.toPrecision(14))
 
-const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'estimated default' }
+const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'assumed' }
 
 // SOC and the reserve are already 110 °F equivalents. Never reconstruct
 // spendable gallons from a rounded percentage or spend the reserve twice.
@@ -255,25 +257,25 @@ export function describeTank(observation, meta, plan) {
   }
   if (meta.status === 'unavailable' || (percent === null && equivalentGallons === null)) {
     const sentence = meta.status === 'stale'
-      ? `My last telemetry reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
+      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
       : "I can't see a Thermal Battery reading right now."
     return { trend: null, sentence }
   }
   const measures = [
     percent === null ? null : `${Math.round(percent)} percent`,
-    equivalentGallons === null ? null : `about ${Math.round(equivalentGallons)} gallons of hot water equivalent`,
+    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon')} of hot water at 110 degrees Fahrenheit`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
   const tankTemp = observation?.TankTemp?.fahrenheit
   const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
   const temperatures = [
-    Number.isFinite(tankTemp) ? `tank ${verb} ${tankTemp} degrees Fahrenheit` : null,
-    Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${hotWaterTemp} degrees Fahrenheit` : null,
+    Number.isFinite(tankTemp) ? `tank ${verb} ${degrees(tankTemp)} degrees Fahrenheit` : null,
+    Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${degrees(hotWaterTemp)} degrees Fahrenheit` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
   if (percent === null && equivalentGallons === null) {
     const sentence = meta.status === 'stale'
-      ? `My last telemetry reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
+      ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. It had no Thermal Battery charge reading.`
       : "I can't see a Thermal Battery reading right now."
     return { trend: null, sentence: sentence + temperatureSentence }
   }
@@ -284,7 +286,7 @@ export function describeTank(observation, meta, plan) {
   let judgment = trend === 'charging' ? ' The heat pump is charging me up.' : ''
   const { gallons_above_reserve: usable, reserve_gal: reserve } = plan.budget
   if (usable !== null) {
-    judgment += ` I estimate about ${Math.round(usable)} gallons above the ${reserve}-gallon ${plan.label} reserve.`
+    judgment += ` I estimate ${quantity(usable, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}.`
     if (plan.enough_for_plan !== null) {
       judgment += plan.enough_for_plan
         ? " I think I've got enough for the hot water you planned to use."

@@ -22,7 +22,12 @@ test('family plans use the same reserve and configured estimates, expire and pre
   assert.partialDeepStrictEqual(await ask('guests_tonight', plan), {
     planned_gal: 50, enough_for_plan: true, confidence: 'low', reserve_source: 'default',
   })
-  assert.equal((await ask('guests_tonight', { ...plan, extraGallons: 0.01 })).enough_for_plan, false)
+  const close = await ask('guests_tonight', { ...plan, extraGallons: 0.01 })
+  assert.equal(close.enough_for_plan, false)
+  assert.match(close.sentence, /short.*dip into the reserve/)
+  const wash = await ask('laundry_ok', { hotGallons: 12.3456789 })
+  assert.equal(wash.planned_gal, 12.3456789)
+  assert.match(wash.sentence, /need 12 gallons/)
   assert.equal((await ask('guests_tonight', { showers: 6 })).planned_gal, 60)
   for (const hotGallons of [0, 50, 51]) {
     assert.equal((await ask('laundry_ok', { hotGallons })).enough_for_plan, hotGallons <= 50)

@@ -17,7 +17,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(tank.equivalentGallons, 110)
   assert.equal(tank.tank_temp_f, 140)
   assert.equal(tank.hot_water_temp_f, 118)
-  assert.match(tank.sentence, /50 percent.*about 110 gallons of hot water equivalent.*tank is 140 degrees Fahrenheit.*hot water is 118 degrees Fahrenheit/)
+  assert.match(tank.sentence, /50 percent.*about 110 gallons of hot water at 110 degrees Fahrenheit.*tank is 140 degrees Fahrenheit.*hot water is 118 degrees Fahrenheit/)
   assert.deepEqual(showers, {
     availability: 'available', confidence: 'low', showers_available: 5, baths_available: 1, showers_after_one_bath: 2,
     soc_gal: 110, reserve_gal: 60, reserve_source: 'default', gallons_above_reserve: 50,
@@ -26,7 +26,7 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
 
   assert.equal(running.in_use, true)
   assert.equal(running.hot_water_gpm, 2)
-  assert.equal(running.sentence, "Yes, hot water's flowing. My latest hot water flow reading is 2 gpm.")
+  assert.equal(running.sentence, "Yes, hot water's flowing. My latest hot water flow reading is 2 gallons per minute.")
   assert.equal(shower.in_use, true)
   assert.equal(shower.sustained, true)
   assert.equal(shower.likely_shower, true)
@@ -53,7 +53,7 @@ test('a faucet blip is running, and the shower estimate waits for three observed
   assert.equal(answers.shower_in_progress.draw_started_at, iso(fixtureTime))
   assert.equal(answers.shower_in_progress.minutes_so_far, 0)
   assert.equal(answers.shower_in_progress.approximate_gallons, null)
-  assert.match(answers.shower_in_progress.sentence, /^I can see hot water flowing\..*need a second flowing sample/)
+  assert.match(answers.shower_in_progress.sentence, /^I can see hot water flowing\..*need another reading while the water is flowing/)
 
   write({ time: fixtureTime + 2 * minute, draw: 0.75 })
   const short = (await state.refresh()).answers.shower_in_progress
@@ -88,7 +88,7 @@ test('zero flow, flow below the draw threshold, and a missing rate are distinct'
   const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
   const { answers } = await state.refresh()
   assert.deepEqual(answers.hot_water_running, {
-    availability: 'available', measured_flow: false, in_use: false, hot_water_gpm: 0, sentence: 'No. My latest hot water flow reading is 0 gpm.',
+    availability: 'available', measured_flow: false, in_use: false, hot_water_gpm: 0, sentence: 'No. My latest hot water flow reading is 0 gallons per minute.',
   })
   assert.equal(answers.shower_in_progress.draw_started_at, null)
   assert.equal(answers.shower_in_progress.likely_shower, false)
@@ -96,7 +96,7 @@ test('zero flow, flow below the draw threshold, and a missing rate are distinct'
   const low = (await state.refresh()).answers.hot_water_running
   assert.equal(low.in_use, false)
   assert.equal(low.hot_water_gpm, 0.2999)
-  assert.equal(low.sentence, 'I see a trickle below the threshold for a likely draw. My latest hot water flow reading is 0.2999 gpm.')
+  assert.equal(low.sentence, 'I see a trickle of hot water. My latest hot water flow reading is less than 0.3 gallons per minute.')
   write({ draw: null })
   const missing = (await state.refresh()).answers
   assert.equal(missing.hot_water_running.in_use, null)

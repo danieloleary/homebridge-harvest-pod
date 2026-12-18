@@ -1,3 +1,4 @@
+import { duration, quantity } from './speech.mjs'
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
 import { agedReading, tankCharging } from './model.mjs'
 
@@ -88,19 +89,19 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
       sentence: "I don't have enough recent charging history to measure the refill rate." }
   }
   if (charging === null) {
-    return { ...result, reason: 'charging_unknown', sentence: "I can't tell whether the tank is charging right now." }
+    return { ...result, reason: 'charging_unknown', sentence: "I don't have enough readings to tell whether the tank is charging right now." }
   }
 
   const { rate, episodes } = measurement
   // Count active charging minutes only. The tariff window cannot tell us
   // when charging will actually start.
   const minutes = Math.ceil(60 * missing / rate)
-  const duration = `about ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
-  const speed = `${Number(rate.toPrecision(3))} equivalent gallons per hour`
-  const timing = window.open ? 'is already open' : 'starts at midnight Pacific'
+  const wait = `about ${duration(minutes * 60)}`
+  const speed = `${quantity(rate, 'gallon')} per hour`
+  const timing = window.open ? 'already applies' : 'starts at midnight Pacific'
   const sentence = charging
-    ? `The tank is charging at an estimated ${speed} and should be full in ${duration}.`
-    : `The assumed EV2-A cheap window ${timing}, and refilling should take ${duration} once charging starts at ${speed}.`
+    ? `The tank is charging at an estimated ${speed} and should be full in ${wait}.`
+    : `Assuming the EV2-A plan, the lower rate ${timing}. Refilling should take ${wait} once charging starts at ${speed}.`
   return { ...result, availability: 'available', reason: null, minutes_to_full: minutes,
     charge_gal_per_hour: rate, charging_episodes: episodes, sentence }
 }

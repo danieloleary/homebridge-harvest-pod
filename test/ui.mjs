@@ -84,7 +84,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const safety = await desktopSentence.textContent()
   assert.match(safety, safetyWording)
   assert.match(safety, scaldWording)
-  assert.match(safety, /My mixed-water reading is above the scald ceiling/)
+  assert.match(safety, /My mixed-water reading is above 120 degrees Fahrenheit/)
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
