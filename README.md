@@ -159,9 +159,18 @@ The six readings and Glance card still need Home Assistant client verification.
   readings describe separate points in the system.
   [Hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md)
 
-If the problem persists, open a GitHub issue with your versions, connection
-type, and a short, redacted reproduction. Use the private form for security
-reports.
+## Community clubhouse
+
+Come to the clubhouse to ask about your setup, share a variant report, or
+show what you've built with Harv. Share your versions, connection type and
+sanitized observations. Use labeled synthetic examples and keep household
+readings and installation details private.
+
+Open a GitHub issue for a reproducible plugin defect or actionable
+enhancement and link the discussion if there is one. Security reports go
+straight through the private form.
+
+[GitHub Discussions](https://github.com/danieloleary/homebridge-harvest-pod/discussions) ·
 [GitHub Issues](https://github.com/danieloleary/homebridge-harvest-pod/issues) ·
 [Report a vulnerability privately](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#report-a-vulnerability-privately)
 

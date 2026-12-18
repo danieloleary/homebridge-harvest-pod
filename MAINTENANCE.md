@@ -15,10 +15,15 @@ environment, and **live** for a readback from the authorized live target.
 - Review Homebridge and Node support, npm advisories, dependency updates, and
   scorecard definitions. Stage dependency changes with the lockfile diff and
   evidence from supported runtimes.
-- Route recurring setup questions to the docs and the fake Pod first. Route
-  unresolved reports to GitHub Issues for the Codex lane to triage. Record
-  versions, transport, impact, and a redacted reproduction. Draft issue
-  actions and replies for Muse to review before they go out.
+- Follow the [clubhouse-first support policy and volunteer rota](community/SUPPORT.md).
+  Route owner questions and variant reports to GitHub Discussions, with
+  relevant docs and the fake Pod. Track reproducible plugin defects and
+  actionable enhancements in GitHub Issues, linked to the originating
+  thread when available. Record versions, transport, impact, and a
+  sanitized reproduction. Revisit open variant reports and guidance
+  monthly under [contributor governance](CONTRIBUTING.md#keep-our-knowledge-current).
+  Draft issue actions and replies for Muse to review before they go out.
+  Security reports go directly through [SECURITY.md](SECURITY.md).
 
 ## Release checklist
 

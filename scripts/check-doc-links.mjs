@@ -14,7 +14,7 @@ const guides = [
   'README.md', 'AGENTS.md', 'CONTRIBUTING.md', 'MAINTENANCE.md', 'SECURITY.md',
   'llms.txt', 'docs/llms.txt', 'packages/fake-pod/README.md',
 ]
-const githubServiceRoutes = new Set(['/issues', '/releases', '/security/advisories/new'])
+const githubServiceRoutes = new Set(['/issues', '/discussions', '/releases', '/security/advisories/new'])
 const githubVersionRelease = /^\/releases\/tag\/v\d+\.\d+\.\d+$/
 const githubActionsRun = /^\/actions\/runs\/\d+(?:\/job\/\d+)?$/
 
@@ -88,9 +88,10 @@ function findFile(root, { path, pages }) {
 }
 
 export function checkDocLinks(root) {
-  const docs = readdirSync(join(root, 'docs'), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+  const docs = ['docs', 'community'].flatMap((directory) =>
+    readdirSync(join(root, directory), { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+      .map((entry) => relative(root, join(entry.parentPath, entry.name))))
   const sources = [...guides, ...docs.sort()]
   const documents = new Map()
   function document(path) {
