@@ -117,6 +117,11 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
   const [{ payload: created }] = await once(ui, 'message')
   assert.equal(created.requestId, 2)
   assert.equal(typeof created.data?.key, 'string')
+  const glance = await fetch('http://127.0.0.1:' + listenerPort + '/pwa/glance.json', {
+    headers: { Authorization: 'Bearer ' + created.data.key },
+  })
+  assert.equal(glance.status, 200)
+  assert.ok(Object.hasOwn(await glance.json(), 'percent'))
   ui.send({ action: 'request', requestId: 3, path: '/revoke-household-key', body: { id: created.data.id } })
   const [{ payload: revoked }] = await once(ui, 'message')
   assert.equal(revoked.requestId, 3)

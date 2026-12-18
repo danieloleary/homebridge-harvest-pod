@@ -4,7 +4,7 @@ Ask Harv about your hot water in the app where you already talk. Harv shares the
 
 In Homebridge → Harvest Pod → **Local app, agents, and Siri**, turn on **Enable local access** and choose **Generate owner key**. Use **Show key** to copy it, save, and restart the child bridge. The examples use `http://127.0.0.1:8932` on the Homebridge computer. For another device on your trusted home network, set **Local service address** to the Homebridge computer’s private IPv4 address and use that address and **Local service port** in every URL below.
 
-**Local network only.** HTTP sends the owner key and answers in clear text. Keep the listener on your trusted LAN and off the public internet. Keep the owner key in the client’s local environment and out of Git, chat, and logs. Use a separate household key for each shared Siri Shortcut.
+**Local network only.** HTTP sends the owner key and answers in clear text. Keep the listener on your trusted LAN and off the public internet. Keep the owner key in the client’s local environment and out of Git, chat, and logs. Use a separate household key for each shared Siri Shortcut or Harv home-screen app.
 
 For the terminal blocks, open Bash or Zsh and run this first. Paste the owner key at the hidden prompt.
 
@@ -120,12 +120,48 @@ curl -fsS --header @- "$HARVEST_URL/tank.json" <<< "Authorization: Bearer $HARVE
 Remove your key before sharing the Shortcut. Give each recipient a separate
 key. **Revoke** in settings takes effect on the next request.
 
+## Harv on your home screen
+
+1. Enable local access in Homebridge. Generate a new key under **Household
+   keys** for this device.
+2. Open the brain's local address ending in `/pwa/`. Enter the household
+   key and connect. The device remembers the key and the last tank charge
+   reading in browser storage.
+3. On a browser-trusted HTTPS local origin (or loopback on the Homebridge
+   computer), use **Add to Home Screen**. In Safari, use Share → Add to Home
+   Screen. On compatible Chromium browsers, use Install app.
+
+The brain's numeric LAN listener serves HTTP. Browsers require a secure
+context for service workers and offline installation. A plain LAN HTTP
+address can display the connected glance but cannot provide the offline
+cache. If you already use a trusted local HTTPS reverse proxy, serve the
+same `/pwa/` paths from it and forward to the listener with its expected
+numeric Host. Enforce the local proxy's own matching Host/Origin checks
+and forward a matching listener Origin if the browser supplied one.
+Keep the proxy and listener private to your trusted network. No proxy or
+certificate is installed by Harvest Pod.
+
+Shower and shared bath counts are alternative estimates above the reserve.
+The refill arc shows charge toward full; the time is an estimate of active
+charging time. Each successful glance reads the brain's existing snapshot,
+and the app requests it at five-minute intervals while visible. Age is
+always measured from the source observation, shown in UTC. When the
+connection fails, the saved charge is immediately marked stale and frosted,
+and current household estimates disappear. At 60 minutes the charge
+expires and is hidden. A successful response with the same observation
+never renews its age.
+
+Sign out before sharing a device to erase its local key and reading.
+Revoke the household key in Homebridge to block the next connected read.
+Until reconnection an offline device can display its saved, explicitly
+stale observation.
+
 ## Local access and key rotation
 
 | Access | Routes |
 | --- | --- |
 | Anyone who can reach the enabled listener | Sign-in page, static assets, and `GET /presentation`. |
-| Household key | `GET /tank.json` for Siri and other tank-only clients. |
+| Household key | `GET /tank.json` for Siri and other tank-only clients, and `GET /pwa/glance.json` for Harv. |
 | Owner key | Tank data, dashboard readings, `GET /sentence`, MCP, and `GET /audit.json`. |
 
 The listener starts disabled. It uses a numeric address and port you enter
@@ -133,7 +169,7 @@ on each client. Apple Home discovers the child bridge separately. HTTP
 requires a matching `Host` and, when the browser sends one, `Origin`.
 
 The owner can make 120 protected requests per minute. Each household key
-gets 12 tank reads per minute, with 120 across all household keys. After 30
+gets 12 combined tank and glance reads per minute, with 120 across all household keys. After 30
 failed authorizations per minute, further unauthorized requests are limited.
 A rate-limited reply returns HTTP 429 and `Retry-After` in seconds. MCP
 accepts up to four concurrent requests.
