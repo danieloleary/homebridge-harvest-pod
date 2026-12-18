@@ -1,7 +1,6 @@
 ---
 title: "Harvest Pod engineering reports | Harv"
 description: "Find dated engineering reports for Harvest Pod for Homebridge, including fixture evidence, fixes and open verification work."
----
 
 # Engineering reports
 These reports record individual builds and experiments. For setup, use the
@@ -9,6 +8,8 @@ These reports record individual builds and experiments. For setup, use the
 See the [verification checklist](../HOMEBRIDGE-VERIFICATION.md) for the
 scope of each check.
 - [PCT-CLAMP-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PCT-CLAMP-17-REPORT.md)
+
+- [BACKLOG-AUDIT-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/BACKLOG-AUDIT-17-REPORT.md) · v1.6.0 backlog and evidence
 - [VERIFY-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-16-REPORT.md)
 - [DOCS-REVIEW-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/DOCS-REVIEW-16-REPORT.md)
 - [PLUGIN-UX-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PLUGIN-UX-16-REPORT.md)
