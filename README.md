@@ -243,7 +243,8 @@ If readings changed or stopped after an update, follow the
   Native keeps up to 31 days of observations in Homebridge storage. A new
   installation needs time to collect them.
 - Harv uses one budget above your reserve to estimate showers and shared
-  baths. The dashboard uses gallons and Fahrenheit. The temperature
+  baths. Choose **Show °C and liters** on the dashboard to switch the
+  instruments from Fahrenheit and US gallons. The temperature
   readings describe separate points in the system.
   [Hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md)
 ## Frequently asked questions
