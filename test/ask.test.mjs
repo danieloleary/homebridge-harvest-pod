@@ -121,6 +121,7 @@ test('schedule_read can still read a native rate plan after telemetry expires', 
       status, observedAt, availability: 'available', ratePlan: 'Example TOU', reserve: null, intervals: null,
       limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'],
     })
+    if (status === 'stale') assert.match((await ask('schedule_read')).sentence, /16 minutes old.*stale.*The last rate plan I saw was Example TOU/)
     clock += 16 * minute
   }
 })
@@ -180,13 +181,16 @@ test('null flow splits draws and preserves only bounded volumes at the history l
   const ask = askTools(podState(transportFor({ dbPath: path }), { now }), { now })
   write({ time: familyTime, draw: 0 })
   const complete = await ask('flow_events', range)
-  assert.equal(complete.sentence, 'In those readings, I spotted hot water flowing once.')
+  assert.equal(complete.sentence, 'In those readings, I spotted hot water flowing once. My interval readings cover only part of that time, about 15 minutes out of 16 minutes.')
   assert.partialDeepStrictEqual(complete.events[0], { seconds: 900, gallons: 15, partial: false })
   write({ time: familyTime - 5 * minute, draw: null })
   write({ time: familyTime, draw: 2 })
   const split = await ask('flow_events', range)
   assert.equal(split.samples, 2)
-  assert.equal(split.sentence, 'I saw hot water flowing 2 times, but my readings are incomplete for 2 of them.')
+  assert.equal(split.sentence, "I saw hot water flowing 2 times, but my readings are incomplete for 2 of them. I don't have any bounded intervals to estimate how much water was used.")
+  assert.equal(split.coveredSeconds, 0)
+  assert.equal(split.requestedSeconds, 960)
+  assert.equal(complete.coveredSeconds, 900)
   assert.deepEqual(split.events.map(event => event.gallons), [null, null])
 })
 

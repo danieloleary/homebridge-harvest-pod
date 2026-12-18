@@ -155,8 +155,12 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   assert.equal((await ask('system_health')).firmwareKnown, false)
   clock += FRESHNESS_MS + 1
   assert.equal((await ask('tank_state')).status, 'stale')
-  assert.equal((await ask('flow_events', { from: iso(fixtureTime), to: iso(clock) })).reason, 'logger_history_required')
+  assert.partialDeepStrictEqual(await ask('flow_events', { from: iso(fixtureTime), to: iso(clock) }), {
+    reason: 'logger_history_required', coveredSeconds: null, requestedSeconds: 900.001,
+    sentence: 'I need saved flow readings to see when you used hot water.',
+  })
   assert.equal((await ask('energy_report', { from: iso(fixtureTime), to: iso(clock) })).reason, 'vendor_report_contract_uncaptured')
+  assert.match((await ask('heat_pump_state', { from: iso(fixtureTime), to: iso(clock) })).sentence, /don't have enough readings to estimate runtime for that period/)
 })
 
 test('logger Ask estimates draws and runtime and does not fill unobserved gaps', async (t) => {
@@ -174,8 +178,10 @@ test('logger Ask estimates draws and runtime and does not fill unobserved gaps',
   const ask = askTools(state, { now: () => clock })
   await state.refresh()
   const flow = await ask('flow_events', { from, to })
-  assert.equal(flow.sentence, 'I saw hot water flowing 2 times, but I missed part of one.')
-  assert.equal((await ask('heat_pump_state')).sentence, "My heat pump is resting, and I'm seeing 0 watts.")
+  assert.equal(flow.sentence, 'I saw hot water flowing 2 times, but I missed part of one. My interval readings cover only part of that time, about 2 minutes out of 22 minutes.')
+  assert.equal((await ask('heat_pump_state')).sentence, "My heat pump is resting, and I'm seeing 0 watts. I tracked it for 2 minutes since midnight UTC. I estimate it ran for 2 minutes.")
+  assert.equal(flow.coveredSeconds, 120)
+  assert.equal(flow.requestedSeconds, 1320)
   assert.equal(flow.events.length, 2)
   assert.equal(flow.events[0].gallons, 3)
   assert.equal(flow.events[0].seconds, 120)
@@ -196,11 +202,11 @@ test('missing pump power keeps observed runtime separate from the current state'
   const ask = askTools(state, { now })
   const pump = await ask('heat_pump_state')
   assert.equal(pump.running, null)
-  assert.equal(pump.sentence, "I can't tell if the heat pump is running. I don't have a current power reading. I tracked it for 1 minute in that period. I saw it run for 1 minute.")
+  assert.equal(pump.sentence, "I can't tell if the heat pump is running. I don't have a current power reading. I tracked it for 1 minute since midnight UTC. I estimate it ran for 1 minute.")
   assert.equal(pump.pump_status, 'unavailable')
   assert.match((await ask('system_health')).sentence, /don't have a current power reading/)
   const from = iso(fixtureTime)
-  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see hot water flowing in those readings.")
+  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see hot water flowing in those readings. My interval readings cover only part of that time, about 1 minute out of 2 minutes.")
   assert.equal((await ask('flow_events', { from: iso(fixtureTime - minute), to: from })).sentence,
     "I don't have any flow readings for that stretch.")
 })
@@ -319,7 +325,9 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
       if (question === 'heat_pump_state') {
         // The current reading is shared. MCP adds a historical runtime window.
         const { pump_status, sentence } = content
-        assert.deepEqual({ pump_status, sentence }, answer)
+        assert.equal(pump_status, answer.pump_status)
+        assert.ok(sentence.startsWith(answer.sentence))
+        assert.match(sentence, /I tracked it for (?:10|15) minutes.*didn't see it run/)
       } else {
         assert.deepEqual(content, { ...meta, ...answer })
       }
@@ -335,7 +343,8 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.equal(invalid.isError, true)
   assert.match(invalid.structuredContent.sentence, /need a start and end time/)
   assert.equal(guests.isError, true)
-  assert.equal(guests.structuredContent.reason, 'unknown_tool')
+  assert.partialDeepStrictEqual(guests.structuredContent, { reason: 'unknown_tool', status: 'unavailable',
+    source: null, observedAt: null, ageSeconds: null, units: { ageSeconds: 'Seconds' } })
   assert.equal((await client.callTool({ name: 'set_reserve' })).isError, true)
 })
 
@@ -558,7 +567,7 @@ test('a lost logger withholds current readings and reports their last source age
   assert.equal(invalid.isError, true)
   assert.deepEqual(JSON.parse(invalid.content[0].text), invalid.structuredContent)
   assert.deepEqual(invalid.structuredContent, {
-    units: { ageSeconds: 'Seconds' }, source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
+    units: { ageSeconds: 'Seconds', coveredSeconds: 'Seconds', requestedSeconds: 'Seconds' }, source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
     availability: 'unavailable', reason: 'history_limit', sentence: "I have too much history to read at once. I can check up to 31 days at a time.",
     message: 'Request up to 31 days at a time.',
   })
@@ -581,6 +590,7 @@ test('Harv explains errors without speaking raw details', () => {
     ['laundry_ok', 'invalid_arguments', /gallons/],
     ['last_night_recovery', 'invalid_arguments', /calendar date/],
     ['tank_state', 'invalid_arguments', /planned amount/],
+    ['heat_pump_state', 'invalid_arguments', /specific period.*both times/],
     ['leak_watch', 'invalid_range', /time zones/],
     ['week_summary', 'history_limit', /too much history/],
     ['cost_truth', 'overlapping_intervals', /overlap/],
@@ -595,6 +605,11 @@ test('Harv explains errors without speaking raw details', () => {
     assert.doesNotMatch(result.sentence, /synthetic/)
     assert.equal(result.reason, code)
   }
+  const tooLarge = toolError(new PodError('history_limit', 'The logger database and its sidecars exceed the 128 MiB snapshot limit.'), 'flow_events')
+  assert.match(tooLarge.sentence, /snapshot is too large to read/)
+  const tooMany = toolError(new PodError('history_limit', 'Shorten the requested history range.'), 'flow_events')
+  assert.match(tooMany.sentence, /shorter period/)
+  assert.doesNotMatch(tooMany.sentence, /31 days/)
 })
 
 test('Harv rounds speech alone across a nearly complete day of fractional intervals', async () => {
