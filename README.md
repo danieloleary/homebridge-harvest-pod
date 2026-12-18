@@ -12,6 +12,7 @@ Both demos illustrate synthetic readings. Keep your Pod address and keys private
 **Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 [Build a synthetic ChatGPT Site or Muse Space](docs/CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
 Household enrollment is closed. Your real Pod can be used locally.
+[Your household’s privacy](docs/PRIVACY.md) ·
 [Owner guides and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 *Your thermal battery, beautifully visible. Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md).*
