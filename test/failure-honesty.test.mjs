@@ -270,7 +270,8 @@ test('logger failures withhold a cached tank reading and historical verdicts', {
       assert.equal(pump.availability, 'unavailable')
       assert.equal(pump.runtime, null)
       assert.equal(pump.pump_status, 'unavailable')
-      assert.equal(pump.sentence, readable ? pumpWording.missing : pumpWording.loggerUnreadable)
+      assert.equal(pump.sentence, (readable ? pumpWording.missing : pumpWording.loggerUnreadable) +
+        " I don't have enough readings to estimate runtime for that period.")
       assert.match(pump.sentence, /can't tell if the heat pump is running/)
     })
     if (name === 'missing file') assert.equal(existsSync(path), false)

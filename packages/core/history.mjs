@@ -56,5 +56,14 @@ export function heatRuntime(rows) {
 }
 
 export function flowSummary(rows) {
-  return { events: observedFlow(rows), samples: rows.filter((row) => row.WaterFlow.active !== null).length }
+  let coveredSeconds = 0
+  for (let index = 1; index < rows.length; index++) {
+    const before = rows[index - 1]
+    const after = rows[index]
+    const gap = after.time - before.time
+    if (gap > 0 && gap <= FRESHNESS_MS && before.WaterFlow.active !== null && after.WaterFlow.active !== null) {
+      coveredSeconds += gap / 1000
+    }
+  }
+  return { events: observedFlow(rows), samples: rows.filter((row) => row.WaterFlow.active !== null).length, coveredSeconds }
 }

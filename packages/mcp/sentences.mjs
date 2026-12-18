@@ -41,7 +41,16 @@ export function costSentence({ cost, currency, coveredSeconds, requestedSeconds 
   return `${total}. My readings cover only part of that time, about ${duration(coveredSeconds)} out of ${duration(requestedSeconds)}.`
 }
 
-export function flowSentence(events, samples) {
+export function flowSentence(events, samples, coveredSeconds, requestedSeconds) {
+  const result = observedFlowSentence(events, samples)
+  if (!samples || coveredSeconds === requestedSeconds) return result
+  const coverage = coveredSeconds
+    ? `My interval readings cover only part of that time, about ${duration(coveredSeconds)} out of ${duration(requestedSeconds)}.`
+    : "I don't have any bounded intervals to estimate how much water was used."
+  return `${result} ${coverage}`
+}
+
+function observedFlowSentence(events, samples) {
   if (!samples) return "I don't have any flow readings for that stretch."
   if (!events.length) return "I didn't see hot water flowing in those readings."
   const partial = events.filter((event) => event.partial).length
