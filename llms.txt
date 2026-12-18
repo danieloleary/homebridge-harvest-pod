@@ -3,39 +3,35 @@
 Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 
 > Local, read-only Harvest Pod integration by O'Leary Good, LLC. MCP is the
-> primary product surface. The child bridge shares one telemetry state with
-> HomeKit, MCP, the dashboard, and the local Harv app.
+> primary product surface. The Homebridge package includes the shared core
+> and hosts MCP in the child bridge process for owner-local agents.
 
-Use synthetic examples and keep canary details private. Age readings from
-source observation time. Data older than 15 minutes is stale. Start offline
-with the fake Pod and apply both Muse gates for live changes and public release.
+Use synthetic examples and keep canary details private. Follow the 15-minute
+freshness contract from source observation time. Start offline with the fake
+Pod and apply both Muse gates for live changes and public release.
 
-## Owner guides
+## Start here
 
-- [Installation and pairing](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/README.md)
-- [Documentation index](https://danieloleary.github.io/homebridge-harvest-pod/)
-- [Readings, polling, Native history, and pairing continuity](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/ACCESSORY-PRESENTATION.md)
-- [Pairing walkthrough](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PAIRED-WALKTHROUGH.md)
-- [Agent, Shortcut, and home-screen app setup](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md)
-- [Siri family test](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SIRI-FAMILY-TEST.md) and [Home Assistant proof](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md)
-- [Safety, unavailable and stale readings](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SAFETY-AND-FAILURE-MODES.md)
+- [README](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/README.md): Installation, six accessories and Siri limits.
+- [Master plan](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MASTER-PLAN.md): Product and release authority.
+- [Design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md): Vessel, state, identity, and tokens.
+- [Agent instructions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENTS.md): Freshness, privacy, logging, and gates.
 - [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) and [Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html) use synthetic examples.
+- [Connect your own Pod locally](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod) and [build a synthetic ChatGPT Site or Muse Space](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces). Household enrollment is closed. Keep local keys and household data private.
+- [Agent setup](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md) and [Home Assistant proof](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
 
 ## Build
 
-- Product and release authority in the [master plan](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MASTER-PLAN.md).
-- Vessel, state, identity and tokens in the [design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md) and [canonical Harv model](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html).
-- Freshness, privacy, logging and gates in [agent instructions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENTS.md).
-- [Repository guide and module boundaries](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/architecture.md)
-- [Fake Pod routes and synthetic fixtures](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/fake-pod/README.md)
-- Route evidence and read contracts in the [API census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md) and [OpenAPI draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/openapi.yaml).
-- [MCP catalog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-CATALOG.md) and [acceptance questions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-TEST-CASES.md)
-- [Firmware and API playbook](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FIRMWARE-API-BREAKAGE.md)
+- [Fake Pod](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/fake-pod/README.md): Loopback fixture reads and scenarios.
+- [API census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md): Route evidence and supported shapes.
+- [OpenAPI draft](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/openapi.yaml): Observed contracts and app-discovered operations.
+- [MCP catalog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-CATALOG.md): Tools in owner language.
+- [Acceptance questions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-TEST-CASES.md): Historical case grading and open evidence.
+- [Firmware and API playbook](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FIRMWARE-API-BREAKAGE.md): Detect drift, preserve pairing and check recovery.
 
 ## Review
 
-- [Homebridge verification checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOMEBRIDGE-VERIFICATION.md)
-- [Engineering reports](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/reports/index.md)
-- [Maintenance and release evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md)
-- [Scorecard definitions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SCORECARD.md)
-- [Synthetic remote pilot](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/REMOTE-PILOT-15.md) and [open privacy review](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/REMOTE-PILOT-PRIVACY.md)
+- [Homebridge verification checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOMEBRIDGE-VERIFICATION.md): Local, client, and release checks.
+- [Accessory presentation](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/ACCESSORY-PRESENTATION.md): Final service map and pairing continuity.
+- [Maintenance](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md): Drift, dependencies, and release evidence.
+- [Scorecard](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SCORECARD.md): Product and owner metric definitions.

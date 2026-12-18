@@ -1,6 +1,5 @@
 ---
 title: Harvest Pod for Homebridge
----
 
 <section class="site-hero" aria-labelledby="hero-title">
   <div>
@@ -13,16 +12,15 @@ title: Harvest Pod for Homebridge
     <figcaption>Synthetic dashboard capture from a <a href="https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md">logger fixture</a>.</figcaption>
   </figure>
 </section>
-
 Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
-
 **The unofficial UI for Harvest: Harv.**
-
 [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos use synthetic examples. Keep your Pod address and keys private.
-
 ## See it at home
-
+**Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
+[Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
+Household enrollment is closed. Your real Pod can be used locally.
+![Thermal Battery vessel showing a synthetic 32 percent charge](images/thermal-battery.png)
 <div class="evidence-grid">
   <article class="evidence-card">
     <h3>Apple Home</h3>
@@ -32,29 +30,22 @@ Both demos use synthetic examples. Keep your Pod address and keys private.
     </figure>
     <p><a href="PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six readings.</p>
   </article>
-  <article class="evidence-card">
     <h3>Harv on your home screen</h3>
     <div class="phone-pair">
       <figure>
         <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Fresh 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
         <figcaption>Fresh fixture reading</figcaption>
       </figure>
-      <figure>
         <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
         <figcaption>Offline and stale</figcaption>
-      </figure>
     </div>
     <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key.</p>
-  </article>
 </div>
-
 The dashboard, Apple Home, local MCP tools and Shortcut response share the same
 read-only observations. When an observation is over 15 minutes old, HomeKit
 faults and Harv labels its age. Current capacity and refill estimates need
 fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing).
-
 ## For owners
-
 - [Installation and setup](https://github.com/danieloleary/homebridge-harvest-pod#setup)
   and the [QR walkthrough](PAIRED-WALKTHROUGH.md).
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
@@ -64,9 +55,7 @@ fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#ex
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) and [optional paired exports](PAIRED-ANALYSIS.md).
 - [Meet Harv](meet-harv.md), the original glass-tank character.
-
 ## For contributors
-
 - [Repository guide](architecture.md) and [agent documentation index](llms.txt).
 - [Master plan](HARVEST-POD-MASTER-PLAN.md), [design language](HARVEST-POD-DESIGN.md), and [companion app design](app-design.md).
 - [MCP catalog](HARVEST-POD-MCP-CATALOG.md), [25 acceptance questions](HARVEST-POD-MCP-TEST-CASES.md), [API census](API-CENSUS.md), and [OpenAPI specification](openapi.yaml).
@@ -74,5 +63,4 @@ fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#ex
 - [Engineering reports](reports/index.md) and [Homebridge verification checklist](HOMEBRIDGE-VERIFICATION.md). Results apply to the build and environment named in each report.
 - [Remote pilot](REMOTE-PILOT-15.md) and [privacy review](REMOTE-PILOT-PRIVACY.md). The pilot uses synthetic fixtures only and enrollment is closed.
 - [Early builder prompts](archive/BUILDER-PROMPTS.md) (archive).
-
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)

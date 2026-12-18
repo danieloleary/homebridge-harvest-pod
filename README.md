@@ -4,9 +4,17 @@
 
 <h1 align="center">Harvest Pod for Homebridge</h1>
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
+<p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
+Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
+**The unofficial UI for Harvest: HARV.**
+[Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
+Both demos illustrate synthetic readings. Keep your Pod address and keys private.
+**Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
+[Build a synthetic ChatGPT Site or Muse Space](docs/CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
+Household enrollment is closed. Your real Pod can be used locally.
+[Owner guides and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/index.md)
 ![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
 *Your thermal battery, beautifully visible. Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md).*
-Harvest Pod for Homebridge v1.5.6 · 20 read-only MCP tools
 See your stored heat in Homebridge and Apple Home, or ask your local agent
 how much hot water is left. Harv reads your Harvest Pod without changing
 its settings or the thermostat.
@@ -152,7 +160,6 @@ for Home Assistant testing.
   Showers and shared baths share a single volume budget above reserve.
 ## Meet Harv
 **The unofficial UI for Harvest: Harv.**
-[Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Both demos use synthetic examples. Keep your Pod address and keys private.
 [Meet Harv, the original character](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html).
 ### Comparing Harv with the Harvest Home App

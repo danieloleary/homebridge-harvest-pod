@@ -59,6 +59,11 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Show a new household key once and list active keys by name. Use explicit
   Generate, Revoke, and Show key actions. Put the HTTP cleartext warning next
   to the local access switch.
+- Show the local service addresses for the dashboard, household glance, and
+  owner MCP in settings. Explain the different key scopes and distinguish
+  the Pod address from the Homebridge address. A failed local sign-in gives
+  the owner a next action beside the form. Household enrollment for hosted
+  apps remains closed.
 
 ### Home-screen glance (PWA)
 
