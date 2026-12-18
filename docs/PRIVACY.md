@@ -1,3 +1,8 @@
+---
+title: "Household privacy and Harvest Pod readings | Harv"
+description: "Choose who can see your Thermal Battery readings in Apple Home and through local agents. Learn what a history of water draws can reveal."
+---
+
 # Your household’s privacy
 
 Your Thermal Battery can tell you how much hot water is left. A series of

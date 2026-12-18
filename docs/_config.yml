@@ -4,6 +4,7 @@ url: https://danieloleary.github.io
 baseurl: /homebridge-harvest-pod
 lang: en
 publisher: O'Leary Good, LLC
+publisher_url: https://olearygood.com/
 image: /images/harv/harv.png
 image_alt: Harv, the original smiling glass tank character
 plugins:
