@@ -66,7 +66,8 @@ export async function setupView(path, draft, read = dashboard) {
   if (!saved) return { saved: false }
   const fields = ['host', 'dbPath', 'listenerAddress', 'listenerPort', 'agentToken', 'pairedDataPath',
     'plannedGallons', 'reserveGallons', 'galPerShower', 'galPerBath', 'pollIntervalSeconds']
-  const matches = fields.every(key => saved[key] === draft[key]) && transportMode(saved) === transportMode(draft) &&
+  const matches = (saved.name ?? 'Harvest Pod') === (draft.name ?? 'Harvest Pod') &&
+    fields.every(key => saved[key] === draft[key]) && transportMode(saved) === transportMode(draft) &&
     Boolean(saved.listenerEnabled) === Boolean(draft.listenerEnabled)
   const child = Boolean(saved._bridge?.username)
   const access = saved.listenerEnabled === true

@@ -13,7 +13,10 @@ function check(ok, path, expected) {
 
 check(JSON.parse(read('package-lock.json')).packages['packages/homebridge'].version === version,
   'package-lock.json', version)
-check(read('CHANGELOG.md').match(/^## (\S+)/m)?.[1] === version, 'CHANGELOG.md', version)
+// Staged maintenance belongs in an optional leading Unreleased section.
+// The next heading must still identify the current package version.
+const changelogHeadings = [...read('CHANGELOG.md').matchAll(/^## (\S+)/gm)].map(([, heading]) => heading)
+check(changelogHeadings[changelogHeadings[0] === 'Unreleased' ? 1 : 0] === version, 'CHANGELOG.md', version)
 check(new Set(names).size === count && toolDefinitions.every(t => t.annotations?.readOnlyHint),
   'packages/mcp/tools.mjs', 'distinct, read-only tools')
 

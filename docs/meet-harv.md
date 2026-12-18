@@ -1,6 +1,7 @@
 ---
 title: "Meet Harv | The Harvest Pod helper"
 description: "Meet Harv, the original O’Leary Good glass tank character whose water level represents Harvest Pod thermal battery charge."
+---
 
 # Meet Harv
 ![Harv, a smiling glass tank with blue water, rosy cheeks, an orange belly, and a wheat stalk on top](images/harv/harv.png)

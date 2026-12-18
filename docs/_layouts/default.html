@@ -68,29 +68,24 @@
         ]
       }
     </script>
-    <style>
-      /* Ink, Paper, and card radius from the Harvest Pod design language. */
-      :root { color: #101418; background: #f7f4ef; }
-      body { margin: 0; font: 1rem/1.6 -apple-system, Inter, system-ui, sans-serif; }
-      main { max-inline-size: 56rem; margin-inline: auto; padding: 1.5rem 1rem 3rem; }
-      h1, h2, h3 { line-height: 1.2; }
-      a { color: inherit; text-underline-offset: .2em; }
-      img { display: block; max-inline-size: 100%; height: auto; border-radius: 24px; }
-      pre { padding: 1rem; overflow: auto; background: #101418; color: #f7f4ef; border-radius: 16px; }
-      table { display: block; overflow-x: auto; border-collapse: collapse; }
-      th, td { padding: .5rem; text-align: left; border-bottom: 1px solid #8a9199; }
-    </style>
+    <link rel="icon" href="{{ '/images/logo.svg' | relative_url }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
   </head>
   <body>
-    <main>
-      {% if canonical != home %}
-        <nav aria-label="Documentation">
-          <a href="{{ '/' | relative_url }}">Harvest Pod documentation</a> ·
-          <a href="{{ '/demo.html' | relative_url }}">Synthetic demo</a> ·
-          <a href="{{ '/CONNECT-YOUR-AGENT.html' | relative_url }}">Connect your agent</a> ·
-          <a href="{{ '/meet-harv.html' | relative_url }}">Meet Harv</a>
-        </nav>
-      {% endif %}
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="site-brand" href="{{ '/' | relative_url }}">
+        <img src="{{ '/images/logo.svg' | relative_url }}" alt="" width="40" height="40"> Harvest Pod for Homebridge
+      </a>
+      <nav class="site-nav" aria-label="Documentation">
+        <a href="{{ '/demo.html' | relative_url }}">Demo</a>
+        <a href="{{ '/#for-owners' | relative_url }}">Owner guides</a>
+        <a href="{{ '/CONNECT-YOUR-AGENT.html' | relative_url }}">Connect your agent</a>
+        <a href="{{ '/meet-harv.html' | relative_url }}">Meet Harv</a>
+        <a href="https://github.com/danieloleary/homebridge-harvest-pod">GitHub</a>
+      </nav>
+    </header>
+    <main id="main" class="site-main{% if page.path == 'index.md' %} site-home{% endif %}">
       {{ content }}
       {% if page.faq %}
         <section aria-labelledby="frequently-asked-questions">
@@ -102,5 +97,9 @@
         </section>
       {% endif %}
     </main>
+    <footer class="site-footer">
+      <span>Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></span>
+      <a href="{{ '/#for-contributors' | relative_url }}">Contributor guides</a>
+    </footer>
   </body>
 </html>
