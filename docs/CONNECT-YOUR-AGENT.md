@@ -251,6 +251,7 @@ accepts up to four concurrent requests.
 `GET /audit.json` shows up to 128 recent query events in admission order.
 The audit records UTC time, access scope, the household key ID if relevant,
 known tool names, and HTTP status. It clears when the listener restarts.
+Audit reads appear on the next read, including denied attempts within the limit.
 It omits keys, IP addresses, request contents, and rate-limited attempts.
 
 To replace the owner key, choose **Generate owner key**, copy it with **Show

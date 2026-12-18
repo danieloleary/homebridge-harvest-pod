@@ -48,7 +48,7 @@ export function nativeHistory(storagePath, host) {
     closeSync(fd)
     const connection = new DatabaseSync(path, { allowExtension: false })
     try {
-      connection.exec('PRAGMA busy_timeout = 1500; PRAGMA trusted_schema = OFF; PRAGMA temp_store = MEMORY;')
+      connection.exec('PRAGMA busy_timeout = 1500; PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; PRAGMA temp_store = MEMORY;')
       connection.exec('PRAGMA page_size = 4096; PRAGMA journal_mode = DELETE; PRAGMA synchronous = NORMAL; PRAGMA max_page_count = 4096;')
       if (initialize) connection.exec('CREATE TABLE IF NOT EXISTS observations (time INTEGER PRIMARY KEY, sample TEXT NOT NULL)')
       // Refuse foreign or damaged databases instead of treating them as empty.

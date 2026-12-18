@@ -20,6 +20,8 @@ Both demos use synthetic examples. Keep your Pod address and keys private.
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 [Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
 Household enrollment is closed. Your real Pod can be used locally.
+Both demos use synthetic examples. Keep your address and keys private.
+[Your household’s privacy](PRIVACY.md)
 ![Thermal Battery vessel showing a synthetic 32 percent charge](images/thermal-battery.png)
 <div class="evidence-grid">
   <article class="evidence-card">
