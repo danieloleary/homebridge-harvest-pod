@@ -45,7 +45,8 @@ jobs:
       - name: Pack and install in a disposable prefix
         run: |
           npm run pack:local
-          npm install --no-audit --no-fund --no-save --prefix .local-build/consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
+          npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
+          node test/packed-install.mjs .local-build/consumer
       - name: Scan history, sample logs, and the package
         shell: bash
         run: |
@@ -128,5 +129,5 @@ jobs:
         run: |
           test "$(node -p 'process.platform + "-" + process.arch')" = linux-arm64
           npm run pack:local
-          npm install --no-audit --no-fund --no-save --prefix .local-build/arm64-consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
+          npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/arm64-consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
           node test/packed-install.mjs .local-build/arm64-consumer

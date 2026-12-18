@@ -11,6 +11,14 @@ identified release or installed target. **Staged** means a check or draft
 awaits evidence or approval. Homebridge grants the official Verified
 Plugins designation. [v1.4.1 release](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.4.1) · [Homebridge requirements](https://github.com/homebridge/plugins/wiki/Verified-Plugins)
 
+## Candidate evidence
+
+For every subsequent candidate, attach the source commit, approved exact
+archive SHA-512 and SHA-256, reviewed file inventory, disposable install and
+supported-runtime receipts, privacy scans, and authorized registry and
+published-link readbacks to its own release report. All following checkmarks
+refer to v1.4.1. See the [maintenance release checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist).
+
 ## Release evidence
 
 | Status | Check and evidence |

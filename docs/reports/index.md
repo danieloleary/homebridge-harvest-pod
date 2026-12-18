@@ -8,6 +8,8 @@ scope of each check.
 - [CLUBHOUSE-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLUBHOUSE-15-REPORT.md)
 - [HARDEN-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HARDEN-15-REPORT.md)
 - [PWA-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PWA-15-REPORT.md)
+- [RELEASE-INTEGRITY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RELEASE-INTEGRITY-15-REPORT.md)
+- [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
 - [REMOTE-PILOT-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-PILOT-15-REPORT.md)
 - [AGENT CONNECT 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENT-CONNECT-13-REPORT.md)
 - [BRAIN11](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/BRAIN11-REPORT.md)

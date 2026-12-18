@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -13,6 +13,16 @@ test('the installed tarball registers Homebridge and reads logger history using 
   const prefix = resolve(process.argv[2])
   const require = createRequire(join(prefix, 'package.json'))
   const entry = pathToFileURL(require.resolve('homebridge-harvest-pod'))
+  const installed = join(prefix, 'node_modules', 'homebridge-harvest-pod')
+  const schema = JSON.parse(readFileSync(join(installed, 'config.schema.json'), 'utf8'))
+  assert.equal(schema.customUiPath, 'packages/homebridge/homebridge-ui')
+  for (const file of ['server.js', 'public/index.html']) {
+    assert.ok(existsSync(join(installed, schema.customUiPath, file)))
+  }
+  for (const file of ['packages/homebridge/config.schema.json', 'packages/homebridge/remote-connector.mjs',
+    'packages/mcp/remote-relay.mjs', 'packages/mcp/remote-contract.mjs']) {
+    assert.ok(!existsSync(join(installed, file)), file)
+  }
   const { default: register } = await import(entry)
   let platform
   register({

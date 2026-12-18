@@ -8,7 +8,7 @@
 
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · O'Leary Good, LLC</p>
 
-Harvest Pod for Homebridge v1.5.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.5.5 · 20 read-only MCP tools
 
 **The unofficial UI for Harvest: HARV.**
 
@@ -30,7 +30,7 @@ or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.3) ·
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.5) ·
 [Release procedure](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist)
 
 ## Setup

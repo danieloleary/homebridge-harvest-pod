@@ -20,9 +20,14 @@ function readJson(text, description) {
   }
 }
 
-export function verifyRelease(version, npm = runNpm) {
+export function verifyRelease(version, approvedIntegrity, npm = runNpm) {
   if (!/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version ?? '')) {
     throw new Error('Give me the expected stable release version, in major.minor.patch format.')
+  }
+
+  if (!/^sha512-[A-Za-z0-9+/]{86}==$/.test(approvedIntegrity ?? '')
+    || Buffer.from(approvedIntegrity.slice(7), 'base64').toString('base64') !== approvedIntegrity.slice(7)) {
+    throw new Error('Supply the approved local archive SHA-512 integrity (sha512- followed by base64).')
   }
 
   const spec = name + '@' + version
@@ -54,6 +59,9 @@ export function verifyRelease(version, npm = runNpm) {
     if (metadata['dist.tarball'] !== tarball || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity ?? '')) {
       throw new Error('The npm registry did not return the expected tarball URL and SHA-512 integrity.')
     }
+    if (integrity !== approvedIntegrity) {
+      throw new Error('Registry integrity differs from the approved local archive.')
+    }
     return integrity
   }
 
@@ -81,7 +89,7 @@ export function verifyRelease(version, npm = runNpm) {
 
     // Confirm latest again before calling the version current.
     if (readLatest() !== integrity) throw new Error('The npm release integrity changed during verification.')
-    return { status: 'current', name, version, tarball, integrity, checkedAt: new Date().toISOString() }
+    return { status: 'current', name, version, tarball, integrity, approvedIntegrity, checkedAt: new Date().toISOString() }
   } finally {
     rmSync(cwd, { recursive: true, force: true })
   }
@@ -89,7 +97,7 @@ export function verifyRelease(version, npm = runNpm) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    console.log(JSON.stringify(verifyRelease(process.argv[2]), null, 2))
+    console.log(JSON.stringify(verifyRelease(process.argv[2], process.argv[3]), null, 2))
   } catch (error) {
     console.error('I could not verify this release. ' + error.message)
     process.exitCode = 1

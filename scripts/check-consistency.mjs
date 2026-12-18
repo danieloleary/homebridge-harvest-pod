@@ -24,7 +24,9 @@ const wedge = readme.match(/^\*\*(The unofficial UI for Harvest[^*]+)\*\*$/m)?.[
 const thanks = readme.match(/^\[Thank you, [^\]]+\].*$/m)?.[0]
 const chat = 'https://harv.superdanno.chatgpt.site/'
 const demo = 'https://danieloleary.github.io/homebridge-harvest-pod/demo.html'
-check(readme.includes('/releases/tag/v' + version + ')'), 'README.md', 'release notes for ' + version)
+// Candidate links are intended destinations. Publication checks read them back separately.
+check(readme.includes('https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v' + version + ')'),
+  'README.md', 'candidate release notes URL for ' + version)
 check(thanks?.includes('](https://www.harvest-thermal.com/)'), 'README.md', 'Harvest Thermal link')
 for (const path of ['README.md', 'docs/index.md', 'docs/demo.md', 'llms.txt', 'docs/llms.txt']) {
   const text = read(path)
@@ -69,5 +71,5 @@ if (problems.length) {
   console.error(problems.join('\n'))
   process.exitCode = 1
 } else {
-  console.log(summary)
+  console.log(summary + ' (candidate copy, zero consistency diagnostics)')
 }

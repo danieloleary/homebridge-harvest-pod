@@ -56,10 +56,10 @@ function fixture({
   }
 }
 
-test('the release gate calls a release current only after all three npm checks', () => {
+test('the release gate calls a release current only after approved digest and npm checks', () => {
   const { npm, calls } = fixture()
-  const { checkedAt, ...result } = verifyRelease(version, npm)
-  assert.deepEqual(result, { status: 'current', name, version, tarball, integrity })
+  const { checkedAt, ...result } = verifyRelease(version, integrity, npm)
+  assert.deepEqual(result, { status: 'current', name, version, tarball, integrity, approvedIntegrity: integrity })
   assert.equal(checkedAt, new Date(checkedAt).toISOString())
   assert.deepEqual(calls, ['view', 'pack', 'install', 'view'])
 })
@@ -79,8 +79,26 @@ const cases = [
 for (const [label, overrides, message, calls] of cases) {
   test('the release gate stops when ' + label, () => {
     const stub = fixture(overrides)
-    assert.throws(() => verifyRelease(version, stub.npm), message)
+    assert.throws(() => verifyRelease(version, integrity, stub.npm), message)
     assert.deepEqual(stub.calls, calls)
     assert.equal(existsSync(stub.workspace), false)
   })
 }
+
+
+test('a self-consistent but unapproved npm archive cannot become current', () => {
+  const unapproved = 'other synthetic archive'
+  const advertised = 'sha512-' + createHash('sha512').update(unapproved).digest('base64')
+  const stub = fixture({ archive: unapproved, advertised, installedIntegrity: advertised })
+  assert.throws(() => verifyRelease(version, integrity, stub.npm), /differs from the approved local archive/)
+  assert.deepEqual(stub.calls, ['view'])
+  assert.equal(existsSync(stub.workspace), false)
+})
+
+test('the approved digest is mandatory and validated before registry access', () => {
+  for (const value of [undefined, '', 'sha256-invalid', 'sha512-invalid']) {
+    const stub = fixture()
+    assert.throws(() => verifyRelease(version, value, stub.npm), /approved local archive SHA-512/)
+    assert.deepEqual(stub.calls, [])
+  }
+})

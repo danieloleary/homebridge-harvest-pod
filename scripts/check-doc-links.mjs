@@ -138,6 +138,6 @@ if (import.meta.main) {
     console.error(problems.join('\n'))
     process.exitCode = 1
   } else {
-    console.log(`Checked ${checked} internal documentation links.`)
+    console.log(`Checked ${checked} candidate documentation links against the checkout and service URL shapes.`)
   }
 }

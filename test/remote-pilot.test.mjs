@@ -241,7 +241,7 @@ test('device route verifies mTLS identity and the platform uses its shared state
   }]))
   const platform = new HarvestPodPlatform(log, { host }, api)
   t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
-  platform.start(options)
+  platform.start(options, remoteConnector)
   pilot.useConnector(platform.remotePilot)
   await polled.promise
   const { authorize, exchange } = await discover(pilot.resource)
