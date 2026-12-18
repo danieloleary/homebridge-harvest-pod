@@ -13,6 +13,8 @@ Pod and apply both Muse gates for live changes and public release.
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
 
+Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate. Harv exposes six Apple Home accessories and has no boost button.
+
 ## Start here
 
 - [Harvest Pod owner guides and frequently asked questions](https://danieloleary.github.io/homebridge-harvest-pod/): Homebridge, Apple Home (HomeKit), local dashboard and MCP.
@@ -23,7 +25,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 - [Design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md): Vessel, state, identity, and tokens.
 - [Agent instructions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENTS.md): Freshness, privacy, logging, and gates.
 - [Try Harv on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) and [Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html) use synthetic examples.
-- [Connect your own Pod locally](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod) and [build a synthetic ChatGPT Site or Muse Space](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces). Household enrollment is closed. Keep local keys and household data private.
+- [Connect your own Pod locally](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod) and [build a synthetic ChatGPT Site or Muse Space](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md#make-your-own-synthetic-demo). This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed. Keep local keys and household data private.
 - [Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html): Original O'Leary Good character.
 - [Agent setup](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md) and [Home Assistant proof](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
 
@@ -43,4 +45,4 @@ Demo readings are synthetic. Never use them to judge water safety.
 - [Maintenance](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md): Drift, dependencies, and release evidence.
 - [Scorecard](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SCORECARD.md): Product and owner metric definitions.
 
-The unofficial UI for Harvest: HARV. [Thank you, Harvest team.](https://www.harvest-thermal.com/)
+The unofficial UI for Harvest: Harv. [Thank you, Harvest team.](https://www.harvest-thermal.com/)

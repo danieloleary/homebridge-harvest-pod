@@ -8,12 +8,12 @@ faq:
   - question: "How does the Harv demo estimate baths and showers?"
     answer: "The example assumes 218.96 equivalent gallons at full charge, a 60-gallon reserve, 30 gallons per shared bath and 10 gallons per shower. The estimates are alternative uses of the same remaining budget. Actual draws vary."
   - question: "Can the Harv demo control a Harvest Pod?"
-    answer: "The Pages slider calculates locally from synthetic inputs. Harv for Homebridge is read-only and cannot change the Pod or thermostat."
+    answer: "The slider changes a synthetic example. There’s no boost button. Harv for Homebridge is read-only and cannot change the Pod or thermostat."
 ---
 
 # Harv demo for the Harvest Pod
 
-**The unofficial UI for Harvest: HARV.**
+**The unofficial UI for Harvest: Harv.**
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
@@ -26,8 +26,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 Both demos use synthetic examples. Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-[Build a synthetic ChatGPT Site or Muse Space](CONNECT-YOUR-AGENT.md#chatgpt-sites-and-muse-spaces).
-Household enrollment is closed. Your real Pod can be used locally.
+This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed.
 
 ## Try the glance
 
