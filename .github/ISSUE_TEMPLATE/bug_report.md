@@ -6,6 +6,11 @@ about: Report a problem with Harvest Pod for Homebridge
 **Never paste your owner access key or Pod label password**, even in a
 screenshot. Use synthetic examples and redact private details before posting.
 
+For setup questions and variant reports, start in
+[GitHub Discussions](https://github.com/danieloleary/homebridge-harvest-pod/discussions).
+If this is a reproducible plugin defect, include a link to the discussion
+if one exists. Vulnerabilities go through [private security reporting](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md).
+
 ## What happened?
 
 What did you expect, what did you see, and how can we reproduce it? Which
