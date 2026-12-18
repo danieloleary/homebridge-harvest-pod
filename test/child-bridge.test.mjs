@@ -154,10 +154,16 @@ test('legacy services gain spoken defaults in place and keep controller names on
     assert.equal(services[index].getCharacteristic(Characteristic.Name).value, serviceNames[index])
     assert.equal(services[index].getCharacteristic(Characteristic.ConfiguredName).value, serviceNames[index])
   }
+  const tank = [...cache.values()][1]
+  const battery = tank.getService(Service.Battery)
+  assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Stored Heat')
+  battery.updateCharacteristic(Characteristic.Name, 'Storage Charge')
   services[2].updateCharacteristic(Characteristic.ConfiguredName, 'Outlet Probe')
   restore()
   assert.equal(services[2].getCharacteristic(Characteristic.ConfiguredName).value, 'Outlet Probe')
-  assert.equal([...cache.values()][1].services.length, 3)
+  assert.equal(tank.services.length, 3)
+  assert.equal(tank.getService(Service.Battery), battery)
+  assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Storage Charge')
 })
 
 test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, and recovers', { timeout: 50_000 }, async (t) => {
@@ -246,6 +252,8 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const tank = initial['Tank Temp']
   const secondaryBattery = servicesAt(database, tank.aid).find(({ type }) => short(type) === '96')
   assert.equal(secondaryBattery.primary, undefined)
+  assert.equal(characteristic(secondaryBattery, '23').value, 'Stored Heat')
+  assert.deepEqual(characteristic(secondaryBattery, '23').perms, ['pr'])
   const batteryLevels = [battery, id({ aid: tank.aid, iid: characteristic(secondaryBattery, '68').iid })]
   for (const service of [servicesAt(database, initial['Thermal Battery'].aid).find(({ type }) => short(type) === '96'), secondaryBattery]) {
     const level = characteristic(service, '68')

@@ -107,6 +107,8 @@ health** for a newer, fresh observation, then reopen Home. Keep the pairing.
 
 ## Checking names and rooms for Siri
 
+[Run the five-minute family test](docs/SIRI-FAMILY-TEST.md) for exact phrases, expected readings and a battery visibility check.
+
 The family test from Garage on December 17, 2026 got no answer for hot water quantity,
 hot water temperature, or a Harvest Thermal summary. No native Siri phrase
 is verified. HomeKit gets individual readings. For gallons or a spoken

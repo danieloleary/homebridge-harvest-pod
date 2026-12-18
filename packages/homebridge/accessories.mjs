@@ -119,6 +119,10 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
       // Expose charge alongside the tank probe without assuming how Home renders it.
       // Keep the original Battery and its IDs, and expose the same readings here.
       const battery = accessory.getService(Service.Battery) ?? accessory.addService(Service.Battery)
+      // Distinguish stored heat from a probe's own battery in clients that
+      // show service names. Leave the standalone Thermal Battery name unique.
+      const label = battery.getCharacteristic(Characteristic.Name)
+      if (!label.value?.trim()) label.updateValue(battery.displayName?.trim() || 'Stored Heat')
       updates.push(...bindMeasurements(battery, 'ThermalBattery'))
     }
 
