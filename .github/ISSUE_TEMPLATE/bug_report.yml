@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem with Harvest Pod for Homebridge
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For setup questions and variant reports, start in [GitHub Discussions](https://github.com/danieloleary/homebridge-harvest-pod/discussions). Report vulnerabilities [privately](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md).
+        Use synthetic examples. Never post owner keys, Pod label passwords, pairing material, session material, device identifiers, network addresses, private paths, household readings or Homebridge configuration.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Explain what you expected, what you saw, how to reproduce it with synthetic data, and whether it happens every time. Link a discussion if one exists.
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected surface
+      multiple: true
+      options:
+        - Homebridge
+        - Apple Home
+        - Siri
+        - Dashboard or PWA
+        - MCP
+        - Other or unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options:
+        - Native Pod
+        - Segmented network (logger-db)
+        - Other or unknown
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin, Homebridge and Node.js versions
+      description: Include Pod firmware version if known.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted Homebridge logs (optional)
+      description: Share only a short, sanitized excerpt around startup, the first failure and recovery. Keep event names, error codes and time offsets.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed private installation details and credentials from my report.
+          required: true

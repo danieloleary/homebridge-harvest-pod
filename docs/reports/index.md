@@ -9,6 +9,7 @@ scope of each check.
 - [PLUGIN-UX-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/PLUGIN-UX-16-REPORT.md)
 - [MCP-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MCP-16-REPORT.md)
 - [NUX-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/NUX-16-REPORT.md)
+- [GITHUB-16](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/GITHUB-16-REPORT.md)
 - [CLAIM-ACCURACY-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLAIM-ACCURACY-15-REPORT.md)
 - [REMOTE-BUILD-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/REMOTE-BUILD-15-REPORT.md)
 - [CLUBHOUSE-15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CLUBHOUSE-15-REPORT.md)
