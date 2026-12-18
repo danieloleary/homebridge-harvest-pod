@@ -67,6 +67,7 @@ scope of each check.
 - [RESERVE MODEL 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/RESERVE-MODEL-13-REPORT.md)
 - [SAFETY BOUNDS 13](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SAFETY-BOUNDS-13-REPORT.md)
 - [SECURITY](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY-REPORT.md)
+- [SIM-SUITE-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIM-SUITE-17-REPORT.md)
 - [SIRI DIAGNOSIS 14](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-DIAGNOSIS-14-REPORT.md)
 - [SIRI NATIVE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-NATIVE-REPORT.md)
 - [SIRI PASS 15](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SIRI-PASS-15-REPORT.md)

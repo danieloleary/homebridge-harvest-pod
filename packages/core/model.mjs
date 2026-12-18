@@ -14,6 +14,7 @@ const ageList = new Intl.ListFormat('en-US')
 // rounding or replacing a missing sample with zero.
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max ? value : null
 const waterTemperature = (value) => inRange(value, -40, 250)
+const clampPercent = value => Math.max(0, Math.min(100, value))
 const volume = (value) => inRange(value, 0, 2_000)
 const power = (value) => inRange(value, 0, 30_000)
 export const flowRate = (value) => inRange(value, 0, 64)
@@ -53,12 +54,13 @@ export function normalizeObservation(source, fields) {
   }
   const call = typeof fields.call === 'string' ? fields.call.trim().toLowerCase() : ''
   const validCall = /^(?:off|fan|(?:heat|cool)(?: stage [1-9]\d*)?)$/.test(call)
-  const charge = inRange(fields.charge, 0, 100)
   const gallons = volume(fields.gallons)
   const capacity = volume(fields.capacity)
-  // Keep the logger's reported display value separate from the calculation.
-  const exactPercent = capacity > 0 && gallons !== null ? Math.min(100, 100 * gallons / capacity) : null
-  const displayPercent = exactPercent === null ? null : Math.round(exactPercent)
+  // Only the gauge saturates. Keep all valid SOC for the reserve budget.
+  const exactPercent = capacity > 0 && gallons !== null ? clampPercent(100 * gallons / capacity) : null
+  // Below full, the logger may know a more specific capacity than our default.
+  const reported = Number.isFinite(fields.charge) ? clampPercent(fields.charge) : null
+  const displayPercent = exactPercent === 100 ? 100 : reported ?? (exactPercent === null ? null : Math.round(exactPercent))
   const draw = flowRate(fields.draw)
   const watts = power(fields.watts)
   const circulation = flowRate(fields.circulation)
@@ -68,7 +70,7 @@ export function normalizeObservation(source, fields) {
     time: fields.time,
     observedAt: new Date(fields.time).toISOString(),
     ThermalBattery: {
-      percent: charge ?? displayPercent,
+      percent: displayPercent,
       exactPercent,
       equivalentGallons: gallons,
       capacityEquivalentGallons: capacity,
