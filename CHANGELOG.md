@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.3 - 2026-12-18
+
+Forecaster leads with good news and showers. F/C toggle, F default. Home Assistant native scaffold, sandbox only. Gate 254 tests.
+
 ## 1.6.2 - 2026-12-18
 
 Adversarial fuzz: every displayed number attacked past the datasheet, sane range or honest unavailable. Gate 252 tests.
