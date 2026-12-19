@@ -25,5 +25,5 @@ export function transportFor(config, dependencies = {}) {
     return retainSnapshot ? workerTransport('logger-db', config.dbPath, storagePath, onEvent)
       : loggerTransport(config.dbPath, dependencies)
   }
-  throw new PodError('invalid_config', 'Select Native Pod or enter an absolute SQLite path for Segmented network.')
+  throw new PodError('invalid_config', 'Select Direct to Pod or enter the full logger database path for Segmented network.')
 }

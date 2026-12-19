@@ -385,3 +385,55 @@
   .harvest .steps span { display: block; }
   .harvest h2 { font-size: 1rem; margin-bottom: var(--grid); }
 }
+
+/* Settings start with the owner's glance and app, then one connection form. */
+.harvest.settings-mode .outlook { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid); }
+.harvest.settings-mode .outlook dd { font-size: 1rem; }
+.harvest .app-card { display: flex; align-items: center; flex-wrap: wrap; gap: var(--grid); }
+.harvest .app-card > div { flex: 1 1 12rem; }
+.harvest .app-card h2 { margin-bottom: 4px; }
+.harvest .app-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--grid) calc(var(--grid) * 2);
+  border-radius: var(--chip-radius);
+  background: var(--water-deep);
+  color: white;
+  font-weight: 650;
+  text-decoration: none;
+}
+.harvest .app-action:hover { filter: brightness(1.1); }
+.harvest #app-settings { min-height: 44px; }
+.harvest.settings-mode #reading-details {
+  padding: 0 calc(var(--grid) * 2);
+  margin-bottom: calc(var(--grid) * 2);
+  border: 1px solid var(--divider);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.harvest:not(.settings-mode) #reading-details { border: 0; }
+.harvest:not(.settings-mode) #reading-details > summary { display: none; }
+.harvest.settings-mode #reading-details[open] { padding-bottom: var(--grid); }
+.harvest.settings-mode summary { min-height: 44px; padding-block: 12px; }
+.harvest.settings-mode #setup, .harvest.settings-mode #siri { padding-block: 0; }
+.harvest.settings-mode #setup[open], .harvest.settings-mode #siri[open] { padding-bottom: calc(var(--grid) * 2); }
+.harvest.settings-mode #settings-form input, .harvest.settings-mode #settings-form select,
+.harvest.settings-mode #test-connection { min-height: 44px; }
+@container (max-width: 425px) {
+  .harvest.settings-mode .vessel-card { row-gap: var(--grid); }
+  .harvest.settings-mode .outlook dt { font-size: 0.78rem; }
+  .harvest.settings-mode .outlook dd { font-size: 0.91rem; }
+}
+
+.harvest .vessel-card > .sentence-panel { grid-column: 1 / -1; margin: 0; }
+.harvest:not(.settings-mode) .sentence-panel { border-top: 0; }
+.harvest:not(.settings-mode) .sentence-panel > summary { display: none; }
+.harvest.settings-mode .sentence-panel > summary {
+  padding: var(--grid) 0 0;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 550;
+  color: var(--secondary);
+}
+.harvest.settings-mode .sentence-panel .sentence { border-top: 0; padding-top: var(--grid); }

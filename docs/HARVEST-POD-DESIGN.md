@@ -66,6 +66,16 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Native setup asks for the local Pod address. Test Connection fills the vessel when a reading is available.
 - Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
 - Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.
+- The settings glance puts charge, estimated shared baths, heat pump status and
+  reading age together, with a clear route to Harv immediately below. Show
+  the active connection and Test Connection next. On settings, show a short
+  reading summary with any current temperature warnings and disclose the full
+  vessel sentence and safety guidance on demand. Keep the app setup, extra
+  readings, setup progress, household keys and advanced options closed until
+  needed. Surface the Apple Home QR during pairing. A confirmed local app
+  address may be opened directly when reachable from the owner's device.
+  Use the existing tokens and vessel; evidence screenshots carry a visible
+  synthetic label.
 - In Advanced settings, recommend the five-minute polling default and explain
   that HomeKit can show No Response at intervals of 15 minutes or longer. Show
   when the displayed live or preview reading goes stale, in UTC from its source

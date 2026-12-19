@@ -46,7 +46,7 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 For a new installation, you’ll pair in Apple Home using the child bridge QR.
 
 1. Enable **Child Bridge Config** for Harvest Pod in Homebridge.
-2. Select **Native Pod** and enter the local Pod address. For a segmented
+2. Select **Direct to Pod** and enter the local Pod address. For a segmented
    network, select **Segmented network** and enter the full path to a local
    logger database.
 3. Choose **Test Connection**. Review the reading and source time, save,
@@ -207,7 +207,7 @@ Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermo
 
 ### Do I need an installer login to connect my Harvest Pod?
 
-No. Choose Native Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead.
+No. Choose Direct to Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead.
 
 ### How often does Harv check for new readings?
 

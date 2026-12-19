@@ -72,5 +72,9 @@ export async function setupView(path, draft, read = dashboard) {
   const child = Boolean(saved._bridge?.username)
   const access = saved.listenerEnabled === true
   const reading = access ? await read(saved) : null
-  return { saved: matches, child, access, reading, source: transportMode(saved) }
+  const endpoint = reading && localEndpoint(saved)
+  return {
+    saved: matches, child, access, reading, source: transportMode(saved),
+    ...(endpoint ? { appUrl: `http://${endpoint.host}:${endpoint.port}/` } : {}),
+  }
 }
