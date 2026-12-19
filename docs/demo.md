@@ -9,6 +9,10 @@ faq:
     answer: "The example assumes 218.96 equivalent gallons at full charge, a 60-gallon reserve, 30 gallons per shared bath and 10 gallons per shower. The estimates are alternative uses of the same remaining budget. Actual draws vary."
   - question: "How many showers does the demo show at 79% charge?"
     answer: "At the starting charge of 79%, the synthetic example leaves about 113 gallons above reserve. That covers eleven showers or three shared baths. Both estimates draw from the same water."
+  - question: "Can Thermal Battery charge exceed 100%?"
+    answer: "Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve."
+  - question: "How do I change the temperature units?"
+    answer: "The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same."
   - question: "Can the Harv demo control a Harvest Pod?"
     answer: "The slider changes a synthetic example. There’s no boost button. Harv for Homebridge is read-only and cannot change the Pod or thermostat."
 ---
@@ -47,9 +51,9 @@ This open release starts with one user. You can install Harv locally without an 
   <input id="charge" type="range" min="0" max="100" value="79" aria-describedby="demo-assumptions">
   <p class="demo-budget"><strong id="left"></strong> whole gallons above reserve</p>
   <div class="demo-counts">
-    <div><strong id="baths"></strong> Shared baths</div>
-    <span>or</span>
     <div><strong id="showers"></strong> Showers</div>
+    <span>or</span>
+    <div><strong id="baths"></strong> Shared baths</div>
   </div>
   <p id="sentence" aria-live="polite" aria-atomic="true"></p>
   <noscript>Enable JavaScript to adjust the synthetic charge.</noscript>
@@ -58,12 +62,25 @@ This open release starts with one user. You can install Harv locally without an 
 
 <p id="demo-assumptions">This example uses a 60-gallon reserve, 30 gallons per shared bath, 10 per
 shower, and 218.96 equivalent gallons at full charge. The slider calculates
-locally. In this synthetic example, 100% leaves 158.96 gallons above reserve, enough for five
-shared baths <strong>or</strong> fifteen showers under these assumptions. Actual draws vary. A Pod can report more equivalent gallons than nominal capacity. Harv keeps the gauge at 100% and counts all gallons above reserve.</p>
+locally. In this synthetic example, 100% leaves 158.96 gallons above reserve, enough for fifteen
+showers <strong>or</strong> five shared baths under these assumptions. Actual draws vary.
+Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve. For example, a synthetic 260 equivalent gallons would display 100% with 200 gallons above reserve, enough for twenty showers or six shared baths. The slider models 0–100% of nominal capacity.</p>
+
+The temperatures are fixed synthetic examples. The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same.
 
 [Slider calculations](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/assets/demo.js) · [Read-only tools](HARVEST-POD-MCP-CATALOG.md)
 
-## Watch a day with Harv
+## Will it last tonight?
+
+Harv’s evening forecast leads with the good news when the evidence supports it. Current capacity answers lead with estimated showers or shared baths. The slider above estimates current capacity only.
+
+**Synthetic forecast example, separate from the slider.**
+
+> I think we should still have our reserve at midnight Pacific, when I expect the lower EV2-A rate to start. I've got 110 gallons in the tank, with the assumed reserve set at 60 gallons. Based on 3 evenings, I'd expect up to 40 gallons of hot water use if we follow the same routine. I've left out home heating and heat lost from the tank.
+
+The forecast needs fresh charge and usable flow history from at least three of the last seven Pacific evenings. The rate plan and timing are assumptions. Actual future demand and charging are uncertain.
+
+## Watch a synthetic day with Harv
 
 <video aria-label="Earlier synthetic Harv app concept" class="demo-walkthrough" controls playsinline muted loop preload="metadata" width="360" src="images/harvest-app-demo.mp4"></video>
 
@@ -71,6 +88,8 @@ shared baths <strong>or</strong> fifteen showers under these assumptions. Actual
 refill. See the current home-screen glance in the [owner guide](index.md#see-it-at-home).*
 
 ## Get your own
+
+Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 
 [Install the Harvest Pod Homebridge plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
 · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/) · [Connect your local agent](CONNECT-YOUR-AGENT.md)

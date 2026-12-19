@@ -51,8 +51,8 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
     const message = nodes.sentence.textContent
     if (pct <= 27) assert.match(message, /below reserve/)
     else if (pct <= 31) assert.match(message, /too little for a full shower or bath/)
-    else if (pct <= 41) assert.ok(message.includes(showers + ' shower') && message.includes('no full shared bath'))
-    else assert.ok(message.includes(baths + ' shared bath') && message.includes(' or ' + showers + ' showers'))
+    else if (pct <= 41) assert.match(message, new RegExp(`^I’d budget for an estimated ${showers} showers?, with no full shared bath\\.$`))
+    else assert.match(message, new RegExp(`^I’d budget for an estimated ${showers} showers or ${baths} shared baths?\\.$`))
   }
   for (const bad of ['-1', '101', '10000', 'NaN', 'Infinity', '', ' ', undefined]) {
     nodes.charge.value = bad
