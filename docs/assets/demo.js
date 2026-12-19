@@ -47,8 +47,8 @@
     if (gallons < reserveGallons) message = "I'm below reserve."
     else if (gallons === reserveGallons) message = "I'm at reserve."
     else if (!showers) message = "I'm above reserve, but there's too little for a full shower or bath."
-    else if (!baths) message = `There's enough for ${showerCount}, but no full shared bath.`
-    else message = `There's enough for ${baths}${baths === 1 ? ' shared bath' : ' shared baths'} or ${showerCount}.`
+    else if (!baths) message = `I’d budget for an estimated ${showerCount}, with no full shared bath.`
+    else message = `I’d budget for an estimated ${showerCount} or ${baths}${baths === 1 ? ' shared bath' : ' shared baths'}.`
     byId('sentence').textContent = message
     const eveningDraw = 20
     byId('coast').textContent = gallons >= reserveGallons && availableGallons >= eveningDraw
