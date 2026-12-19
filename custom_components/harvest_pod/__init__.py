@@ -1,68 +1,61 @@
-"""Harv sandbox. Read only the synthetic projection of podState.read()."""
+"""Harv synthetic sandbox. Read the shared Harv snapshot only."""
 
-import json
 import logging
 from datetime import timedelta
-from pathlib import Path
 from time import time
 
 from homeassistant.const import Platform
 from homeassistant.core import callback
+from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .cache import FRESHNESS_MS, SCOPE, SnapshotError, read_snapshot
+
 DOMAIN = "harvest_pod"
 NAME = "Harv (synthetic sandbox)"
-ID = "harv-synthetic"
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR]
 _LOGGER = logging.getLogger(__name__)
 
 
-def read_cache(path):
-    """Fail closed on missing coverage, schema drift and unmarked input."""
-    try:
-        frame = json.loads(Path(path).read_text(encoding="utf8"))
-        meta = frame["meta"]
-        obs = frame["observation"]
-        if (
-            frame["synthetic"] is not True
-            or meta["status"] != "fresh"
-            or meta["source"] != "native"
-            or obs["source"] != meta["source"]
-            or type(obs["time"]) is not int
-            or not -15000 <= time() * 1000 - obs["time"] <= 900000
-        ):
-            raise ValueError
-        return {**obs, "meter": {"kwh": frame.get("syntheticKwh")}}
-    except (OSError, KeyError, TypeError, ValueError):
-        raise UpdateFailed("event=cache_unavailable synthetic=true") from None
-
-
 class HarvCoordinator(DataUpdateCoordinator):
-    """Expire the observation even between scheduled cache reads."""
+    """Expire the source observation even between cache reads."""
 
-    cancel_expiry = None
-
-    def __init__(self, hass):
+    def __init__(self, hass, entry):
         super().__init__(
             hass, _LOGGER, name=DOMAIN, update_interval=timedelta(seconds=300)
         )
+        self.port = entry.data.get("port")
+        self.key = entry.data.get("access_key")
+        self.identity = entry.unique_id
+        self.cancel_expiry = None
 
     async def _async_update_data(self):
-        data = await self.hass.async_add_executor_job(
-            read_cache, self.hass.config.path("harv-synthetic.json")
-        )
+        try:
+            data = await read_snapshot(self.port, self.key, self.identity)
+        except SnapshotError as error:
+            self.cancel_timer()
+            _LOGGER.warning("event=%s synthetic=true", error)
+            raise UpdateFailed("Synthetic snapshot unavailable") from None
         self.cancel_timer()
-        delay = data["time"] / 1000 + 900.001 - time()
-        self.cancel_expiry = async_call_later(self.hass, max(0, delay), self.expire)
+        self.schedule_expiry(data["observedAtMs"])
         if not self.last_update_success:
             _LOGGER.info("event=recovery synthetic=true")
         _LOGGER.debug("event=cache_read synthetic=true")
         return data
 
     @callback
+    def schedule_expiry(self, observed):
+        delay = (observed + FRESHNESS_MS + 1) / 1000 - time()
+        self.cancel_expiry = async_call_later(self.hass, max(0, delay), self.expire)
+
+    @callback
     def expire(self, _now):
         self.cancel_expiry = None
+        observed = self.data["observedAtMs"]
+        if time() * 1000 - observed <= FRESHNESS_MS:
+            self.schedule_expiry(observed)
+            return
         _LOGGER.warning("event=stale_fault synthetic=true")
         self.async_set_update_error(UpdateFailed("Synthetic observation expired"))
 
@@ -73,9 +66,17 @@ class HarvCoordinator(DataUpdateCoordinator):
             self.cancel_expiry = None
 
 
+async def async_migrate_entry(hass, entry):
+    """A v1 fixture has no authenticated binding to migrate."""
+    _LOGGER.warning("event=legacy_fixture_requires_setup synthetic=true")
+    return False
+
+
 async def async_setup_entry(hass, entry):
     _LOGGER.info("event=startup synthetic=true")
-    coordinator = HarvCoordinator(hass)
+    if not entry.unique_id or not SCOPE.fullmatch(entry.unique_id):
+        raise ConfigEntryError("Synthetic snapshot scope is missing")
+    coordinator = HarvCoordinator(hass, entry)
     entry.async_on_unload(coordinator.cancel_timer)
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
