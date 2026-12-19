@@ -20,6 +20,12 @@ const flow = quantity('US gallons per minute')
 const temperature = quantity('Degrees Fahrenheit')
 const percent = { ...quantity('Percent'), minimum: 0, maximum: 100 }
 const count = { type: ['integer', 'null'], minimum: 0 }
+const observedHour = nullable(record({ hour: { type: 'integer', minimum: 0, maximum: 23 }, matches: count }))
+const learned = nullable(record({
+  time_zone: { const: 'America/Los_Angeles' }, covered_days: count, covered_peaks: count,
+  refill_window: observedHour, daily_trough: observedHour,
+  peak_coast: nullable(record({ start_hour: { const: 16 }, end_hour: { const: 21 }, matches: count })),
+}))
 const answer = {
   availability: { type: 'string', enum: ['available', 'unavailable'],
     description: 'Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason.' },
@@ -117,7 +123,7 @@ const payloads = {
     events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
       samples: count, partial: flag, classification: text })),
   },
-  schedule_read: { ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule },
+  schedule_read: { learned, ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
     failure, pump_status: pumpStatus,
