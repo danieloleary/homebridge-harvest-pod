@@ -15,7 +15,7 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 6. **energy_report** returns `availability: unavailable` with reason `vendor_report_contract_uncaptured`. The Harvest Home App shows the report under Data.
 7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage. Intervals averaging over 30 kW exceed the supported heating power range.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read** returns `availability: partial` with a rate selector and `unavailable` without one. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
+9. **schedule_read** returns `availability: partial` with a rate selector or recurring observations and `unavailable` without either. With fresh data, `learned` can show the first observed refill hour, daily low hour and pump-off tank drawdown during the 4–9 pm Pacific comparison window. Each requires at least three matches and a majority of covered days or peaks in the past week. Missing patterns stay null. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
 Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`

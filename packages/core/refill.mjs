@@ -6,7 +6,7 @@ import { agedReading, tankCharging } from './model.mjs'
 // step cannot set the refill rate.
 const MIN_RUN_MS = 10 * MINUTE_MS
 
-export function measureCharging(rows, since) {
+export function measureCharging(rows, since, onRun) {
   let first = null
   let last = null
   let elapsed = 0
@@ -24,6 +24,7 @@ export function measureCharging(rows, since) {
       elapsed += duration
       gain += gallons
       episodes++
+      onRun?.(first, last)
     }
     first = null
   }
