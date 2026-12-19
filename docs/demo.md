@@ -52,6 +52,13 @@ This open release starts with one user. You can install Harv locally without an 
     <div><strong id="showers"></strong> Showers</div>
   </div>
   <p id="sentence" aria-live="polite" aria-atomic="true"></p>
+  <h3>What Harv learned</h3>
+  <div class="instrument-label">Synthetic logger · 3 days · Pacific time</div>
+  <p><strong>Morning refill</strong> · 7–8 am<br>
+  The tank reached its daily low and started refilling in this hour all three mornings.</p>
+  <p><strong>Peak coast</strong> · 4–9 pm<br>
+  All three evenings, the tank drew down while the heat pump stayed off.</p>
+  <p>These observations stay fixed as you move the slider. The programmed schedule and reserve are unknown.</p>
   <noscript>Enable JavaScript to adjust the synthetic charge.</noscript>
 </div>
 <script src="assets/demo.js" defer></script>

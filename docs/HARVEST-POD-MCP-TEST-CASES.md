@@ -68,7 +68,7 @@ and inputs can differ from today's contracts.
 6. **energy_report** ("Show me the Pod's energy report") — NOT YET. No supported local read for these reports has been verified.
 7. **cost_truth** ("What did heating cost in November?") — VALIDATED. The analysis priced heating at draw times using meter intervals joined to runtime history.
 8. **flow_events** ("When did we use hot water today?") — VALIDATED. The logger supported event extraction with observed intervals, flow, and estimated draw volume.
-9. **schedule_read** ("What schedule is it on?") — PARTIAL. Only the rate selector and firmware have supporting evidence. Intervals and schedule reserve remain unknown.
+9. **schedule_read** ("What schedule is it on?") — PARTIAL. Recurring tank patterns are observations. The rate selector and firmware may be available separately. Intervals and schedule reserve remain unknown.
 10. **system_health** ("Is everything ok?") — VALIDATED. Source freshness, reachability, and a firmware change were observable.
 
 ## Understand

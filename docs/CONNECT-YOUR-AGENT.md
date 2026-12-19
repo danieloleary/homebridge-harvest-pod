@@ -109,8 +109,8 @@ tool answers to the model provider. Keep real household data out of this test.
 1. Record the app and plugin versions and confirm the connection in that app.
    Inspect the actual tool call for the hot water question above. Compare
    charge, equivalent volume, source and age with the fixture.
-2. Ask “What schedule is it on?” Check that `schedule_read` gives at most
-   the rate selector and firmware. Reject invented intervals or reserve.
+2. Ask “What schedule is it on?” Check that `schedule_read` separates
+   observed patterns from the rate selector and firmware. Reject invented intervals or reserve.
 3. Hold the fixture clock at the same observation for over 15 minutes.
    Repeat the first question. Expect a stale warning and no current readiness.
    Restore a newer observation and confirm recovery. Ask for a setpoint

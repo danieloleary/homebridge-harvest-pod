@@ -348,3 +348,48 @@ test('synthetic logger-only display bounds do not create a gallon budget', async
     assert.equal((await ask('time_to_full')).minutes_to_full, null)
   }
 })
+
+test('schedule_read learns Pacific hours across spring forward and expires with the source', async t => {
+  // Three synthetic local days, March 7–9. The middle day has 23 hours.
+  const midnight = Date.UTC(2026, 2, 7, 8)
+  const rows = [0, 24, 47].flatMap((offset, index) => simulate({
+    start: midnight + offset * 3600000, gallons: 120,
+    phases: [
+      { intervals: (index === 1 ? 6 : 7) * 12, lossPerHour: 2 },
+      { intervals: 12, power: 1200, chargePerHour: 60 },
+      { intervals: 16 * 12, lossPerHour: 2 },
+    ],
+  }).slice(0, -1))
+  const end = midnight + 71 * 3600000
+  rows.push(sample(end, 130))
+  let now = end
+  const { ask } = await replay(t, rows, { now: () => now })
+  const result = await ask('schedule_read')
+  assert.partialDeepStrictEqual(result, {
+    source: 'logger-db', availability: 'partial', ratePlan: null, intervals: null, reserve: null,
+    learned: { time_zone: 'America/Los_Angeles', covered_days: 3, covered_peaks: 3,
+      refill_window: { hour: 7, matches: 3 }, daily_trough: { hour: 7, matches: 3 },
+      peak_coast: { start_hour: 16, end_hour: 21, matches: 3 } },
+  })
+  assert.match(result.sentence, /first refill.*7 am.*low point.*coasted.*Pacific.*can't read/)
+  now += 16 * 60000
+  assert.partialDeepStrictEqual(await ask('schedule_read'), { status: 'stale', learned: null, availability: 'unavailable' })
+})
+
+test('schedule_read learns coast independently and rejects gaps, unknown power and sparse evidence', async t => {
+  const peaks = [0, 1, 2].flatMap(day => simulate({
+    start: coastStart + day * 86400000, gallons: 170,
+    phases: [{ intervals: 72, lossPerHour: 2 }],
+  }))
+  const query = async rows => (await replay(t, rows)).ask('schedule_read')
+  assert.partialDeepStrictEqual(await query(peaks), {
+    availability: 'partial', learned: { covered_days: 0, covered_peaks: 3,
+      refill_window: null, daily_trough: null, peak_coast: { matches: 3 } },
+  })
+  for (const rows of [
+    peaks.slice(73), peaks.filter((_, i) => i !== 20),
+    ...[null, 1200].map(power => peaks.map((row, i) => i === 20 ? { ...row, power } : row)),
+  ]) {
+    assert.partialDeepStrictEqual(await query(rows), { learned: null, availability: 'unavailable' })
+  }
+})
