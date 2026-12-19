@@ -3,9 +3,22 @@
     "step": {
       "user": {
         "title": "Harv (synthetic sandbox)",
-        "description": "Load synthetic readings from harv-synthetic.json in this disposable test environment. Never use these values for household statistics."
+        "description": "Connect to the disposable loopback Harv snapshot server. Use its synthetic read key. Never use these readings for household statistics.",
+        "data": {
+          "port": "Loopback port",
+          "access_key": "Synthetic read key"
+        }
       }
     },
-    "abort": {"already_configured": "The synthetic Harv device is already configured."}
+    "error": {
+      "invalid_config": "Enter a valid fixture port and read key.",
+      "auth_denied": "The synthetic read key was denied.",
+      "cache_unavailable": "The synthetic snapshot server is unavailable.",
+      "invalid_snapshot": "The synthetic snapshot format is unsupported.",
+      "snapshot_unavailable": "Wait for a fresh synthetic observation."
+    },
+    "abort": {
+      "already_configured": "This synthetic Harv device is already configured."
+    }
   }
 }
