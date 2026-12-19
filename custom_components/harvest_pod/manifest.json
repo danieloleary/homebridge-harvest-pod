@@ -1,0 +1,11 @@
+{
+  "domain": "harvest_pod",
+  "name": "Harv (synthetic sandbox)",
+  "codeowners": ["@danieloleary"],
+  "config_flow": true,
+  "documentation": "https://github.com/danieloleary/homebridge-harvest-pod",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.0.0.dev0"
+}
