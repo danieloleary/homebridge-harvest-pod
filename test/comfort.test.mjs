@@ -43,6 +43,10 @@ test('ledger learns recurring observed times and shares the same partial answer 
   assert.match(ledger.sentence, /I can't establish the cost or room comfort/)
   const schedule = await ask('schedule_read')
   assert.partialDeepStrictEqual(schedule, { availability: 'partial', ratePlan: null, intervals: null, reserve: null })
+  assert.partialDeepStrictEqual(schedule.learned, {
+    covered_days: 3, covered_peaks: 3, refill_window: { hour: 6, matches: 3 },
+    daily_trough: null, peak_coast: { matches: 3 },
+  })
   assert.deepEqual(schedule.learned_schedule, ledger.learned_schedule)
   assert.match(schedule.sentence, /refill window around 6 am–9 am Pacific/)
   assert.match(schedule.sentence, /peak coast around 4 pm–9 pm Pacific/)
@@ -64,7 +68,9 @@ test('ledger learns recurring observed times and shares the same partial answer 
     vacation_hold: null, learned_schedule: { complete_days: 0, refill_window: null, trough: null, peak_coast: null },
   })
   assert.match(stale.sentence, /^My last Pod reading is 16 minutes old, so it's stale/)
-  assert.equal((await ask('schedule_read')).availability, 'unavailable')
+  const staleSchedule = await ask('schedule_read')
+  assert.partialDeepStrictEqual(staleSchedule, { availability: 'unavailable', learned: null })
+  assert.deepEqual(staleSchedule.learned_schedule, stale.learned_schedule)
   write({ time: clock, gallons: 70, charge: 32, power: 0 })
   await state.refresh()
   assert.equal((await ask('comfort_ledger')).coast_tonight.lasts_to_next_charge, false)
