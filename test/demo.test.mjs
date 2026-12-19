@@ -44,4 +44,11 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
     else if (pct <= 41) assert.ok(message.includes(showers + ' shower') && message.includes('no full shared bath'))
     else assert.ok(message.includes(baths + ' shared bath') && message.includes(' or ' + showers + ' showers'))
   }
+  for (const bad of ['-1', '101', '10000', 'NaN', 'Infinity', '', ' ', undefined]) {
+    nodes.charge.value = bad
+    update()
+    assert.equal(nodes.liquid.style.height, '0%')
+    for (const id of ['pct', 'gal', 'left', 'baths', 'showers']) assert.equal(nodes[id].textContent, '—')
+    assert.match(nodes.sentence.textContent, /unavailable/)
+  }
 })

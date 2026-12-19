@@ -13,7 +13,7 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 4. **house_calls**: thermostat demand and observed equipment response.
 5. **last_night_recovery**: room temperatures compared with morning targets from a paired export.
 6. **energy_report** returns `availability: unavailable` with reason `vendor_report_contract_uncaptured`. The Harvest Home App shows the report under Data.
-7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage.
+7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage. Intervals averaging over 30 kW exceed the supported heating power range.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
 9. **schedule_read** returns `availability: partial` with a rate selector and `unavailable` without one. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
@@ -55,7 +55,10 @@ The Ask section also includes five tools for the owner's hot water questions.
 - **showers_available** estimates full showers and shared baths as alternative
   uses of the same gallons above reserve. Each shared bath counts as one
   fill. The defaults are 30 equivalent gallons per shared bath (`galPerBath`)
-  and 10 per shower (`galPerShower`). Use
+  and 10 per shower (`galPerShower`). Harv supports 1–2,000 equivalent gallons
+  per use and a reserve override of 0–2,000 gallons. An invalid override
+  prevents a budget estimate. An invalid draw size withholds the affected
+  count and plans that depend on it. Use
   `baths_available` for the single bath count and `showers_after_one_bath`
   for a mixed budget. The latter is unavailable when a full bath will not fit.
   `/state.json` carries both counts and `/sentence?question=showers_available`
@@ -95,7 +98,9 @@ The Ask section also includes five tools for the owner's hot water questions.
   charging runs lasting at least ten minutes, with gaps under 7.5 minutes.
   Each sample needs a running heat pump, no draw, no heat call and no
   heat delivery. When idle it gives the assumed EV2-A window above and
-  the charging time alone. Missing evidence or a reading over 15 minutes
+  the charging time alone. Harv withholds estimates beyond seven days
+  or at rates above twice the nominal tank capacity per hour.
+  Missing evidence or a reading over 15 minutes
   old withholds the estimate. Also available in `/state.json` and at
   `/sentence?question=time_to_full`.
 The current-reading tools share the source observation time, age, and

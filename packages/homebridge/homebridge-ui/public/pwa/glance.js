@@ -34,10 +34,15 @@
     }
   }
 
+  const whole = (number, max) => Number.isSafeInteger(number) && number >= 0 && number <= max
+
   function ageMs() {
-    if (!reading || !Number.isFinite(Date.parse(reading.observedAt))) return null
-    return Math.max(0, Date.now() - Date.parse(reading.observedAt),
-      reading.ageSeconds * 1000 + Math.max(0, Date.now() - reading.receivedAt))
+    if (typeof reading?.observedAt !== 'string' || !whole(reading.ageSeconds, 8.64e12) ||
+        !whole(reading.receivedAt, 8.64e15)) return null
+    const observed = Date.parse(reading.observedAt)
+    const now = Date.now()
+    if (!(observed > 0) || observed > now + 15000 || new Date(observed).toISOString() !== reading.observedAt) return null
+    return Math.max(now - observed, reading.ageSeconds * 1000 + Math.max(0, now - reading.receivedAt))
   }
 
   function ageWords(age) {
@@ -60,8 +65,9 @@
 
     const age = ageMs()
     let status = reading?.status ?? 'unavailable'
-    if (age !== null && age >= expiresAfter) status = 'dead'
-    else if (status === 'fresh' && (!connected || age === null || age > staleAfter)) status = 'stale'
+    if (age === null) status = 'unavailable'
+    else if (age >= expiresAfter) status = 'dead'
+    else if (status === 'fresh' && (!connected || age > staleAfter)) status = 'stale'
     const fresh = status === 'fresh'
     const measured = fresh || status === 'stale'
     const percent = measured && Number.isFinite(reading?.percent)
@@ -75,16 +81,16 @@
     byId('instruments').dataset.status = status
     byId('instruments').dataset.charging = String(fresh && reading.charging === true)
     text('percent', value(percent))
-    text('gallons', measured && Number.isFinite(reading?.gallons) ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
+    text('gallons', measured && Number.isFinite(reading.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
     byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'
     byId('arc').setAttribute('stroke-dasharray', (percent ?? 0) + ' 100')
 
-    text('baths', value(fresh ? reading.baths : null))
-    text('showers', value(fresh ? reading.showers : null))
+    text('baths', fresh && whole(reading.baths, 2000) ? reading.baths : '—')
+    text('showers', fresh && whole(reading.showers, 2000) ? reading.showers : '—')
     text('capacity-note', fresh && reading.confidence === 'low'
       ? (age >= interval ? 'I may have missed some use.' : 'I’m assuming the reserve.')
       : '')
-    const minutes = fresh ? reading.refillMinutes : null
+    const minutes = fresh && whole(reading.refillMinutes, 7 * 24 * 60) ? reading.refillMinutes : null
     text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Full' : 'About ' + minutes + ' min' : '—')
     text('refill-detail', Number.isFinite(minutes) && minutes > 0
       ? (reading.charging ? 'Charging now' : 'Once charging starts') : '')

@@ -160,7 +160,8 @@ timestamp. Both are 110 °F equivalent gallons. The
 With disagreement both equivalent gallons and percent are withheld, and
 independent measurements remain eligible. The logger's percentage is a
 display value and may use a different capacity than the plugin's assumption.
-At or above nominal capacity the gauge reads 100%. Below full, the plugin
+An empty tank reads 0%. At or above nominal capacity the gauge reads 100%.
+Between those endpoints, the plugin
 bounds a reported percentage to 0–100 or rounds the calculated percentage
 if no percentage was supplied. A percentage alone never supplies gallons.
 

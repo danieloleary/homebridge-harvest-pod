@@ -19,6 +19,11 @@ export function familyPlan(name, args, capacity, meta) {
     gal_per_shower, gal_per_shared_bath } = capacity
   const guests = name === 'guests_tonight'
   const { showers, baths = 0, extraGallons = 0 } = args
+  if (guests && (gal_per_shower === null || (baths > 0 && gal_per_shared_bath === null))) {
+    return { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, showers, baths,
+      extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath, planned_gal: null, enough_for_plan: null,
+      availability: 'unavailable', sentence: "I need valid gallon estimates for the planned showers and baths." }
+  }
   const planned_gal = guests
     ? budgetValue(showers * gal_per_shower + baths * gal_per_shared_bath + extraGallons)
     : args.hotGallons
@@ -35,7 +40,7 @@ export function familyPlan(name, args, capacity, meta) {
     soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, planned_gal, enough_for_plan,
     ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
     availability: enough_for_plan === null ? 'unavailable' : 'available',
-    sentence: enough_for_plan === null
+    sentence: reserve_gal === null ? "I need a valid reserve to check that plan." : enough_for_plan === null
       ? agedReading(meta, 'tank reading') ?? "I need a fresh tank reading in gallons to check that plan."
       : `${verdict} for ${plan} right now. ${estimate}${caution}`,
   }

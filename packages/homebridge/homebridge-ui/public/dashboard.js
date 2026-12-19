@@ -88,8 +88,11 @@
     }
   }
 
+  const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max
+  const whole = (value, max) => Number.isSafeInteger(value) && value >= 0 && value <= max
+
   function ageWords(seconds) {
-    if (seconds === null || seconds === undefined) return 'age unavailable'
+    if (!whole(seconds, 8.64e12)) return 'age unavailable'
     if (seconds < 60) return 'less than a minute ago'
     const minutes = Math.floor(seconds / 60)
     if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
@@ -125,7 +128,8 @@
     setText(byId('last-good'), meta?.observedAt ?? absent)
     setText(byId('elapsed'), ageWords(meta?.ageSeconds))
     const sum = key => recentQuality.reduce((total, sample) => total + sample[key], 0)
-    const count = recentQuality.length
+    const count = Array.isArray(recentQuality) && recentQuality.every(sample =>
+      whole(sample?.total, 1000) && whole(sample.available, sample.total)) ? recentQuality.length : 0
     setText(byId('quality'), count ? `${sum('available')} of ${sum('total')} available across ${count} ${count === 1 ? 'reading' : 'readings'} at sampling` : absent)
     setText(byId('next-action'), reading ? nextAction(reading, logger) : '')
   }
@@ -159,6 +163,18 @@
   })
 
   function render(reading, { preview = false, unavailable = 'Waiting for an observation' } = {}) {
+    // Older snapshots can claim freshness after their source age has expired.
+    // Suppress their current-tense summary along with the estimates.
+    const clock = reading?.meta
+    if (clock?.status === 'fresh' || clock?.status === 'stale') {
+      const seconds = clock.ageSeconds
+      const band = !whole(seconds, 8.64e12) ? 'unavailable' : seconds >= 3600 ? 'dead'
+        : seconds > 900 ? 'stale' : clock.status
+      if (band !== clock.status) {
+        reading = { ...reading, meta: { ...clock, status: band }, siri: null,
+          observation: band === 'stale' ? reading.observation : null }
+      }
+    }
     const { observation, meta, siri } = reading ?? {}
     const status = meta?.status ?? 'unavailable'
     gauge.dataset.status = rows.dataset.status = status === 'dead' ? 'unavailable' : status
@@ -171,9 +187,9 @@
     const refill = reading?.answers?.time_to_full
     const minutes = refill?.minutes_to_full
     const baths = reading?.answers?.showers_available?.baths_available
-    setText(byId('refill'), !fresh || !Number.isFinite(minutes) ? absent
+    setText(byId('refill'), !fresh || !whole(minutes, 7 * 24 * 60) ? absent
       : minutes === 0 ? 'Already full' : `≈ ${minutes} min${refill.charging ? '' : ' once charging'}`)
-    setText(byId('baths'), fresh && Number.isFinite(baths) ? `≈ ${baths}` : absent)
+    setText(byId('baths'), fresh && whole(baths, 2000) ? `≈ ${baths}` : absent)
     const percent = ThermalBattery?.percent
     const gallons = ThermalBattery?.equivalentGallons
     const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
@@ -191,16 +207,16 @@
       const factor = metric ? 3.785411784 : 1
       const volume = metric ? 'L' : 'gal'
       const reference = metric ? '43.33 °C' : '110 °F'
-      setText(byId('gallons'), Number.isFinite(gallons)
+      setText(byId('gallons'), inRange(gallons, 0, 2000)
         ? `${Math.round(gallons * factor)} ${volume} ${fresh ? 'left' : 'at last read'} · ${reference} equivalent`
         : metric ? 'Equivalent liters unavailable' : 'Equivalent gallons unavailable')
-      const temperature = (f) => !Number.isFinite(f) ? absent
+      const temperature = (f) => !inRange(f, -40, 250) ? absent
         : metric ? `${((f - 32) * 5 / 9).toFixed(2)} °C` : `${f} °F`
       const flow = WaterFlow?.gallonsPerMinute
       const values = {
         TankTemp: temperature(TankTemp?.fahrenheit),
         HotWaterTemp: temperature(HotWaterTemp?.fahrenheit),
-        WaterFlow: Number.isFinite(flow) ? `${(flow * factor).toFixed(2)} ${metric ? 'L/min' : 'gpm'}` : absent,
+        WaterFlow: inRange(flow, 0, 64) ? `${(flow * factor).toFixed(2)} ${metric ? 'L/min' : 'gpm'}` : absent,
       }
       for (const [key, value] of Object.entries(values)) {
         if (activeRows.has(key)) setText(activeRows.get(key).value, value)
@@ -217,7 +233,7 @@
     for (const [key, { row, value, wattage }] of activeRows) {
       if (key in display) setText(value, display[key] ?? absent)
       if (wattage) {
-        const hasWatts = pumpRunning && Number.isFinite(HeatPump?.watts)
+        const hasWatts = pumpRunning && inRange(HeatPump?.watts, 0, 30000)
         setText(wattage, hasWatts ? ` ${Math.round(HeatPump.watts)} W` : '')
         wattage.hidden = !hasWatts
       }
@@ -342,14 +358,17 @@
       byId('native-fields').hidden = !native
       byId('logger-fields').hidden = native
       for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
-        input.setCustomValidity(input.valueAsNumber === 0 ? 'Enter an amount greater than zero.' : '')
+        input.setCustomValidity(input.value && !inRange(input.valueAsNumber, 1, 2000) ? 'Enter 1 to 2,000 gallons.' : '')
       }
       const warns = form.elements.pollIntervalSeconds.valueAsNumber >= freshnessMs / 1000
       setText(byId('poll-warning'), warns
         ? 'This interval is unsuitable for continuous HomeKit availability. HomeKit can show No Response until a fresh reading arrives.'
         : '')
       const data = values()
-      byId('siri-url').textContent = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/tank.json`
+      const base = `http://${data.listenerAddress || '127.0.0.1'}:${data.listenerPort ?? 8932}/`
+      for (const [id, path] of Object.entries({ dashboard: '', glance: 'pwa/', mcp: 'mcp', siri: 'tank.json' })) {
+        setText(byId(id + '-url'), form.elements.listenerPort.validity.valid ? base + path : absent)
+      }
     }
     const step = (id, state, message) => {
       const target = byId(id + '-state')
@@ -579,15 +598,19 @@
     byId('access-form').addEventListener('submit', async (event) => {
       event.preventDefault()
       const input = byId('access-key')
-      appKey = input.value
+      appKey = input.value.trim()
       input.value = ''
+      if (!appKey) {
+        setText(age, 'Enter the owner key from Harvest Pod settings.')
+        return
+      }
       try {
         await refresh()
         byId('unlock').hidden = true
         byId('siri').hidden = false
       } catch (error) {
         appKey = undefined
-        byId('age').textContent = error.message === '401' ? 'Check the local access key in Harvest Pod settings.'
+        byId('age').textContent = ['401', '403'].includes(error.message) ? 'Enter the owner key from Harvest Pod settings.'
           : 'I couldn’t reach the bridge. Check the local listener in Homebridge.'
       }
     })
