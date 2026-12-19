@@ -19,7 +19,7 @@ faq:
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
-Harvest Pod for Homebridge v1.6.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.6.3 · 21 read-only MCP tools
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -52,6 +52,16 @@ This open release starts with one user. You can install Harv locally without an 
     <div><strong id="showers"></strong> Showers</div>
   </div>
   <p id="sentence" aria-live="polite" aria-atomic="true"></p>
+  <section aria-labelledby="demo-ledger-title">
+    <h2 id="demo-ledger-title">Comfort ledger</h2>
+    <p class="instrument-label">Synthetic history · 6 pm Pacific</p>
+    <dl class="demo-ledger">
+      <div><dt>Coast tonight</dt><dd id="coast"></dd></div>
+      <div><dt>Warmth bought this morning</dt><dd>About 3.01 kWh used by the heat pump across 720 of 720 morning minutes. Cost and room comfort are unknown.</dd></div>
+      <div><dt>Vacation hold</dt><dd>Unavailable. I can't read a vacation setting. Synthetic pump resting and no heat call.</dd></div>
+      <div><dt>Learned schedule</dt><dd>Refill window 6–9 am · trough around 5 am · peak coast 4–9 pm Pacific. Three synthetic days. Programmed intervals and reserve are unavailable.</dd></div>
+    </dl>
+  </section>
   <noscript>Enable JavaScript to adjust the synthetic charge.</noscript>
 </div>
 <script src="assets/demo.js" defer></script>
@@ -59,7 +69,7 @@ This open release starts with one user. You can install Harv locally without an 
 <p id="demo-assumptions">This example uses a 60-gallon reserve, 30 gallons per shared bath, 10 per
 shower, and 218.96 equivalent gallons at full charge. The slider calculates
 locally. In this synthetic example, 100% leaves 158.96 gallons above reserve, enough for five
-shared baths <strong>or</strong> fifteen showers under these assumptions. Actual draws vary. A Pod can report more equivalent gallons than nominal capacity. Harv keeps the gauge at 100% and counts all gallons above reserve.</p>
+shared baths <strong>or</strong> fifteen showers under these assumptions. Actual draws vary. The comfort ledger uses an illustrative three-day logger pattern and a remaining evening draw estimate of 20 gallons. Home heating and tank losses are excluded from the evening estimate. A Pod can report more equivalent gallons than nominal capacity. Harv keeps the gauge at 100% and counts all gallons above reserve.</p>
 
 [Slider calculations](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/assets/demo.js) · [Read-only tools](HARVEST-POD-MCP-CATALOG.md)
 

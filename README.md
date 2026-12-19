@@ -6,7 +6,7 @@
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
-Harvest Pod for Homebridge v1.6.3 · 20 read-only MCP tools
+Harvest Pod for Homebridge v1.6.3 · 21 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 

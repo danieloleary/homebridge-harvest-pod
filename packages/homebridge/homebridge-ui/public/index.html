@@ -44,6 +44,15 @@
   <button class="text-button" id="units" type="button">Show °C and liters</button>
   <dl class="instruments" id="instruments" aria-label="Tank readings"></dl>
 
+  <section class="material" id="comfort" aria-labelledby="comfort-title" hidden>
+    <h2 id="comfort-title">Comfort ledger</h2>
+    <dl class="diagnostics">
+      <div><dt>Coast tonight</dt><dd id="comfort-coast"></dd></div>
+      <div><dt>Warmth bought this morning</dt><dd id="comfort-morning"></dd></div>
+      <div><dt>Vacation hold</dt><dd id="comfort-vacation"></dd></div>
+      <div><dt>Learned schedule</dt><dd id="comfort-schedule"></dd></div>
+    </dl>
+  </section>
   <section class="material" id="health" hidden>
     <h2>Reading health</h2>
     <dl class="diagnostics">

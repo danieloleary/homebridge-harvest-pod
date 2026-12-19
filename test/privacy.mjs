@@ -138,8 +138,8 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
   t.after(() => client.close())
   await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
   const catalog = readFileSync(join(repo, 'docs/HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expectedNames = [...catalog.matchAll(/^\| ".*" \| (\w+) \|$/gm)].slice(0, 20).map(([, name]) => name)
-  assert.equal(expectedNames.length, 20)
+  const expectedNames = [...catalog.matchAll(/^\| ".*" \| (\w+) \|$/gm)].slice(0, 21).map(([, name]) => name)
+  assert.equal(expectedNames.length, 21)
   assert.deepEqual((await client.listTools()).tools.map(({ name }) => name), expectedNames)
   for (const name of ['tank_state', 'schedule_read']) {
     const result = await client.callTool({ name, arguments: {} })

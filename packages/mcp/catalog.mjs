@@ -42,7 +42,7 @@ export const toolEntries = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract observed hot water draws, likely showers and baths, and sample-based volume and duration estimates.',
     ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range, ['from', 'to']),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector when available, with schedule, reserve and firmware capability status.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, recurring observed refill window, trough and peak coast when available, with schedule and reserve capability status.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness.',
     ['Is everything ok with the system?']),
@@ -70,6 +70,8 @@ export const toolEntries = [
     ['Can I run a wash with this much hot water?'], ['ThermalBattery'], {
       hotGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Owner estimate in 110 °F equivalent US gallons.' },
     }, ['hotGallons']),
+  makeTool('comfort_ledger', 'Comfort ledger', 'Summarize morning heat pump energy, evening hot water outlook, learned daily patterns and vacation hold availability.',
+    ['What warmth did we buy this morning?', 'Can we coast tonight?', 'Are we on vacation hold?', 'Give me the comfort ledger.'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
   makeTool('leak_watch', 'Unexpected hot water flow', 'Check sampled positive flow once over a past interval. Cannot diagnose leaks.',
     ['Did hot water keep flowing while we were out?'], ['WaterFlow'], range, ['from', 'to']),
 ]
