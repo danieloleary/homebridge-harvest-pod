@@ -1,0 +1,67 @@
+{
+  "manifestVersion": "1",
+  "status": "staged",
+  "id": "harv",
+  "name": "Harv",
+  "description": "Ask Harv about your Thermal Battery, hot water and observed equipment. Synthetic demo, read-only.",
+  "mode": "synthetic",
+  "icon": "harv.png",
+  "allowedOrigins": ["https://harv-demo.example.invalid"],
+  "endpoint": "https://harv-demo.example.invalid/v1/tools/call",
+  "method": "POST",
+  "contentType": "application/json",
+  "authentication": {
+    "type": "bearer",
+    "source": "vault-surrogate",
+    "surrogate": "harv_connector_bearer",
+    "binding": "per-installation",
+    "resolvedBy": "trusted-transport"
+  },
+  "helper": {
+    "script": "helper.mjs",
+    "entrypoint": "createHelper",
+    "runtime": "Node.js 24",
+    "dependencies": {
+      "ajv": "8.20.0",
+      "ajv-formats": "3.0.1"
+    }
+  },
+  "limits": {
+    "timeoutMs": 3000,
+    "maxRequestBytes": 65536,
+    "maxResponseBytes": 65536,
+    "followRedirects": false
+  },
+  "schemas": {
+    "tools": "schemas/tools.json",
+    "request": "schemas/request.json",
+    "response": "schemas/response.json"
+  },
+  "tools": [
+    "tank_state",
+    "hot_water_now",
+    "heat_pump_state",
+    "house_calls",
+    "last_night_recovery",
+    "energy_report",
+    "cost_truth",
+    "flow_events",
+    "schedule_read",
+    "system_health",
+    "showers_available",
+    "shower_in_progress",
+    "hot_water_running",
+    "will_it_last",
+    "time_to_full",
+    "yesterday_summary",
+    "week_summary",
+    "guests_tonight",
+    "laundry_ok",
+    "comfort_ledger",
+    "leak_watch"
+  ],
+  "readOnly": true,
+  "demo": "demo.mjs",
+  "documentation": "README.md",
+  "security": "SECURITY.md"
+}
