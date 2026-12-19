@@ -36,12 +36,13 @@ export async function privateEvidence(path) {
   }
 }
 
+const roomTemperature = value => Number.isFinite(value) && value >= -100 && value <= 160
+
 export function recoveryReport(evidence, date, now) {
   const rows = Array.isArray(evidence?.recovery) ? evidence.recovery.filter((row) =>
     typeof row?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.date) && calendarDate(row.date) &&
     typeof row.room === 'string' && row.room.trim().length > 0 && row.room.length <= 100 &&
-    Number.isFinite(row.actualF) && Number.isFinite(row.targetF) && safeAmount(row.actualF) && safeAmount(row.targetF) &&
-    safeAmount(row.actualF - row.targetF) &&
+    roomTemperature(row.actualF) && roomTemperature(row.targetF) &&
     Number.isFinite(timestampMillis(row.observedAt)) &&
     Date.parse(row.observedAt) <= now) : []
   const morning = date ?? rows.map((row) => row.date).sort().at(-1)
@@ -81,6 +82,10 @@ export function costReport(evidence, from, to) {
       throw new PodError('overlapping_intervals', 'The paired export has overlapping heating intervals.')
     }
     through = row.finish
+    // Apply the same residential 30 kW limit as instantaneous pump telemetry.
+    if (row.kwh > 30 * (row.finish - row.begin) / 3600000) {
+      throw new PodError('invalid_evidence_amount', 'Heating energy exceeds the supported power range.')
+    }
     const amount = row.ratePerKwh * row.kwh
     const bucket = buckets.get(row.window) ?? { window: row.window, kwh: 0, cost: 0 }
     bucket.kwh += row.kwh

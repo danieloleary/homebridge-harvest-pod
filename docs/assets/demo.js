@@ -7,7 +7,13 @@
   const charge = byId('charge')
 
   function renderCharge() {
-    const percent = Number(charge.value)
+    const percent = typeof charge.value === 'string' && charge.value.trim() ? Number(charge.value) : NaN
+    if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
+      byId('liquid').style.height = '0%'
+      for (const id of ['pct', 'gal', 'left', 'baths', 'showers']) byId(id).textContent = '—'
+      byId('sentence').textContent = 'Charge unavailable.'
+      return
+    }
     const gallons = fullGallons * percent / 100
     // Both counts spend the same budget. Round down only for whole uses.
     const availableGallons = Math.max(0, gallons - reserveGallons)

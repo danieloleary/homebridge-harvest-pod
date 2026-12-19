@@ -508,3 +508,79 @@ test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all 
   assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '100%')
   assert.match(await page.locator('#gallons').textContent(), /^260 gal left/)
 })
+
+test('synthetic malformed dashboard instruments stay unavailable in both unit systems', async t => {
+  const { path } = loggerFixture(t)
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  await state.refresh()
+  const key = randomBytes(24).toString('hex')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: key }, undefined, { storagePath: scratch(t) })
+  await once(app, 'listening')
+  t.after(() => closeServer(app))
+  const browser = await launchBrowser(t)
+  const { page } = await localPage(t, browser, { width: 1024, height: 900 })
+  await page.route('**/state.json', async route => {
+    const reading = await (await route.fetch()).json()
+    reading.observation.ThermalBattery.equivalentGallons = -4
+    reading.observation.TankTemp.fahrenheit = -500
+    reading.observation.HotWaterTemp.fahrenheit = 10000
+    reading.observation.WaterFlow.gallonsPerMinute = -1
+    reading.observation.HeatPump.watts = -40
+    reading.siri.heat_pump_status = 'running'
+    reading.answers.time_to_full.minutes_to_full = -1
+    reading.answers.showers_available.baths_available = 2.5
+    await route.fulfill({ json: reading })
+  })
+  await page.goto('http://127.0.0.1:' + app.address().port)
+  await connectCompanion(page, key)
+  await page.locator('#unlock').waitFor({ state: 'hidden' })
+  for (const metric of [false, true]) {
+    if (metric) await page.getByText('Show °C and liters').click()
+    assert.match(await page.locator('#gallons').textContent(), /unavailable/)
+    for (const field of ['TankTemp', 'HotWaterTemp', 'WaterFlow']) {
+      assert.equal(await page.locator('[data-field="' + field + '"] dd').textContent(), 'Unavailable')
+    }
+    assert.equal(await page.locator('.wattage').textContent(), '')
+    for (const id of ['refill', 'baths']) assert.equal(await page.locator('#' + id).textContent(), 'Unavailable')
+  }
+})
+
+test('synthetic inconsistent age and malformed live estimates cannot appear current', async t => {
+  const { path } = loggerFixture(t)
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  await state.refresh()
+  const key = randomBytes(24).toString('hex')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: key }, undefined, { storagePath: scratch(t) })
+  await once(app, 'listening')
+  t.after(() => closeServer(app))
+  const base = 'http://127.0.0.1:' + app.address().port
+  const browser = await launchBrowser(t)
+  const { page } = await localPage(t, browser, { width: 768, height: 900 })
+  await page.route('**/state.json', async route => {
+    const reading = await (await route.fetch()).json()
+    reading.meta.ageSeconds = 3600
+    reading.recentQuality = [{ available: -1, total: 0 }]
+    await route.fulfill({ json: reading })
+  })
+  await page.goto(base)
+  await connectCompanion(page, key)
+  await page.locator('#unlock').waitFor({ state: 'hidden' })
+  assert.equal(await page.locator('#charge').textContent(), '—')
+  assert.equal(await page.locator('#quality').textContent(), 'Unavailable')
+  assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
+
+  const payload = { source: 'native', status: 'fresh', ageSeconds: 0, observedAt: new Date().toISOString(),
+    gallons: 10000, percent: '100', baths: -1, showers: 0.1, refillMinutes: 1000000 }
+  await page.route('**/pwa/glance.json', route => route.fulfill({ json: payload }))
+  await page.goto(base + '/pwa/')
+  await page.getByLabel('Household key').fill('hp-tank+' + randomBytes(24).toString('hex'))
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await page.getByText('Fresh', { exact: true }).waitFor()
+  for (const id of ['percent', 'baths', 'showers', 'refill']) assert.equal(await page.locator('#' + id).textContent(), '—')
+  assert.equal(await page.locator('#gallons').textContent(), 'Charge unavailable')
+  Object.assign(payload, { ageSeconds: 'bad', percent: 55, gallons: 120 })
+  await page.reload()
+  await page.getByText('Unavailable', { exact: true }).waitFor()
+  assert.equal(await page.locator('#percent').textContent(), '—')
+  assert.match(await page.locator('#age').textContent(), /age unavailable/)
+})

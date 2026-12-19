@@ -84,7 +84,11 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   if (historyUnavailable) {
     return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
   }
-  if (!measurement) {
+  // Avoid extrapolating beyond the seven-day history window. Reject jumps
+  // faster than two entire nominal tanks per hour, even across a long run.
+  const rate = measurement?.rate
+  const minutes = Number.isFinite(rate) && rate > 0 ? Math.ceil(60 * missing / rate) : null
+  if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > 7 * 24 * 60 || rate > 2 * capacity) {
     return { ...result, reason: 'insufficient_charging_history',
       sentence: "I need more recent charging history to measure my refill rate." }
   }
@@ -92,10 +96,8 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
     return { ...result, reason: 'charging_unknown', sentence: "I don't have enough readings to tell whether I'm charging right now." }
   }
 
-  const { rate, episodes } = measurement
   // Count active charging minutes only. The tariff window cannot tell us
   // when charging will actually start.
-  const minutes = Math.ceil(60 * missing / rate)
   const wait = `about ${duration(minutes * 60)}`
   const speed = `${quantity(rate, 'gallon')} per hour`
   const timing = window.open ? 'already applies' : 'starts at midnight Pacific'
@@ -103,5 +105,5 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
     ? `I'm charging away at an estimated ${speed}. I should be full in ${wait}.`
     : `On the EV2-A plan I'm assuming, the lower rate ${timing}. I should fill up in ${wait} once charging starts at ${speed}.`
   return { ...result, availability: 'available', reason: null, minutes_to_full: minutes,
-    charge_gal_per_hour: rate, charging_episodes: episodes, sentence }
+    charge_gal_per_hour: rate, charging_episodes: measurement.episodes, sentence }
 }

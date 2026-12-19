@@ -60,7 +60,9 @@ export function normalizeObservation(source, fields) {
   const exactPercent = capacity > 0 && gallons !== null ? clampPercent(100 * gallons / capacity) : null
   // Below full, the logger may know a more specific capacity than our default.
   const reported = Number.isFinite(fields.charge) ? clampPercent(fields.charge) : null
-  const displayPercent = exactPercent === 100 ? 100 : reported ?? (exactPercent === null ? null : Math.round(exactPercent))
+  // Every positive capacity gives zero charge for an empty tank.
+  const displayPercent = exactPercent === 0 || exactPercent === 100
+    ? exactPercent : reported ?? (exactPercent === null ? null : Math.round(exactPercent))
   const draw = flowRate(fields.draw)
   const watts = power(fields.watts)
   const circulation = flowRate(fields.circulation)
@@ -155,6 +157,24 @@ export function mapNative(data, properties, firmware) {
   })
 }
 
+// Date.parse normalizes impossible days and 24:00 to the next day.
+export function calendarDate(value) {
+  const time = Date.parse(value + 'T00:00:00Z')
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value
+}
+
+export const isoTimestamp = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
+
+export function timestampMillis(value) {
+  return typeof value === 'string' && isoTimestamp.test(value) && calendarDate(value.slice(0, 10)) ? Date.parse(value) : NaN
+}
+
+// Some logger exports retain sub-millisecond precision. Truncate only
+// fractional seconds, leaving the public MCP timestamp contract unchanged.
+export function loggerTime(value) {
+  return typeof value === 'string' ? timestampMillis(value.replace(/(\.\d{3})\d{1,6}(?=Z|[+-])/, '$1')) : NaN
+}
+
 // The logger already supplies charge and flow in display units. Applying
 // the native tank multiplier or mixing correction here would count it twice.
 export function mapLogger(row) {
@@ -166,7 +186,7 @@ export function mapLogger(row) {
     : logged === null || protocol === null ? 'single'
     : Math.abs(logged - protocol) <= 0.1 + 1e-12 ? 'agree' : 'disagree'
   return normalizeObservation('logger-db', {
-    time: Date.parse(row.timestamp),
+    time: loggerTime(row.timestamp),
     charge: agreement === 'disagree' ? null : row.tank_charge_pct,
     gallons: agreement === 'disagree' ? null : logged ?? protocol,
     tankGallonsAgreement: agreement,
@@ -196,7 +216,8 @@ export function hasTelemetry(observation) {
 // minutes is stale, and 60 minutes or more is dead. A dead sample retains
 // diagnostics only. The state also checks whether the latest read supplied data.
 export function freshness(observation, now = Date.now(), source = observation?.source ?? null) {
-  const ageMs = observation ? now - observation.time : null
+  const ageMs = Number.isSafeInteger(observation?.time) && observation.time > 0 && observation.time < 8.64e15 &&
+    Number.isSafeInteger(now) ? now - observation.time : null
   const status = ageMs === null || ageMs < -CLOCK_SKEW_MS
     ? 'unavailable' : ageMs >= DEAD_MS ? 'dead' : ageMs > FRESHNESS_MS ? 'stale' : 'fresh'
   return {
@@ -244,11 +265,11 @@ const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default
 export function readiness(observation, meta, { plannedGallons, reserveGallons } = {}) {
   const soc = meta.status === 'fresh' ? observation.ThermalBattery.equivalentGallons : null
   const podReserve = observation?.reserveEquivalentGallons
-  const configured = Number.isFinite(reserveGallons) && reserveGallons >= 0
-  const reserve = configured ? reserveGallons : podReserve ?? 60
+  const configured = reserveGallons != null
+  const reserve = configured ? volume(reserveGallons) : podReserve ?? 60
   const source = configured ? 'configured' : podReserve != null ? 'pod_properties' : 'default'
-  const usable = soc === null ? null : budgetValue(Math.max(0, soc - reserve))
-  const demand = Number.isFinite(plannedGallons) && plannedGallons > 0 ? plannedGallons : null
+  const usable = soc === null || reserve === null ? null : budgetValue(Math.max(0, soc - reserve))
+  const demand = Number.isFinite(plannedGallons) && plannedGallons > 0 && plannedGallons <= 10000 ? plannedGallons : null
   // After a nominal sample period, unobserved draws make even a known
   // reserve less informative. These are qualitative limits, not probabilities.
   const aging = meta.ageSeconds >= 300
@@ -306,7 +327,7 @@ export function describeTank(observation, meta, plan) {
     }
     judgment += plan.caution
   } else {
-    judgment += " I need a gallon reading to estimate what's left above reserve."
+    judgment += reserve === null ? " I need a valid reserve to estimate how much I can use." : " I need a gallon reading to estimate what's left above reserve."
   }
   const opening = observation.ThermalBattery.exactPercent >= 98 && usable > 0
     ? "I'm comfortably full at" : 'My Thermal Battery is at'

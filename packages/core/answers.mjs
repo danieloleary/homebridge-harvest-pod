@@ -39,8 +39,14 @@ export function currentDraw(observation, earlierDraw, flowBefore, historyFloor =
   return draw
 }
 
+// One whole household use must fit within the supported volume range.
+function drawSize(value, fallback) {
+  if (value == null) return fallback
+  return Number.isFinite(value) && value >= 1 && value <= 2000 ? value : null
+}
+
 function fullUses(gallons, perUse) {
-  const count = gallons === null ? null : Math.floor(budgetValue(gallons / perUse))
+  const count = gallons === null || perUse === null ? null : Math.floor(budgetValue(gallons / perUse))
   return Number.isSafeInteger(count) ? count : null
 }
 
@@ -51,8 +57,8 @@ const uses = (count, unit) => count === 1 ? unit : unit + 's'
 // a bath first. Household sizes do not change the flow classifier.
 function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
   const { reserve_gal: reserve, gallons_above_reserve: aboveReserve } = plan.budget
-  const perBath = Number.isFinite(galPerBath) && galPerBath > 0 ? galPerBath : GALLONS_PER_SHARED_BATH
-  const perShower = Number.isFinite(galPerShower) && galPerShower > 0 ? galPerShower : DEFAULT_GALLONS_PER_SHOWER
+  const perBath = drawSize(galPerBath, GALLONS_PER_SHARED_BATH)
+  const perShower = drawSize(galPerShower, DEFAULT_GALLONS_PER_SHOWER)
   const baths = fullUses(aboveReserve, perBath)
   const showers = fullUses(aboveReserve, perShower)
   const afterBath = baths > 0 ? fullUses(budgetValue(aboveReserve - perBath), perShower) : null
@@ -60,6 +66,8 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
   const age = agedReading(meta, 'tank reading')
   if (age) {
     sentence = age + ' I need a fresh reading to count showers and baths.'
+  } else if (reserve === null) {
+    sentence = "I need a valid reserve to count showers and baths."
   } else if (baths !== null || showers !== null) {
     const counts = []
     if (showers !== null) counts.push(`${showers} ${uses(showers, 'shower')}`)
@@ -70,9 +78,13 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
     const together = afterBath === null ? '' : afterBath === 0
       ? " After one shared bath, I'd be short of a full shower."
       : ` After one shared bath, I'd have room for an estimated ${afterBath} ${uses(afterBath, 'shower')}.`
-    sentence = `${capacity}${together} I've got ${quantity(aboveReserve, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}. I use estimates of ${quantity(perShower, 'gallon')} per shower and ${quantity(perBath, 'gallon')} per shared bath.${plan.caution}`
+    const sizes = [
+      perShower === null ? null : `${quantity(perShower, 'gallon')} per shower`,
+      perBath === null ? null : `${quantity(perBath, 'gallon')} per shared bath`,
+    ].filter(Boolean)
+    sentence = `${capacity}${together} I've got ${quantity(aboveReserve, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}. I use estimates of ${sizes.join(' and ')}.${plan.caution}`
   } else if (aboveReserve !== null) {
-    sentence = "I can't report shower and bath counts that big."
+    sentence = "I need valid gallon estimates per shower and shared bath."
   }
   return { availability: availability(baths ?? showers), showers_available: showers, baths_available: baths,
     showers_after_one_bath: afterBath, ...plan.budget,

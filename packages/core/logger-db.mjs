@@ -2,9 +2,10 @@ import { closeSync, ftruncateSync, openSync, readSync,
   realpathSync, rmSync, statSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { flowRate, mapLogger, PodError } from './model.mjs'
+import { flowRate, loggerTime, mapLogger, PodError, timestampMillis } from './model.mjs'
 import { snapshotDirectory, snapshotName } from './storage.mjs'
 
+export { calendarDate, isoTimestamp, timestampMillis } from './model.mjs'
 export const MAX_HISTORY_DAYS = 31
 const MAX_ROWS = 50_000
 const SNAPSHOT_ATTEMPTS = 3
@@ -163,18 +164,6 @@ function openLogger(path, scratch, retained) {
   }
 }
 
-// Date.parse normalizes impossible days and 24:00 to the next day.
-export function calendarDate(value) {
-  const time = Date.parse(value + 'T00:00:00Z')
-  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value
-}
-
-export const isoTimestamp = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/
-
-export function timestampMillis(value) {
-  return typeof value === 'string' && isoTimestamp.test(value) && calendarDate(value.slice(0, 10)) ? Date.parse(value) : NaN
-}
-
 export function timeRange(from, to) {
   const start = timestampMillis(from)
   const end = timestampMillis(to)
@@ -239,10 +228,14 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
     const hasProtocol = tables.includes('pod_protocol_status')
     const join = hasProtocol ? 'LEFT JOIN pod_protocol_status AS protocol ON protocol.observed_at = status.timestamp' : ''
     const snapshot = hasProtocol ? "CASE WHEN json_valid(protocol.snapshot_json) THEN protocol.snapshot_json END" : 'NULL'
-    return `SELECT status.*, json_extract(${snapshot}, '$.T1') AS tank_temp_f,
-      json_extract(${snapshot}, '$.T10') AS dhw_temp_f,
-      json_extract(${snapshot}, '$.OUTDOOR_TEMP') AS outdoor_f,
-      json_extract(${snapshot}, '$.SOC') AS protocol_soc_gal
+    // SQLite json_extract converts JSON booleans to 0 and 1. Check the
+    // original type before that distinction is lost. Paths are constants.
+    const numeric = field => `CASE WHEN json_type(${snapshot}, '$.${field}') IN ('integer', 'real')
+      THEN json_extract(${snapshot}, '$.${field}') END`
+    return `SELECT status.*, ${numeric('T1')} AS tank_temp_f,
+      ${numeric('T10')} AS dhw_temp_f,
+      ${numeric('OUTDOOR_TEMP')} AS outdoor_f,
+      ${numeric('SOC')} AS protocol_soc_gal
       FROM pod_status AS status ${join}`
   }
 
@@ -271,7 +264,7 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
         db = acquire()
         const rows = db.prepare(`SELECT timestamp, hot_water_gpm FROM pod_status
           WHERE timestamp < ? ORDER BY timestamp DESC`).iterate(observedAt)
-        for (const row of rows) yield { time: Date.parse(row.timestamp), gpm: flowRate(row.hot_water_gpm) }
+        for (const row of rows) yield { time: loggerTime(row.timestamp), gpm: flowRate(row.hot_water_gpm) }
       } finally {
         release(db)
       }

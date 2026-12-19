@@ -118,13 +118,13 @@
           <label for="paired-data">Paired analysis export path</label>
           <input name="pairedDataPath" id="paired-data" placeholder="/path/to/harvest-analysis.json" spellcheck="false">
           <label for="planned-gallons">Planned hot water use (equivalent gal)</label>
-          <input name="plannedGallons" id="planned-gallons" type="number" min="1" step="any">
+          <input name="plannedGallons" id="planned-gallons" type="number" min="1" max="10000" step="any">
           <label for="gal-per-shower">Hot water per shower (equivalent gal)</label>
-          <input name="galPerShower" id="gal-per-shower" type="number" min="0" step="any" placeholder="10">
+          <input name="galPerShower" id="gal-per-shower" type="number" min="1" max="2000" step="any" placeholder="10">
           <label for="gal-per-bath">Hot water per shared bath (equivalent gal)</label>
-          <input name="galPerBath" id="gal-per-bath" type="number" min="0" step="any" placeholder="30">
+          <input name="galPerBath" id="gal-per-bath" type="number" min="1" max="2000" step="any" placeholder="30">
           <label for="reserve-gallons">Hot water estimate reserve override (equivalent gal)</label>
-          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" step="any" placeholder="Pod setting or 60" aria-describedby="reserve-hint">
+          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" max="2000" step="any" placeholder="Pod setting or 60" aria-describedby="reserve-hint">
           <p id="reserve-hint" class="hint">This volume affects Harv's estimates for planned use, showers, baths, and the evening.</p>
         </div>
       </details>
