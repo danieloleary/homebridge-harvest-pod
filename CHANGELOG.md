@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.5 - 2026-12-19
+
+Harv icon everywhere, config status up front, essentials visible, logs quiet. Gate 268 tests.
+
 ## 1.6.4 - 2026-12-19
 
 Comfort ledger, schedule learned, supports HAP keyword, version sync, site sync. Gate 263 tests.
