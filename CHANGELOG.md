@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2 - 2026-12-18
+
+Adversarial fuzz: every displayed number attacked past the datasheet, sane range or honest unavailable. Gate 252 tests.
+
 ## 1.6.1 - 2026-12-18
 
 Percent can never print above 100 again: one clamped definition everywhere, raw equivalent gallons uncapped, simulation suite with the 113 percent regression. Backlog audit, docs misses, SEO/AEO, spell and file organization. Gate green: 239 tests.
