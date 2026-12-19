@@ -1,0 +1,11 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Harv (synthetic sandbox)",
+        "description": "Load synthetic readings from harv-synthetic.json in this disposable test environment. Never use these values for household statistics."
+      }
+    },
+    "abort": {"already_configured": "The synthetic Harv device is already configured."}
+  }
+}
