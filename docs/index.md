@@ -13,6 +13,10 @@ faq:
     answer: "Harv waits at least five minutes (300 seconds) between scheduled cycles and backs off after failures. Reading the same observation again does not make it fresh."
   - question: "How does Harv handle stale readings?"
     answer: "When the source observation is more than 15 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings."
+  - question: "Can Thermal Battery charge exceed 100%?"
+    answer: "Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve."
+  - question: "Does Harv support HomeKit and Matter?"
+    answer: "Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof."
   - question: "Can Siri tell me how much hot water is left?"
     answer: "Native Siri can’t count baths. For an estimate, check the Harv app or ask your local agent."
 ---
@@ -36,7 +40,7 @@ Harvest Pod for Homebridge v1.6.3 · 21 read-only MCP tools
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod.
 Ask your local agent about the Thermal Battery through the Model Context
 Protocol (MCP), check the local dashboard or see the same readings in
-Apple Home (HomeKit). Harv can’t change the Pod or thermostat. There’s no boost button.
+Apple Home (HomeKit) through a Homebridge child bridge using the HomeKit Accessory Protocol (HAP). Harv can’t change the Pod or thermostat. There’s no boost button.
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -64,14 +68,14 @@ This open release starts with one user. You can install Harv locally without an 
     <div class="phone-pair">
       <figure>
         <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Synthetic fresh reading at 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
-        <figcaption>Synthetic example · fresh reading</figcaption>
+        <figcaption>Earlier synthetic example · fresh reading</figcaption>
       </figure>
       <figure>
         <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Synthetic offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
-        <figcaption>Synthetic example · offline and stale</figcaption>
+        <figcaption>Earlier synthetic example · offline and stale</figcaption>
       </figure>
     </div>
-    <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key.</p>
+    <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key. The current glance includes the °F/°C temperature toggle.</p>
   </article>
 </div>
 
@@ -82,6 +86,15 @@ fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#ex
 
 [Install and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#setup) · [Connect your local agent](CONNECT-YOUR-AGENT.md) · [Agent documentation index](llms.txt)
 
+## Know how much hot water is left
+
+Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve.
+
+Harv’s evening forecast leads with whether the reserve is likely to last until midnight Pacific on the assumed PG&E EV2-A plan. It needs fresh charge and usable flow history from at least three of the last seven Pacific evenings. The estimate excludes home heating and tank heat loss. Harv’s current hot-water budget leads with estimated showers or shared baths.
+
+The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same. The local dashboard also switches volume and flow to metric units.
+[Dashboard units and agent temperature preferences](https://github.com/danieloleary/homebridge-harvest-pod#dashboard-units).
+
 ## For owners
 
 - [Installation and setup](https://github.com/danieloleary/homebridge-harvest-pod#setup)
@@ -89,7 +102,8 @@ fresh evidence. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#ex
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
 - Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
-- [Home Assistant](HOME-ASSISTANT.md). In the synthetic plugin 1.4.1 test, readings still appeared about 12 seconds after the bridge faulted. A manual reload showed them as unavailable. Use a separate unpaired bridge for testing.
+- [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.3 remains unverified.
+- Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) and [optional paired exports](PAIRED-ANALYSIS.md).
 - [Meet Harv](meet-harv.md), the original glass-tank character.

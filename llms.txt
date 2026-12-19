@@ -15,6 +15,14 @@ Demo readings are synthetic. Never use them to judge water safety.
 
 Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate. Harv exposes six Apple Home accessories and has no boost button.
 
+Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve.
+
+Harv’s evening forecast leads with whether the reserve is likely to last until midnight Pacific on the assumed PG&E EV2-A plan. It needs fresh charge and usable flow history from at least three of the last seven Pacific evenings. The estimate excludes home heating and tank heat loss. Harv’s current hot-water budget leads with estimated showers or shared baths.
+
+The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same. The dashboard also switches volume and flow to metric units.
+
+Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.3 remains unverified.
+
 ## Start here
 
 - [Harvest Pod owner guides and frequently asked questions](https://danieloleary.github.io/homebridge-harvest-pod/): Homebridge, Apple Home (HomeKit), local dashboard and MCP.
