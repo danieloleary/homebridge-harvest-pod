@@ -98,4 +98,4 @@ scope of each check.
 - [UPGRADE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/reports/_archive/UPGRADE-REPORT.md)
 - [VOICE](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/reports/_archive/VOICE-REPORT.md)
 - [VOICE111](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/reports/_archive/VOICE111-REPORT.md)
-- [ADVERSARIAL-17-REPORT.md](../../ADVERSARIAL-17-REPORT.md)
+- [ADVERSARIAL-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/ADVERSARIAL-17-REPORT.md)
