@@ -137,7 +137,7 @@ function noCurrent({ home, rest, tank, health, state }) {
   assert.match(tank.sentence, /I can't see a Thermal Battery reading/)
   assert.equal(rest.sentence, tank.sentence)
   assert.equal(tank.availability, 'unavailable')
-  assert.match(state.answers.time_to_full.sentence, /I can't see a current tank reading/)
+  assert.equal(state.answers.time_to_full.sentence, "I can't estimate refill time without a current tank reading.")
   assert.equal(health.availability, 'unavailable')
   faulted(home)
 }

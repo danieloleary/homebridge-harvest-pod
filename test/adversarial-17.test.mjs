@@ -124,6 +124,10 @@ test('synthetic invalid reserve overrides never authorize spending against a sma
     const state = await brain(native(249.2), { reserveGallons, plannedGallons: 1 })
     assert.partialDeepStrictEqual(state.read().answers.tank_state, { reserve_gal: null, enough_for_plan: null })
     assert.partialDeepStrictEqual(glance(state.read()), { baths: null, showers: null })
+    assert.partialDeepStrictEqual(state.read().answers.will_it_last, {
+      reason: 'reserve_unavailable', lasts_to_next_charge: null,
+      sentence: "I can't estimate whether the tank will last without a valid reserve.",
+    })
   }
 })
 

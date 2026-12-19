@@ -97,10 +97,10 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
 
   const age = agedReading(meta, 'tank reading')
   if (age) {
-    return { ...result, reason: meta.status, sentence: age + " I can't estimate whether the tank will last." }
+    return { ...result, reason: meta.status, sentence: "I can't estimate whether the tank will last. " + age }
   }
   if (reserve === null) {
-    return { ...result, reason: 'reserve_unavailable', sentence: "I need a valid reserve to estimate how long the tank will last." }
+    return { ...result, reason: 'reserve_unavailable', sentence: "I can't estimate whether the tank will last without a valid reserve." }
   }
   if (charge === null) {
     return { ...result, reason: 'tank_gallons_unavailable',
@@ -108,14 +108,14 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   }
   if (window.open) {
     // This answers the wait until cheap charging is available, not whether the Pod will charge.
-    return { ...result, reason: 'cheap_window_open', sentence: "On the EV2-A plan I'm assuming, the lower rate period is already open. I have no wait to estimate." }
+    return { ...result, reason: 'cheap_window_open', sentence: "Good news, the lower rate is already open on the EV2-A plan I'm assuming. I have no wait to estimate." }
   }
   if (historyUnavailable) {
-    return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
+    return { ...result, reason: 'history_unavailable', sentence: "I can't estimate whether the tank will last. I can't read my local Pod history." }
   }
   if (evenings.length < MIN_EVENINGS) {
     return { ...result, reason: 'insufficient_evening_history',
-      sentence: `I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings with enough readings and need at least ${MIN_EVENINGS}.` }
+      sentence: `I can't yet estimate whether we'll keep our reserve until midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings with enough readings and need at least ${MIN_EVENINGS}.` }
   }
 
   // Align nights by time before midnight. Start at the charge sample, not
@@ -129,14 +129,28 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
     // Treating gaps as zero would make the remaining budget look safer.
     return observed / coverage
   })
-  const caveat = result.evenings.some((evening) => evening.estimated)
-    ? ' My estimate leans on partial evenings.' : ''
   // Use the largest adjusted draw and round up to whole gallons for a cautious estimate.
   const estimate = Math.ceil(Math.max(...totals))
   const lasts = charge >= reserve && estimate <= usable
-  const budget = `I've got ${quantity(charge, 'gallon')} in the tank, with the ${reserveLabel} reserve set at ${quantity(reserve, 'gallon')}.`
-  const judgment = lasts ? "I think we should still have our reserve" : 'My estimate puts us below reserve'
+  const judgment = !lasts ? "I'm afraid my estimate puts us below reserve at midnight Pacific."
+    : estimate === usable ? "I estimate we'll just keep our reserve until midnight Pacific."
+    : "Good news, I estimate we'll keep our reserve with hot water to spare until midnight Pacific."
+
+  // These are spoken equivalents of the forecast draw, using the same
+  // validated household sizes as showers_available. The verdict still uses gallons.
+  const equivalents = [
+    ['shower', capacity.gal_per_shower],
+    ['shared bath', capacity.gal_per_shared_bath],
+  ].filter(([, size]) => Number.isFinite(size) && size > 0)
+    .map(([unit, size]) => quantity(estimate / size, unit))
+  const scale = estimate > 0 && equivalents.length ? ` That's roughly ${equivalents.join(' or ')} at my estimated sizes.` : ''
+  const gallons = value => `${Number.isInteger(value) || value < 0.5 ? '' : 'about '}${quantity(value, 'gallon')}`
+  const budget = `I've got the equivalent of ${gallons(charge)} of hot water at 110 degrees Fahrenheit, with ${gallons(reserve)} as my ${reserveLabel} reserve target.`
+  const demand = `Based on ${evenings.length} of the last ${HISTORY_EVENINGS} evenings, I'd budget for up to an estimated ${quantity(estimate, 'gallon')} of hot water if tonight follows a similar routine.`
+  const partial = result.evenings.some((evening) => evening.estimated)
+    ? ' My estimate leans on partial evenings.' : ''
+  const early = from < -EVENING_MS ? ' My evening history starts at 4 p.m.' : ''
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
-    sentence: `${judgment} at midnight Pacific, when I expect the lower EV2-A rate to start. ${budget} Based on ${evenings.length} evenings, I'd expect up to ${quantity(estimate, 'gallon')} of hot water use if we follow the same routine. I've left out home heating and heat lost from the tank.${caveat}` }
+    sentence: `${judgment} That's when the lower rate starts on the EV2-A plan I'm assuming. ${budget} ${demand}${scale} I've left out home heating and tank heat loss. I don't know when charging will start.${early}${partial}` }
 }

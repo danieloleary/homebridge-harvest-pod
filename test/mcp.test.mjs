@@ -372,7 +372,7 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(thin.complete_evenings, 2)
   assert.equal(thin.lasts_to_next_charge, null)
   assert.equal(thin.estimated_draw_gal, null)
-  assert.equal(thin.sentence, "I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have 2 of the last 7 evenings with enough readings and need at least 3.")
+  assert.equal(thin.sentence, "I can't yet estimate whether we'll keep our reserve until midnight Pacific. I have 2 of the last 7 evenings with enough readings and need at least 3.")
 
   for (const row of sampledEvening(3, 30)) write(row)
   clock += minute
@@ -382,13 +382,17 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(short.estimated_draw_gal, 40)
   assert.equal(short.gallons_above_reserve, 39)
   assert.equal(short.lasts_to_next_charge, false)
-  assert.match(short.sentence, /^My estimate puts us below reserve/)
+  assert.equal(short.sentence, "I'm afraid my estimate puts us below reserve at midnight Pacific. That's when the lower rate starts on the EV2-A plan I'm assuming. I've got the equivalent of 99 gallons of hot water at 110 degrees Fahrenheit, with 60 gallons as my assumed reserve target. Based on 3 of the last 7 evenings, I'd budget for up to an estimated 40 gallons of hot water if tonight follows a similar routine. That's roughly 4 showers or 1 shared bath at my estimated sizes. I've left out home heating and tank heat loss. I don't know when charging will start.")
   write({ ...midCharge, time: clock, gallons: 100 })
   await state.refresh()
-  assert.equal((await ask('will_it_last')).lasts_to_next_charge, true)
+  const justEnough = await ask('will_it_last')
+  assert.equal(justEnough.lasts_to_next_charge, true)
+  assert.equal(justEnough.sentence, "I estimate we'll just keep our reserve until midnight Pacific. That's when the lower rate starts on the EV2-A plan I'm assuming. I've got the equivalent of 100 gallons of hot water at 110 degrees Fahrenheit, with 60 gallons as my assumed reserve target. Based on 3 of the last 7 evenings, I'd budget for up to an estimated 40 gallons of hot water if tonight follows a similar routine. That's roughly 4 showers or 1 shared bath at my estimated sizes. I've left out home heating and tank heat loss. I don't know when charging will start.")
   write({ ...midCharge, time: clock, gallons: null })
   await state.refresh()
-  assert.equal((await ask('will_it_last')).reason, 'tank_gallons_unavailable')
+  const missing = await ask('will_it_last')
+  assert.equal(missing.reason, 'tank_gallons_unavailable')
+  assert.equal(missing.sentence, "I can't estimate whether the tank will last. I don't have a current tank reading in gallons.")
 })
 
 test('Pacific cheap windows follow daylight saving time and can open before the tank reading expires', async (t) => {
@@ -405,6 +409,7 @@ test('Pacific cheap windows follow daylight saving time and can open before the 
   assert.equal(open.cheap_window_starts_at, waiting.cheap_window_starts_at)
   assert.equal(open.cheap_window_open, true)
   assert.equal(open.reason, 'cheap_window_open')
+  assert.equal(open.sentence, "Good news, the lower rate is already open on the EV2-A plan I'm assuming. I have no wait to estimate.")
   assert.equal(open.observedAt, waiting.observedAt)
 
   clock = Date.UTC(2026, 2, 8, 22) // 3 p.m. Pacific Daylight Time.
@@ -461,12 +466,12 @@ test('refill needs no history at 98 percent but still expires after 15 minutes',
   const answer = await refill(full, FRESHNESS_MS)
   assert.equal(answer.minutes_to_full, 0)
   assertSpoken(answer, 'full tank')
-  assert.equal(answer.sentence, "I'm already comfortably full at 98 percent. I've got nothing to refill.")
+  assert.equal(answer.sentence, "I'm comfortably full at 98 percent. I count 98 percent and above as full.")
   const stale = await refill(full, FRESHNESS_MS + 1)
   assert.equal(stale.reason, 'stale')
   assert.equal(stale.minutes_to_full, null)
   assertSpoken(stale, 'stale refill')
-  assert.match(stale.sentence, /15 minutes old, so it's stale/)
+  assert.equal(stale.sentence, "I can't estimate refill time. My last tank reading is 15 minutes old, so it's stale.")
 })
 
 test('refill pools net gains over charging time, including plateaus and the latest sample', async (t) => {
@@ -477,7 +482,7 @@ test('refill pools net gains over charging time, including plateaus and the late
   assert.equal(answer.gallons_to_full, 58.96)
   assert.equal(answer.minutes_to_full, 89)
   assertSpoken(answer, 'charging tank')
-  assert.equal(answer.sentence, "I'm charging away at an estimated 40 gallons per hour. I should be full in about 1 hour and 29 minutes.")
+  assert.equal(answer.sentence, "I estimate I'll be full in about 1 hour and 29 minutes if I keep charging. I'm charging away at an estimated 40 gallons per hour.")
 })
 
 test('idle refill separates charging time from the wait for cheap power', async (t) => {
@@ -485,15 +490,15 @@ test('idle refill separates charging time from the wait for cheap power', async 
   const answer = await refill({})
   assert.equal(answer.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
   assert.equal(answer.minutes_to_full, 148)
-  assert.equal(answer.sentence, "On the EV2-A plan I'm assuming, the lower rate starts at midnight Pacific. I should fill up in about 2 hours and 28 minutes once charging starts at 24 gallons per hour.")
+  assert.equal(answer.sentence, "I estimate I'll need about 2 hours and 28 minutes to fill up once charging starts. My estimated refill rate is 24 gallons per hour. On the EV2-A plan I'm assuming, the lower rate starts at midnight Pacific. I don't know when charging will start.")
   const morning = familyTime + 8 * 60 * minute
   const open = refillFixture(t, run(60, [100, 102, 104], morning), morning)
-  assert.match((await open({})).sentence, /already applies/)
+  assert.equal((await open({})).sentence, "I estimate I'll need about 2 hours and 28 minutes to fill up once charging starts. My estimated refill rate is 24 gallons per hour. On the EV2-A plan I'm assuming, the lower rate already applies. I don't know when charging will start.")
   const missingPower = await open({ power: null, draw: 1 })
   assert.equal(missingPower.charging, null)
   assert.equal(missingPower.minutes_to_full, null)
   assert.equal(missingPower.reason, 'charging_unknown')
-  assert.match(missingPower.sentence, /without a current heat pump power reading/)
+  assert.equal(missingPower.sentence, "I can't estimate refill time without a current heat pump power reading.")
 })
 
 test('refill withholds estimates for thin or interrupted history and unknown capacity', async (t) => {
@@ -508,9 +513,11 @@ test('refill withholds estimates for thin or interrupted history and unknown cap
   const answer = await refill({ power: 1200 })
   assert.equal(answer.charge_gal_per_hour, null)
   assert.equal(answer.minutes_to_full, null)
-  assert.equal(answer.sentence, "I need more recent charging history to measure my refill rate.")
+  assert.equal(answer.sentence, "I can't estimate refill time yet. I need more recent charging history to measure my refill rate.")
   assert.equal((await refill({ charge: 0, gallons: 0 })).gallons_to_full, 218.96)
-  assert.equal((await refill({ gallons: null })).soc_gal, null)
+  const missing = await refill({ gallons: null })
+  assert.equal(missing.soc_gal, null)
+  assert.equal(missing.sentence, "I can't estimate refill time. I don't have enough tank readings to tell how many gallons are missing.")
 })
 
 test('refill excludes null flow and a gap of exactly 7.5 minutes from the learned rate', async (t) => {
@@ -528,6 +535,7 @@ test('refill excludes null flow and a gap of exactly 7.5 minutes from the learne
   assert.equal(unknown.charging, null)
   assert.equal(unknown.reason, 'charging_unknown')
   assert.equal(unknown.minutes_to_full, null)
+  assert.equal(unknown.sentence, "I can't estimate refill time. I don't have enough readings to tell whether I'm charging right now.")
 })
 
 test('refill counts exactly ten minutes at the week boundary and rounds a short wait up', async (t) => {
@@ -539,7 +547,7 @@ test('refill counts exactly ten minutes at the week boundary and rounds a short 
   assert.equal(answer.charge_gal_per_hour, 300)
   assert.equal(answer.gallons_to_full, 4.46)
   assert.equal(answer.minutes_to_full, 1)
-  assert.match(answer.sentence, /about 1 minute\./)
+  assert.equal(answer.sentence, "I estimate I'll be full in about 1 minute if I keep charging. I'm charging away at an estimated 300 gallons per hour.")
 })
 
 test('a lost logger withholds current readings and reports their last source age over the SDK', async (t) => {

@@ -78,7 +78,8 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
     showers_available: { showers_available: null, showers_after_one_bath: null },
     shower_in_progress: { likely_bath: null, approximate_gallons: null },
     hot_water_running: { in_use: null, hot_water_gpm: null },
-    will_it_last: { reason: 'stale', lasts_to_next_charge: null, estimated_draw_gal: null },
+    will_it_last: { reason: 'stale', lasts_to_next_charge: null, estimated_draw_gal: null,
+      sentence: "I can't estimate whether the tank will last. My last tank reading is 16 minutes old, so it's stale." },
     time_to_full: { reason: 'stale', minutes_to_full: null, charge_gal_per_hour: null },
   }
   for (const status of ['fresh', 'stale']) {

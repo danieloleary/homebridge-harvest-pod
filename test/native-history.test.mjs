@@ -124,6 +124,8 @@ test('corrupt history withholds estimates while the Native tank stays fresh', as
     const result = await ask(name, args)
     assert.equal(result.reason, 'history_unavailable')
     assert.doesNotMatch(result.sentence, /logger|canary-invalid/)
+    if (name === 'will_it_last') assert.equal(result.sentence, "I can't estimate whether the tank will last. I can't read my local Pod history.")
+    if (name === 'time_to_full') assert.equal(result.sentence, "I can't estimate refill time. I can't read my local Pod history.")
   }
   assert.ok(logs.some(([level, event]) => level === 'warn' && event === 'history_read_failed'))
   assert.doesNotMatch(JSON.stringify(logs), /canary-invalid|pod\.local/)
