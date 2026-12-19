@@ -91,10 +91,28 @@ async def proof(root, frame):
     await refresh()
     unavailable()
     frame["synthetic"] = True
+    frame["installationId"] = "harv-synthetic-b"
+    await refresh()
+    unavailable()
+    frame["installationId"] = "harv-synthetic"
+    frame["schemaVersion"] = 2
+    await refresh()
+    unavailable()
+    frame["schemaVersion"] = 1
+    original_observed_at = frame["meta"]["observedAt"]
+    frame["meta"]["observedAt"] = "2026-01-01T00:00:00.000Z"
+    await refresh()
+    unavailable()
+    frame["meta"]["observedAt"] = original_observed_at
     frame["meta"]["status"] = "unavailable"
     await refresh()
     unavailable()
     frame["meta"]["status"] = "fresh"
+    frame["meta"]["source"] = obs["source"] = "logger-db"
+    await refresh()
+    assert state("ThermalBattery_percent").state == "32"
+    assert state("ThermalBattery_percent").attributes["source"] == "logger-db"
+    assert identities() == ids
     obs["TankTemp"] = None
     obs["HeatPump"] = {"watts": 0, "running": False}
     obs["HeatCall"]["active"] = 1
