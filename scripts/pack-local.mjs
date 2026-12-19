@@ -9,8 +9,34 @@ const writeJson = (path, value) => writeFileSync(path, `${JSON.stringify(value, 
 
 export const packInventory = readJson('scripts/pack-inventory.json')
 
+// The plugin manifest is the source of truth for the npm archive and the
+// repository root version Homebridge's verifier reads.
+export function packageMetadataProblems(workspace, manifest, lock) {
+  const { version, keywords } = manifest
+  const problems = []
+  if (typeof version !== 'string' || !version) {
+    problems.push('packages/homebridge/package.json must declare a version.')
+  }
+  for (const [path, actual] of [
+    ['package.json', workspace.version],
+    ['package-lock.json (top-level)', lock.version],
+    ['package-lock.json (root package)', lock.packages?.['']?.version],
+    ['package-lock.json (Homebridge workspace)', lock.packages?.['packages/homebridge']?.version],
+  ]) {
+    if (actual !== version) problems.push(`${path} — expected version ${version}, found ${actual}`)
+  }
+  for (const keyword of ['homebridge-plugin', 'supports-hap']) {
+    if (!Array.isArray(keywords) || !keywords.includes(keyword)) {
+      problems.push(`packages/homebridge/package.json — missing keyword ${keyword}`)
+    }
+  }
+  return problems
+}
+
 export function stagePackage(destination) {
   const manifest = readJson('packages/homebridge/package.json')
+  const problems = packageMetadataProblems(readJson('package.json'), manifest, readJson('package-lock.json'))
+  if (problems.length) throw new Error(problems.join('\n'))
   const mcp = readJson('packages/mcp/package.json')
   const schema = readJson('packages/homebridge/config.schema.json')
   schema.customUiPath = 'packages/homebridge/homebridge-ui'

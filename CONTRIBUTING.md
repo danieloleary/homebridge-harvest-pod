@@ -110,6 +110,33 @@ Markdown and YAML parsers used by the tests and `npm run check:docs`.
 The tarball lands in `.local-build`. `npm run fake-pod -- --scenario normal`
 serves synthetic Pod routes on loopback for development without hardware.
 
+## Homebridge verification prevention checklist
+
+Use the [release checklist](MAINTENANCE.md#release-checklist) and the
+[Homebridge verification requirements](https://github.com/homebridge/plugins#declaring-supported-transports)
+for each release and resubmission.
+
+- [ ] Keep both `homebridge-plugin` and `supports-hap` in
+  `packages/homebridge/package.json`. The packer copies these keywords to
+  the published root manifest.
+- [ ] For every release bump, update the Homebridge workspace and root
+  `package.json` versions together. Refresh `package-lock.json` with
+  `npm install --package-lock-only --ignore-scripts`. Run
+  `npm run check:consistency` (also enforced in CI) and `npm run pack:local`.
+  Both commands reject version drift and missing verification keywords.
+- [ ] Install the reviewed tarball in disposable storage and run the release
+  gates. Confirm its root manifest version and keywords before Muse review.
+- [ ] With separate owner approval, land the release source on GitHub's
+  default branch and publish a **new** npm version from the reviewed archive.
+  Enter the exact approved archive integrity in the release verification
+  gate. Confirm `npm view homebridge-harvest-pod@latest version keywords`
+  shows the new version and both keywords. Confirm the root manifest on
+  GitHub main has that same version. The published-link gate reads this
+  version from GitHub.
+- [ ] After publication and readback pass, review all Homebridge checks and
+  obtain submission approval before commenting `/check` on the verification
+  issue. Record the new bot result.
+
 ## First-run checks
 
 CI runs the browser fixtures in Chromium and WebKit, and runs the synthetic
