@@ -31,6 +31,11 @@ history could not be read. Even covered intervals are sampled estimates.
 `heat_pump_state` speaks the observed runtime and its coverage when available,
 with UTC midnight as the default start. Supply both timestamps for a custom
 period. Native metadata receipts are null until the endpoint has been checked.
+For Celsius in the sentence and any safety guidance, pass
+`"temperatureUnit": "C"` to `tank_state`, `hot_water_now` or
+`last_night_recovery`. The default is `"F"` on every call. The choice leaves
+structured units, thresholds and comparisons unchanged.
+
 For metric answers use `tank_state.equivalentLiters`, `capacityEquivalentLiters`,
 `equivalentAtCelsius`, `tank_temp_c` and `hot_water_temp_c`, or
 `hot_water_now.temperatureC` and `litersPerMinute`. Each US gallon is

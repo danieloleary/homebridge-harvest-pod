@@ -1,15 +1,15 @@
-import { degrees, duration, flowRate } from '../core/speech.mjs'
+import { spokenTemperature, duration, flowRate } from '../core/speech.mjs'
 import { agedReading, readingAge } from '../core/model.mjs'
 
-export function waterSentence(meta, observation) {
+export function waterSentence(meta, observation, unit) {
   const age = agedReading(meta, 'hot water reading')
   if (age) return age
   const temperature = observation?.HotWaterTemp.fahrenheit
   const flow = observation?.WaterFlow.gallonsPerMinute
   if (temperature == null && flow == null) return "I can't read the hot water temperature or flow right now."
   if (temperature == null) return `I'm seeing a flow of ${flowRate(flow)}. I don't have a hot water temperature reading.`
-  if (flow == null) return `I'm seeing hot water at ${degrees(temperature)} degrees Fahrenheit. I don't have a flow reading.`
-  return `I'm seeing hot water at ${degrees(temperature)} degrees Fahrenheit and a flow of ${flowRate(flow)}.`
+  if (flow == null) return `I'm seeing hot water at ${spokenTemperature(temperature, unit)}. I don't have a flow reading.`
+  return `I'm seeing hot water at ${spokenTemperature(temperature, unit)} and a flow of ${flowRate(flow)}.`
 }
 
 export function houseSentence(meta, call, delivering) {
@@ -22,10 +22,10 @@ export function houseSentence(meta, call, delivering) {
   return `${demand}, and I'm ${delivering ? '' : 'not '}sending heat to the house.`
 }
 
-export function recoverySentence({ rooms }) {
+export function recoverySentence({ rooms }, unit) {
   if (rooms.length === 1) {
     const [room] = rooms
-    return `That morning, I saw ${degrees(room.actualF)} degrees Fahrenheit in the room with the thermostat set to ${degrees(room.targetF)} degrees Fahrenheit.`
+    return `That morning, I saw ${spokenTemperature(room.actualF, unit)} in the room with the thermostat set to ${spokenTemperature(room.targetF, unit)}.`
   }
   const met = rooms.filter((room) => room.metTarget).length
   return `That morning, I saw ${met} of ${rooms.length} rooms at or above their target temperatures.`

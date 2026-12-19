@@ -57,7 +57,23 @@
   }
 
   const value = number => Number.isFinite(number) ? number : '—'
+  const preference = 'harv.glance.temperature'
+  const toggle = byId('temperature-unit')
+  let celsius = false
+  try { celsius = localStorage.getItem(preference) === 'C' } catch { /* Storage may be blocked. */ }
+  toggle.addEventListener('click', () => {
+    celsius = !celsius
+    try { localStorage.setItem(preference, celsius ? 'C' : 'F') } catch { /* Page-only preference. */ }
+    render()
+  })
+
+  function temperature(f) {
+    if (!Number.isFinite(f) || f < -40 || f > 250) return '—'
+    return celsius ? Number(((f - 32) * 5 / 9).toFixed(2)) + ' °C' : f + ' °F'
+  }
+
   function render() {
+    toggle.textContent = celsius ? 'Show °F' : 'Show °C'
     byId('login').hidden = Boolean(key)
     byId('glance').hidden = !key
     byId('sign-out').hidden = !key
@@ -80,6 +96,9 @@
     text('age', reading ? [source, ageWords(age)].filter(Boolean).join(' · ') : '')
     byId('instruments').dataset.status = status
     byId('instruments').dataset.charging = String(fresh && reading.charging === true)
+    text('temperatures', measured
+      ? `Tank ${temperature(reading.tankF)} · Hot water ${temperature(reading.mixedF)}`
+      : 'Temperatures unavailable')
     text('percent', value(percent))
     text('gallons', measured && Number.isFinite(reading.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
     byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'

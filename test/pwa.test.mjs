@@ -68,7 +68,7 @@ test('brain serves public install assets and a narrow revocable household projec
   const fresh = await read()
   assert.deepEqual(fresh, {
     source: 'logger-db', status: 'fresh', observedAt: iso(fixtureTime), ageSeconds: 0,
-    percent: 0, gallons: 0, baths: 0, showers: 0, reserveSource: 'default',
+    tankF: 138.2, mixedF: 120.1, percent: 0, gallons: 0, baths: 0, showers: 0, reserveSource: 'default',
     confidence: 'low', refillMinutes: null, charging: false,
   })
   now += 900_001

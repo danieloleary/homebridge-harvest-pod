@@ -122,7 +122,8 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await desktop.page.getByText('59.00 °C', { exact: true }).waitFor()
   await desktop.page.getByText('48.94 °C', { exact: true }).waitFor()
   await desktop.page.getByText('0.00 L/min', { exact: true }).waitFor()
-  assert.equal(await desktopSentence.textContent(), safety)
+  assert.doesNotMatch(await desktopSentence.textContent(), /Fahrenheit/)
+  assert.match(await desktopSentence.textContent(), /above 48.89 degrees Celsius/)
   await toggle.click()
   await desktop.page.getByText('120.1 °F', { exact: true }).waitFor()
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({

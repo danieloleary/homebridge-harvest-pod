@@ -11,6 +11,7 @@ import { localHttpServer } from '../packages/homebridge/http.mjs'
 import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { toolError } from '../packages/mcp/tools.mjs'
+import { spokenTemperature } from '../packages/core/speech.mjs'
 import { costSentence } from '../packages/mcp/sentences.mjs'
 import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime, midCharge,
   minute, sampledEvening } from './fixtures/brain.mjs'
@@ -233,6 +234,9 @@ test('recovery and priced electricity use paired evidence with observation age a
   const ask = askTools(state, { now, evidencePath })
   const recovery = await ask('last_night_recovery', { date: '2026-01-01' })
   assert.equal(recovery.sentence, 'That morning, I saw 67 degrees Fahrenheit in the room with the thermostat set to 69 degrees Fahrenheit.')
+  const metric = await ask('last_night_recovery', { date: '2026-01-01', temperatureUnit: 'C' })
+  assert.match(metric.sentence, /19.44 degrees Celsius.*20.56 degrees Celsius/)
+  assert.deepEqual(metric.rooms, recovery.rooms)
   assert.equal(recovery.rooms[0].differenceF, -2)
   assert.equal(recovery.rooms[0].metTarget, false)
   assert.equal(recovery.rooms[0].ageSeconds, 3600)
@@ -648,4 +652,35 @@ test('Harv rounds speech alone across a nearly complete day of fractional interv
   const sentence = costSentence({ cost: 0.01, currency: 'USD', coveredSeconds: 86152.0000000001, requestedSeconds: 86400 })
   assertSpoken({ sentence }, 'cost_truth')
   assert.match(sentence, /1 cent.*23 hours and 56 minutes out of 24 hours/)
+})
+
+test('synthetic temperature speech converts before rounding at the probe limits and freezing point', () => {
+  for (const [f, c] of [[-40, -40], [0, -17.78], [32, 0], [110, 43.33], [212, 100], [250, 121.11]]) {
+    assert.equal(spokenTemperature(f, 'C'), `${c} degrees Celsius`)
+    assert.equal(spokenTemperature(f, 'F'), `${f} degrees Fahrenheit`)
+  }
+})
+
+test('synthetic MCP temperatures use per-call units and preserve safety boundaries', async t => {
+  const now = () => fixtureTime
+  const { path } = loggerFixture(t, { rows: [{ tank: 140, mixed: 120, charge: 50, gallons: 100 }] })
+  const state = podState(transportFor({ dbPath: path }), { now })
+  await state.refresh()
+  const ask = askTools(state, { now })
+  for (const name of ['tank_state', 'hot_water_now']) {
+    const original = await ask(name)
+    assert.match(original.sentence, /120 degrees Fahrenheit/)
+    const metric = await ask(name, { temperatureUnit: 'C' })
+    assert.doesNotMatch(metric.sentence, /Fahrenheit/)
+    assert.match(metric.sentence, /48.89 degrees Celsius/)
+    assert.match(metric.temperature_safety.sentence, /above 60 degrees Celsius/)
+    assert.equal(metric.temperature_safety.mixed_above_ceiling, false)
+    if (name === 'tank_state') {
+      assert.equal(metric.temperature_safety.tank_at_or_below_floor, true)
+      assert.match(metric.sentence, /43.33 degrees Celsius/)
+      assert.equal(metric.tank_temp_f, 140)
+    }
+    assert.deepEqual(await ask(name), original)
+    await assert.rejects(ask(name, { temperatureUnit: 'K' }), { code: 'invalid_arguments' })
+  }
 })

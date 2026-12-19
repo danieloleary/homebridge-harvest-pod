@@ -33,21 +33,22 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     // Keep the last timestamp for diagnostics when a poll withdraws coverage.
     return covered ? meta : { ...meta, status: 'unavailable' }
   }
-  const read = ({ plannedGallons: demand = plannedGallons } = {}) => {
+  const read = ({ plannedGallons: demand = plannedGallons, temperatureUnit = 'F' } = {}) => {
     const time = now()
     const meta = readingMeta(time)
     const observation = meta.status === 'fresh' || meta.status === 'stale' ? current : null
     const window = ev2aWindow(time)
     const ageMinutes = Math.floor(meta.ageSeconds / 60)
     // Age can change reserve confidence, expiry wording, or the tariff window
-    // between polls. Reuse answers while their time and demand inputs match.
+    // between polls. Reuse answers while time, demand and temperature units match.
     if (!answerSnapshot || answerSnapshot.status !== meta.status ||
+        answerSnapshot.temperatureUnit !== temperatureUnit ||
         answerSnapshot.ageMinutes !== ageMinutes || answerSnapshot.demand !== demand || answerSnapshot.failure !== failure ||
         answerSnapshot.windowStart !== window.start || answerSnapshot.windowOpen !== window.open) {
       answerSnapshot = {
-        status: meta.status, ageMinutes, demand, failure, windowStart: window.start, windowOpen: window.open,
+        status: meta.status, ageMinutes, demand, temperatureUnit, failure, windowStart: window.start, windowOpen: window.open,
         answers: ownerAnswers(observation, meta, draw, measuredTrend, {
-          plannedGallons: demand, reserveGallons, galPerShower, galPerBath, window,
+          plannedGallons: demand, temperatureUnit, reserveGallons, galPerShower, galPerBath, window,
           ...(observation ? historySummary : emptyHistory),
         }, failure),
       }

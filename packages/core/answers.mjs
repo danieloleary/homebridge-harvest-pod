@@ -163,12 +163,12 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
   const reading = meta.status === 'unavailable' ? null : observation
   const tank = reading?.ThermalBattery
   const plan = readiness(reading, meta, options)
-  const summary = describeTank(reading, meta, plan)
+  const summary = describeTank(reading, meta, plan, options.temperatureUnit)
   const capacity = hotWaterCapacity(meta, plan, options)
   const pump = heatPumpAnswer(reading, meta, failure)
   const tankF = reading?.TankTemp.fahrenheit ?? null
   const mixedF = reading?.HotWaterTemp.fahrenheit ?? null
-  const safety = temperatureSafety(meta, tankF, mixedF)
+  const safety = temperatureSafety(meta, tankF, mixedF, options.temperatureUnit)
   const sentence = [summary.sentence]
   if (pump.pump_status === 'unavailable') sentence.push(pump.sentence)
   if (tankF !== null || mixedF !== null) sentence.push(safety.sentence)
