@@ -18,7 +18,7 @@ import { fake, iso, loggerFixture, scratch, toolArguments } from './support.mjs'
 // Real SDK discovery and calls on both disposable transports. Performance
 // diagnostics are observational, with no timing threshold on shared runners.
 for (const source of ['native', 'logger-db']) {
-  test(`MCP audit: all twenty wire contracts and latency (${source})`, async t => {
+  test(`MCP audit: all twenty-one wire contracts and latency (${source})`, async t => {
     let clock = familyTime
     const now = () => clock
     t.mock.method(Date, 'now', now)
@@ -43,7 +43,7 @@ for (const source of ['native', 'logger-db']) {
     }))
     t.after(() => client.close())
     const { tools } = await client.listTools()
-    assert.equal(tools.length, 20)
+    assert.equal(tools.length, 21)
     const call = async tool => {
       const start = performance.now()
       const result = await client.callTool({ name: tool.name, arguments: toolArguments(tool.inputSchema, range) })

@@ -55,6 +55,13 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Put the storage floor and mixed-water scald ceiling together in temperature
   guidance. Use the existing vessel sentence for this guidance and for fresh
   readings outside those bounds. [Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
+- Place the Comfort ledger below the vessel and its quiet instruments. Lead
+  its sentence with supported good news about tonight's hot water when the
+  forecast permits. Label warmth bought in the morning, coast tonight,
+  vacation hold, and learned schedule in owner language. Keep uncertainty and
+  coverage in the text. Apply the existing material, spacing and stale
+  treatment. Learned time ranges are observations, and programmed settings
+  remain unavailable.
 - Native setup asks for the local Pod address. Test Connection fills the vessel when a reading is available.
 - Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
 - Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.

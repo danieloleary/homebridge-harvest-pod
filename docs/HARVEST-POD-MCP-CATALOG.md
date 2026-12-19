@@ -15,9 +15,9 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 6. **energy_report** returns `availability: unavailable` with reason `vendor_report_contract_uncaptured`. The Harvest Home App shows the report under Data.
 7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage. Intervals averaging over 30 kW exceed the supported heating power range.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read** returns `availability: partial` with a rate selector and `unavailable` without one. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
+9. **schedule_read** returns `availability: partial` with a rate selector or a learned pattern and `unavailable` when neither is supported. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
-Each of the 20 read-only MCP tools publishes an `outputSchema`. Read `status`,
+Each of the 21 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
 for the primary measurement or estimate. Available answers can have partial
 coverage or missing fields. A stale tank can describe its last observation.
@@ -150,8 +150,35 @@ Harv has no boost button or reserve control. Both proposals require opt-in and a
 
 24. **boost_hot_water**: request a charge cycle ahead of demand (guests arriving, early morning).
 25. **set_reserve**: adjust the hot water reserve within owner-set bounds.
+## Comfort ledger
+
+The staged `comfort_ledger` tool shares the dashboard's read-only answers.
+Morning energy integrates measured pump watts from midnight to noon Pacific,
+or through the latest accepted morning sample, with covered and requested
+minutes. Uncovered intervals contribute no estimate. Cost and room comfort
+need separately paired evidence. Coast tonight uses `will_it_last`'s
+hot-water-only reserve forecast and reports elapsed observed pump runtime
+inside the assumed 4–9 pm Pacific peak. Tank change over the peak is provided
+only with continuous joint coverage. Vacation hold remains null because its
+controller setting is unavailable. Fresh pump, heat-call and circulation
+observations provide context. Idle power cannot establish vacation or
+occupancy. Use the existing paired recovery and cost tools for independent
+room and priced meter evidence.
+
+Both the ledger and `schedule_read` expose `learned_schedule`. The last seven
+completed Pacific days are examined. Each hour needs 85 percent joint
+power, charging and tank coverage at logger cadence. DST transition days
+are skipped. At least three days and a majority must agree on a recurring
+refill window (net charge gain with charging at least half the covered hour)
+or peak coast (positive charge, idle at least 90 percent of the covered hour, with no net gain
+during the assumed EV2-A 4–9 pm peak). Trough is the lowest median hourly
+charge where the daily median range is at least one percentage point.
+The learned hour ranges are approximate and carry the completed-day count
+and evidence bounds. Actual programmed schedule intervals and reserve stay
+null. Stale readings withdraw the ledger and learned patterns.
+
 ## What humans actually say
-These are local agent questions for the 20 read-only MCP tools. Siri has no native bath-count question.
+These are local agent questions for the 21 read-only MCP tools. Siri has no native bath-count question.
 Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each original Ask case.
 
 | Human says | Tool |
@@ -175,6 +202,7 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "How long did the pump run last week?" | week_summary |
 | "Can we fit two showers and a shared bath tonight?" | guests_tonight |
 | "Can I run a wash with this much hot water?" | laundry_ok |
+| "What warmth did we buy this morning?" / "Can we coast tonight?" / "Are we on vacation hold?" / "Give me the comfort ledger." | comfort_ledger |
 | "Did hot water keep flowing while we were out?" | leak_watch |
 ### Proposed questions (unavailable)
 

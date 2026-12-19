@@ -5,7 +5,7 @@ description: "Review the 25 Harvest Pod owner questions, dated test evidence, re
 
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
-The 25 questions include proposals. See the [20 read-only MCP tools](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say) available in 1.6.0.
+The 25 questions include proposals. See the [21 read-only MCP tools](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say) in the staged candidate.
 
 ## Version 1.5.5 evidence ledger
 
@@ -50,6 +50,14 @@ telemetry separately from an observed idle heat pump. Temperature guidance
 pairs the 140 °F Legionella storage floor (keep stored hot water above it)
 with the 120 °F scald ceiling for mixed water at fixtures.
 [Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
+
+## Dec 18 comfort ledger candidate
+
+The fixture-backed `comfort_ledger` extends questions 9, 12 and 20 with observed
+daily refill, trough and peak coast patterns, an evening hot-water reserve
+estimate and estimated morning pump energy. Programmed schedule/reserve,
+room comfort grades, vacation hold and a scheduled daily delivery remain
+unavailable. See the candidate's [comfort ledger report](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMFORT-LEDGER-18-REPORT.md).
 
 ## Historical data feasibility
 

@@ -37,7 +37,7 @@ test('the installed tarball registers Homebridge and reads logger history using 
   const { localHttpServer } = await import(new URL('http.mjs', entry))
   const { openHouseholdKeys } = await import(new URL('household-keys.mjs', entry))
   const { askTools, toolDefinitions } = await import(new URL('../mcp/index.mjs', entry))
-  assert.equal(toolDefinitions.length, 20)
+  assert.equal(toolDefinitions.length, 21)
 
   const storagePath = scratch(t)
   const { path, write } = loggerFixture(t)

@@ -72,12 +72,12 @@ test('a trickle is measurable without implying use across all three flow answers
   }
 })
 
-test('fixture grades cover 25 catalog questions and ten additions with validated output contracts', async t => {
+test('fixture grades cover 25 catalog questions and eleven additions with validated output contracts', async t => {
   const catalog = readFileSync(join(repo, 'docs/HARVEST-POD-MCP-TEST-CASES.md'), 'utf8')
   const questions = [...catalog.matchAll(/^\d+\. \*\*(\w+)\*\*/gm)].map(match => match[1])
   assert.equal(questions.length, 25)
   const added = ['showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full',
-    'yesterday_summary', 'week_summary', 'guests_tonight', 'laundry_ok', 'leak_watch']
+    'yesterday_summary', 'week_summary', 'guests_tonight', 'laundry_ok', 'comfort_ledger', 'leak_watch']
   assert.deepEqual(toolDefinitions.map(tool => tool.name), [...questions.slice(0, 10), ...added])
   const rows = [100, 105, 110].map((gallons, i) => ({ time: familyTime - (40 - i * 5) * minute, gallons, power: 900 }))
   const { path } = loggerFixture(t, { rows: [...rows, ...familyRows] })
@@ -106,7 +106,7 @@ test('fixture grades cover 25 catalog questions and ten additions with validated
       assert.equal(validate({ ...result, units: {} }).valid, false)
       if (status === 'fresh') {
         const limited = ['energy_report', 'schedule_read'].includes(name)
-        assert.equal(result.availability, limited ? 'unavailable' : 'available', name)
+        assert.equal(result.availability, limited ? 'unavailable' : name === 'comfort_ledger' ? 'partial' : 'available', name)
         if (['cost_truth', 'last_night_recovery'].includes(name)) assert.equal(result.status, 'historical')
       }
     }

@@ -9,6 +9,10 @@ These reports record individual builds and experiments. For setup, use the
 See the [verification checklist](../HOMEBRIDGE-VERIFICATION.md) for the
 scope of each check.
 
+## Lane 18
+
+- [COMFORT-LEDGER-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMFORT-LEDGER-18-REPORT.md)
+
 ## Lane 17
 
 - [FC-TOGGLE-17](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/FC-TOGGLE-17-REPORT.md)

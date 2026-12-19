@@ -28,6 +28,7 @@
       byId('liquid').style.height = '0%'
       for (const id of ['pct', 'gal', 'left', 'baths', 'showers']) byId(id).textContent = '—'
       byId('sentence').textContent = 'Charge unavailable.'
+      byId('coast').textContent = 'I need a valid charge to estimate tonight.'
       return
     }
     const gallons = fullGallons * percent / 100
@@ -49,6 +50,11 @@
     else if (!baths) message = `There's enough for ${showerCount}, but no full shared bath.`
     else message = `There's enough for ${baths}${baths === 1 ? ' shared bath' : ' shared baths'} or ${showerCount}.`
     byId('sentence').textContent = message
+    const eveningDraw = 20
+    byId('coast').textContent = gallons >= reserveGallons && availableGallons >= eveningDraw
+      ? "I think we'll have our reserve at midnight Pacific. Estimated draw is 20 gallons. I saw the pump idle across 120 of 120 elapsed peak minutes."
+      : "My estimate puts us below reserve at midnight Pacific. Estimated draw is 20 gallons. I saw the pump idle across 120 of 120 elapsed peak minutes."
+
   }
 
   charge.addEventListener('input', renderCharge)

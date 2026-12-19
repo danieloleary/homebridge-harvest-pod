@@ -4,7 +4,7 @@ import { verifyPublishedLinks } from '../scripts/verify-published-links.mjs'
 
 const version = '9.8.7'
 const release = 'https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v' + version
-const copy = `Harvest Pod for Homebridge v${version} · 20 read-only MCP tools`
+const copy = `Harvest Pod for Homebridge v${version} · 21 read-only MCP tools`
 const body = `${copy}\n[Release notes](${release})`
 
 test('published links are checked separately against released destinations', async () => {
