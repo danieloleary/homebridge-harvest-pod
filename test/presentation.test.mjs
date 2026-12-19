@@ -64,18 +64,12 @@ test('design v2 material and vessel tokens remain aligned with the revised autho
   assert.deepEqual(designTokens.freshness.stale, { saturation: 0.2, opacity: 0.55, showAgeInWords: true })
 })
 
-test('the packaged and docs logos use the same blue vessel and Ink wheat', () => {
-  const logo = readFileSync(join(repo, 'assets/logo.svg'), 'utf8')
-  assert.equal(logo, readFileSync(join(repo, 'docs/images/logo.svg'), 'utf8'))
-  const { color, radiusPx } = designTokens
-  const stops = [...logo.matchAll(/stop-color="([^"]+)"/g)]
-  assert.deepEqual(stops.map(([, value]) => value), [
-    color.waterGradient.surface, color.waterGradient.middle, color.waterGradient.deep,
-  ])
-  assert.ok(logo.includes('fill="url(#liquid)"'))
-  assert.ok(logo.includes(`<g fill="${color.ink}">`))
-  assert.ok(logo.includes(`fill="${color.paper}"`))
-  // The clip, background and outline must agree at the water's edge.
-  const corners = [...logo.matchAll(/<rect [^>]*rx="(\d+)"/g)]
-  assert.deepEqual(corners.map(([, radius]) => Number(radius)), Array(3).fill(radiusPx.vessel))
+test('Pages favicon and header share the Harv home-screen icon', () => {
+  const layout = readFileSync(join(repo, 'docs/_layouts/default.html'), 'utf8')
+  const icon = '/images/harv/icon-192.png'
+  for (const tag of ['<link rel="icon"', '<img src=']) {
+    assert.ok(layout.split('\n').some(line => line.includes(tag) && line.includes(icon)))
+  }
+  assert.deepEqual(readFileSync(join(repo, 'docs', icon)),
+    readFileSync(join(repo, 'packages/homebridge/homebridge-ui/public/pwa/icon-192.png')))
 })

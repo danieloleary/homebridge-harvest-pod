@@ -4,7 +4,7 @@ description: "Explore the Harv app design, owner questions, thermal battery vess
 ---
 
 <header style="text-align: center">
-  <img src="images/logo.svg" alt="Harvest Pod vessel with blue water and a wheat stalk" width="168" height="168" style="margin-inline: auto">
+  <img src="images/harv/icon-192.png" alt="Harv, the smiling Harvest Pod tank" width="168" height="168" style="margin-inline: auto">
   <h1>Harvest Pod app design</h1>
   <p>The page is the picture.</p>
 </header>

@@ -427,6 +427,13 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await page.evaluate(() => window.scrollTo(0, 0))
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+      const harv = page.locator('.masthead .brand img')
+      assert.ok(await harv.isVisible())
+      assert.equal(await harv.getAttribute('src'), 'homebridge-harvest-pod.png')
+      assert.deepEqual(await harv.evaluate(async image => {
+        await image.decode()
+        return [image.naturalWidth, image.naturalHeight]
+      }), [100, 100])
       if (process.env.HARVEST_FIRST_RUN) {
         // Stop before the local connection form and Shortcut URL.
         const height = await page.locator('#health').evaluate(el => Math.ceil(el.getBoundingClientRect().bottom) + 8)

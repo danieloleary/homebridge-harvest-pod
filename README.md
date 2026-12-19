@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="Harvest Pod logo" width="104" height="104">
+  <img src="assets/homebridge-harvest-pod.png" alt="Harv, the smiling Harvest Pod tank" width="100" height="100">
 </p>
 
 <h1 align="center">Harvest Pod for Homebridge | Harv</h1>

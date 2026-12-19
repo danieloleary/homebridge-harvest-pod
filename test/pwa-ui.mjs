@@ -99,7 +99,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.ok(await page.locator('#observed').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   const cache = await page.evaluate(async () => {
-    const shell = await caches.open('harv-glance-v4')
+    const shell = await caches.open('harv-glance-v5')
     return (await shell.keys()).map(request => new URL(request.url).pathname)
   })
   assert.ok(cache.includes('/pwa/'))

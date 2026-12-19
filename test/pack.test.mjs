@@ -76,3 +76,20 @@ test('the reviewed package inventory is exact and the lab and workspace schema s
     assert.ok(existsSync(join(root, schema.customUiPath, file)))
   }
 })
+
+test('the pack includes the Harv verification, settings and install icons at their advertised sizes', (t) => {
+  const root = scratch(t)
+  stagePackage(root)
+  const ui = 'packages/homebridge/homebridge-ui/public'
+  function icon(path, size) {
+    assert.ok(packInventory.includes(path), path)
+    const png = readFileSync(join(root, path))
+    assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [size, size], path)
+    return png
+  }
+  const verification = 'assets/homebridge-harvest-pod.png'
+  assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(`src="${verification}"`))
+  assert.deepEqual(icon(verification, 100), icon(`${ui}/homebridge-harvest-pod.png`, 100))
+  for (const size of [192, 512]) icon(`${ui}/pwa/icon-${size}.png`, size)
+})
