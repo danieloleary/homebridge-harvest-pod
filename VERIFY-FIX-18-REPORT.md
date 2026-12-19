@@ -32,6 +32,18 @@ platform-specific SHA-256 values from the
 The Linux x64 checksum and scanner execution both passed. The scanner
 version, verification strength and scan targets are retained.
 
+Hosted verification also exposed an existing WebKit test failure in the
+synthetic malformed live-estimate fixture. Both
+[base main](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50440848341/job/155636488599)
+and the [first lane run](https://github.com/danieloleary/homebridge-harvest-pod/actions/runs/50497033068/job/155811892197)
+timed out waiting for the injected PWA reading to appear fresh. That test
+now blocks service-worker registration in its mocked browser context,
+fixes the synthetic browser clock and checks the actual injected response.
+The separate end-to-end PWA service-worker test retains its real worker and
+offline assertions. No application code or archive bytes changed. Local
+WebKit installation was blocked by the Cloud network policy (HTTP 403
+from the browser CDN), so the hosted runner supplies WebKit evidence.
+
 ## Audit of every previously passed check
 
 All 26 passed lines have candidate or current repository evidence below. The
@@ -73,7 +85,7 @@ as the reference.
 
 - `npm ci --ignore-scripts` installed the pinned workspace dependencies.
 - `npm run check:consistency` returned zero diagnostics and
-  `npm run check:docs` checked 742 links.
+  `npm run check:docs` checked 744 links.
 - Focused pack, published-link and release-gate tests: 18 passed, zero failed.
   Regressions cover the 0.0.0 root drift, each lockfile version field, missing
   and malformed keywords, propagation to the staged manifest, and stale
@@ -85,6 +97,8 @@ as the reference.
   This includes software HAP pairing, identity persistence through restart
   and reinstall, stale faulting, recovery and logger rollback.
 - `HARVEST_CANARY_DB= npm run test:canary`: 10 passed.
+- Local Chromium 156 browser fixture suite, including the real PWA service
+  worker and the corrected network mock: six passed, zero failed.
 - `npm run pack:local`: exact 73-file inventory. Installed tarball smoke:
   one passed, including the initializer, generated schema and packaged worker.
 - Installed privacy fixture under socket tracing: two passed, all eight

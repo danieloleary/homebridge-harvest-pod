@@ -43,8 +43,8 @@ async function launchBrowser(t) {
   return browser
 }
 
-async function localPage(t, browser, viewport) {
-  const page = await browser.newPage({ viewport, colorScheme: 'light', timezoneId: 'UTC' })
+async function localPage(t, browser, viewport, options = {}) {
+  const page = await browser.newPage({ viewport, colorScheme: 'light', timezoneId: 'UTC', ...options })
   page.setDefaultTimeout(5_000)
   t.after(() => page.close())
   const errors = []
@@ -556,7 +556,10 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   t.after(() => closeServer(app))
   const base = 'http://127.0.0.1:' + app.address().port
   const browser = await launchBrowser(t)
-  const { page } = await localPage(t, browser, { width: 768, height: 900 })
+  // This fixture intercepts malformed network responses. Keep the service
+  // worker from bypassing Playwright routes, especially in WebKit. The
+  // dedicated PWA test exercises the real service worker and offline shell.
+  const { page } = await localPage(t, browser, { width: 768, height: 900 }, { serviceWorkers: 'block' })
   await page.route('**/state.json', async route => {
     const reading = await (await route.fetch()).json()
     reading.meta.ageSeconds = 3600
@@ -570,12 +573,15 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   assert.equal(await page.locator('#quality').textContent(), 'Unavailable')
   assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
 
-  const payload = { source: 'native', status: 'fresh', ageSeconds: 0, observedAt: new Date().toISOString(),
+  await page.clock.setFixedTime(new Date(fixtureTime))
+  const payload = { source: 'native', status: 'fresh', ageSeconds: 0, observedAt: new Date(fixtureTime).toISOString(),
     gallons: 10000, percent: '100', baths: -1, showers: 0.1, refillMinutes: 1000000 }
   await page.route('**/pwa/glance.json', route => route.fulfill({ json: payload }))
   await page.goto(base + '/pwa/')
   await page.getByLabel('Household key').fill('hp-tank+' + randomBytes(24).toString('hex'))
+  const mockedResponse = page.waitForResponse(base + '/pwa/glance.json')
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  assert.deepEqual(await (await mockedResponse).json(), payload)
   await page.getByText('Fresh', { exact: true }).waitFor()
   for (const id of ['percent', 'baths', 'showers', 'refill']) assert.equal(await page.locator('#' + id).textContent(), '—')
   assert.equal(await page.locator('#gallons').textContent(), 'Charge unavailable')
