@@ -51,7 +51,7 @@ const tools = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed; no person or fixture identification.',
     ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range, ['from', 'to']),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector and firmware when available, plus recurring observed refill window, trough and peak coast when enough history exists. The answer is partial when a selector or recurring pattern is available. Actual optimization intervals and schedule reserve are unavailable. A shared native poll may have to collect the selector first.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
     ['Is everything ok with the system?']),
@@ -118,6 +118,18 @@ const unavailable = (reason, sentence) => ({ availability: 'unavailable', reason
 const unknownTool = () => ({ units: unitsFor(''), source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
   ...unavailable('unknown_tool', "I don't know how to answer that one yet.") })
 
+function learnedSentence({ refill_window, daily_trough, peak_coast, covered_days, covered_peaks }, plan) {
+  const clock = hour => (hour % 12 || 12) + (hour % 24 < 12 ? ' am' : ' pm')
+  const window = ({ hour }) => `between ${clock(hour)} and ${clock(hour + 1)}`
+  const lines = []
+  if (refill_window) lines.push(`I saw the first refill start ${window(refill_window)} on ${refill_window.matches} of ${covered_days} days.`)
+  if (daily_trough) lines.push(`The tank reached its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} days.`)
+  if (peak_coast) lines.push(`The tank coasted with the pump off from 4 pm to 9 pm on ${peak_coast.matches} of ${covered_peaks} evenings.`)
+  lines.push('Times are Pacific.' + (plan ? ` The rate plan is ${plan}.` : '') +
+    " I can't read the programmed schedule or reserve.")
+  return lines.join(' ')
+}
+
 async function queryHistory(read, from, to) {
   try {
     return await read(from, to)
@@ -134,7 +146,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     if (!tool) return unknownTool()
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
-    const { observation, meta, reachable, failure, software, metadata, answers } = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
+    const { observation, meta, reachable, failure, software, metadata, answers, learnedSchedule } = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
     const present = meta.status === 'fresh' ? observation : null
     const units = unitsFor(name)
     const source = {
@@ -255,9 +267,11 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast
       return { ...source, ratePlan: settings.ratePlan, intervals: null, reserve: null, firmware,
+        learned: learnedSchedule ?? null,
         learned_schedule: learned,
-        availability: settings.ratePlan || hasPattern ? 'partial' : 'unavailable',
-        sentence: [age, sentence, ledger.schedule_sentence].filter(Boolean).join(' '),
+        availability: settings.ratePlan || learnedSchedule || hasPattern ? 'partial' : 'unavailable',
+        sentence: [age, learnedSchedule ? learnedSentence(learnedSchedule, settings.ratePlan) : sentence,
+          (hasPattern || !learnedSchedule) && ledger.schedule_sentence].filter(Boolean).join(' '),
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health': {

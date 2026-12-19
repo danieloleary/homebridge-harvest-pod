@@ -44,7 +44,7 @@ export function ev2aWindow(time) {
 // completed Pacific evenings (4 pm to midnight) to avoid relying on one or
 // two nights. Refill uses a rolling seven days ending at the observation.
 export async function recentHistory(history, observation, historyFloor = -Infinity) {
-  const { date } = pacificDate(observation.time)
+  const { date, hour } = pacificDate(observation.time)
   const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
   const dayStarts = [...ends, pacificMidnight(date - HISTORY_EVENINGS * DAY_MS)]
   const morningStart = ends[0]
@@ -58,9 +58,67 @@ export async function recentHistory(history, observation, historyFloor = -Infini
   // Keep the forecast inside the verified clock span and the latest accepted sample.
   const rows = start < end ? await history(new Date(start).toISOString(), new Date(end).toISOString()) : []
   const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
-  return { evenings, charging: measureCharging(rows, weekStart),
+  const starts = []
+  const charging = measureCharging(rows, weekStart, first => starts.push(first.time))
+  // Today's peak can be complete before the full day is eligible.
+  const peakEnds = hour >= 21 ? [pacificMidnight(date + DAY_MS), ...ends.slice(0, -1)] : ends
+  return { evenings, charging, learnedSchedule: learnSchedule(rows, ends, peakEnds, starts),
     comfort: observeComfort(rows, { dayStarts, morningStart, morningEnd,
       peakStart: noon + 4 * HOUR_MS, peakEnd: Math.min(noon + 9 * HOUR_MS, observation.time) }) }
+}
+
+// Each completed Pacific day votes at most once per pattern. Keep the
+// comparison window separate from any configured tariff or controller plan.
+function learnSchedule(rows, ends, peakEnds, starts) {
+  const refill = []
+  const trough = []
+  let coasts = 0
+  let peaks = 0
+  let days = 0
+  const gallons = row => row.ThermalBattery.equivalentGallons
+  function covered(samples, start, end) {
+    return samples.length > 1 && samples[0].time - start < MAX_SAMPLE_GAP_MS &&
+      end - samples.at(-1).time < MAX_SAMPLE_GAP_MS &&
+      samples.every((row, i) => Number.isFinite(gallons(row)) &&
+        (!i || row.time - samples[i - 1].time < MAX_SAMPLE_GAP_MS))
+  }
+
+  for (const end of peakEnds) {
+    const peakStart = end - 8 * HOUR_MS
+    const peakEnd = end - 3 * HOUR_MS
+    const peak = rows.filter(row => row.time >= peakStart && row.time <= peakEnd)
+    if (covered(peak, peakStart, peakEnd) && peak.every(row => typeof row.HeatPump.running === 'boolean')) {
+      peaks++
+      if (peak.every(row => !row.HeatPump.running) && gallons(peak[0]) > gallons(peak.at(-1))) coasts++
+    }
+  }
+  for (const end of ends) {
+    const start = pacificMidnight(pacificDate(end - 1).date)
+    const day = rows.filter(row => row.time >= start && row.time < end)
+    if (!covered(day, start, end)) continue
+    days++
+    const first = starts.find(time => time >= start && time < end)
+    if (first !== undefined) refill.push(pacificDate(first).hour)
+    const low = day.reduce((a, b) => gallons(a) <= gallons(b) ? a : b)
+    // A flat minimum spanning several hours has no distinct trough hour.
+    const hour = pacificDate(low.time).hour
+    const lastLow = day.findLast(row => gallons(row) === gallons(low))
+    if (pacificDate(lastLow.time).hour === hour) trough.push(hour)
+  }
+
+  function recurring(hours) {
+    for (const hour of hours) {
+      const matches = hours.filter(value => value === hour).length
+      if (matches >= 3 && matches > days / 2) return { hour, matches }
+    }
+    return null
+  }
+  const refill_window = recurring(refill)
+  const daily_trough = recurring(trough)
+  const peak_coast = coasts >= 3 && coasts > peaks / 2 ? { start_hour: 16, end_hour: 21, matches: coasts } : null
+  if (!refill_window && !daily_trough && !peak_coast) return null
+  return { time_zone: 'America/Los_Angeles', covered_days: days, covered_peaks: peaks,
+    refill_window, daily_trough, peak_coast }
 }
 
 function eveningIntervals(rows, end) {

@@ -62,6 +62,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       failure,
       software: transport.software?.() ?? null,
       metadata: transport.metadata?.() ?? null,
+      learnedSchedule: meta.status === 'fresh' ? historySummary.learnedSchedule ?? null : null,
       answers: answerSnapshot.answers,
     }
   }
