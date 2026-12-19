@@ -82,7 +82,7 @@ test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
   const completed = [Promise.withResolvers(), Promise.withResolvers()]
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const platform = new HarvestPodPlatform({
-    info(line) {
+    debug(line) {
       if (JSON.parse(line).event === 'poll_success') completed[polls++]?.resolve()
     },
     warn(line) { completed[polls]?.reject(new Error(JSON.parse(line).event)) },

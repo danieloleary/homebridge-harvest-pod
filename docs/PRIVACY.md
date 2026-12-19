@@ -12,7 +12,7 @@ only tank access can save repeated readings and learn a routine.
 
 ## Choose who can see readings
 
-- **Apple Home only** — Leave **Enable local access** off if you don't need
+- **Apple Home only** — Leave **Enable Harv and local agents** off if you don't need
   the local dashboard, Shortcuts, Harv web app or agents. Check who shares
   your Apple Home separately. Turning off the listener leaves polling,
   local history and HomeKit running.
@@ -40,7 +40,7 @@ chat, screenshots and support requests.
    from Shortcuts too.
 2. If the owner key was shared, generate a replacement, save and restart
    the child bridge. Update trusted clients. Close old dashboard tabs.
-   To stop local HTTP entirely, turn off **Enable local access**, save
+   To stop local HTTP entirely, turn off **Enable Harv and local agents**, save
    and restart. Protect Homebridge settings and backups like passwords.
    Restoring an old backup can bring old keys back.
 3. To clear Native history, stop the affected bridges first so pending

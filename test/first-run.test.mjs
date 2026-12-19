@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -64,4 +65,20 @@ test('first fresh proof and recent answer coverage follow distinct observations 
   assert.equal(outage.meta.observedAt, iso(now))
   assert.equal(outage.firstFreshAt, iso(fixtureTime))
   assert.equal(outage.observation, null)
+})
+
+test('the app link describes a responding saved listener and excludes its owner key', async t => {
+  const path = join(scratch(t), 'config.json')
+  const saved = { platform: 'HarvestPod', host: 'pod.example', listenerEnabled: true,
+    listenerPort: 8932, agentToken: randomBytes(24).toString('hex') }
+  writeFileSync(path, JSON.stringify({ platforms: [saved] }))
+  const draft = { ...saved, listenerPort: 8933 }
+  const proof = await setupView(path, draft, async config => {
+    assert.deepEqual(config, saved)
+    return { meta: { status: 'fresh' } }
+  })
+  assert.equal(proof.saved, false)
+  assert.equal(proof.appUrl, 'http://127.0.0.1:8932/')
+  assert.ok(!JSON.stringify(proof).includes(saved.agentToken))
+  assert.equal((await setupView(path, draft, async () => null)).appUrl, undefined)
 })
