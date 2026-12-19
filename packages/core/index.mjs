@@ -222,9 +222,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         const nextDraw = status !== 'fresh' ? null : transport.draw
           ? await transport.draw(latest, earlierDraw, historyFloor).catch(() => currentDraw(latest, earlierDraw))
           : currentDraw(latest, earlierDraw, transport.flowBefore, historyFloor)
-        // A Native correction can change the last charging interval without
-        // advancing the clock. Recompute against the replacement in the batch.
-        const corrected = transport.record && !advanced && !isDeepStrictEqual(current, latest)
+        // A correction can change the last charging interval without
+        // advancing the clock. Recompute against the latest replacement.
+        const corrected = !advanced && !isDeepStrictEqual(current, latest)
         const nextHistory = await forecastHistory(latest, status, advanced || !covered || corrected)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {

@@ -12,6 +12,7 @@ scope of each check.
 ## Lane 18
 
 - [VERIFY-FIX-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-FIX-18-REPORT.md)
+- [COMFORT-LEDGER-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMFORT-LEDGER-18-REPORT.md)
 
 ## Lane 17
 

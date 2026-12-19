@@ -17,10 +17,10 @@ import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime,
   minute, sampledEvening } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch, toolArguments } from './support.mjs'
 
-test('MCP lists the 10 original Ask tools and ten additions with catalog utterances and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and eleven additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 20)
-  assert.equal(expected.length, 20)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 21)
+  assert.equal(expected.length, 21)
   assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
     'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
     'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
@@ -153,7 +153,7 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   const schedule = await ask('schedule_read')
   assert.equal(schedule.availability, 'partial')
   assert.equal(schedule.ratePlan, 'Example TOU')
-  assert.equal(schedule.sentence, "I can see the Example TOU rate plan, but I can't read the schedule or reserve yet.")
+  assert.equal(schedule.sentence, "I can see the Example TOU rate plan, but I can't read the schedule or reserve yet. I need at least 3 well-sampled days to learn the daily pattern. I have 0.")
   assert.equal((await ask('system_health')).sentence, 'I can reach the Pod, and my latest reading is fresh.')
   assert.equal(schedule.reserve, null)
   assert.equal(schedule.intervals, null)
@@ -277,7 +277,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   t.after(() => client.close())
   assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 20)
+  assert.equal(listing.tools.length, 21)
   const read = async (route) => {
     const response = await fetch(`${base}${route}`, { headers })
     assert.equal(response.status, 200)
@@ -301,7 +301,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     const args = toolArguments(tool.inputSchema, { from: iso(familyTime - 15 * minute), to: iso(familyTime + minute) })
     const result = await client.callTool({ name: tool.name, arguments: args })
     assert.equal(result.isError, false, tool.name)
-    assert.equal(result.structuredContent.availability, 'available', tool.name)
+    assert.equal(result.structuredContent.availability, tool.name === 'comfort_ledger' ? 'partial' : 'available', tool.name)
     assertSpoken(result.structuredContent, tool.name)
   }
   const water = await client.callTool({ name: 'hot_water_now' })

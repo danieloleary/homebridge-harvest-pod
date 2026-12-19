@@ -221,6 +221,11 @@ test('synthetic 15–21 Pacific coast excludes charging and measures six hours o
   assert.equal(forecast.reason, 'insufficient_evening_history')
   assert.equal(forecast.lasts_to_next_charge, null)
   assert.equal((await ask('coast_grade')).reason, 'unknown_tool')
+  const ledger = await ask('comfort_ledger')
+  assert.partialDeepStrictEqual(ledger.coast_tonight, {
+    lasts_to_next_charge: null,
+    observed_peak: { requested_minutes: 300, covered_minutes: 300, pump_runtime_minutes: 0, net_charge_change_gal: -12 },
+  })
 
   // Three completed comparable evenings include a later 20-gallon draw.
   const evenings = [3, 4, 5].flatMap(day => simulate({ start: Date.UTC(2026, 0, day), gallons: 150,
@@ -248,6 +253,10 @@ test('synthetic vacation hold 60 °F is a historical room measurement with idle 
   assert.partialDeepStrictEqual(await ask('house_calls'), { heatRequested: false, tankDeliveringHeat: false, heatPumpRunning: false })
   assert.equal((await ask('schedule_read')).intervals, null)
   assert.equal((await ask('vacation_hold')).reason, 'unknown_tool')
+  const ledger = await ask('comfort_ledger')
+  assert.partialDeepStrictEqual(ledger, { vacation_hold: null,
+    vacation_observations: { heat_pump_running: false, heat_requested: false, tank_delivering_heat: false } })
+  assert.match(ledger.vacation_sentence, /can't read a vacation hold.*heat pump resting.*don't see a call for heat/)
 })
 
 test('synthetic native equipment matrix distinguishes contacts, stages, watts, circulation and units', async t => {

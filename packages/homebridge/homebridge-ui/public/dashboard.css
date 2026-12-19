@@ -355,6 +355,7 @@
   gap: calc(2 * var(--grid));
   margin: 0;
 }
+.harvest #comfort .diagnostics { grid-template-columns: 1fr; }
 .harvest .outlook { grid-column: 1 / -1; text-align: center; }
 .harvest .outlook div + div { border-left: 1px solid var(--divider); }
 .harvest .outlook dt, .harvest .diagnostics dt {

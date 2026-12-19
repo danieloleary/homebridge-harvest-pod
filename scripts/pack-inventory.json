@@ -20,6 +20,7 @@
   "docs/images/thermal-battery.png",
   "package.json",
   "packages/core/answers.mjs",
+  "packages/core/comfort.mjs",
   "packages/core/flow.mjs",
   "packages/core/forecast.mjs",
   "packages/core/history-range.mjs",

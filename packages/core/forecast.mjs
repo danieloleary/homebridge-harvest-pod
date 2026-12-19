@@ -1,3 +1,4 @@
+import { observeComfort } from './comfort.mjs'
 import { quantity } from './speech.mjs'
 import { agedReading } from './model.mjs'
 import { measureCharging } from './refill.mjs'
@@ -45,13 +46,21 @@ export function ev2aWindow(time) {
 export async function recentHistory(history, observation, historyFloor = -Infinity) {
   const { date } = pacificDate(observation.time)
   const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
+  const dayStarts = [...ends, pacificMidnight(date - HISTORY_EVENINGS * DAY_MS)]
+  const morningStart = ends[0]
+  // Resolve local noon independently across spring/fall clock changes.
+  const noonAnchor = date + 20 * HOUR_MS
+  const noon = noonAnchor + (12 - pacificDate(noonAnchor).hour) * HOUR_MS
+  const morningEnd = Math.max(morningStart, Math.min(noon, observation.time))
   const weekStart = observation.time - 7 * DAY_MS
-  const start = Math.max(historyFloor, Math.min(weekStart, ends.at(-1) - EVENING_MS - MAX_SAMPLE_GAP_MS))
+  const start = Math.max(historyFloor, Math.min(weekStart, dayStarts.at(-1) - MAX_SAMPLE_GAP_MS))
   const end = observation.time + 1
   // Keep the forecast inside the verified clock span and the latest accepted sample.
   const rows = start < end ? await history(new Date(start).toISOString(), new Date(end).toISOString()) : []
   const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
-  return { evenings, charging: measureCharging(rows, weekStart) }
+  return { evenings, charging: measureCharging(rows, weekStart),
+    comfort: observeComfort(rows, { dayStarts, morningStart, morningEnd,
+      peakStart: noon + 4 * HOUR_MS, peakEnd: Math.min(noon + 9 * HOUR_MS, observation.time) }) }
 }
 
 function eveningIntervals(rows, end) {

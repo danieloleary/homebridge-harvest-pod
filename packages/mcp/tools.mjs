@@ -51,7 +51,7 @@ const tools = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed; no person or fixture identification.',
     ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range, ['from', 'to']),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector and firmware when available. The answer is partial when the selector is known. Actual optimization intervals and schedule reserve are unavailable. A shared native poll may have to collect the selector first.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the configured rate selector and firmware when available, plus recurring observed refill window, trough and peak coast when enough history exists. The answer is partial when a selector or recurring pattern is available. Actual optimization intervals and schedule reserve are unavailable. A shared native poll may have to collect the selector first.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
     ['Is everything ok with the system?']),
@@ -79,6 +79,8 @@ const tools = [
     ['Can I run a wash with this much hot water?'], ['ThermalBattery'], {
       hotGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Owner estimate in 110 °F equivalent US gallons.' },
     }, ['hotGallons']),
+  makeTool('comfort_ledger', 'Comfort ledger', 'Summarize estimated morning heat pump energy, the evening hot water outlook above reserve, observed daily schedule patterns and vacation hold availability. Room comfort, actual cost and vacation settings are unavailable. Read-only.',
+    ['What warmth did we buy this morning?', 'Can we coast tonight?', 'Are we on vacation hold?', 'Give me the comfort ledger.'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
   makeTool('leak_watch', 'Unexpected hot water flow', 'Check sampled positive flow once over a past interval, including trickles. Gaps can hide flow and the result cannot diagnose or rule out a leak. No standing watch.',
     ['Did hot water keep flowing while we were out?'], ['WaterFlow'], range, ['from', 'to']),
 ]
@@ -166,6 +168,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'showers_available':
     case 'shower_in_progress':
     case 'hot_water_running':
+    case 'comfort_ledger':
     case 'will_it_last':
     case 'time_to_full':
       return { ...source, ...answers[name] }
@@ -247,10 +250,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const sentence = settings.ratePlan
         ? age ? `The last rate plan I saw was ${settings.ratePlan}. I can't read the schedule or reserve yet.`
           : `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
-        : "I don't have any readings for the rate plan, schedule or reserve."
+        : "I can't read the configured rate plan, schedule or reserve."
+      const ledger = answers.comfort_ledger
+      const learned = ledger.learned_schedule
+      const hasPattern = learned.refill_window || learned.trough || learned.peak_coast
       return { ...source, ratePlan: settings.ratePlan, intervals: null, reserve: null, firmware,
-        availability: settings.ratePlan ? 'partial' : 'unavailable',
-        sentence: age ? `${age} ${sentence}` : sentence,
+        learned_schedule: learned,
+        availability: settings.ratePlan || hasPattern ? 'partial' : 'unavailable',
+        sentence: [age, sentence, ledger.schedule_sentence].filter(Boolean).join(' '),
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health': {
