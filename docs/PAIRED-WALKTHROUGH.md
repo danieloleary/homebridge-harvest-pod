@@ -18,7 +18,7 @@ for pairing and entity readback.
 1. In Homebridge, install `homebridge-harvest-pod` and enable **Child Bridge
    Config**. Already paired? Keep that bridge and its storage. Skip adding
    it again.
-2. Choose **Native Pod** and enter the local Pod address. No installer
+2. Choose **Direct to Pod** and enter the local Pod address. No installer
    login is needed. On a segmented network, choose **Segmented network**
    and point to the local logger database.
 3. Choose **Test Connection**. Check the source and observation time in

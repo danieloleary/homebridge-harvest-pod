@@ -14,9 +14,9 @@ test('polling schema keeps the accepted range and explains the freshness gap', (
   const { type, default: interval, minimum, maximum, description } = schema.schema.properties.pollIntervalSeconds
   assert.deepEqual({ type, interval, minimum, maximum }, { type: 'integer', interval: 300, minimum: 300, maximum: 3600 })
   assert.match(description, /5-minute default \(300 seconds\)/)
-  assert.match(description, /more than 15 minutes past its source timestamp/)
-  assert.match(description, /900 seconds or longer, the interval is unsuitable for continuous HomeKit availability/)
-  assert.match(description, /source lag, read time or retry delays/)
+  assert.match(description, /more than 15 minutes past the source observation/)
+  assert.match(description, /900 seconds or longer, HomeKit may show No Response between reads/)
+  assert.match(description, /source lag, read time or retry delays/i)
   assert.match(description, /goes stale in UTC/)
 })
 

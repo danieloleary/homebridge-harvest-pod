@@ -27,33 +27,20 @@
     <dl class="outlook">
       <div><dt>Refill time</dt><dd id="refill">Unavailable</dd></div>
       <div><dt>Shared baths</dt><dd id="baths">Unavailable</dd></div>
+      <div id="glance-pump" hidden><dt>Heat Pump</dt><dd id="pump-status">Unavailable</dd></div>
     </dl>
-    <p id="sentence" class="sentence" aria-live="polite">Waiting for a tank reading.</p>
+    <details class="sentence-panel" id="sentence-panel" open>
+      <summary><span id="glance-summary" aria-live="polite">Waiting for a tank reading.</span></summary>
+      <p id="sentence" class="sentence" aria-live="polite">Waiting for a tank reading.</p>
+    </details>
   </section>
-  <section class="material" id="setup" hidden>
-    <h2>Setup progress</h2>
-    <ol class="steps">
-      <li>Connection test <span id="test-state">Untested here. Choose Test Connection.</span></li>
-      <li>Saved settings <span id="save-state">Checking…</span></li>
-      <li>Child bridge <span id="bridge-state">Checking…</span></li>
-      <li>First fresh reading <span id="fresh-state">Checking…</span></li>
-      <li>Apple Home <span id="pair-state">Checking…</span></li>
-    </ol>
-    <button class="text-button" id="check-setup" type="button">Check bridge and pairing</button>
-  </section>
-  <button class="text-button" id="units" type="button">Show °C and liters</button>
-  <dl class="instruments" id="instruments" aria-label="Tank readings"></dl>
-
-  <section class="material" id="health" hidden>
-    <h2>Reading health</h2>
-    <dl class="diagnostics">
-      <div><dt>Sensor health</dt><dd id="sensors"></dd></div>
-      <div><dt>Source</dt><dd id="source"></dd></div>
-      <div><dt>Last good read</dt><dd id="last-good"></dd></div>
-      <div><dt>Reading age</dt><dd id="elapsed"></dd></div>
-      <div><dt>Recent answers</dt><dd id="quality"></dd></div>
-    </dl>
-    <p class="hint" id="next-action"></p>
+  <section class="material app-card" id="app-card" hidden aria-labelledby="app-title">
+    <div>
+      <h2 id="app-title">Harv · Local app</h2>
+      <p id="app-status" class="hint" role="status">Checking app availability…</p>
+    </div>
+    <a class="app-action" id="open-app" target="_blank" rel="noopener noreferrer" hidden>Open Harv</a>
+    <button class="text-button" id="app-settings" type="button">Set up Harv</button>
   </section>
   <section class="material" id="unlock" hidden>
     <h2>Connect to your Pod</h2>
@@ -72,33 +59,28 @@
     <form id="settings-form">
       <label for="transport">Connection type</label>
       <select id="transport" name="transport">
-        <option value="native">Native Pod</option>
+        <option value="native">Direct to Pod</option>
         <option value="logger-db">Segmented network</option>
       </select>
       <div class="fields" id="native-fields">
-        <p class="hint">Use the address your Pod has on your home network.</p>
+        <p class="hint">Enter your Pod’s address on your home network.</p>
         <label for="pod-host">Pod address</label>
-        <input name="host" id="pod-host" placeholder="pod.example" autocapitalize="none" spellcheck="false">
+        <input name="host" id="pod-host" placeholder="e.g. harvest-pod.local" autocapitalize="none" spellcheck="false">
       </div>
       <div class="fields" id="logger-fields" hidden>
         <label for="db-path">Logger database path</label>
         <input name="dbPath" id="db-path" placeholder="/path/to/harvest.db" spellcheck="false">
-        <p class="hint">Use a database readable from Homebridge. The Harvest logger collects observations on the Pod’s network.</p>
+        <p class="hint">Use the full path to the Harvest logger database on Homebridge.</p>
       </div>
       <div class="actions">
         <button id="test-connection" type="button">Test Connection</button>
         <p id="connection-result" role="status"></p>
       </div>
-      <details>
+      <details id="local-app-settings">
         <summary>Local app, agents, and Siri</summary>
         <div class="fields">
-          <label class="check"><input name="listenerEnabled" type="checkbox"> Enable local access</label>
+          <label class="check"><input name="listenerEnabled" type="checkbox"> Enable Harv and local agents</label>
           <p><strong>LAN access uses unencrypted HTTP.</strong> Anyone who can see your network traffic can read your key and tank data. Keep local access on a trusted network and off the public internet.</p>
-          <label for="listener-address">Local service address</label>
-          <p class="hint">Use the Homebridge computer’s address here. Loopback is for clients on that computer only.</p>
-          <input name="listenerAddress" id="listener-address" placeholder="127.0.0.1" spellcheck="false">
-          <label for="listener-port">Local service port</label>
-          <input name="listenerPort" id="listener-port" type="number" min="1024" max="65535" placeholder="8932">
           <label for="owner-key">Owner access key</label>
           <div class="key-field">
             <input name="agentToken" type="password" id="owner-key" autocomplete="off" spellcheck="false" minlength="32" maxlength="256"
@@ -115,31 +97,36 @@
             <div><dt>Owner MCP</dt><dd><code id="mcp-url"></code></dd></div>
           </dl>
           <p class="hint">Use the owner key for the dashboard or local MCP. For the glance, generate a household key below. Hosted ChatGPT Sites and Muse Spaces use synthetic examples only. Household enrollment is closed.</p>
-          <label for="paired-data">Paired analysis export path</label>
-          <input name="pairedDataPath" id="paired-data" placeholder="/path/to/harvest-analysis.json" spellcheck="false">
-          <label for="planned-gallons">Planned hot water use (equivalent gal)</label>
-          <input name="plannedGallons" id="planned-gallons" type="number" min="1" max="10000" step="any">
-          <label for="gal-per-shower">Hot water per shower (equivalent gal)</label>
-          <input name="galPerShower" id="gal-per-shower" type="number" min="1" max="2000" step="any" placeholder="10">
-          <label for="gal-per-bath">Hot water per shared bath (equivalent gal)</label>
-          <input name="galPerBath" id="gal-per-bath" type="number" min="1" max="2000" step="any" placeholder="30">
-          <label for="reserve-gallons">Hot water estimate reserve override (equivalent gal)</label>
-          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" max="2000" step="any" placeholder="Pod setting or 60" aria-describedby="reserve-hint">
-          <p id="reserve-hint" class="hint">This volume affects Harv's estimates for planned use, showers, baths, and the evening.</p>
         </div>
       </details>
-      <details>
+      <details id="advanced-settings">
         <summary>Advanced</summary>
         <div class="fields">
-          <label for="poll-interval">Polling interval (seconds)</label>
+          <label for="poll-interval">Reading interval (seconds)</label>
           <input name="pollIntervalSeconds" id="poll-interval" type="number" min="300" max="3600" placeholder="300"
             aria-describedby="poll-hint poll-warning">
           <div>
-            <p class="hint" id="poll-hint">I recommend the 5-minute default (300 seconds).</p>
+            <p class="hint" id="poll-hint">Recommended: 5-minute default (300 seconds).</p>
             <p class="hint" id="poll-warning" role="status"></p>
           </div>
           <p class="hint" id="poll-deadline" role="status">I need a current reading to show when it goes stale.</p>
           <p class="hint" id="poll-timing" role="status" hidden></p>
+          <label for="listener-address">Homebridge network address</label>
+          <p class="hint">Keep the default for apps on the Homebridge computer. Use its private network address for other devices.</p>
+          <input name="listenerAddress" id="listener-address" placeholder="127.0.0.1" spellcheck="false">
+          <label for="listener-port">Local app port</label>
+          <input name="listenerPort" id="listener-port" type="number" min="1024" max="65535" placeholder="8932">
+          <label for="paired-data">Heating and cost history file</label>
+          <input name="pairedDataPath" id="paired-data" placeholder="/path/to/harvest-analysis.json" spellcheck="false">
+          <label for="planned-gallons">Planned hot water use (gal at 110 °F)</label>
+          <input name="plannedGallons" id="planned-gallons" type="number" min="1" max="10000" step="any">
+          <label for="gal-per-shower">Hot water per shower (gal at 110 °F)</label>
+          <input name="galPerShower" id="gal-per-shower" type="number" min="1" max="2000" step="any" placeholder="10">
+          <label for="gal-per-bath">Hot water per shared bath (gal at 110 °F)</label>
+          <input name="galPerBath" id="gal-per-bath" type="number" min="1" max="2000" step="any" placeholder="30">
+          <label for="reserve-gallons">Hot water to keep in reserve (gal at 110 °F)</label>
+          <input name="reserveGallons" id="reserve-gallons" type="number" min="0" max="2000" step="any" placeholder="Pod setting or 60" aria-describedby="reserve-hint">
+          <p id="reserve-hint" class="hint">Leave blank to use the Pod’s reserve setting or 60 gallons if unavailable.</p>
         </div>
       </details>
     </form>
@@ -173,8 +160,36 @@
     </details>
   </section>
 
-  <section class="material" id="siri" hidden>
-    <h2>Siri</h2>
+  <details class="material" id="setup" hidden>
+    <summary>Setup progress</summary>
+    <ol class="steps">
+      <li>Connection test <span id="test-state">Untested here. Choose Test Connection.</span></li>
+      <li>Saved settings <span id="save-state">Checking…</span></li>
+      <li>Child bridge <span id="bridge-state">Checking…</span></li>
+      <li>First fresh reading <span id="fresh-state">Checking…</span></li>
+      <li>Apple Home <span id="pair-state">Checking…</span></li>
+    </ol>
+    <button class="text-button" id="check-setup" type="button">Check bridge and pairing</button>
+  </details>
+  <details id="reading-details" open>
+    <summary>More readings</summary>
+  <button class="text-button" id="units" type="button">Show °C and liters</button>
+  <dl class="instruments" id="instruments" aria-label="Tank readings"></dl>
+
+  <section class="material" id="health" hidden>
+    <h2>Reading health</h2>
+    <dl class="diagnostics">
+      <div><dt>Sensor health</dt><dd id="sensors"></dd></div>
+      <div><dt>Source</dt><dd id="source"></dd></div>
+      <div><dt>Last good read</dt><dd id="last-good"></dd></div>
+      <div><dt>Reading age</dt><dd id="elapsed"></dd></div>
+      <div><dt>Recent answers</dt><dd id="quality"></dd></div>
+    </dl>
+    <p class="hint" id="next-action"></p>
+  </section>
+  </details>
+  <details class="material" id="siri" hidden open>
+    <summary>Siri Shortcuts</summary>
     <p>In Shortcuts, add these actions in order.</p>
     <ol>
       <li>Add <strong>URL</strong> and enter <code id="siri-url">the local app address ending in /tank.json</code>.</li>
@@ -183,6 +198,6 @@
       <li>Add <strong>Speak Text</strong> and select the dictionary value.</li>
     </ol>
     <p>Name the shortcut “How much hot water is there?” Remove the key before sharing the Shortcut. Give each family member a separate household key to paste into their copy. Revoke that key in Homebridge settings when they no longer need access.</p>
-  </section>
+  </details>
 </main>
 <script src="dashboard.js" defer></script>

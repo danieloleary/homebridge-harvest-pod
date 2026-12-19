@@ -10,12 +10,12 @@ Ask Harv about your hot water in the app where you already talk. Harv offers 20 
 ## Connect your own Pod
 
 [Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install) and follow the [setup steps](https://github.com/danieloleary/homebridge-harvest-pod#setup). Enable the child bridge,
-choose **Native Pod** (or **Segmented network** with an existing logger),
+choose **Direct to Pod** (or **Segmented network** with an existing logger),
 choose **Test Connection**, save and restart. Wait for a first fresh reading.
 The Pod address is for the plugin. Your apps use the Homebridge computer's
 local service address.
 
-In Homebridge → Harvest Pod → **Local app, agents, and Siri**, turn on **Enable local access** and choose **Generate owner key**. Use **Show key** to copy it, save, and restart the child bridge. The examples use `http://127.0.0.1:8932` on the Homebridge computer. For another device on your trusted home network, set **Local service address** to the Homebridge computer’s private IPv4 address and use that address and **Local service port** in every URL below.
+In Homebridge → Harvest Pod → **Local app, agents, and Siri**, turn on **Enable Harv and local agents** and choose **Generate owner key**. Use **Show key** to copy it, save, and restart the child bridge. The examples use `http://127.0.0.1:8932` on the Homebridge computer. For another device on your trusted home network, open **Advanced** and set **Homebridge network address** to the Homebridge computer’s private IPv4 address and use that address and **Local app port** in every URL below.
 
 Choose the smallest key for the job:
 
@@ -243,4 +243,4 @@ It omits keys, IP addresses, request contents, and rate-limited attempts.
 To replace the owner key, choose **Generate owner key**, copy it with **Show
 key**, save, and restart the child bridge. Update every owner client after
 restart. Household keys and Apple Home pairing continue to work. To shut off
-HTTP access, clear **Enable local access**, save, and restart the child bridge.
+HTTP access, clear **Enable Harv and local agents**, save, and restart the child bridge.

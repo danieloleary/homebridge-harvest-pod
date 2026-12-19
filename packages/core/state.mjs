@@ -193,7 +193,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       covered = false
       failure = safeError(error)
       reachable = reached
-      if (failure.code === 'api_drift') onEvent('warn', 'api_drift', failure)
+      if (failure.code === 'api_drift') onEvent('warn', 'api_drift', { ...failure, scope: 'poll' })
       onEvent('warn', 'poll_failure', { source: transport.source, ...failure, status: transition() })
     }
     const reading = read()

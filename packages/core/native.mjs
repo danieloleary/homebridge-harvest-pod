@@ -109,6 +109,7 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
       const value = decode(await read(route, beforeRead))
       if (value === null) throw new PodError('api_drift', route + ' returned no usable metadata.')
       const readAt = new Date(now()).toISOString()
+      if (metadata[key]?.failure) onEvent('info', 'metadata_recovery', { endpoint: key })
       metadata[key] = { checkedAt: readAt, observedAt: readAt, failure: null }
       return value
     } catch (error) {

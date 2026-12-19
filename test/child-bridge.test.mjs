@@ -58,7 +58,7 @@ async function stage(name, operation) {
 async function startBridge(t, storage, plugins, pairingPort, readyEvent) {
   const child = spawn(process.execPath, [
     join(repo, 'node_modules', 'homebridge', 'bin', 'homebridge.js'),
-    '-U', storage, '-P', plugins, '--strict-plugin-resolution', '-T',
+    '-U', storage, '-P', plugins, '--strict-plugin-resolution', '-T', '-D',
   ], {
     cwd: repo, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, DEBUG: process.env.HARVEST_HAP_DEBUG ? 'HAP-NodeJS:HAPServer,HAP-NodeJS:EventedHTTPServer' : '', HOMEBRIDGE_STORAGE_PATH: storage },
@@ -436,7 +436,7 @@ test('a logger outage faults HomeKit reads and writes, then measured values retu
     registerPlatformAccessories(_plugin, _platform, created) { accessories.push(...created) },
     updatePlatformAccessories() {},
   })
-  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => {
+  const log = Object.fromEntries(['debug', 'info', 'warn', 'error'].map(level => [level, line => {
     const entry = JSON.parse(line)
     events.push(entry)
     api.emit(entry.event, entry)
@@ -496,7 +496,7 @@ test('the registered platform restores its cached accessory and serves the same 
   const created = once(api, 'registerPlatformAccessories')
   const polled = Promise.withResolvers()
   const events = []
-  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => {
+  const log = Object.fromEntries(['debug', 'info', 'warn', 'error'].map(level => [level, line => {
     const event = JSON.parse(line)
     events.push(event)
     if (event.event === 'poll_success') polled.resolve()

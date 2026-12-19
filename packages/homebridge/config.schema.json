@@ -3,43 +3,90 @@
   "pluginType": "platform",
   "singular": true,
   "customUi": true,
-  "headerDisplay": "Scan the Harvest Pod child bridge QR code from Homebridge to pair with Apple Home.",
+  "headerDisplay": "See your tank, open Harv, or test the Pod connection. Scan the child bridge QR in Apple Home to pair.",
   "schema": {
     "type": "object",
     "properties": {
-      "name": { "type": "string", "title": "Name", "default": "Harvest Pod", "description": "The platform name in Homebridge. Paired Apple Home accessory names stay in place." },
+      "name": {"type": "string", "title": "Name", "default": "Harvest Pod", "description": "The platform name in Homebridge. Paired Apple Home accessory names stay in place."},
       "transport": {
-        "type": "string", "title": "Connection", "default": "native",
+        "type": "string",
+        "title": "Connection",
+        "default": "native",
         "oneOf": [
-          { "const": "native", "title": "Native Pod" },
-          { "const": "logger-db", "title": "Segmented network" }
+          {
+            "const": "native",
+            "title": "Direct to Pod"
+          },
+          {
+            "const": "logger-db",
+            "title": "Segmented network"
+          }
         ]
       },
-      "host": { "type": "string", "title": "Pod address", "description": "For Native Pod, enter the local network name or IP address of your Harvest Pod, without a path or credentials." },
-      "dbPath": { "type": "string", "title": "Logger database path", "description": "For Segmented network, use the absolute path to the existing SQLite logger database." },
+      "host": {"type": "string", "title": "Pod address", "description": "Your Pod’s local network name or address."},
+      "dbPath": {"type": "string", "title": "Logger database path", "description": "Full path to the Harvest logger database on Homebridge."},
       "pollIntervalSeconds": {
         "type": "integer",
-        "title": "Polling interval (seconds)",
-        "description": "I recommend the 5-minute default (300 seconds). My reading goes stale once it is more than 15 minutes past its source timestamp. At 900 seconds or longer, the interval is unsuitable for continuous HomeKit availability. HomeKit may show No Response even at shorter intervals when source lag, read time or retry delays exceed freshness. Advanced settings shows when my current reading goes stale in UTC and estimates the timing from a preview.",
+        "title": "Reading interval (seconds)",
+        "description": "Recommended: 5-minute default (300 seconds). Readings are stale more than 15 minutes past the source observation. At 900 seconds or longer, HomeKit may show No Response between reads. Source lag, read time or retry delays can also cause this at shorter intervals. Advanced settings shows when the reading goes stale in UTC.",
         "default": 300,
         "minimum": 300,
         "maximum": 3600
       },
-      "listenerEnabled": { "type": "boolean", "title": "Enable local app, MCP, and Siri", "description": "Optional. Apple Home works without it. Enable it to verify the child bridge reading in settings and use Harv.", "default": false },
-      "listenerAddress": { "type": "string", "title": "Local service address", "description": "Use loopback or the Homebridge computer’s private IPv4 address. Keep loopback for clients on this host. LAN access uses unencrypted HTTP. Anyone who can see the traffic can read your keys and tank data.", "default": "127.0.0.1" },
-      "listenerPort": { "type": "integer", "title": "Local service port", "default": 8932, "minimum": 1024, "maximum": 65535 },
-      "agentToken": { "type": "string", "format": "password", "title": "Owner access key", "description": "Required when local access is enabled. Use for the local dashboard and MCP. Give Siri Shortcuts separate household keys from plugin settings. Use a random owner key with at least 32 characters.", "minLength": 32, "maxLength": 256, "pattern": "^[A-Za-z0-9_.~-]{32,256}$" },
-      "pairedDataPath": { "type": "string", "title": "Paired analysis export path", "description": "Optional absolute path to the JSON export used for recovery and cost questions." },
-      "plannedGallons": { "type": "number", "title": "Planned hot water (equivalent gal)", "minimum": 1, "maximum": 10000 },
-      "galPerShower": { "type": "number", "title": "Hot water per shower (equivalent gal)", "minimum": 1, "maximum": 2000, "default": 10 },
-      "galPerBath": { "type": "number", "title": "Hot water per shared bath (equivalent gal)", "minimum": 1, "maximum": 2000, "default": 30 },
-      "reserveGallons": { "type": "number", "title": "Hot water reserve override (equivalent gal)", "minimum": 0, "maximum": 2000 }
+      "listenerEnabled": {"type": "boolean", "title": "Enable Harv and local agents", "description": "Optional. Enables Harv and local agents. Apple Home works without it. Use a trusted network.", "default": false},
+      "listenerAddress": {"type": "string", "title": "Homebridge network address", "description": "Keep the default for apps on Homebridge itself. For other devices, use the Homebridge computer’s private IPv4 address. LAN access uses unencrypted HTTP.", "default": "127.0.0.1"},
+      "listenerPort": {"type": "integer", "title": "Local app port", "default": 8932, "minimum": 1024, "maximum": 65535},
+      "agentToken": {"type": "string", "format": "password", "title": "Owner access key", "description": "Required when local access is enabled. Use for the local dashboard and MCP. Give Siri Shortcuts separate household keys from plugin settings. Use a random owner key with at least 32 characters.", "minLength": 32, "maxLength": 256, "pattern": "^[A-Za-z0-9_.~-]{32,256}$"},
+      "pairedDataPath": {"type": "string", "title": "Heating and cost history file", "description": "Optional full path to the history export for recovery and cost questions."},
+      "plannedGallons": {"type": "number", "title": "Planned hot water use (gal at 110 °F)", "minimum": 1, "maximum": 10000},
+      "galPerShower": {"type": "number", "title": "Hot water per shower (gal at 110 °F)", "minimum": 1, "maximum": 2000, "default": 10},
+      "galPerBath": {"type": "number", "title": "Hot water per shared bath (gal at 110 °F)", "minimum": 1, "maximum": 2000, "default": 30},
+      "reserveGallons": {"type": "number", "title": "Hot water to keep in reserve (gal at 110 °F)", "minimum": 0, "maximum": 2000, "description": "Leave blank to use the Pod’s reserve setting or 60 gallons if unavailable."}
     }
   },
   "layout": [
-    "name", "transport", "host",
-    "dbPath", "pollIntervalSeconds", "listenerEnabled", "listenerAddress", "listenerPort",
-    { "key": "agentToken", "type": "password" },
-    "pairedDataPath", "plannedGallons", "galPerShower", "galPerBath", "reserveGallons"
+    "transport",
+    {
+      "key": "host",
+      "condition": {
+        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'native';"
+      }
+    },
+    {
+      "key": "dbPath",
+      "condition": {
+        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'logger-db';"
+      }
+    },
+    {
+      "type": "fieldset",
+      "title": "Local app, agents, and Siri",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "listenerEnabled",
+        {
+          "key": "agentToken",
+          "type": "password"
+        }
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Advanced",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "name",
+        "pollIntervalSeconds",
+        "listenerAddress",
+        "listenerPort",
+        "pairedDataPath",
+        "plannedGallons",
+        "galPerShower",
+        "galPerBath",
+        "reserveGallons"
+      ]
+    }
   ]
 }
