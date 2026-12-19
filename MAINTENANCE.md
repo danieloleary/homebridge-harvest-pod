@@ -42,7 +42,9 @@ Draft the owner summary from the [Harv release notes template](docs/HARV-RELEASE
    Check links and evidence scope before asking for publication approval.
 2. Draft the changelog entry with the planned UTC publication date.
    Run `npm run check:consistency` and `npm run check:docs`. Use the plugin
-   manifest for the version and the MCP registry for the tool count. Copy
+   manifest for the version and the MCP registry for the tool count.
+   Synchronize the root manifest and lockfile version, and follow the
+   [Homebridge verification prevention checklist](CONTRIBUTING.md#homebridge-verification-prevention-checklist). Copy
    the README tagline, demo links and acknowledgment to Pages. Keep
    `docs/llms.txt` identical to `llms.txt`. Regenerate Pages token CSS with
    `node scripts/site-tokens.mjs` when approved design tokens change. Date
@@ -68,7 +70,8 @@ Draft the owner summary from the [Harv release notes template](docs/HARV-RELEASE
    date against npm's UTC publication date.
    Once the gate passes, record its receipt. After the separately authorized
    GitHub release and Pages updates, run `npm run check:published-links` to
-   read back the tagged release destination, published README and Pages copy.
+   read back the GitHub main root package version, tagged release destination,
+   published README and Pages copy.
    Record that receipt separately. Request official Homebridge verification
    when the listed requirements are met.
 

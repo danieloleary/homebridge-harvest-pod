@@ -2,8 +2,42 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import test from 'node:test'
-import { packInventory, stagePackage } from '../scripts/pack-local.mjs'
+import { packageMetadataProblems, packInventory, stagePackage } from '../scripts/pack-local.mjs'
 import { scratch } from './support.mjs'
+
+test('release metadata rejects workspace version drift and missing Homebridge keywords', () => {
+  const version = '9.8.7'
+  const workspace = { version }
+  const manifest = { version, keywords: ['homebridge-plugin', 'supports-hap'] }
+  const lock = { version, packages: { '': { version }, 'packages/homebridge': { version } } }
+  assert.deepEqual(packageMetadataProblems(workspace, manifest, lock), [])
+
+  const cases = [
+    [{ version: '0.0.0' }, manifest, lock, /package\.json — expected version 9\.8\.7/],
+    [workspace, manifest, { ...lock, version: '9.8.6' }, /top-level/],
+    [workspace, manifest, { ...lock, packages: { ...lock.packages, '': { version: '9.8.6' } } }, /root package/],
+    [workspace, manifest, { ...lock, packages: { ...lock.packages, 'packages/homebridge': { version: '9.8.6' } } }, /Homebridge workspace/],
+    [workspace, { ...manifest, keywords: ['homebridge-plugin'] }, lock, /missing keyword supports-hap/],
+    [workspace, { ...manifest, keywords: ['supports-hap'] }, lock, /missing keyword homebridge-plugin/],
+    [workspace, { ...manifest, keywords: 'supports-hap homebridge-plugin' }, lock, /missing keyword supports-hap/],
+  ]
+  for (const [rootManifest, pluginManifest, lockfile, diagnostic] of cases) {
+    assert.match(packageMetadataProblems(rootManifest, pluginManifest, lockfile).join('\n'), diagnostic)
+  }
+})
+
+test('staging carries the synchronized version and HAP keyword into the npm manifest', (t) => {
+  const root = scratch(t)
+  stagePackage(root)
+  const workspace = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
+  const source = JSON.parse(readFileSync(new URL('../packages/homebridge/package.json', import.meta.url)))
+  const packed = JSON.parse(readFileSync(join(root, 'package.json')))
+  assert.equal(packed.version, workspace.version)
+  assert.equal(packed.version, source.version)
+  assert.deepEqual(packed.keywords, source.keywords)
+  assert.ok(packed.keywords.includes('homebridge-plugin'))
+  assert.ok(packed.keywords.includes('supports-hap'))
+})
 
 test('npm stages only owner docs and resolves their local links', (t) => {
   const root = scratch(t)

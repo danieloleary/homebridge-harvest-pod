@@ -1,18 +1,18 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { toolDefinitions } from '../packages/mcp/tools.mjs'
+import { packageMetadataProblems } from './pack-local.mjs'
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
-const { version } = JSON.parse(read('packages/homebridge/package.json'))
+const manifest = JSON.parse(read('packages/homebridge/package.json'))
+const { version } = manifest
 const names = toolDefinitions.map(tool => tool.name)
 const count = names.length
 const summary = `Harvest Pod for Homebridge v${version} · ${count} read-only MCP tools`
-const problems = []
+const problems = packageMetadataProblems(JSON.parse(read('package.json')), manifest, JSON.parse(read('package-lock.json')))
 function check(ok, path, expected) {
   if (!ok) problems.push(`${path} — expected ${expected}`)
 }
 
-check(JSON.parse(read('package-lock.json')).packages['packages/homebridge'].version === version,
-  'package-lock.json', version)
 // Staged maintenance belongs in an optional leading Unreleased section.
 // The next heading must still identify the current package version.
 const changelogHeadings = [...read('CHANGELOG.md').matchAll(/^## (\S+)/gm)].map(([, heading]) => heading)
