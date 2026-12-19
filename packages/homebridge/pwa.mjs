@@ -39,6 +39,7 @@ export function glance({ meta, answers }) {
   const refill = answers.time_to_full
   return {
     source: meta.source, status: meta.status, observedAt: meta.observedAt, ageSeconds: meta.ageSeconds,
+    tankF: tank.tank_temp_f, mixedF: tank.hot_water_temp_f,
     percent: tank.percent ?? null, gallons: tank.equivalentGallons ?? null,
     showers: capacity.showers_available, baths: capacity.baths_available,
     reserveSource: capacity.reserve_source, confidence: capacity.confidence,

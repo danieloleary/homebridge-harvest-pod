@@ -4,6 +4,8 @@ import { PodError } from '../core/model.mjs'
 import { instruments } from '../core/presentation.mjs'
 
 const stamp = { type: 'string', format: 'date-time', description: 'ISO 8601 timestamp with a UTC offset.' }
+const temperatureUnit = { type: 'string', enum: ['F', 'C'], default: 'F',
+  description: 'Temperature unit for spoken sentences only. Structured measurements retain their named units.' }
 const range = { from: stamp, to: stamp }
 const makeTool = (name, title, description, utterances, fields = [], properties = {}, required) => ({
   definition: {
@@ -20,16 +22,18 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 export const toolEntries = [
   makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, tank and hot water temperatures, and readiness.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
+      temperatureUnit,
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
   makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read mixed hot water temperature and domestic flow.',
-    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow']),
+    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
   makeTool('heat_pump_state', instruments[5].name, 'Read run state, watts and observed runtime. The default runtime window starts at midnight UTC.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
   makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
     ["What's the house asking for, and how's the Pod handling it?"], ['HeatCall', 'HeatPump']),
   makeTool('last_night_recovery', 'Morning recovery', 'Compare actual and target room temperatures from a paired export.',
     ['Was the house warm when we woke up?'], [], {
+      temperatureUnit,
       date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Local morning date. Defaults to the most recent morning in the export.' },
     }),
   makeTool('energy_report', 'Energy Usage Reports', 'Request the vendor report capability for a time range.',
@@ -83,7 +87,8 @@ export function checkInput(tool, args) {
   for (const [key, value] of Object.entries(args)) {
     const field = properties[key]
     const validType = field.type === 'integer' ? Number.isInteger(value) : typeof value === field.type
-    if (!validType || (field.minimum !== undefined && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
+    if (!validType || (field.enum && !field.enum.includes(value)) ||
+        (field.minimum !== undefined && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
         (field.pattern && (!new RegExp(field.pattern).test(value) || !calendarDate(value)))) {
       throw new PodError('invalid_arguments', `Invalid ${key}.`)
     }

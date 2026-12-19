@@ -15,6 +15,11 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
     return node.value ?? node.childNodes.map(collect).join('')
   }
   assert.match(collect(card), /Synthetic example · assumed reserve of 60 gallons/)
+  let toggle
+  nodes['temperature-unit'].addEventListener = (event, listener) => {
+    assert.equal(event, 'click')
+    toggle = listener
+  }
   let update
   nodes.charge.value = '79'
   nodes.charge.addEventListener = (event, listener) => {
@@ -27,6 +32,11 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
   const source = readFileSync(new URL('../docs/assets/demo.js', import.meta.url), 'utf8')
   runInNewContext(source, { document: { getElementById: id => nodes[id] } })
   assert.equal(nodes.pct.textContent, 79)
+  assert.equal(nodes.temperatures.textContent, 'Synthetic tank 140 °F · Hot water 110 °F')
+  toggle()
+  assert.equal(nodes.temperatures.textContent, 'Synthetic tank 60 °C · Hot water 43.33 °C')
+  toggle()
+  assert.equal(nodes['temperature-unit'].textContent, 'Show °C')
   for (let pct = 0; pct <= 100; pct++) {
     nodes.charge.value = String(pct)
     update()

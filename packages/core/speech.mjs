@@ -17,6 +17,10 @@ export function duration(seconds) {
 
 export const degrees = value => Number(value.toFixed(2))
 
+export function spokenTemperature(f, unit) {
+  return unit === 'C' ? `${degrees((f - 32) * 5 / 9)} degrees Celsius` : `${degrees(f)} degrees Fahrenheit`
+}
+
 export function flowRate(value) {
   if (value > 0 && !isDraw(value)) return 'less than 0.3 gallons per minute'
   const rate = Number(value.toFixed(2))

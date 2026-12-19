@@ -202,8 +202,12 @@
       : `${preview ? 'Preview · ' : ''}${ageLabel}${source} · ${ageWords(meta.ageSeconds)}`
     setText(age, words)
     age.title = meta?.observedAt ?? ''
-    // Reformat only the instruments. Never reset age, reconnect prompts or safety warnings.
+    // Reformat the same observation without resetting its age or safety decisions.
     updateUnits = () => {
+      setText(byId('sentence'), metric
+        ? summary.replace(/(-?\d+(?:\.\d+)?) degrees Fahrenheit/g,
+          (_, f) => Number(((Number(f) - 32) * 5 / 9).toFixed(2)) + ' degrees Celsius')
+        : summary)
       const factor = metric ? 3.785411784 : 1
       const volume = metric ? 'L' : 'gal'
       const reference = metric ? '43.33 °C' : '110 °F'
@@ -222,7 +226,6 @@
         if (activeRows.has(key)) setText(activeRows.get(key).value, value)
       }
     }
-    updateUnits()
     const pumpStatus = siri?.heat_pump_status
     const pumpRunning = pumpStatus === 'running'
     const pumpLabels = { running: 'Running', idle: 'Idle', stale: 'Status stale' }
@@ -247,7 +250,7 @@
       ? siri?.temperature_safety?.sentence : null
     const summary = outlook ? [outlook, pumpNote, temperatureNote].filter(Boolean).join(' ')
       : siri?.sentence ?? 'Waiting for a tank reading.'
-    setText(byId('sentence'), summary)
+    updateUnits()
   }
 
   async function householdSettings() {

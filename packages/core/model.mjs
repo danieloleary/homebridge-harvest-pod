@@ -1,4 +1,4 @@
-import { degrees, quantity } from './speech.mjs'
+import { spokenTemperature, quantity } from './speech.mjs'
 
 export const FRESHNESS_MS = 15 * 60_000
 export const DEAD_MS = 60 * 60_000
@@ -287,7 +287,7 @@ export function tankSummary(observation, meta, plannedGallons) {
   return describeTank(observation, meta, readiness(observation, meta, { plannedGallons }))
 }
 
-export function describeTank(observation, meta, plan) {
+export function describeTank(observation, meta, plan, unit) {
   if (meta.status === 'dead') return { trend: null, sentence: agedReading(meta, 'Thermal Battery reading') }
   const { percent, equivalentGallons } = observation?.ThermalBattery ?? { percent: null, equivalentGallons: null }
   if (meta.status === 'fresh' && observation?.tankGallonsAgreement === 'disagree') {
@@ -301,14 +301,14 @@ export function describeTank(observation, meta, plan) {
   }
   const measures = [
     percent === null ? null : `${Math.round(percent)} percent`,
-    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon')} of hot water at 110 degrees Fahrenheit`,
+    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon')} of hot water at ${spokenTemperature(110, unit)}`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
   const tankTemp = observation?.TankTemp?.fahrenheit
   const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
   const temperatures = [
-    Number.isFinite(tankTemp) ? `tank ${verb} ${degrees(tankTemp)} degrees Fahrenheit` : null,
-    Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${degrees(hotWaterTemp)} degrees Fahrenheit` : null,
+    Number.isFinite(tankTemp) ? `tank ${verb} ${spokenTemperature(tankTemp, unit)}` : null,
+    Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${spokenTemperature(hotWaterTemp, unit)}` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
   if (meta.status === 'stale') {

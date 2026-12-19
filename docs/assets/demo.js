@@ -6,7 +6,23 @@
   const byId = id => document.getElementById(id)
   const charge = byId('charge')
 
+  const preference = 'harv.demo.temperature'
+  const toggle = byId('temperature-unit')
+  let celsius = false
+  try { celsius = localStorage.getItem(preference) === 'C' } catch { /* Storage may be blocked. */ }
+  toggle.addEventListener('click', () => {
+    celsius = !celsius
+    try { localStorage.setItem(preference, celsius ? 'C' : 'F') } catch { /* Page-only preference. */ }
+    renderCharge()
+  })
+
+  function temperature(f) {
+    return celsius ? Number(((f - 32) * 5 / 9).toFixed(2)) + ' °C' : f + ' °F'
+  }
+
   function renderCharge() {
+    toggle.textContent = celsius ? 'Show °F' : 'Show °C'
+    byId('temperatures').textContent = `Synthetic tank ${temperature(140)} · Hot water ${temperature(110)}`
     const percent = typeof charge.value === 'string' && charge.value.trim() ? Number(charge.value) : NaN
     if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
       byId('liquid').style.height = '0%'

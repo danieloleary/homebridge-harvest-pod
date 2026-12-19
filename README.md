@@ -148,9 +148,18 @@ third-party bridge routes on those platforms remain unverified.
 Choose **Show °C and liters** above the instruments to switch both temperatures,
 equivalent hot water and flow. **Show °F and US gallons** switches back.
 The dashboard remembers the choice in this browser when storage is available.
-The volume estimates hot water at 110 °F (about 43.33 °C). Settings, spoken
-guidance and planning inputs stay in US units. Ask your agent for metric
-readings from `tank_state` or `hot_water_now`.
+The volume estimates hot water at 110 °F (about 43.33 °C). The dashboard also switches
+the temperatures in its safety guidance. Settings and planning inputs stay
+in US units.
+
+In the Harv home-screen glance and synthetic demo, choose **Show °C** beside
+the temperatures or **Show °F** to switch back. Each starts in Fahrenheit
+and remembers its own choice when browser storage is available. Gallons and
+use estimates stay the same.
+
+For Celsius in MCP sentences, pass `{"temperatureUnit":"C"}` to `tank_state`,
+`hot_water_now` or `last_night_recovery`. Omit it for Fahrenheit. This choice
+applies to one request and leaves structured measurement units unchanged.
 
 ## Troubleshooting
 - If Test Connection fails, check the local Pod address or the logger

@@ -12,6 +12,8 @@ import { duration } from '../core/speech.mjs'
 import { agedReading } from '../core/model.mjs'
 
 const stamp = { type: 'string', format: 'date-time', pattern: isoTimestamp.source, description: 'ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive.' }
+const temperatureUnit = { type: 'string', enum: ['F', 'C'], default: 'F',
+  description: 'Temperature unit for spoken sentences only. Structured measurements retain their named units.' }
 const range = { from: stamp, to: stamp }
 const makeTool = (name, title, description, utterances, fields = [], properties = {}, required) => ({
   definition: {
@@ -29,16 +31,18 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 const tools = [
   makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent US gallons and liters, tank and mixed temperatures in °F and °C. Stale charge is historical. Readiness needs fresh gallons and a supplied plan.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
+      temperatureUnit,
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
   makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read fresh mixed hot water temperature and domestic flow. The sensor does not establish the temperature at a particular fixture.',
-    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow']),
+    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
   makeTool('heat_pump_state', instruments[5].name, 'Read fresh run state and watts when measured, plus estimated runtime and coverage. The default runtime window starts at midnight UTC; supply both bounds to ask about a specific period. Compressor stage is unavailable.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
   makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
     ["What's the house asking for, and how's the Pod handling it?"], ['HeatCall', 'HeatPump']),
   makeTool('last_night_recovery', 'Morning recovery', 'Compare actual and target room temperatures from an optional owner-local paired export. Historical room observations, not a forecast.',
     ['Was the house warm when we woke up?'], [], {
+      temperatureUnit,
       date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Local morning date. Defaults to the most recent morning in the export.' },
     }),
   makeTool('energy_report', 'Energy Usage Reports', 'Vendor energy reports are currently unavailable. This tool explains that limitation for the requested period.',
@@ -92,7 +96,8 @@ export function checkInput(tool, args) {
   for (const [key, value] of Object.entries(args)) {
     const field = properties[key]
     const validType = field.type === 'integer' ? Number.isInteger(value) : typeof value === field.type
-    if (!validType || (field.minimum !== undefined && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
+    if (!validType || (field.enum && !field.enum.includes(value)) ||
+        (field.minimum !== undefined && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
         (field.format === 'date' && (!new RegExp(field.pattern).test(value) || !calendarDate(value)))) {
       throw new PodError('invalid_arguments', `Invalid ${key}.`)
     }
@@ -127,7 +132,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     if (!tool) return unknownTool()
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
-    const { observation, meta, reachable, failure, software, metadata, answers } = state.read({ plannedGallons: demand })
+    const { observation, meta, reachable, failure, software, metadata, answers } = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
     const present = meta.status === 'fresh' ? observation : null
     const units = unitsFor(name)
     const source = {
@@ -166,8 +171,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       return { ...source, ...answers[name] }
     case 'hot_water_now': {
       const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
-      const safety = temperatureSafety(meta, null, temperatureF)
-      const reading = waterSentence(meta, present)
+      const safety = temperatureSafety(meta, null, temperatureF, args.temperatureUnit)
+      const reading = waterSentence(meta, present, args.temperatureUnit)
       const sentence = temperatureF === null ? reading : reading + ' ' + safety.sentence
       return { ...source, sentence, temperatureF, temperature_safety: safety,
         temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
@@ -203,7 +208,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'last_night_recovery': {
       const recovery = recoveryReport(await privateEvidence(evidencePath), args.date, now())
       const evidence = { ...exportMeta('paired-thermostat-export', recovery), units }
-      return recovery ? { ...evidence, availability: 'available', ...recovery, sentence: recoverySentence(recovery) }
+      return recovery ? { ...evidence, availability: 'available', ...recovery, sentence: recoverySentence(recovery, args.temperatureUnit) }
         : { ...evidence,
           ...unavailable('no_paired_morning', "I don't have a morning reading that pairs the room temperature with its target.") }
     }

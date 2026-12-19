@@ -42,6 +42,7 @@ This open release starts with one user. You can install Harv locally without an 
       <div id="gal"></div>
     </div>
   </div>
+  <p><span id="temperatures"></span> <button type="button" id="temperature-unit">Show °C</button></p>
   <label for="charge">Synthetic charge percentage</label>
   <input id="charge" type="range" min="0" max="100" value="79" aria-describedby="demo-assumptions">
   <p class="demo-budget"><strong id="left"></strong> whole gallons above reserve</p>
