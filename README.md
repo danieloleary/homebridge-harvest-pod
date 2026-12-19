@@ -127,8 +127,8 @@ estimates require fresh observations. The [25-case evidence ledger](https://gith
 records supported questions, partial answers, and planned work.
 Native keeps up to 31 days of fresh readings in Homebridge storage for
 water-use, runtime, and refill estimates. Give a new installation time to
-collect data. The evening forecast needs usable readings from at least
-three of the last seven Pacific evenings. Keep history and backups private.
+collect data. Harv’s evening forecast leads with whether the reserve is likely to last until midnight Pacific on the assumed PG&E EV2-A plan. It needs fresh charge and usable flow history from at least three of the last seven Pacific evenings. The estimate excludes home heating and tank heat loss. Harv’s current hot-water budget leads with estimated showers or shared baths.
+Keep history and backups private.
 [History storage and limits](docs/ACCESSORY-PRESENTATION.md#native-history)
 
 ## Checking names and rooms for Siri
@@ -139,7 +139,9 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 [Check the names and rooms in your Home](docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 
 ## Home Assistant
-Keep Apple Home paired. Use a separate unpaired bridge for [Home Assistant](docs/HOME-ASSISTANT.md). A synthetic test with plugin 1.4.1 found all six accessories. Readings remained visible after a bridge fault until a manual reload. Check source age before automating. Behavior on 1.6.3 remains unverified.
+Keep Apple Home paired. [Home Assistant setup and evidence](docs/HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.3 remains unverified. Check source age before automating.
+
+Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 
 Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
@@ -214,6 +216,14 @@ Harv waits at least five minutes (300 seconds) between scheduled cycles and back
 ### How does Harv handle stale readings?
 
 When the source observation is more than 15 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings.
+
+### Can Thermal Battery charge exceed 100%?
+
+Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve.
+
+### Does Harv support HomeKit and Matter?
+
+Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 
 ### Can Siri tell me how much hot water is left?
 
