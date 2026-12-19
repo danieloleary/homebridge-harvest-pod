@@ -190,7 +190,7 @@ test('synthetic late-morning refill and idle forecast use measured charging, wit
     charging: true, charge_gal_per_hour: 60, charging_episodes: 1, gallons_to_full: 108.96,
     minutes_to_full: 109, cheap_window_open: true, cheap_window_starts_at: '2026-01-05T08:00:00.000Z',
   })
-  assert.match(refill.sentence, /charging away.*60 gallons per hour.*1 hour and 49 minutes/)
+  assert.equal(refill.sentence, "I estimate I'll be full in about 1 hour and 49 minutes if I keep charging. I'm charging away at an estimated 60 gallons per hour.")
   assert.equal(refill.sentence, reading.answers.time_to_full.sentence)
   const idleRows = [...rows, sample(morning + 3 * sampleMs, 115)]
   const idle = await replay(t, idleRows)

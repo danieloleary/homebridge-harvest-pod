@@ -57,22 +57,22 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   }
   const age = agedReading(meta, 'tank reading')
   if (age) {
-    return { ...result, reason: meta.status, sentence: age + " I can't estimate refill time." }
+    return { ...result, reason: meta.status, sentence: "I can't estimate refill time. " + age }
   }
   if (meta.status === 'unavailable') {
     return { ...result, reason: 'capacity_unavailable',
-      sentence: "I can't see a current tank reading to estimate refill time." }
+      sentence: "I can't estimate refill time without a current tank reading." }
   }
   // Treat the last two percentage points as full to avoid promising a
   // precise finish time for a tiny gap, even with no charging history.
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
-      sentence: `I'm already comfortably full at ${Math.round(percent)} percent. I've got nothing to refill.` }
+      sentence: `I'm comfortably full at ${Math.round(percent)} percent. I count 98 percent and above as full.` }
   }
   const capacity = tank?.capacityEquivalentGallons
   if (!(capacity > 0) || gallons === null) {
     return { ...result, reason: 'capacity_unavailable',
-      sentence: "I can't tell how much water is missing from the current tank readings." }
+      sentence: "I can't estimate refill time. I don't have enough tank readings to tell how many gallons are missing." }
   }
   // Keep the full capacity difference when estimating time.
   const missing = capacity - gallons
@@ -82,7 +82,7 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
       sentence: "I can't estimate refill time without a current heat pump power reading." }
   }
   if (historyUnavailable) {
-    return { ...result, reason: 'history_unavailable', sentence: "I can't read my local Pod history to make that estimate." }
+    return { ...result, reason: 'history_unavailable', sentence: "I can't estimate refill time. I can't read my local Pod history." }
   }
   // Avoid extrapolating beyond the seven-day history window. Reject jumps
   // faster than two entire nominal tanks per hour, even across a long run.
@@ -90,10 +90,10 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   const minutes = Number.isFinite(rate) && rate > 0 ? Math.ceil(60 * missing / rate) : null
   if (!Number.isSafeInteger(minutes) || minutes < 1 || minutes > 7 * 24 * 60 || rate > 2 * capacity) {
     return { ...result, reason: 'insufficient_charging_history',
-      sentence: "I need more recent charging history to measure my refill rate." }
+      sentence: "I can't estimate refill time yet. I need more recent charging history to measure my refill rate." }
   }
   if (charging === null) {
-    return { ...result, reason: 'charging_unknown', sentence: "I don't have enough readings to tell whether I'm charging right now." }
+    return { ...result, reason: 'charging_unknown', sentence: "I can't estimate refill time. I don't have enough readings to tell whether I'm charging right now." }
   }
 
   // Count active charging minutes only. The tariff window cannot tell us
@@ -102,8 +102,8 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   const speed = `${quantity(rate, 'gallon')} per hour`
   const timing = window.open ? 'already applies' : 'starts at midnight Pacific'
   const sentence = charging
-    ? `I'm charging away at an estimated ${speed}. I should be full in ${wait}.`
-    : `On the EV2-A plan I'm assuming, the lower rate ${timing}. I should fill up in ${wait} once charging starts at ${speed}.`
+    ? `I estimate I'll be full in ${wait} if I keep charging. I'm charging away at an estimated ${speed}.`
+    : `I estimate I'll need ${wait} to fill up once charging starts. My estimated refill rate is ${speed}. On the EV2-A plan I'm assuming, the lower rate ${timing}. I don't know when charging will start.`
   return { ...result, availability: 'available', reason: null, minutes_to_full: minutes,
     charge_gal_per_hour: rate, charging_episodes: measurement.episodes, sentence }
 }
