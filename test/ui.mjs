@@ -221,13 +221,19 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await once(hostServer, 'listening')
   t.after(() => closeServer(hostServer))
   await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
+  assert.equal(await settings.page.locator('#local-app-settings').evaluate(el => el.open), false)
+  assert.equal(await settings.page.locator('#advanced-settings').evaluate(el => el.open), false)
+  assert.equal(await settings.page.locator('#setup').evaluate(el => el.open), false)
+  assert.equal(await settings.page.locator('#reading-details').evaluate(el => el.open), false)
+  assert.equal(await settings.page.locator('#glance-pump').isVisible(), true)
   await settings.page.getByLabel('Pod address').fill(host)
-  await settings.page.getByText('Local app, agents, and Siri', { exact: true }).click()
+  await settings.page.getByRole('button', { name: /(?:Set up Harv|App settings)/ }).click()
   await settings.page.getByText(/LAN access uses unencrypted HTTP/).waitFor()
   assert.equal(await settings.page.locator('#dashboard-url').textContent(), 'http://127.0.0.1:8932/')
   assert.equal(await settings.page.locator('#glance-url').textContent(), 'http://127.0.0.1:8932/pwa/')
   assert.equal(await settings.page.locator('#mcp-url').textContent(), 'http://127.0.0.1:8932/mcp')
-  await settings.page.getByLabel('Local service port').fill('8933')
+  await settings.page.getByText('Advanced', { exact: true }).click()
+  await settings.page.getByLabel('Local app port').fill('8933')
   assert.equal(await settings.page.locator('#glance-url').textContent(), 'http://127.0.0.1:8933/pwa/')
   assert.equal(await settings.page.locator('#mcp-url').textContent(), 'http://127.0.0.1:8933/mcp')
   await settings.page.getByText(/Household enrollment is closed/).waitFor()
@@ -247,18 +253,19 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.getByRole('button', { name: 'Revoke Kitchen Shortcut' }).click()
   await settings.page.getByText('Household key revoked.', { exact: true }).waitFor()
   assert.equal(await settings.page.getByRole('button', { name: 'Revoke Kitchen Shortcut' }).count(), 0)
+  await settings.page.getByText('Siri Shortcuts', { exact: true }).click()
   await settings.page.getByText(/a household key from Homebridge settings/).waitFor()
-  const perShower = settings.page.getByLabel('Hot water per shower (equivalent gal)')
+  const perShower = settings.page.getByLabel('Hot water per shower (gal at 110 °F)')
   await perShower.fill('0')
   await perShower.dispatchEvent('change')
   assert.equal(await perShower.evaluate((input) => input.validity.customError), true)
   await perShower.fill('12')
-  const perBath = settings.page.getByLabel('Hot water per shared bath (equivalent gal)')
+  const perBath = settings.page.getByLabel('Hot water per shared bath (gal at 110 °F)')
   await perBath.fill('0')
   await perBath.dispatchEvent('change')
   assert.equal(await perBath.evaluate(input => input.validity.customError), true)
   await perBath.fill('24')
-  await settings.page.getByLabel('Hot water estimate reserve override (equivalent gal)').fill('0')
+  await settings.page.getByLabel('Hot water to keep in reserve (gal at 110 °F)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
   await settings.page.getByText('32%', { exact: true }).waitFor()
   // Loading an old config must preserve child settings without forwarding the retired field.
@@ -273,7 +280,6 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(preview.answers.showers_available.baths_available, 2)
   assert.equal(preview.answers.showers_available.reserve_gal, 0)
   assert.equal(preview.answers.showers_available.showers_available, 4)
-  await settings.page.getByText('Advanced', { exact: true }).click()
   const deadline = settings.page.locator('#poll-deadline')
   assert.match(await deadline.textContent(), /^My preview stays fresh through .+ UTC\.$/)
   const timing = settings.page.locator('#poll-timing')
@@ -298,6 +304,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   }
   assert.equal(await settings.page.locator('#baths').textContent(), 'Unavailable')
   assert.equal(await settings.page.locator('#refill').textContent(), 'Unavailable')
+  assert.equal(await settings.page.locator('#pump-status').textContent(), 'Status stale')
   assert.match(await settings.page.locator('#test-state').textContent(), /logger last wrote/)
   await settings.page.clock.fastForward(45 * 60_000)
   await settings.page.getByText(/Preview · Expired · Logger/).waitFor()
@@ -310,7 +317,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   for (const [code, action] of Object.entries({
     busy: /five minutes/, invalid_config: /full path/, network_error: /reach the Pod/,
     logger_unavailable: /database path/, logger_unreadable: /pod_status/, sqlite_error: /readable Harvest/,
-    api_drift: /source timestamp/, read_failed: /recent row/,
+    api_drift: /Pod observation time/, read_failed: /recent row/,
   })) {
     await settings.page.evaluate(value => { window.failure = value }, code)
     await settings.page.locator('#test-connection').click()
@@ -365,7 +372,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
         const reading = state.read()
         return { ...reading, childBridge: true, siri: siriState(reading), polling: pollingPreview(reading.meta, config?.pollIntervalSeconds, clock - 3500, clock) }
       })
-      await page.addInitScript(({ saved, freshnessMs }) => {
+      await page.addInitScript(({ saved, freshnessMs, appUrl }) => {
         window.homebridge = {
           getPluginConfig: async () => [saved],
           updatePluginConfig: async ([config]) => { window.stagedConfig = config },
@@ -375,17 +382,60 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
             if (route === '/household-keys') return []
             const reading = await window.fixtureRead(config)
             if (route === '/preview') return reading
-            return { saved: true, child: true, source: 'logger-db', access: true, reading }
+            return { saved: true, child: true, source: 'logger-db', access: true, reading, appUrl }
           },
         }
-      }, { saved, freshnessMs: FRESHNESS_MS })
+      }, { saved, freshnessMs: FRESHNESS_MS, appUrl: base + '/' })
     }
     await page.goto(base)
     if (surface === 'dashboard') {
       await connectCompanion(page, key)
     } else {
+      await page.getByText('71%', { exact: true }).waitFor()
+      await page.getByRole('link', { name: 'Open Harv' }).waitFor()
+      assert.equal(await page.getByRole('link', { name: 'Open Harv' }).getAttribute('href'), base + '/')
+      assert.equal(await page.locator('#pump-status').textContent(), 'Running')
+      assert.match(await page.locator('#baths').textContent(), /[1-9]/)
+      assert.match(await page.locator('#glance-summary').textContent(), /Tank at or below 140 °F.*Hot water above 120 °F/)
+      for (const id of ['advanced-settings', 'local-app-settings', 'setup', 'reading-details', 'siri', 'sentence-panel']) {
+        assert.equal(await page.locator('#' + id).evaluate(el => el.open), false, id)
+      }
+      assert.equal(await page.locator('#native-fields').isVisible(), false)
+      assert.equal(await page.locator('#logger-fields').isVisible(), true)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      if (process.env.HARVEST_CONFIG_UX) {
+        mkdirSync(join(repo, 'docs/images/config-ux-18'), { recursive: true })
+        await page.locator('.brand').evaluate(el => {
+          const badge = document.createElement('span')
+          badge.className = 'hint'
+          badge.textContent = '· Synthetic'
+          el.append(badge)
+        })
+      }
+      for (const width of [390, 1024]) {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+        await page.evaluate(() => window.scrollTo(0, 0))
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+        const pump = await page.locator('#glance-pump').boundingBox()
+        const appCard = await page.locator('#app-card').boundingBox()
+        assert.ok(pump.y + pump.height < page.viewportSize().height)
+        assert.ok(appCard.y + appCard.height < page.viewportSize().height)
+        const connection = await page.locator('#test-connection').boundingBox()
+        assert.ok(connection.y + connection.height <= page.viewportSize().height)
+        if (process.env.HARVEST_CONFIG_UX) {
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+          await page.screenshot({
+            path: join(repo, 'docs/images/config-ux-18', `fresh-${width}.png`),
+            animations: 'disabled', caret: 'hide',
+          })
+          await page.screenshot({
+            path: join(repo, 'docs/images/config-ux-18', `collapsed-${width}.png`),
+            fullPage: true, animations: 'disabled', caret: 'hide',
+          })
+        }
+      }
       await page.getByText('Advanced', { exact: true }).click()
-      const interval = page.getByLabel('Polling interval (seconds)')
+      const interval = page.getByLabel('Reading interval (seconds)')
       const warning = page.locator('#poll-warning')
       const deadline = page.locator('#poll-deadline')
       await page.getByText(/5-minute default/).waitFor()
@@ -414,6 +464,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       assert.equal(await timing.isVisible(), false)
       clock -= 240_500
       await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      await page.locator('#setup > summary').click()
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
     }
@@ -436,6 +487,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       }), [100, 100])
       if (process.env.HARVEST_FIRST_RUN) {
         // Stop before the local connection form and Shortcut URL.
+        if (surface === 'settings') await page.locator('#reading-details').evaluate(el => { el.open = true })
         const height = await page.locator('#health').evaluate(el => Math.ceil(el.getBoundingClientRect().bottom) + 8)
         await page.screenshot({ path: join(repo, 'docs/images', `first-run-${surface}-${width}.png`),
           fullPage: true, clip: { x: 0, y: 0, width, height } })
@@ -456,6 +508,23 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await refreshSetup()
       assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:40:00 UTC.')
       assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
+      assert.equal(await page.locator('#pump-status').textContent(), 'Status stale')
+      assert.equal(await page.locator('.gauge').getAttribute('data-status'), 'stale')
+      if (process.env.HARVEST_CONFIG_UX) {
+        await page.locator('#advanced-settings > summary').click()
+        await page.locator('#setup > summary').click()
+        for (const width of [390, 1024]) {
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+          await page.evaluate(() => window.scrollTo(0, 0))
+          // Allow the resized glass backdrop to paint before capturing the frame.
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+          await page.locator('#glance-pump').getByText('Status stale').waitFor()
+          await page.screenshot({ path: join(repo, 'docs/images/config-ux-18', `stale-${width}.png`),
+            animations: 'disabled', caret: 'hide' })
+        }
+        await page.locator('#setup > summary').click()
+        await page.locator('#advanced-settings > summary').click()
+      }
       clock -= FRESHNESS_MS + 1
       await page.evaluate(() => {
         window.homebridge.request = async route => {

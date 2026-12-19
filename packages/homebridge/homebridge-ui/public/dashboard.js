@@ -107,7 +107,10 @@
     if (code === 'network_error') return 'Check that Homebridge can reach the Pod address on your network.'
     if (code === 'logger_unavailable') return 'Check the database path as seen from Homebridge.'
     if (code === 'logger_unreadable' || code === 'sqlite_error') return 'Select a readable Harvest database with a pod_status table.'
-    if (code === 'api_drift') return 'Check the source timestamp in the Homebridge drift log.'
+    if (code === 'api_drift') {
+      if (/HTTP (401|403)\./.test(reading.failure.message ?? '')) return 'The Pod refused the read. Check network access to your Pod.'
+      return 'Check the Pod observation time and the Homebridge log.'
+    }
     if (['stale', 'dead'].includes(reading?.meta?.status)) {
       return logger ? 'Check when the logger last wrote a sample.' : 'Check the observation time on the Pod.'
     }
@@ -219,6 +222,16 @@
         ? summary.replace(/(-?\d+(?:\.\d+)?) degrees Fahrenheit/g,
           (_, f) => Number(((Number(f) - 32) * 5 / 9).toFixed(2)) + ' degrees Celsius')
         : summary)
+      if (ui) {
+        const safety = siri?.temperature_safety
+        const threshold = f => !Number.isFinite(f) ? 'the recommended limit' : metric ? `${Number(((f - 32) * 5 / 9).toFixed(2))} °C` : `${f} °F`
+        const notes = []
+        if (fresh && safety?.tank_at_or_below_floor === true) notes.push(`Tank at or below ${threshold(safety.storage_floor_f)}.`)
+        if (fresh && safety?.mixed_above_ceiling === true) notes.push(`Hot water above ${threshold(safety.delivery_ceiling_f)}.`)
+        const action = nextAction(reading, meta?.source === 'logger-db')
+        setText(byId('glance-summary'), notes.join(' ') || action || (fresh
+          ? 'Reading details and temperature guidance.' : 'Reading unavailable.'))
+      }
       const factor = metric ? 3.785411784 : 1
       const volume = metric ? 'L' : 'gal'
       const reference = metric ? '43.33 °C' : '110 °F'
@@ -238,12 +251,14 @@
       }
     }
     const pumpStatus = siri?.heat_pump_status
-    const pumpRunning = pumpStatus === 'running'
+    const pumpRunning = fresh && pumpStatus === 'running'
     const pumpLabels = { running: 'Running', idle: 'Idle', stale: 'Status stale' }
     const display = {
       HeatCall: HeatCall?.active === true ? 'Heating requested' : HeatCall?.label ?? absent,
-      HeatPump: status === 'dead' ? 'Status expired' : pumpLabels[pumpStatus] ?? absent,
+      HeatPump: status === 'dead' ? 'Status expired' : status === 'stale' ? 'Status stale'
+        : fresh ? pumpLabels[pumpStatus] ?? absent : absent,
     }
+    setText(byId('pump-status'), display.HeatPump)
     for (const [key, { row, value, wattage }] of activeRows) {
       if (key in display) setText(value, display[key] ?? absent)
       if (wattage) {
@@ -335,7 +350,51 @@
   }
 
   async function settings() {
+    root.classList.add('settings-mode')
     byId('setup').hidden = byId('settings').hidden = byId('pairing').hidden = byId('siri').hidden = false
+    byId('app-card').hidden = byId('glance-pump').hidden = false
+    byId('reading-details').open = byId('siri').open = byId('sentence-panel').open = false
+    const appSettings = byId('app-settings')
+    const appLink = byId('open-app')
+    const appStatus = byId('app-status')
+    appSettings.addEventListener('click', () => {
+      const details = byId('local-app-settings')
+      details.open = true
+      details.querySelector('summary').focus()
+    })
+    const showApp = proof => {
+      const unavailable = message => {
+        appLink.hidden = true
+        appLink.removeAttribute('href')
+        appSettings.hidden = false
+        setText(appStatus, message)
+      }
+      setText(appSettings, 'App settings')
+      if (!proof) {
+        unavailable('Could not check the app. Check the child bridge in Homebridge.')
+        return
+      }
+      if (!proof.access) {
+        setText(appSettings, 'Set up Harv')
+        unavailable('Enable the local app to see the running bridge here.')
+        return
+      }
+      if (!proof.appUrl) {
+        unavailable('App unavailable. Check your saved settings and restart the child bridge.')
+        return
+      }
+      const url = new URL(proof.appUrl)
+      const loopback = url.hostname.startsWith('127.')
+      const localBrowser = location.hostname === 'localhost' || location.hostname.startsWith('127.')
+      if (loopback && !localBrowser) {
+        unavailable('Ready on the Homebridge computer. Set its network address for other devices.')
+        return
+      }
+      appLink.href = url.href
+      appLink.hidden = false
+      appSettings.hidden = true
+      setText(appStatus, loopback ? 'Ready on the Homebridge computer.' : 'Ready on your local network.')
+    }
     const settingsLink = byId('settings-link')
     settingsLink.hidden = false
     settingsLink.addEventListener('click', (event) => {
@@ -406,14 +465,19 @@
       clearPreview()
       step('test', 'pending', 'Changed. Choose Test Connection again.')
       step('save', 'pending', 'Unsaved. Choose Save in Homebridge.')
-      setText(byId('connection-result'), '')
+      setText(byId('connection-result'), 'Changed. Test the connection and save in Homebridge.')
       showFields()
     }
     form.addEventListener('input', invalidate)
+    form.addEventListener('invalid', (event) => {
+      const details = event.target.closest('details')
+      if (details) details.open = true
+    }, true)
     const stage = () => {
       invalidate()
       if (!form.checkValidity()) {
         step('save', 'attention', 'Correct the highlighted field before saving.')
+        setText(byId('connection-result'), 'Correct the highlighted field before saving.')
         return
       }
       const config = values()
@@ -548,10 +612,12 @@
       step('fresh', first ? 'complete' : 'pending', first ? first
         : child ? nextAction(live, proof.source === 'logger-db') || 'Waiting for the next bridge reading.' : 'Waiting for a verified child bridge.')
       lastLive = live ?? null
-      if (!showingPreview) render(lastLive, { unavailable: live ? 'No current reading' : 'Live reading unavailable' })
+      showApp(proof)
+      if (!showingPreview) render(lastLive, { unavailable: live ? 'No current reading' : 'Live reading unavailable · Test Connection below' })
     }
     returnLive.addEventListener('click', () => {
       clearPreview()
+      setText(byId('connection-result'), '')
       void refresh()
     })
     void refresh()

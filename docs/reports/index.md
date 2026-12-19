@@ -1,7 +1,6 @@
 ---
 title: "Harvest Pod engineering reports | Harv"
 description: "Find dated engineering reports for Harvest Pod for Homebridge, including fixture evidence, fixes and open verification work."
----
 
 # Engineering reports
 These reports record individual builds and experiments. For setup, use the
@@ -16,6 +15,7 @@ scope of each check.
 - [SITE-SYNC-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SITE-SYNC-18-REPORT.md)
 - [SCHEDULE-LEARNED-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SCHEDULE-LEARNED-18-REPORT.md)
 - [FIX-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/FIX-18-REPORT.md)
+- [CONFIG-UX-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONFIG-UX-18-REPORT.md)
 
 ## Lane 17
 

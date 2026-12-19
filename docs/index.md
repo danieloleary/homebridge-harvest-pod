@@ -8,7 +8,7 @@ faq:
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
   - question: "Do I need an installer login to connect my Harvest Pod?"
-    answer: "No. Choose Native Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead."
+    answer: "No. Choose Direct to Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead."
   - question: "How often does Harv check for new readings?"
     answer: "Harv waits at least five minutes (300 seconds) between scheduled cycles and backs off after failures. Reading the same observation again does not make it fresh."
   - question: "How does Harv handle stale readings?"

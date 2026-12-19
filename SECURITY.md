@@ -32,7 +32,7 @@ follow the applicable owner approval gate in [AGENTS.md](AGENTS.md).
 
 ## Trust boundaries
 
-Local HTTP access starts disabled. With **Enable local access** on and a
+Local HTTP access starts disabled. With **Enable Harv and local agents** on and a
 valid owner key, the child bridge binds to localhost (`127.0.0.1:8932`)
 by default. Use the numeric URL. The listener accepts only IPv4 loopback
 or an explicitly chosen private IPv4 address (10/8, 172.16/12 or

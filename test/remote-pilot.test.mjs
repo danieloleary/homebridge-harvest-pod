@@ -246,7 +246,7 @@ test('device route verifies mTLS identity and the platform uses its shared state
   t.mock.method(api.user, 'storagePath', () => storage)
   const polled = Promise.withResolvers()
   const logs = []
-  const log = Object.fromEntries(['info', 'warn', 'error'].map(level => [level, line => {
+  const log = Object.fromEntries(['debug', 'info', 'warn', 'error'].map(level => [level, line => {
     logs.push(line)
     if (JSON.parse(line).event === 'poll_success') polled.resolve()
   }]))
