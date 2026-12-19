@@ -2,7 +2,7 @@
 
 import json
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from time import time
 
@@ -26,11 +26,17 @@ def read_cache(path):
         obs = frame["observation"]
         if (
             frame["synthetic"] is not True
+            or type(frame["schemaVersion"]) is not int
+            or frame["schemaVersion"] != 1
+            or frame["installationId"] != ID
             or meta["status"] != "fresh"
-            or meta["source"] != "native"
+            or meta["source"] not in ("native", "logger-db")
             or obs["source"] != meta["source"]
             or type(obs["time"]) is not int
             or not -15000 <= time() * 1000 - obs["time"] <= 900000
+            or meta["observedAt"] != datetime.fromtimestamp(
+                obs["time"] / 1000, UTC
+            ).isoformat(timespec="milliseconds").replace("+00:00", "Z")
         ):
             raise ValueError
         return {**obs, "meter": {"kwh": frame.get("syntheticKwh")}}
