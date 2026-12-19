@@ -139,7 +139,7 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 [Check the names and rooms in your Home](docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 
 ## Home Assistant
-Keep Apple Home paired. Use a separate unpaired bridge for [Home Assistant](docs/HOME-ASSISTANT.md). A synthetic test with plugin 1.4.1 found all six accessories. Readings remained visible after a bridge fault until a manual reload. Check source age before automating. Behavior on 1.6.0 remains unverified.
+Keep Apple Home paired. Use a separate unpaired bridge for [Home Assistant](docs/HOME-ASSISTANT.md). A synthetic test with plugin 1.4.1 found all six accessories. Readings remained visible after a bridge fault until a manual reload. Check source age before automating. Behavior on 1.6.1 remains unverified.
 
 Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
