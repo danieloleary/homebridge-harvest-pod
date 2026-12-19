@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.4 - 2026-12-19
+
+Comfort ledger, schedule learned, supports HAP keyword, version sync, site sync. Gate 263 tests.
+
 ## 1.6.3 - 2026-12-18
 
 Forecaster leads with good news and showers. F/C toggle, F default. Home Assistant native scaffold, sandbox only. Gate 254 tests.

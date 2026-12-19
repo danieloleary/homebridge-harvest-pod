@@ -23,7 +23,7 @@ faq:
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
-Harvest Pod for Homebridge v1.6.3 · 21 read-only MCP tools
+Harvest Pod for Homebridge v1.6.4 · 21 read-only MCP tools
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.

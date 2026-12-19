@@ -1,6 +1,6 @@
 # Harvest Pod for Homebridge
 
-Harvest Pod for Homebridge v1.6.3 · 21 read-only MCP tools
+Harvest Pod for Homebridge v1.6.4 · 21 read-only MCP tools
 
 > Harv is an unofficial, local, read-only Harvest Pod integration by O'Leary Good, LLC. MCP is the
 > primary product surface. The Homebridge package includes the shared core
@@ -21,7 +21,7 @@ Harv’s evening forecast leads with whether the reserve is likely to last until
 
 The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same. The dashboard also switches volume and flow to metric units.
 
-Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.3 remains unverified.
+Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.4 remains unverified.
 
 ## Start here
 
