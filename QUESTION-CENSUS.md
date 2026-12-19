@@ -5,7 +5,7 @@ is for the original 15 tools on v1.4.0 (51 answered, 24 partial, 22 missing).
 **Answered** includes bounded estimates given the stated inputs. **Partial**
 means a useful proxy or personal calculation is available. **Missing** means
 the nearest tool lacks the necessary evidence or capability. The last
-column identifies what the 20-tool catalog adds. A sampled answer never
+column identifies what the 21-tool catalog adds. A sampled answer never
 guarantees future supply, continuous monitoring or equipment safety.
 
 ## Fixture key
@@ -31,6 +31,7 @@ to make the gap explicit. The tests exercise tool calls, not language routing.
 | G | [census](test/census.test.mjs), family plans and argument rejection |
 | D | [census](test/census.test.mjs), completed UTC periods and missing versus zero intervals |
 | W | [census](test/census.test.mjs), trickles, missing flow, idle and missed samples |
+| K | [comfort ledger](test/comfort.test.mjs), named learned patterns, observed peak, morning energy and unknown vacation hold |
 
 Use UTC bounds with an exclusive end. The cheap window is an EV2-A
 assumption, not a schedule read. Budget gallons are US gallons equivalent
@@ -95,9 +96,9 @@ cannot support current plans. See the [catalog](docs/HARVEST-POD-MCP-CATALOG.md)
 | 41 | When does the assumed cheap window open in UTC? | `will_it_last` | answered | H 2026-01-05T08:00Z |
 | 42 | Is the assumed cheap window already open? | `time_to_full` | answered | T Morning open case |
 | 43 | What rate plan can you see? | `schedule_read` | answered | N Example TOU selector |
-| 44 | What is the actual optimization schedule? | `schedule_read` | missing | N intervals null |
+| 44 | What is the actual optimization schedule? | `schedule_read` | missing | N intervals null. K Observed refill, trough and peak coast are partial evidence |
 | 45 | What reserve does the schedule specify? | `schedule_read` | missing | N reserve null. R is a separate budget source |
-| 46 | Can we avoid peak prices entirely? | `will_it_last` | partial | H Water budget only, no dispatch guarantee |
+| 46 | Can we avoid peak prices entirely? | `will_it_last` | partial | H Water budget. K Observed peak runtime with coverage; future dispatch unknown |
 | 47 | When should I run the dishwasher for the lowest bill? | `schedule_read` | partial | N Plan name only, no future prices |
 
 ## Flow, away and freeze
@@ -117,7 +118,7 @@ cannot support current plans. See the [catalog](docs/HARVEST-POD-MCP-CATALOG.md)
 | 58 | Could a tap be leaking? | `hot_water_running` | partial | W `leak_watch` shows flow, cannot establish cause |
 | 59 | Can you rule out a leak overnight? | `flow_events` | missing | W Even zero positive samples cannot rule one out |
 | 60 | Is cold water leaking? | `hot_water_running` | missing | L Domestic hot flow only |
-| 61 | Is vacation mode enabled? | `schedule_read` | missing | N No away flag |
+| 61 | Is vacation mode enabled? | `schedule_read` | missing | N No away flag. K Ledger carries current equipment observations and unknown vacation hold |
 | 62 | Did the house call for heat while we were away? | `house_calls` | partial | N Current request only |
 | 63 | Can you alert me the next time water runs while away? | `flow_events` | missing | F One-shot history only |
 | 64 | Is the house asking for heat on this freezing night? | `house_calls` | answered | N Heat requested and supplied |

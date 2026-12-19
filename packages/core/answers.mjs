@@ -1,6 +1,7 @@
 import { duration, flowRate, quantity } from './speech.mjs'
 import { temperatureSafety } from './temperature-safety.mjs'
 import { refillAnswer } from './refill.mjs'
+import { comfortLedger } from './comfort.mjs'
 import { forecastAnswer } from './forecast.mjs'
 import { agedReading, budgetValue, describeTank, readiness } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
@@ -172,6 +173,9 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
   const sentence = [summary.sentence]
   if (pump.pump_status === 'unavailable') sentence.push(pump.sentence)
   if (tankF !== null || mixedF !== null) sentence.push(safety.sentence)
+  const forecast = forecastAnswer({ capacity, reserveLabel: plan.label,
+    meta, observation: reading, window: options.window, evenings: options.evenings,
+    historyUnavailable: options.historyUnavailable })
   return {
     heat_pump_state: pump,
     tank_state: {
@@ -189,9 +193,8 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
     },
     showers_available: capacity,
     time_to_full: refillAnswer(reading, meta, options.window, options.charging, options.historyUnavailable),
-    will_it_last: forecastAnswer({ capacity, reserveLabel: plan.label,
-      meta, observation: reading, window: options.window, evenings: options.evenings,
-      historyUnavailable: options.historyUnavailable }),
+    will_it_last: forecast,
+    comfort_ledger: comfortLedger(meta, options.comfort, forecast, reading),
     ...drawAnswers(reading, meta, draw),
   }
 }

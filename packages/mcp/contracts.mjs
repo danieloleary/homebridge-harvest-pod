@@ -53,7 +53,32 @@ const kwh = quantity('Kilowatt-hours')
 const runtime = nullable(record({ runtimeSeconds: seconds, coveredSeconds: seconds }))
 const summary = { ...range, flowSeconds: seconds, estimatedGallons: quantity('US gallons'), runtime }
 const plan = { ...budget, confidence, planned_gal: gallons, enough_for_plan: flag }
+const hour = { type: 'integer', minimum: 0, maximum: 23 }
+const hourWindow = nullable(record({ start_hour: hour, end_hour: { ...hour, maximum: 24 } }))
+const learnedSchedule = record({
+  time_zone: string, lookback_days: count, minimum_days: count, complete_days: count,
+  from: nullable(timestamp), to: nullable(timestamp), refill_window: hourWindow,
+  trough: nullable(record({ hour, charge_percent: percent })), peak_coast: hourWindow,
+})
 const payloads = {
+  comfort_ledger: {
+    warmth_bought_morning: nullable(record({
+      ...range, requested_minutes: minutes, covered_minutes: minutes, pump_kwh: kwh,
+    })),
+    coast_tonight: record({
+      ...answer, reason: text, assumed_rate_plan: string, cheap_window_starts_at: timestamp,
+      reserve_gal: gallons, reserve_source: budget.reserve_source,
+      lasts_to_next_charge: flag, estimated_draw_gal: gallons, gallons_above_reserve: gallons,
+      complete_evenings: count, observed_peak: nullable(record({
+        ...range, requested_minutes: minutes, covered_minutes: minutes,
+        pump_runtime_minutes: minutes, net_charge_change_gal: gallons,
+      })),
+    }),
+    vacation_hold: { type: 'null' }, vacation_observations: record({
+      heat_pump_running: flag, heat_requested: flag, tank_delivering_heat: flag,
+    }), learned_schedule: learnedSchedule,
+    morning_sentence: string, vacation_sentence: string, schedule_sentence: string,
+  },
   yesterday_summary: summary,
   week_summary: summary,
   guests_tonight: { ...plan, showers: count, baths: count, extra_gal: gallons, gal_per_shower: gallons, gal_per_shared_bath: gallons },
@@ -92,7 +117,7 @@ const payloads = {
     events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
       samples: count, partial: flag, classification: text })),
   },
-  schedule_read: { ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string) },
+  schedule_read: { ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
     failure, pump_status: pumpStatus,
@@ -137,8 +162,8 @@ export function unitsFor(name) {
 export function outputSchema(name) {
   const common = {
     ...answer,
-    ...(name === 'schedule_read' && { availability: { type: 'string', enum: ['partial', 'unavailable'],
-      description: 'Partial when the rate selector is available. Schedule intervals and reserve remain unavailable.' } }),
+    ...(['schedule_read', 'comfort_ledger'].includes(name) && { availability: { type: 'string', enum: ['partial', 'unavailable'],
+      description: 'Partial when supported historical patterns, current estimates or rate selector are available. Programmed schedule and vacation hold remain unavailable.' } }),
     source: { ...text, description: 'Source of the readings.' },
     observedAt: { ...nullable(timestamp), description: 'Source observation time, not the time of this call. Paired reports have individual evidence times.' },
     ageSeconds: { ...seconds, description: 'Seconds' },

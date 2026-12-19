@@ -32,6 +32,7 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
   const source = readFileSync(new URL('../docs/assets/demo.js', import.meta.url), 'utf8')
   runInNewContext(source, { document: { getElementById: id => nodes[id] } })
   assert.equal(nodes.pct.textContent, 79)
+  assert.match(nodes.coast.textContent, /^I think we'll have our reserve/)
   assert.equal(nodes.temperatures.textContent, 'Synthetic tank 140 °F · Hot water 110 °F')
   toggle()
   assert.equal(nodes.temperatures.textContent, 'Synthetic tank 60 °C · Hot water 43.33 °C')
@@ -48,6 +49,7 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
     assert.equal(nodes.left.textContent, Math.floor(budget / 10000))
     assert.equal(nodes.baths.textContent, baths)
     assert.equal(nodes.showers.textContent, showers)
+    assert.match(nodes.coast.textContent, budget >= 200000 ? /^I think we'll have our reserve/ : /^My estimate puts us below reserve/)
     const message = nodes.sentence.textContent
     if (pct <= 27) assert.match(message, /below reserve/)
     else if (pct <= 31) assert.match(message, /too little for a full shower or bath/)
@@ -60,5 +62,6 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
     assert.equal(nodes.liquid.style.height, '0%')
     for (const id of ['pct', 'gal', 'left', 'baths', 'showers']) assert.equal(nodes[id].textContent, '—')
     assert.match(nodes.sentence.textContent, /unavailable/)
+    assert.match(nodes.coast.textContent, /need a valid charge/)
   }
 })

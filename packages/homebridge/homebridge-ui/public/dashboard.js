@@ -184,6 +184,17 @@
     if (ui) showPollingDeadline(meta, preview)
     if (reading || !byId('health').hidden) health(reading, preview)
     const fresh = status === 'fresh'
+    const candidate = reading?.answers?.comfort_ledger
+    const ledger = typeof candidate?.coast_tonight?.sentence === 'string' &&
+      ['morning_sentence', 'vacation_sentence', 'schedule_sentence'].every(field => typeof candidate[field] === 'string') ? candidate : null
+    byId('comfort').hidden = !ledger
+    if (ledger) {
+      const forecast = ledger.coast_tonight
+      setText(byId('comfort-coast'), fresh ? forecast.sentence : 'I need a fresh tank reading to estimate tonight.')
+      setText(byId('comfort-morning'), fresh ? ledger.morning_sentence : absent)
+      setText(byId('comfort-vacation'), fresh ? ledger.vacation_sentence : "I can't read a vacation hold. I need a fresh reading to show equipment status.")
+      setText(byId('comfort-schedule'), fresh ? ledger.schedule_sentence : absent)
+    }
     const refill = reading?.answers?.time_to_full
     const minutes = refill?.minutes_to_full
     const baths = reading?.answers?.showers_available?.baths_available
