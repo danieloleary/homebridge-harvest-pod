@@ -387,10 +387,14 @@
 }
 
 /* Settings start with the owner's glance and app, then one connection form. */
+.harvest.settings-mode .vessel-card, .harvest.settings-mode .app-card {
+  margin-bottom: var(--grid);
+  padding-block: calc(var(--grid) * 1.5);
+}
 .harvest.settings-mode .outlook { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid); }
 .harvest.settings-mode .outlook dd { font-size: 1rem; }
 .harvest .app-card { display: flex; align-items: center; flex-wrap: wrap; gap: var(--grid); }
-.harvest .app-card > div { flex: 1 1 12rem; }
+.harvest .app-card > div { flex: 1 1 10rem; }
 .harvest .app-card h2 { margin-bottom: 4px; }
 .harvest .app-action {
   display: inline-flex;
