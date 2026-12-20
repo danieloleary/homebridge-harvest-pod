@@ -1,11 +1,11 @@
-"""Read-only measurements and a fixture-only cumulative energy counter."""
+"""Read-only measurements from the canonical Harv observation."""
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfPower, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTemperature
 
 from .entity import HarvEntity
 
@@ -54,17 +54,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 0,
                 30000,
             ),
-            Measurement(
-                c,
-                "meter",
-                "kwh",
-                "Synthetic Heat Pump Energy",
-                SensorDeviceClass.ENERGY,
-                UnitOfEnergy.KILO_WATT_HOUR,
-                0,
-                1e12,
-                SensorStateClass.TOTAL_INCREASING,
-            ),
         ]
     )
 
@@ -80,12 +69,11 @@ class Measurement(HarvEntity, SensorEntity):
         unit,
         low,
         high,
-        state_class=SensorStateClass.MEASUREMENT,
     ):
         super().__init__(coordinator, group, field, name)
         self._attr_device_class = kind
         self._attr_native_unit_of_measurement = unit
-        self._attr_state_class = state_class
+        self._attr_state_class = SensorStateClass.MEASUREMENT
         self.bounds = low, high
 
     @property

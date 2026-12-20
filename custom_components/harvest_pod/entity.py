@@ -5,24 +5,23 @@ from datetime import UTC, datetime
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import DOMAIN, ID, NAME
+from . import DOMAIN, NAME
 
 
 class HarvEntity(CoordinatorEntity):
     _attr_has_entity_name = True
-    _attr_device_info = DeviceInfo(identifiers={(DOMAIN, ID)}, name=NAME)
 
     def __init__(self, coordinator, group, field, name):
         super().__init__(coordinator)
-        self.group = group
-        self.field = field
-        self._attr_unique_id = f"{ID}_{group}_{field}"
+        self.field = f"{group}_{field}"
+        identity = coordinator.identity
+        self._attr_unique_id = f"{identity}_{self.field}"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, identity)}, name=NAME)
         self._attr_name = name
 
     @property
     def reading(self):
-        item = self.coordinator.data.get(self.group)
-        return item.get(self.field) if isinstance(item, dict) else None
+        return self.coordinator.data["values"][self.field]
 
     @property
     def available(self):
@@ -34,5 +33,7 @@ class HarvEntity(CoordinatorEntity):
         return {
             "synthetic": True,
             "source": data["source"],
-            "observed_at": datetime.fromtimestamp(data["time"] / 1000, UTC).isoformat(),
+            "observed_at": datetime.fromtimestamp(
+                data["observedAtMs"] / 1000, UTC
+            ).isoformat(),
         }
