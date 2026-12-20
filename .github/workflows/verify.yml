@@ -1,6 +1,9 @@
 name: Verify Harvest Pod
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 permissions:
   contents: read
@@ -40,6 +43,7 @@ jobs:
             test "$status" -eq 1
           fi
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: npm ci --ignore-scripts
@@ -48,13 +52,17 @@ jobs:
       - name: Check documentation links and anchors
         run: npm run check:docs
       - name: Run the fixture suite and enforce coverage
+        run: |
           mkdir -p .local-build
           HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log" npm run test:coverage
       - name: Pack and install in a disposable prefix
+        run: |
           npm run pack:local
           npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
           node test/packed-install.mjs .local-build/consumer
       - name: Scan history, sample logs, and the package
+        shell: bash
+        run: |
           root=$PWD
           mkdir -p .local-build/secret-scan/archive
           cp .local-build/homebridge-harvest-pod-*.tgz .local-build/secret-scan/archive/plugin.tar.gz
@@ -68,12 +76,11 @@ jobs:
             Darwin-x86_64)
               platform=darwin_x64
               digest=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
+              ;;
             Linux-x86_64)
               platform=linux_x64
               digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-              digest=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5 ;;
-              digest=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709 ;;
-              digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb ;;
+              ;;
             *) echo "Unsupported scanner platform"; exit 1 ;;
           esac
           asset="gitleaks_8.30.1_${platform}.tar.gz"
@@ -89,11 +96,23 @@ jobs:
   first-run-browser:
     name: First run (${{ matrix.browser }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
         browser: [chromium, webkit]
     env:
       HARVEST_UI_BROWSER: ${{ matrix.browser }}
       TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
           node-version: '24.22.2'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
       - name: Install the selected Playwright browser
         run: ./node_modules/.bin/playwright install --with-deps "$HARVEST_UI_BROWSER"
       - name: Run the synthetic settings and dashboard flows
@@ -101,7 +120,19 @@ jobs:
 
   child-bridge-linux:
     name: Linux child bridge and SQLite canary
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
+    env:
+      TZ: UTC
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
       - name: Run the synthetic SQLite canary
         # An empty path selects the generated database, even if a runner has one configured.
         env:
@@ -112,21 +143,37 @@ jobs:
 
   packed-linux-arm64:
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+          package-manager-cache: false
       - name: Pack, install and exercise the worker on Linux ARM64
+        run: |
           test "$(node -p 'process.platform + "-" + process.arch')" = linux-arm64
+          npm run pack:local
           npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/arm64-consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
           node test/packed-install.mjs .local-build/arm64-consumer
 
   required-checks:
     name: Harvest Pod required checks
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     if: ${{ always() }}
     needs: [verify, first-run-browser, child-bridge-linux, packed-linux-arm64]
+    env:
       VERIFY: ${{ needs.verify.result }}
       BROWSERS: ${{ needs.first-run-browser.result }}
       CHILD_BRIDGE: ${{ needs.child-bridge-linux.result }}
       ARM64: ${{ needs.packed-linux-arm64.result }}
+    steps:
       - name: Require every verification job
+        shell: bash
+        run: |
           for result in "$VERIFY" "$BROWSERS" "$CHILD_BRIDGE" "$ARM64"; do
             test "$result" = success
           done
