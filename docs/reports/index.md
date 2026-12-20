@@ -11,6 +11,8 @@ scope of each check.
 
 ## Lane 18
 
+- [MUSE-CONNECTOR-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MUSE-CONNECTOR-18-REPORT.md)
+- [ICON-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/ICON-18-REPORT.md)
 - [VERIFY-FIX-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/VERIFY-FIX-18-REPORT.md)
 - [COMFORT-LEDGER-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMFORT-LEDGER-18-REPORT.md)
 - [SITE-SYNC-18](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SITE-SYNC-18-REPORT.md)
