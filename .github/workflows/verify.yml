@@ -177,3 +177,5 @@ jobs:
           for result in "$VERIFY" "$BROWSERS" "$CHILD_BRIDGE" "$ARM64"; do
             test "$result" = success
           done
+
+# Scratch proof: this non-main push must stay quiet.
