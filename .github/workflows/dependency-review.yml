@@ -7,6 +7,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   dependency-review:
     name: Review dependency changes
@@ -16,7 +20,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.22.2'
+      - name: Audit the full workspace lockfile including development dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit
+          npm audit --include=dev --audit-level=high
+      - name: Check whether GitHub can compare dependency snapshots
+        id: graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/dependency-graph/compare/$BASE...$HEAD_SHA")
+          case "$status" in
+            200) echo "available=true" >> "$GITHUB_OUTPUT" ;;
+            403) echo "::warning::GitHub dependency comparison returned 403. Only the full npm audit ran." ;;
+            *) echo "::error::Dependency comparison returned HTTP $status"; exit 1 ;;
+          esac
+      - if: steps.graph.outputs.available == 'true'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: high
           fail-on-scopes: 'runtime, development, unknown'
