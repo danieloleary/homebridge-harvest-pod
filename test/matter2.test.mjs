@@ -4,7 +4,8 @@ import { createMatter2Sandbox, temperatureAccessoryPlan } from '../packages/home
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { deviceTypes } from 'homebridge/matter'
 import hapNodeJs from '@homebridge/hap-nodejs'
-import { FRESHNESS_MS } from '../packages/core/model.mjs'
+import { snapshot } from '../tests/ha/cache.mjs'
+import { FRESHNESS_MS, mapNative, mapLogger } from '../packages/core/model.mjs'
 import { fake, fixtureTime, iso, loggerFixture } from './support.mjs'
 
 const first = 'harv-synthetic'
@@ -181,4 +182,45 @@ test('synthetic isolation authorizes installation, audience and read operation b
   assert.equal(read(sandbox, a2, first, 'matter').installationId, first)
   assert.equal(read(sandbox, b, second, 'matter').installationId, second)
   assert.equal(reads, 6)
+})
+
+test('Matter and HA v2 reject impossible readings and retain measured zeroes on both transports', async () => {
+  const scope = { householdId: 'a'.repeat(32), deviceId: 'b'.repeat(32) }
+  for (const scenario of ['all invalid', 'valid heat call only', 'measured zeroes']) {
+    const invalid = scenario !== 'measured zeroes'
+    const hasCall = scenario === 'valid heat call only'
+    const [gallons, tank, water, flow, power] = invalid ? [2001, 251, -41, 65, 30001] : [0, 0, 0, 0, 0]
+    const samples = [
+      mapNative({ thermostat_call_mapping: { 1: 'HEAT' },
+        snapshot: { CALL: hasCall ? 1 : null, TS: fixtureTime, SOC: gallons, T1: tank, T10: water, DF1: flow, P1: power } },
+        { tank: { primary: { volume: 119 } } }),
+      mapLogger({ thermostat_call: hasCall ? 'heat' : null, timestamp: iso(fixtureTime), tank_gal: gallons, tank_temp_f: tank,
+        dhw_temp_f: water, hot_water_gpm: flow, sanco2_w: power }),
+    ]
+    for (const sample of samples) {
+      const state = podState({ source: sample.source, latest: async () => sample }, { now: () => fixtureTime })
+      await state.refresh()
+      const sandbox = createMatter2Sandbox()
+      sandbox.register(first, state)
+      const matter = read(sandbox, sandbox.enroll(first, 'matter'), first, 'matter')
+      const ha = snapshot(state, scope)
+      const status = scenario === 'all invalid' ? 'unavailable' : 'fresh'
+      assert.equal(ha.status, status)
+      assert.equal(matter.meta.status, status)
+      assert.equal(ha.observedAtMs, status === 'fresh' ? fixtureTime : null)
+      assert.equal(matter.meta.observedAt, status === 'fresh' ? iso(fixtureTime) : null)
+      assert.equal(byKey(matter).heatCallActive, hasCall ? true : null)
+      assert.equal(ha.values.HeatCall_active, hasCall ? true : null)
+      const value = invalid ? null : 0
+      const active = invalid ? null : false
+      assert.partialDeepStrictEqual(byKey(matter), {
+        tankCharge: value, tankTemperature: value, hotWaterTemperature: value,
+        hotWaterFlowing: active, sanco2Running: active,
+      })
+      assert.partialDeepStrictEqual(ha.values, {
+        ThermalBattery_percent: value, TankTemp_fahrenheit: value, HotWaterTemp_fahrenheit: value,
+        WaterFlow_active: active, HeatPump_running: active, HeatPump_watts: value,
+      })
+    }
+  }
 })

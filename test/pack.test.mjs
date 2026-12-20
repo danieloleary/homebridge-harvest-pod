@@ -67,7 +67,9 @@ test('the reviewed package inventory is exact and the lab and workspace schema s
     .sort()
   assert.deepEqual(files, packInventory)
   for (const file of ['packages/homebridge/remote-connector.mjs', 'packages/mcp/remote-contract.mjs',
-    'packages/mcp/remote-relay.mjs', 'packages/mcp/second-household.mjs', 'packages/homebridge/config.schema.json']) {
+    'packages/mcp/remote-relay.mjs', 'packages/mcp/second-household.mjs',
+    'packages/homebridge/matter2-sandbox.mjs', 'docs/muse-connector', 'custom_components', 'tests/ha',
+    'packages/homebridge/config.schema.json']) {
     assert.ok(!existsSync(join(root, file)), file)
   }
   const schema = JSON.parse(readFileSync(join(root, 'config.schema.json'), 'utf8'))
