@@ -15,3 +15,7 @@ defaults:
       path: ""
     values:
       layout: default
+
+# Staged submission artifacts stay outside the generated Pages site.
+exclude:
+  - muse-connector

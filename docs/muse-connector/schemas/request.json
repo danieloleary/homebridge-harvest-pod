@@ -1,0 +1,434 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "arguments"
+  ],
+  "oneOf": [
+    {
+      "properties": {
+        "name": {
+          "const": "tank_state"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "temperatureUnit": {
+              "type": "string",
+              "enum": [
+                "F",
+                "C"
+              ],
+              "default": "F",
+              "description": "Temperature unit for spoken sentences only. Structured measurements retain their named units."
+            },
+            "plannedGallons": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "Planned demand in 110 °F equivalent US gallons."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "hot_water_now"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "temperatureUnit": {
+              "type": "string",
+              "enum": [
+                "F",
+                "C"
+              ],
+              "default": "F",
+              "description": "Temperature unit for spoken sentences only. Structured measurements retain their named units."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "heat_pump_state"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            }
+          },
+          "additionalProperties": false,
+          "dependencies": {
+            "from": [
+              "to"
+            ],
+            "to": [
+              "from"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "house_calls"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "last_night_recovery"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "temperatureUnit": {
+              "type": "string",
+              "enum": [
+                "F",
+                "C"
+              ],
+              "default": "F",
+              "description": "Temperature unit for spoken sentences only. Structured measurements retain their named units."
+            },
+            "date": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Local morning date. Defaults to the most recent morning in the export."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "energy_report"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "cost_truth"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "flow_events"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "schedule_read"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "system_health"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "showers_available"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "shower_in_progress"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "hot_water_running"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "will_it_last"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "time_to_full"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "yesterday_summary"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "week_summary"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "guests_tonight"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "showers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000,
+              "description": "Total planned showers."
+            },
+            "baths": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "Shared bath fills, default zero."
+            },
+            "extraGallons": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "Other 110 °F equivalent US gallons, default zero."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "showers"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "laundry_ok"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "hotGallons": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "Owner estimate in 110 °F equivalent US gallons."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "hotGallons"
+          ]
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "comfort_ledger"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "properties": {
+        "name": {
+          "const": "leak_watch"
+        },
+        "arguments": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$",
+              "description": "ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to"
+          ]
+        }
+      }
+    }
+  ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "arguments": {
+      "type": "object"
+    }
+  }
+}
