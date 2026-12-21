@@ -2,7 +2,7 @@ import { isAbsolute } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { currentDraw, ownerAnswers } from './answers.mjs'
 import { ev2aWindow, recentHistory } from './forecast.mjs'
-import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
+import { FRESHNESS_MS, freshness, hasTelemetry, ownerObservation, PodError } from './model.mjs'
 import { loggerTransport } from './logger-db.mjs'
 import { sharedNative } from './pod-spacing.mjs'
 import { nativeTransport, podOrigin } from './native.mjs'
@@ -107,7 +107,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       }
     }
     return {
-      observation,
+      observation: ownerObservation(observation),
       meta,
       reachable,
       firstFreshAt,
@@ -311,6 +311,7 @@ export function siriState({ observation, meta, answers }) {
     hot_water_gpm: answers.hot_water_running.hot_water_gpm,
     tank_temp_f: tank.tank_temp_f,
     hot_water_temp_f: tank.hot_water_temp_f,
+    temperature_disagreement: tank.temperature_disagreement,
     temperature_safety: tank.temperature_safety,
     sentence: tank.sentence,
   }

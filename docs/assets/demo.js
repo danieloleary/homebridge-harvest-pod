@@ -22,7 +22,7 @@
 
   function renderCharge() {
     toggle.textContent = celsius ? 'Show °F' : 'Show °C'
-    byId('temperatures').textContent = `Synthetic tank ${temperature(140)} · Hot water ${temperature(110)}`
+    byId('temperatures').textContent = `Illustrative storage ${temperature(140)} · Delivery ${temperature(110)}`
     const percent = typeof charge.value === 'string' && charge.value.trim() ? Number(charge.value) : NaN
     if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
       byId('liquid').style.height = '0%'

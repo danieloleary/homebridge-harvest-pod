@@ -9,7 +9,7 @@ import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, periodSummary } from './family.mjs'
 import { duration } from '../core/speech.mjs'
-import { agedReading } from '../core/model.mjs'
+import { agedReading, temperatureDisagreementMessage } from '../core/model.mjs'
 
 const stamp = { type: 'string', format: 'date-time', pattern: isoTimestamp.source, description: 'ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive.' }
 const temperatureUnit = { type: 'string', enum: ['F', 'C'], default: 'F',
@@ -29,12 +29,12 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 })
 
 const tools = [
-  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent US gallons and liters, tank and mixed temperatures in °F and °C. Stale charge is historical. Readiness needs fresh gallons and a supplied plan.',
+  makeTool('tank_state', instruments[0].name, 'Read reported charge and equivalent US gallons and liters. Tank and hot water temperatures are unavailable until probe positions are verified. Readiness requires fresh, consistent readings and a supplied plan.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
       temperatureUnit,
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
-  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read fresh mixed hot water temperature and domestic flow. The sensor does not establish the temperature at a particular fixture.',
+  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read domestic flow. Hot water temperature is unavailable until probe positions are verified.',
     ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
   makeTool('heat_pump_state', instruments[5].name, 'Read fresh run state and watts when measured, plus estimated runtime and coverage. The default runtime window starts at midnight UTC; supply both bounds to ask about a specific period. Compressor stage is unavailable.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
@@ -188,7 +188,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
       const safety = temperatureSafety(meta, null, temperatureF, args.temperatureUnit)
       const reading = waterSentence(meta, present, args.temperatureUnit)
-      const sentence = temperatureF === null ? reading : reading + ' ' + safety.sentence
+      const sentence = present ? reading + ' ' + safety.sentence : reading
       return { ...source, sentence, temperatureF, temperature_safety: safety,
         temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
@@ -276,14 +276,16 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     }
     case 'system_health': {
       const optionalMissing = metadata && Object.values(metadata).some((entry) => entry?.failure)
+      const disagreement = answers.tank_state.temperature_disagreement
       const sentence = healthSentence(meta, reachable, failure) +
-        (optionalMissing ? " I couldn't read some of the Pod's equipment or software details." : '')
+        (optionalMissing ? " I couldn't read some of the Pod's equipment or software details." : '') +
+        (disagreement ? ' ' + temperatureDisagreementMessage : '')
       return { ...source, availability: availability(observation), sourceReachable: reachable,
         podReachable: meta.source === 'native' ? reachable : null,
         loggerReadable: meta.source === 'logger-db' ? reachable : null,
         firmware: observation?.firmware ?? null,
         firmwareKnown: observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null,
-        pump_status: pumpAnswer.pump_status,
+        pump_status: pumpAnswer.pump_status, temperature_disagreement: disagreement,
         sentence: sentence + (present && pumpAnswer.pump_status === 'unavailable' ? ' ' + pumpAnswer.sentence : ''),
         software, metadata, failure }
     }

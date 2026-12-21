@@ -39,7 +39,7 @@ test('brain serves public install assets and a narrow revocable household projec
   assert.equal(manifest.start_url, '/pwa/')
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192', '512x512'])
   const artwork = Buffer.from(await (await request('/pwa/harv.png')).arrayBuffer())
-  assert.deepEqual(artwork, readFileSync(repo + '/docs/images/harv/harv-model-sheet.png'))
+  assert.deepEqual(artwork, readFileSync(repo + '/packages/homebridge/homebridge-ui/public/pwa/icon-512.png'))
   const css = await (await request('/pwa/tokens.css')).text()
   assert.ok(css.includes(designTokens.color.waterGradient.middle))
   assert.ok(css.includes('saturate(0.2) opacity(0.55)'))
@@ -68,7 +68,7 @@ test('brain serves public install assets and a narrow revocable household projec
   const fresh = await read()
   assert.deepEqual(fresh, {
     source: 'logger-db', status: 'fresh', observedAt: iso(fixtureTime), ageSeconds: 0,
-    tankF: 138.2, mixedF: 120.1, percent: 0, gallons: 0, baths: 0, showers: 0, reserveSource: 'default',
+    tankF: null, mixedF: null, temperatureDisagreement: false, percent: 0, gallons: 0, baths: 0, showers: 0, reserveSource: 'default',
     confidence: 'low', refillMinutes: null, charging: false,
   })
   now += 900_001

@@ -4,14 +4,14 @@ description: "Explore the Harv app design, owner questions, thermal battery vess
 ---
 
 <header style="text-align: center">
-  <img src="images/harv/icon-192.png" alt="Harv, the smiling Harvest Pod tank" width="168" height="168" style="margin-inline: auto">
+  <img src="images/harv/icon-192.png" alt="Harv Thermal Battery vessel" width="168" height="168" style="margin-inline: auto">
   <h1>Harvest Pod app design</h1>
   <p>The page is the picture.</p>
 </header>
 
 The Thermal Battery vessel leads the app's 66-word screen. One judgment line
 puts the charge in context. Five reading tiles show Tank Temp, Hot Water
-Temp, Water Flow, Heat Call, and Heat Pump.
+Temp, Water Flow, Heat Call, and Heat Pump. The two temperature tiles remain unavailable pending probe position verification.
 
 ## Water is blue
 

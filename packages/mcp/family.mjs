@@ -1,5 +1,5 @@
 import { duration, quantity } from '../core/speech.mjs'
-import { agedReading, budgetValue, FRESHNESS_MS } from '../core/model.mjs'
+import { agedReading, budgetValue, FRESHNESS_MS, temperatureDisagreementMessage } from '../core/model.mjs'
 import { MAX_SAMPLE_GAP_MS } from '../core/flow.mjs'
 import { heatRuntime } from '../core/history.mjs'
 
@@ -40,7 +40,7 @@ export function familyPlan(name, args, capacity, meta) {
     soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, planned_gal, enough_for_plan,
     ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
     availability: enough_for_plan === null ? 'unavailable' : 'available',
-    sentence: reserve_gal === null ? "I need a valid reserve to check that plan." : enough_for_plan === null
+    sentence: capacity.temperature_disagreement ? temperatureDisagreementMessage : reserve_gal === null ? "I need a valid reserve to check that plan." : enough_for_plan === null
       ? agedReading(meta, 'tank reading') ?? "I need a fresh tank reading in gallons to check that plan."
       : `${verdict} for ${plan} right now. ${estimate}${caution}`,
   }

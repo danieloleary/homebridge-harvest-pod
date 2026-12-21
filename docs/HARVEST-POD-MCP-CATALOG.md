@@ -7,8 +7,8 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 
 **Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
 ## Ask (state and history)
-1. **tank_state**: charge, equivalent gallons, temperatures and readiness for a supplied plan.
-2. **hot_water_now**: mixed hot water temperature and measured flow.
+1. **tank_state**: charge, equivalent gallons, and readiness for a supplied plan. Named temperatures are unavailable pending probe position verification.
+2. **hot_water_now**: measured flow. Hot water temperature is unavailable pending probe position verification.
 3. **heat_pump_state**: run state, power draw and observed runtime.
 4. **house_calls**: thermostat demand and observed equipment response.
 5. **last_night_recovery**: room temperatures compared with morning targets from a paired export.
@@ -46,13 +46,12 @@ For `tank_state`, compare `planned_gal` with `gallons_above_reserve` through
 Both tank and capacity answers give `confidence` in that budget. It is
 `moderate` for a known reserve and a reading under five minutes old,
 `low` for an assumed reserve or older fresh sample, and `unavailable`
-without fresh gallons. Counts use the same budget.
+without fresh, consistent readings. Counts use the same budget.
 Temperature guidance in `tank_state` and `hot_water_now` pairs a **140 °F
 storage floor** for Legionella control (stored hot water stays above it)
 with a **120 °F scald ceiling** at fixtures for mixed water. The structured
 `temperature_safety` fields give those thresholds and nullable comparisons
-for current readings. For `hot_water_now`, the tank comparison is unknown
-because it reports the mixed sensor. `pump_status` distinguishes running,
+for current readings. Both comparisons remain unknown pending probe position verification. `temperature_disagreement` flags fresh near-full charge (at least 95%) with either valid raw T1 or T10 below 100 °F. The reported charge remains available while counts, plans, evening readiness and refill estimates are withheld. `pump_status` distinguishes running,
 idle, stale, and unavailable. Read-only reserve logic estimates volume and
 must never advise or issue changes to the Pod, thermostat, or Homebridge.
 [Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)

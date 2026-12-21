@@ -19,7 +19,7 @@ An old measurement may describe the past. Missing readings stay unknown.
 | Case | Question or capability | 1.5.5 result | Required evidence or limitation |
 | --- | --- | --- | --- |
 | 1 | tank_state | Fixture | Charge and equivalent gallons. Readiness depends on reserve and plan. |
-| 2 | Is someone in the shower? | Fixture, inference | `shower_in_progress` uses sustained flow. It cannot identify a person. `hot_water_now` reports temperature and flow. |
+| 2 | Is someone in the shower? | Fixture, inference | `shower_in_progress` uses sustained flow. It cannot identify a person. `hot_water_now` reports flow. Named temperature is unavailable pending probe verification. |
 | 3 | heat_pump_state | Fixture | Run state and power where measured. Missing power cannot establish idle. |
 | 4 | house_calls | Fixture | Compare demand with observed equipment response. |
 | 5 | last_night_recovery | Conditional fixture | Requires a paired thermostat export with room readings and targets. |
@@ -69,7 +69,7 @@ and inputs can differ from today's contracts.
 ## Ask
 
 1. **tank_state** ("How much hot water is there?") — VALIDATED. The logger supplied charge percent, equivalent gallons, observation time, and charge direction.
-2. **hot_water_now** ("Is someone in the shower?") — VALIDATED. The logger supplied flow and the status payload supplied mixed hot-water temperature. Keep each observation time.
+2. **hot_water_now** ("Is someone in the shower?") — VALIDATED. The logger supplied flow and the status payload supplied raw probe readings. Physical probe positions remain unverified. Keep each observation time.
 3. **heat_pump_state** ("Is the heat pump running?") — VALIDATED. Power and daily runtime were available in the logger.
 4. **house_calls** ("How’s the Pod serving the call?") — VALIDATED. The logger recorded a heat call alongside the tank and heat-pump activity serving it.
 5. **last_night_recovery** ("Was the house warm when we woke up?") — VALIDATED against historical mornings. A nightly beestat refresh can add up to a day of lag until the live ecobee route lands.

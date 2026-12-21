@@ -52,8 +52,8 @@ test('synthetic temperature, power and draw boundaries preserve measured zero', 
     for (const sample of [native(110, { T1: x, T10: x, DF1: x, P1: x }),
       logger(110, { tank_temp_f: x, dhw_temp_f: x, hot_water_gpm: x, sanco2_w: x })]) {
       const read = (await brain(sample)).read()
-      const c = f === null ? null : Number(((f - 32) / 1.8).toFixed(3))
-      assert.partialDeepStrictEqual(read.answers.tank_state, { tank_temp_f: f, tank_temp_c: c, hot_water_temp_f: f, hot_water_temp_c: c })
+      assert.deepEqual(read.observation.unverifiedProbes, { T1: f, T10: f })
+      assert.partialDeepStrictEqual(read.answers.tank_state, { tank_temp_f: null, tank_temp_c: null, hot_water_temp_f: null, hot_water_temp_c: null })
       assert.equal(siriState(read).sanco2_w, within(0, 30000))
       assert.equal(sample.WaterFlow.gallonsPerMinute, within(0, 64))
     }

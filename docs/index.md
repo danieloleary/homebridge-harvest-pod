@@ -4,7 +4,7 @@ description: "Ask a local MCP agent how much hot water is left or check Thermal 
 software: true
 faq:
   - question: "What is Harv for Harvest Pod?"
-    answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
+    answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP). Named tank and hot water temperatures are unavailable pending probe position verification."
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
   - question: "Do I need an installer login to connect my Harvest Pod?"
@@ -28,8 +28,8 @@ faq:
     <a class="action" href="https://github.com/danieloleary/homebridge-harvest-pod#install">Install in Homebridge</a>
   </div>
   <figure>
-    <a href="images/thermal-battery.png"><img src="images/thermal-battery.png" width="752" height="318" alt="Synthetic Thermal Battery vessel at 32 percent, about 49 equivalent gallons"></a>
-    <figcaption>Synthetic dashboard capture from a <a href="https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md">logger fixture</a>. The slider uses separate example settings.</figcaption>
+    <a href="images/fixlabels-21/hero.png"><img src="images/fixlabels-21/hero.png" width="752" height="508" alt="Synthetic Thermal Battery vessel at 32 percent, about 49 equivalent gallons"></a>
+    <figcaption>Synthetic candidate dashboard capture from a logger fixture. The slider uses separate example settings.</figcaption>
   </figure>
 </section>
 
@@ -67,15 +67,15 @@ This open release starts with one user. You can install Harv locally without an 
     <h3>Harv on your home screen</h3>
     <div class="phone-pair">
       <figure>
-        <a href="images/pwa-15-fresh.png"><img src="images/pwa-15-fresh.png" width="390" height="844" alt="Synthetic fresh reading at 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
-        <figcaption>Earlier synthetic example · fresh reading</figcaption>
+        <a href="images/fixlabels-21/pwa-15-fresh.png"><img src="images/fixlabels-21/pwa-15-fresh.png" width="390" height="844" alt="Synthetic fresh reading at 68 percent charge, two shared baths or seven showers, about 32 minutes to full" loading="lazy"></a>
+        <figcaption>Synthetic candidate · fresh reading</figcaption>
       </figure>
       <figure>
-        <a href="images/pwa-15-offline.png"><img src="images/pwa-15-offline.png" width="390" height="844" alt="Synthetic offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
-        <figcaption>Earlier synthetic example · offline and stale</figcaption>
+        <a href="images/fixlabels-21/pwa-15-offline.png"><img src="images/fixlabels-21/pwa-15-offline.png" width="390" height="844" alt="Synthetic offline stale reading aged 18 minutes, with capacity and refill estimates withheld" loading="lazy"></a>
+        <figcaption>Synthetic candidate · offline and stale</figcaption>
       </figure>
     </div>
-    <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key. The current glance includes the °F/°C temperature toggle.</p>
+    <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key. The current glance marks temperatures unavailable pending probe position verification.</p>
   </article>
 </div>
 
@@ -92,7 +92,7 @@ Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallo
 
 Harv’s evening forecast leads with whether the reserve is likely to last until midnight Pacific on the assumed PG&E EV2-A plan. It needs fresh charge and usable flow history from at least three of the last seven Pacific evenings. The estimate excludes home heating and tank heat loss. Harv’s current hot-water budget leads with estimated showers or shared baths.
 
-The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same. The local dashboard also switches volume and flow to metric units.
+The demo starts in Fahrenheit (°F). Choose Show °C or Show °F to switch illustrative temperatures. Gallons and use estimates stay the same. The local dashboard switches volume and flow to metric units. Named temperatures are unavailable pending probe position verification.
 [Dashboard units and agent temperature preferences](https://github.com/danieloleary/homebridge-harvest-pod#dashboard-units).
 
 ## For owners
@@ -101,7 +101,7 @@ The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Sh
   and the [QR walkthrough](PAIRED-WALKTHROUGH.md).
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
-- Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
+- Three native Siri phrases worked in earlier Apple Home checks — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The two named temperatures now fault until their probe positions are verified. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 - [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.5 remains unverified.
 - Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).

@@ -8,7 +8,7 @@ export const pwaAssets = {
   '/pwa/manifest.webmanifest': ['pwa/manifest.webmanifest', 'application/manifest+json'],
   '/pwa/icon-192.png': ['pwa/icon-192.png', 'image/png'],
   '/pwa/icon-512.png': ['pwa/icon-512.png', 'image/png'],
-  '/pwa/harv.png': ['../../../../docs/images/harv/harv-model-sheet.png', 'image/png'],
+  '/pwa/harv.png': ['pwa/icon-512.png', 'image/png'],
 }
 
 // The public stylesheet is derived from the same design source as the dashboard.
@@ -21,7 +21,7 @@ const variables = {
   family: `-apple-system, "${type.appleFamily}", "${type.otherFamily}", system-ui, sans-serif`,
   'hero-size': `${type.hero.sizePt.max}px`, 'hero-weight': type.hero.weight,
   'label-size': `${type.label.sizePt}pt`, tracking: `${type.label.trackingEm}em`,
-  card: `${radiusPx.card}px`, chip: `${radiusPx.chip}px`, grid: `${spacingGridPt}px`,
+  card: `${radiusPx.card}px`, 'vessel-radius': `${radiusPx.vessel}px`, chip: `${radiusPx.chip}px`, grid: `${spacingGridPt}px`,
   frost: `saturate(${freshness.stale.saturation}) opacity(${freshness.stale.opacity})`,
   transition: `${(motion.durationMs.min + motion.durationMs.max) / 2}ms ${motion.easing}`,
   surface: `color-mix(in srgb, var(--paper) ${material.cardSurface.opacity * 100}%, transparent)`,
@@ -40,6 +40,7 @@ export function glance({ meta, answers }) {
   return {
     source: meta.source, status: meta.status, observedAt: meta.observedAt, ageSeconds: meta.ageSeconds,
     tankF: tank.tank_temp_f, mixedF: tank.hot_water_temp_f,
+    temperatureDisagreement: tank.temperature_disagreement,
     percent: tank.percent ?? null, gallons: tank.equivalentGallons ?? null,
     showers: capacity.showers_available, baths: capacity.baths_available,
     reserveSource: capacity.reserve_source, confidence: capacity.confidence,

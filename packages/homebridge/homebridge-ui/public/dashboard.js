@@ -198,12 +198,13 @@
       setText(byId('comfort-vacation'), fresh ? ledger.vacation_sentence : "I can't read a vacation hold. I need a fresh reading to show equipment status.")
       setText(byId('comfort-schedule'), fresh ? ledger.schedule_sentence : absent)
     }
+    const disagreement = fresh && reading?.answers?.tank_state?.temperature_disagreement === true
     const refill = reading?.answers?.time_to_full
     const minutes = refill?.minutes_to_full
     const baths = reading?.answers?.showers_available?.baths_available
-    setText(byId('refill'), !fresh || !whole(minutes, 7 * 24 * 60) ? absent
+    setText(byId('refill'), !fresh || disagreement || !whole(minutes, 7 * 24 * 60) ? absent
       : minutes === 0 ? 'Already full' : `≈ ${minutes} min${refill.charging ? '' : ' once charging'}`)
-    setText(byId('baths'), fresh && whole(baths, 2000) ? `≈ ${baths}` : absent)
+    setText(byId('baths'), fresh && !disagreement && whole(baths, 2000) ? `≈ ${baths}` : absent)
     const percent = ThermalBattery?.percent
     const gallons = ThermalBattery?.equivalentGallons
     const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
@@ -229,14 +230,14 @@
         if (fresh && safety?.tank_at_or_below_floor === true) notes.push(`Tank at or below ${threshold(safety.storage_floor_f)}.`)
         if (fresh && safety?.mixed_above_ceiling === true) notes.push(`Hot water above ${threshold(safety.delivery_ceiling_f)}.`)
         const action = nextAction(reading, meta?.source === 'logger-db')
-        setText(byId('glance-summary'), notes.join(' ') || action || (fresh
-          ? 'Reading details and temperature guidance.' : 'Reading unavailable.'))
+        setText(byId('glance-summary'), disagreement ? 'Charge and temperature readings disagree. Bath, shower and refill estimates unavailable.' : notes.join(' ') || action || (fresh
+          ? 'Temperatures unavailable until probe positions are verified.' : 'Reading unavailable.'))
       }
       const factor = metric ? 3.785411784 : 1
       const volume = metric ? 'L' : 'gal'
       const reference = metric ? '43.33 °C' : '110 °F'
       setText(byId('gallons'), inRange(gallons, 0, 2000)
-        ? `${Math.round(gallons * factor)} ${volume} ${fresh ? 'left' : 'at last read'} · ${reference} equivalent`
+        ? `${Math.round(gallons * factor)} ${volume} ${disagreement ? 'reported' : fresh ? 'left' : 'at last read'} · ${reference} equivalent`
         : metric ? 'Equivalent liters unavailable' : 'Equivalent gallons unavailable')
       const temperature = (f) => !inRange(f, -40, 250) ? absent
         : metric ? `${((f - 32) * 5 / 9).toFixed(2)} °C` : `${f} °F`
@@ -269,11 +270,10 @@
       const heating = (key === 'HeatCall' && HeatCall?.active === true) || (key === 'HeatPump' && pumpRunning)
       row.dataset.active = String(status === 'fresh' && heating)
     }
-    const outlook = fresh && minutes === 0 ? 'My tank is already full.'
-      : fresh && refill?.charging === true ? 'The heat pump is charging me up.' : null
+    const outlook = !disagreement && fresh && minutes === 0 ? 'My tank is already full.'
+      : !disagreement && fresh && refill?.charging === true ? 'The heat pump is charging me up.' : null
     const pumpNote = pumpStatus === 'unavailable' ? siri?.heat_pump_sentence : null
-    const temperatureNote = TankTemp?.fahrenheit != null || HotWaterTemp?.fahrenheit != null
-      ? siri?.temperature_safety?.sentence : null
+    const temperatureNote = observation ? ["Temperatures unavailable until probe positions are verified.", siri?.temperature_safety?.sentence].filter(Boolean).join(' ') : null
     const summary = outlook ? [outlook, pumpNote, temperatureNote].filter(Boolean).join(' ')
       : siri?.sentence ?? 'Waiting for a tank reading.'
     updateUnits()

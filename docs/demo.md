@@ -12,7 +12,7 @@ faq:
   - question: "Can Thermal Battery charge exceed 100%?"
     answer: "Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve."
   - question: "How do I change the temperature units?"
-    answer: "The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same."
+    answer: "The demo starts in Fahrenheit (°F). Choose Show °C or Show °F to switch illustrative temperatures. Gallons and use estimates stay the same. The local glance marks named temperatures unavailable pending probe position verification."
   - question: "Can the Harv demo control a Harvest Pod?"
     answer: "The slider changes a synthetic example. There’s no boost button. Harv for Homebridge is read-only and cannot change the Pod or thermostat."
 ---
@@ -83,7 +83,7 @@ locally. In this synthetic example, 100% leaves 158.96 gallons above reserve, en
 showers <strong>or</strong> five shared baths under these assumptions. Actual draws vary.
 Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve. For example, a synthetic 260 equivalent gallons would display 100% with 200 gallons above reserve, enough for twenty showers or six shared baths. The slider models 0–100% of nominal capacity.</p>
 
-The temperatures are fixed synthetic examples. The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same.
+The temperatures are fixed synthetic examples. The demo starts in Fahrenheit (°F). Choose Show °C or Show °F to switch illustrative temperatures. Gallons and use estimates stay the same. The local glance marks named temperatures unavailable pending probe position verification.
 
 [Slider calculations](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/assets/demo.js) · [Read-only tools](HARVEST-POD-MCP-CATALOG.md)
 

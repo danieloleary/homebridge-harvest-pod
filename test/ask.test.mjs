@@ -60,7 +60,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
   const history = { samples: 4, events: [{ classification: 'likely_bath', gallons: 30, seconds: 600, partial: true }] }
   const readings = {
     tank_state: { percent: 50, equivalentGallons: 110 },
-    hot_water_now: { temperatureF: 118, gallonsPerMinute: 3 },
+    hot_water_now: { temperatureF: null, gallonsPerMinute: 3 },
     heat_pump_state: { running: false, watts: 1 },
     house_calls: { call: 'off', heatRequested: false, tankDeliveringHeat: false },
     system_health: { loggerReadable: true, podReachable: null },

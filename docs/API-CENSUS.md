@@ -165,14 +165,7 @@ Between those endpoints, the plugin
 bounds a reported percentage to 0–100 or rounds the calculated percentage
 if no percentage was supplied. A percentage alone never supplies gallons.
 
-Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and mixed
-water (`T10`) measure different plumbing points, where temperatures can
-differ legitimately. The plugin has no stratification or thermal recovery
-lag model. Refill uses observed charge gain during active charging and
-reports its evidence limits. Native flow uses the mixing estimate when
-the temperatures support it, with raw domestic flow as fallback. The
-existing 125 °F mixing cap applies to the flow estimate when `T10` is
-absent. The Hot Water Temp reading requires its own `T10` probe.
+`T1` and `T10` are raw Fahrenheit channels whose physical positions remain unverified. Preserve the decoded measurements and existing history. Named temperature fields are unavailable, and the owner state exposes raw channels as `unverifiedProbes`. At reported or calculated charge of at least 95%, either valid channel below 100 °F flags temperature disagreement and withholds current use and refill estimates. The existing Native flow calculation and 125 °F mixing cap remain in place.
 
 **Optional metadata.** The native poll reads properties, profile, and
 software serially after the snapshot. Each route has its own eight-second
@@ -206,9 +199,7 @@ offending head is replaced or removed, or a valid observation overtakes it.
   Present reserve separately. Water temperature and a reserve setting are
   separate measurements. (S1, S3.)
 - **Temperatures.** S1 retains `OUTDOOR_TEMP` and `T1`, `T2`, `T3`,
-  `T6`, and `T10` in Fahrenheit. Phase 1 maps `T1` to tank-supply water
-  at the Pod and `T10` to mixed domestic hot water. Standing pipe water can
-  cool at rest. T-DHW is hardware-dependent and a sensor can be absent.
+  `T6`, and `T10` in Fahrenheit. Physical positions of T1 and T10 remain unverified, so named tank and hot water temperatures are unavailable. T-DHW is hardware-dependent and a sensor can be absent.
   [PD2A field service manual](https://docs.harvest-thermal.com/assets/HT%20Service%20Manual%20-%20PD2A.pdf#page=41),
   [PD2B field service manual](https://docs.harvest-thermal.com/assets/HT%20Service%20Manual%20-%20PD2B.pdf#page=46),
   [PD2B-i field service manual](https://docs.harvest-thermal.com/assets/HT%20Service%20Manual%20-%20PD2B-i.pdf#page=35),

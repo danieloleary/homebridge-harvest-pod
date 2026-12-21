@@ -11,6 +11,7 @@ import hap from '@homebridge/hap-nodejs'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { CLOCK_SKEW_MS, FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
+import { temperatureSafety } from '../packages/core/temperature-safety.mjs'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { startPolling } from '../packages/homebridge/index.mjs'
@@ -184,7 +185,7 @@ test('native refuses a connection and times out on a stalled response after a fr
   assert.equal(recovered.state.meta.status, 'fresh')
   assert.equal(recovered.state.failure, null)
   assert.equal(recovered.tank.observedAt, iso(clock))
-  assert.deepEqual(recovered.home.faults, [0, 0, 0, 0, 0])
+  assert.deepEqual(recovered.home.faults, [1, 1, 0, 0, 0])
   assert.equal(recovered.home.values[0], 0)
   assert.equal(recovered.tank.percent, 0)
 })
@@ -294,7 +295,7 @@ test('logger failures withhold a cached tank reading and historical verdicts', {
   const recovered = await observe(t, fixture)
   assert.equal(recovered.state.meta.status, 'fresh')
   assert.equal(recovered.home.values[0], 32)
-  assert.deepEqual(recovered.home.faults, [0, 0, 0, 0, 0])
+  assert.deepEqual(recovered.home.faults, [1, 1, 0, 0, 0])
   assert.deepEqual(readFileSync(path), baseline)
 })
 
@@ -315,7 +316,7 @@ for (const source of ['native', 'logger-db']) {
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
         if (minutes <= 15) {
           assert.equal(reading.state.meta.status, 'fresh')
-          assert.deepEqual(reading.home.faults, [0, 0, 0, 0, 0])
+          assert.deepEqual(reading.home.faults, [1, 1, 0, 0, 0])
           assert.equal(reading.home.values[0], 32)
           assert.equal(reading.tank.percent, 32)
           return
@@ -328,7 +329,7 @@ for (const source of ['native', 'logger-db']) {
           assert.equal(reading.state.observation, null)
           assert.equal(reading.state.siri.tank_charge_pct, null)
           assert.match(reading.state.siri.sentence, /expired/)
-        } else assert.match(reading.state.siri.sentence, /tank was/)
+        } else assert.match(reading.state.siri.sentence, /need verified probe positions/)
         assert.equal(reading.state.siri.sanco2_w, null)
         assert.equal(reading.state.siri.thermostat_call, null)
         assert.equal(reading.state.siri.heat_pump_status, 'stale')
@@ -361,7 +362,7 @@ for (const source of ['native', 'logger-db']) {
     assert.equal(fresh.state.meta.status, 'fresh')
     assert.equal(fresh.tank.observedAt, iso(clock))
     assert.equal(fresh.tank.percent, 43)
-    assert.deepEqual(fresh.home.faults, [0, 0, 0, 0, 0])
+    assert.deepEqual(fresh.home.faults, [1, 1, 0, 0, 0])
   })
 }
 
@@ -384,9 +385,11 @@ for (const source of ['native', 'logger-db']) {
           fixture.ask('heat_pump_state'), fixture.hap(),
         ])
         assert.equal(siri.observed_at, iso(clock))
-        assert.equal(siri.tank_temp_f, item.tank)
-        assert.equal(water.temperatureF, item.mixed)
-        if (item.mixed === null) assert.match(water.sentence, /don't have a hot water temperature reading/)
+        assert.equal(siri.tank_temp_f, null)
+        assert.equal(water.temperatureF, null)
+        assert.match(water.sentence, /don't have a hot water temperature reading/)
+        assert.deepEqual(fixture.state.read().observation.unverifiedProbes, { T1: item.tank, T10: item.mixed })
+        assert.deepEqual(home.values.slice(1, 3), [{ status: -70402 }, { status: -70402 }])
         assert.equal(siri.sanco2_w, power)
         assert.equal(siri.heat_pump_sentence, power === null ? pumpWording.missing : pumpWording.zero)
         assert.equal(pump.pump_status, power === null ? 'unavailable' : 'idle')
@@ -401,10 +404,13 @@ for (const source of ['native', 'logger-db']) {
         assert.deepEqual(siri.temperature_safety, tank.temperature_safety)
         assert.equal(tank.temperature_safety.storage_floor_f, 140)
         assert.equal(tank.temperature_safety.delivery_ceiling_f, 120)
-        assert.equal(tank.temperature_safety.tank_at_or_below_floor, item.atOrBelowFloor)
-        assert.equal(tank.temperature_safety.mixed_above_ceiling, item.aboveCeiling)
+        assert.equal(tank.temperature_safety.tank_at_or_below_floor, null)
+        assert.equal(tank.temperature_safety.mixed_above_ceiling, null)
         assert.equal(water.temperature_safety.tank_at_or_below_floor, null)
-        assert.equal(water.temperature_safety.mixed_above_ceiling, item.aboveCeiling)
+        assert.equal(water.temperature_safety.mixed_above_ceiling, null)
+        const proven = temperatureSafety({ status: 'fresh' }, item.tank, item.mixed)
+        assert.equal(proven.tank_at_or_below_floor, item.atOrBelowFloor)
+        assert.equal(proven.mixed_above_ceiling, item.aboveCeiling)
         const temperatureSentences = []
         if (item.tank !== null || item.mixed !== null) temperatureSentences.push(siri.sentence, tank.sentence)
         if (item.mixed !== null) temperatureSentences.push(water.sentence)
@@ -412,8 +418,8 @@ for (const source of ['native', 'logger-db']) {
           assert.match(sentence, safetyWording)
           assert.match(sentence, scaldWording)
         }
-        assert.equal(siri.sentence.includes('My tank reading is at or below'), item.atOrBelowFloor === true)
-        assert.equal(water.sentence.includes('My mixed-water reading is above'), item.aboveCeiling === true)
+        assert.equal(siri.sentence.includes('My tank reading is at or below'), false)
+        assert.equal(water.sentence.includes('My mixed-water reading is above'), false)
       })
     }
     // The last sample was missing power. Aging it must not invent an older pump measurement.
@@ -554,7 +560,7 @@ test('a logger worker requires a distinct advancing observation after rollback a
   assert.equal(recovered.tank.status, 'fresh')
   assert.equal(recovered.tank.trend, null)
   assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 1)
-  assert.deepEqual(recovered.home.faults, [0, 0, 0, 0, 0])
+  assert.deepEqual(recovered.home.faults, [1, 1, 0, 0, 0])
   assert.ok(fixture.events.some(({ event }) => event === 'recovery'))
 
   // The bad future row remains committed. A corrected append must take over.
@@ -596,12 +602,12 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   }, 300)
   t.after(stopPolling)
   await first
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
 
   clock += minute
   t.mock.timers.tick(minute)
   assert.equal(fixture.state.read().meta.status, 'fresh')
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
   clock++
   t.mock.timers.tick(1)
   assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
@@ -630,7 +636,7 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   t.mock.timers.tick(5 * minute)
   await repolled
   assert.equal(refresh.mock.callCount(), 3)
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
   assert.equal((await fixture.hap()).values[0], 32)
   assert.equal((await fixture.get('/state.json')).meta.status, 'fresh')
   const fresh = await fixture.ask('heat_pump_state')
@@ -642,7 +648,7 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   stopPolling()
   clock += FRESHNESS_MS + 1
   t.mock.timers.tick(FRESHNESS_MS + 1)
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
   assert.equal(refresh.mock.callCount(), 3)
 })
 
@@ -706,7 +712,7 @@ test('a rejected scheduled refresh faults readers and retries once with backoff'
   t.mock.timers.tick(1)
   await recovered
   assert.equal((await fixture.ask('tank_state')).equivalentGallons, 44)
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
   assert.equal(fixture.events.filter(({ event }) => event === 'recovery').length, 1)
 
   clock += 300_000
@@ -736,7 +742,7 @@ test('a throwing expiry callback replaces the pending poll with one delayed retr
   }, 300)
   t.after(stopPolling)
   await first
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
 
   clock += 1_001
   t.mock.timers.tick(1_000)
@@ -756,7 +762,7 @@ test('a throwing expiry callback replaces the pending poll with one delayed retr
   await recovered
   assert.equal(refresh.mock.callCount(), 2)
   assert.equal((await fixture.ask('tank_state')).percent, 0)
-  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 0, 0, 0])
   stopPolling()
   t.mock.timers.tick(3_600_000)
   assert.equal(refresh.mock.callCount(), 2)
