@@ -11,7 +11,7 @@ description: "Explore the Harv app design, owner questions, thermal battery vess
 
 The Thermal Battery vessel leads the app's 66-word screen. One judgment line
 puts the charge in context. Five reading tiles show Tank Temp, Hot Water
-Temp, Water Flow, Heat Call, and Heat Pump.
+Temp, Water Flow, Heat Call, and Heat Pump. Tank Temp shows the tank top when T4 is present, and Hot Water Temp shows unavailable without a verified delivery probe. Show pipe probes separately and display the shared disagreement notice beside the charge.
 
 ## Water is blue
 

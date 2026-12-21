@@ -31,7 +31,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   const readingMeta = (time = now()) => {
     const meta = freshness(current, time, transport.source)
     // Keep the last timestamp for diagnostics when a poll withdraws coverage.
-    return covered ? meta : { ...meta, status: 'unavailable' }
+    if (covered) return meta
+    const { thermalNotice, estimatesPaused, ...unavailable } = meta
+    return { ...unavailable, status: 'unavailable' }
   }
   const read = ({ plannedGallons: demand = plannedGallons, temperatureUnit = 'F' } = {}) => {
     const time = now()

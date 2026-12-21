@@ -20,9 +20,9 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   const { id, key } = keys.generate('Synthetic PWA')
   const owner = randomBytes(24).toString('hex')
   const rows = [
-    { time: fixtureTime - 10 * minute, charge: 55, gallons: 110, power: 1500 },
-    { time: fixtureTime - 5 * minute, charge: 61, gallons: 122, power: 1500 },
-    { time: fixtureTime, charge: 68, gallons: 136, power: 1500 },
+    { time: fixtureTime - 10 * minute, gallons: 110, power: 1500 },
+    { time: fixtureTime - 5 * minute, gallons: 122, power: 1500 },
+    { time: fixtureTime, gallons: 136, power: 1500 },
   ]
   let now = fixtureTime + 10_000
   const { path } = loggerFixture(t, { rows })
@@ -88,27 +88,27 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(requests, 0)
   await connect(key)
   await page.getByText('Fresh', { exact: true }).waitFor()
-  assert.equal(await page.locator('#percent').textContent(), '68')
+  assert.equal(await page.locator('#percent').textContent(), '62.1')
   assert.equal(await page.locator('#showers').textContent(), String(expected.showers_available.showers_available))
   assert.equal(await page.locator('#baths').textContent(), String(expected.showers_available.baths_available))
   assert.equal(await page.locator('#refill').textContent(), 'About ' + expected.time_to_full.minutes_to_full + ' min')
   assert.equal(await page.locator('#refill-detail').textContent(), 'Charging now')
-  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '68 100')
-  assert.equal(await page.locator('#harv').getAttribute('data-level'), 'mostly')
+  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '62.1 100')
+  assert.equal(await page.locator('#harv').getAttribute('data-level'), 'half')
   assert.equal(await page.locator('#observed').textContent(), 'Observed 2026-01-01 12:00:00 UTC')
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.ok(await page.locator('#observed').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   const cache = await page.evaluate(async () => {
-    const shell = await caches.open('harv-glance-v5')
+    const shell = await caches.open('harv-glance-v6')
     return (await shell.keys()).map(request => new URL(request.url).pathname)
   })
   assert.ok(cache.includes('/pwa/'))
   assert.ok(!cache.includes('/pwa/glance.json'))
   assert.equal(requests, 1)
   await screenshot('pwa-15-fresh')
-  await page.getByText('Tank 138.2 °F · Hot water 120.1 °F').waitFor()
+  await page.getByText('Tank top 138.2 °F · Hot water —').waitFor()
   await page.getByRole('button', { name: 'Show °C' }).click()
-  await page.getByText('Tank 59 °C · Hot water 48.94 °C').waitFor()
+  await page.getByText('Tank top 59 °C · Hot water —').waitFor()
   assert.equal(requests, 1)
   await page.setViewportSize({ width: 320, height: 740 })
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
@@ -128,9 +128,9 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   await page.getByText('Offline · stale', { exact: true }).waitFor()
   await page.reload()
   await page.getByText('Offline · stale', { exact: true }).waitFor()
-  assert.equal(await page.locator('#percent').textContent(), '68')
+  assert.equal(await page.locator('#percent').textContent(), '62.1')
   await page.getByRole('button', { name: 'Show °F' }).waitFor()
-  await page.getByText('Tank — · Hot water —').waitFor()
+  await page.getByText('Tank top — · Hot water —').waitFor()
   assert.equal(await page.locator('#baths').textContent(), '—')
   assert.equal(await page.locator('#showers').textContent(), '—')
   assert.equal(await page.locator('#refill').textContent(), '—')
@@ -138,7 +138,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   await page.clock.fastForward(13 * minute)
   await page.getByText(/18 minutes ago/).waitFor()
   await screenshot('pwa-15-offline')
-  // Synthetic saved reading from an older client. Keep it stale and bound the arc and text together.
+  // Synthetic saved reading from an older client. Keep it stale and reject impossible cached values.
   await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('harv-glance-v1'))
     saved.past.percent = 120
@@ -147,8 +147,8 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   })
   await page.reload()
   await page.getByText('Offline · stale', { exact: true }).waitFor()
-  assert.equal(await page.locator('#percent').textContent(), '100')
-  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '100 100')
+  assert.equal(await page.locator('#percent').textContent(), '—')
+  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '0 100')
   assert.equal(await page.locator('#gallons').textContent(), 'Charge unavailable')
   await page.clock.fastForward(42 * minute)
   await page.getByText('Offline · expired', { exact: true }).waitFor()

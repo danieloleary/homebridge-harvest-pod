@@ -29,12 +29,12 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 })
 
 const tools = [
-  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent US gallons and liters, tank and mixed temperatures in °F and °C. Stale charge is historical. Readiness needs fresh gallons and a supplied plan.',
+  makeTool('tank_state', instruments[0].name, 'Read capped stored heat, calculated charge, tank-top temperature when present, separate pipe probes and verified delivery temperature. Stale charge is historical. Readiness requires agreeing fresh readings and a supplied plan.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
       temperatureUnit,
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
-  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read fresh mixed hot water temperature and domestic flow. The sensor does not establish the temperature at a particular fixture.',
+  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read measured domestic flow and delivery temperature when a verified delivery probe is available.',
     ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
   makeTool('heat_pump_state', instruments[5].name, 'Read fresh run state and watts when measured, plus estimated runtime and coverage. The default runtime window starts at midnight UTC; supply both bounds to ask about a specific period. Compressor stage is unavailable.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
@@ -188,7 +188,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
       const safety = temperatureSafety(meta, null, temperatureF, args.temperatureUnit)
       const reading = waterSentence(meta, present, args.temperatureUnit)
-      const sentence = temperatureF === null ? reading : reading + ' ' + safety.sentence
+      const sentence = [reading, temperatureF !== null && safety.sentence, meta.thermalNotice].filter(Boolean).join(' ')
       return { ...source, sentence, temperatureF, temperature_safety: safety,
         temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
@@ -277,7 +277,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'system_health': {
       const optionalMissing = metadata && Object.values(metadata).some((entry) => entry?.failure)
       const sentence = healthSentence(meta, reachable, failure) +
-        (optionalMissing ? " I couldn't read some of the Pod's equipment or software details." : '')
+        (optionalMissing ? " I couldn't read some of the Pod's equipment or software details." : '') +
+        (meta.thermalNotice ? ' ' + meta.thermalNotice : '')
       return { ...source, availability: availability(observation), sourceReachable: reachable,
         podReachable: meta.source === 'native' ? reachable : null,
         loggerReadable: meta.source === 'logger-db' ? reachable : null,

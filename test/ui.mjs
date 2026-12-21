@@ -100,7 +100,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   }
   await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
   await desktop.page.getByText('Fresh', { exact: true }).waitFor()
-  assert.equal(await desktop.page.locator('#percent').textContent(), '32')
+  assert.equal(await desktop.page.locator('#percent').textContent(), '22.2')
   await desktop.page.getByRole('button', { name: 'Sign out' }).click()
   await desktop.page.getByLabel('Household key').waitFor()
   await desktop.page.goto(base)
@@ -108,7 +108,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await desktop.page.getByText('Enter the owner key from Harvest Pod settings.').waitFor()
   assert.equal(await desktop.page.locator('#unlock').isVisible(), true)
   await connectCompanion(desktop.page, key)
-  await desktop.page.getByText('32%', { exact: true }).waitFor()
+  await desktop.page.getByText('22.2%', { exact: true }).waitFor()
   await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
   assert.equal(await desktop.page.locator('#comfort').isVisible(), true)
   assert.match(await desktop.page.locator('#comfort-vacation').textContent(), /can't read a vacation hold/)
@@ -116,18 +116,18 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const safety = await desktopSentence.textContent()
   assert.match(safety, safetyWording)
   assert.match(safety, scaldWording)
-  assert.match(safety, /My mixed-water reading is above 120 degrees Fahrenheit/)
+  assert.doesNotMatch(safety, /My mixed-water reading is above/)
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const toggle = desktop.page.locator('#units')
   await toggle.click()
   await desktop.page.getByText('184 L left · 43.33 °C equivalent').waitFor()
   await desktop.page.getByText('59.00 °C', { exact: true }).waitFor()
-  await desktop.page.getByText('48.94 °C', { exact: true }).waitFor()
+  assert.match(await desktop.page.locator('#pipe-probes').textContent(), /T10 48.94 °C/)
   await desktop.page.getByText('0.00 L/min', { exact: true }).waitFor()
   assert.doesNotMatch(await desktopSentence.textContent(), /Fahrenheit/)
-  assert.match(await desktopSentence.textContent(), /above 48.89 degrees Celsius/)
+  assert.match(await desktopSentence.textContent(), /no hotter than 48.89 degrees Celsius/)
   await toggle.click()
-  await desktop.page.getByText('120.1 °F', { exact: true }).waitFor()
+  assert.match(await desktop.page.locator('#pipe-probes').textContent(), /T10 120.1 °F/)
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
     vessel: getComputedStyle(card.querySelector('.vessel')).borderTopLeftRadius,
@@ -267,7 +267,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await perBath.fill('24')
   await settings.page.getByLabel('Hot water to keep in reserve (gal at 110 °F)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
-  await settings.page.getByText('32%', { exact: true }).waitFor()
+  await settings.page.getByText('22.2%', { exact: true }).waitFor()
   // Loading an old config must preserve child settings without forwarding the retired field.
   assert.deepEqual(await settings.page.evaluate(() => ({
     forwarded: Boolean(window.forwardedLegacyField),
@@ -391,12 +391,12 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
     if (surface === 'dashboard') {
       await connectCompanion(page, key)
     } else {
-      await page.getByText('71%', { exact: true }).waitFor()
+      await page.getByText('71.3%', { exact: true }).waitFor()
       await page.getByRole('link', { name: 'Open Harv' }).waitFor()
       assert.equal(await page.getByRole('link', { name: 'Open Harv' }).getAttribute('href'), base + '/')
       assert.equal(await page.locator('#pump-status').textContent(), 'Running')
       assert.match(await page.locator('#baths').textContent(), /[1-9]/)
-      assert.match(await page.locator('#glance-summary').textContent(), /Tank at or below 140 °F.*Hot water above 120 °F/)
+      assert.match(await page.locator('#glance-summary').textContent(), /Tank at or below 140 °F/)
       for (const id of ['advanced-settings', 'local-app-settings', 'setup', 'reading-details', 'siri', 'sentence-panel']) {
         assert.equal(await page.locator('#' + id).evaluate(el => el.open), false, id)
       }
@@ -468,7 +468,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
     }
-    await page.getByText('71%', { exact: true }).waitFor()
+    await page.getByText('71.3%', { exact: true }).waitFor()
     assert.match(await page.locator('#quality').textContent(), /23 of 35/)
     assert.match(await page.locator('#refill').textContent(), /63 min/)
     assert.match(await page.locator('#sentence').textContent(), scaldWording)
@@ -564,7 +564,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
   }
 })
 
-test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all gallons', async t => {
+test('synthetic overfill keeps REST, dashboard text and vessel at the same nominal limit', async t => {
   const { path } = loggerFixture(t, { rows: [{ gallons: 260, charge: 99 }] })
   const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
   await state.refresh()
@@ -574,21 +574,16 @@ test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all 
   t.after(() => closeServer(app))
   const base = `http://127.0.0.1:${app.address().port}`
   const response = await fetch(base + '/tank.json', { headers: { Authorization: `Bearer ${key}` } })
-  assert.partialDeepStrictEqual(await response.json(), { tank_charge_pct: 100, tank_gal: 260 })
+  assert.partialDeepStrictEqual(await response.json(), { tank_charge_pct: 100, tank_gal: 218.9 })
 
   const browser = await launchBrowser(t)
   const { page } = await localPage(t, browser, { width: 1024, height: 900 })
-  await page.route('**/state.json', async route => {
-    const reading = await (await route.fetch()).json()
-    // Simulate a legacy response reaching the dashboard.
-    reading.observation.ThermalBattery.percent = 119
-    await route.fulfill({ json: reading })
-  })
   await page.goto(base)
   await connectCompanion(page, key)
   await page.getByText('100%', { exact: true }).waitFor()
   assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '100%')
-  assert.match(await page.locator('#gallons').textContent(), /^260 gal left/)
+  assert.match(await page.locator('#gallons').textContent(), /^218.9 gal left/)
+  assert.match(await page.locator('#sentence').textContent(), /capacity limit/)
 })
 
 test('synthetic malformed dashboard instruments stay unavailable in both unit systems', async t => {
@@ -604,6 +599,7 @@ test('synthetic malformed dashboard instruments stay unavailable in both unit sy
   await page.route('**/state.json', async route => {
     const reading = await (await route.fetch()).json()
     reading.observation.ThermalBattery.equivalentGallons = -4
+    reading.observation.ThermalBattery.percent = 119
     reading.observation.TankTemp.fahrenheit = -500
     reading.observation.HotWaterTemp.fahrenheit = 10000
     reading.observation.WaterFlow.gallonsPerMinute = -1
@@ -619,6 +615,7 @@ test('synthetic malformed dashboard instruments stay unavailable in both unit sy
   for (const metric of [false, true]) {
     if (metric) await page.getByText('Show °C and liters').click()
     assert.match(await page.locator('#gallons').textContent(), /unavailable/)
+    assert.equal(await page.locator('#charge').textContent(), '—')
     for (const field of ['TankTemp', 'HotWaterTemp', 'WaterFlow']) {
       assert.equal(await page.locator('[data-field="' + field + '"] dd').textContent(), 'Unavailable')
     }
@@ -671,4 +668,53 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   await page.getByText('Unavailable', { exact: true }).waitFor()
   assert.equal(await page.locator('#percent').textContent(), '—')
   assert.match(await page.locator('#age').textContent(), /age unavailable/)
+})
+
+// These public-demo-style synthetic values are independent of household data.
+test('a hot top with cool pipe probes stays coherent in the dashboard and household glance', async t => {
+  const { path } = loggerFixture(t, { rows: [{ gallons: 210.144, rawGallons: 210.144, charge: 96,
+    tank: 148, supply: 106, mixed: 84, power: 0 }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  await state.refresh()
+  const storagePath = scratch(t)
+  const keys = openHouseholdKeys(storagePath)
+  t.after(() => keys.close())
+  const { key: householdKey } = keys.generate('Synthetic mixed-probe check')
+  const owner = randomBytes(24).toString('hex')
+  const app = localHttpServer(state, { listenerPort: 0, agentToken: owner }, undefined, { storagePath })
+  await once(app, 'listening')
+  t.after(() => closeServer(app))
+  const base = `http://127.0.0.1:${app.address().port}`
+  const browser = await launchBrowser(t)
+  for (const [device, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
+    const { page, errors } = await localPage(t, browser, viewport, { reducedMotion: 'reduce' })
+    await page.clock.install({ time: new Date(fixtureTime) })
+    await page.goto(base)
+    await connectCompanion(page, owner)
+    await page.getByText('96%', { exact: true }).waitFor()
+    assert.match(await page.locator('#gallons').textContent(), /^210.1 gal left/)
+    assert.equal(await page.locator('[data-field="TankTemp"] dd').textContent(), '148 °F')
+    assert.equal(await page.locator('[data-field="HotWaterTemp"] dd').textContent(), 'Unavailable')
+    assert.match(await page.locator('#pipe-probes').textContent(), /T1 106 °F · T10 84 °F/)
+    assert.match(await page.locator('#sentence').textContent(), /conflicts.*estimates are paused/)
+    for (const field of ['refill', 'baths']) assert.equal(await page.locator('#' + field).textContent(), 'Unavailable')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    // The visual fill and the headline must agree after the reading appears.
+    const fill = await page.locator('.gauge .liquid').evaluate(element => element.getBoundingClientRect().height / element.parentElement.clientHeight)
+    assert.ok(Math.abs(fill - 0.96) < 0.015)
+    if (process.env.HARVEST_FULLSTACK_SCREENSHOTS) await page.locator('.vessel-card').screenshot({ path: join(process.env.HARVEST_FULLSTACK_SCREENSHOTS, `dashboard-${device}.png`) })
+    await page.goto(base + '/pwa/')
+    try { await page.getByLabel('Household key').fill(householdKey) }
+    catch (error) { throw new Error(error.message.replaceAll(householdKey, '[redacted]')) }
+    await page.getByRole('button', { name: 'Connect', exact: true }).click()
+    await page.getByText('Fresh', { exact: true }).waitFor()
+    assert.equal(await page.locator('#percent').textContent(), '96')
+    assert.equal(await page.locator('#gallons').textContent(), '210.1 equivalent gal')
+    assert.equal(await page.locator('#temperatures').textContent(), 'Tank top 148 °F · Hot water —')
+    assert.match(await page.locator('#reading-notice').textContent(), /conflicts.*estimates are paused/)
+    for (const field of ['refill', 'baths', 'showers']) assert.equal(await page.locator('#' + field).textContent(), '—')
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (process.env.HARVEST_FULLSTACK_SCREENSHOTS) await page.screenshot({ path: join(process.env.HARVEST_FULLSTACK_SCREENSHOTS, `glance-${device}.png`), fullPage: true })
+    assert.deepEqual(errors, [])
+  }
 })

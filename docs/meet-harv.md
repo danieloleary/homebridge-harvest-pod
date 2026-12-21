@@ -12,12 +12,12 @@ alongside the 0–100% charge gauge and separately reported refill state.
 The illustration also frosts when the reading becomes stale.
 ![Harv at four water levels, with four expressions and front, side, and back views](images/harv/harv-model-sheet.png)
 ## Water levels
-- **Full.** The water is near the top of the glass. The tank is fully charged.
-- **Mostly full.** The water sits a little lower. There's plenty of charge left.
+- **Full.** The water is near the top of the glass. The capped charge reads 100%.
+- **Mostly full.** The water sits a little lower. The gauge shows the measured charge. Harv pauses use estimates when readings disagree.
 - **Half full.** The water sits around the middle of the glass.
 - **Low.** A little water is left at the bottom, and Harv looks worried.
 ## Expressions in the character model
-- **Smiling.** The tank is ready.
+- **Smiling.** The illustration represents Harv’s friendly expression. Use the reading and its notice to judge availability.
 - **Sleepy.** The moon illustrates nighttime charging on cheap power.
 - **Surprised.** The splash illustrates hot water in use.
 - **Bubbly.** The bubbles illustrate bath time.

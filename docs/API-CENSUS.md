@@ -156,23 +156,9 @@ status row and raw Pod `SOC` in the protocol row at the exact same
 timestamp. Both are 110 °F equivalent gallons. The
 `tankGallonsAgreement` field reports `agree` within 0.1 gallon,
 `disagree` above that tolerance, `single` with one valid value, and
-`missing` with neither. With agreement the status-row value takes precedence.
-With disagreement both equivalent gallons and percent are withheld, and
-independent measurements remain eligible. The logger's percentage is a
-display value and may use a different capacity than the plugin's assumption.
-An empty tank reads 0%. At or above nominal capacity the gauge reads 100%.
-Between those endpoints, the plugin
-bounds a reported percentage to 0–100 or rounds the calculated percentage
-if no percentage was supplied. A percentage alone never supplies gallons.
+`missing` with neither. With agreement the raw Pod SOC takes precedence. With disagreement both equivalent gallons and percent are withheld, and independent measurements remain eligible. The nominal capacity is floored to a tenth of a gallon (218.9 for the default logger tank). Equivalent gallons equal valid SOC capped at that capacity, and charge is the ratio of the same gallons to capacity. The published percent rounds to one decimal, while thresholds use the unrounded ratio. A valid reported percentage differs by more than one percentage point from that ratio when the capacity assumption or readings disagree. Harv shows a notice and pauses estimates. A reported percentage alone supplies neither gallons nor calculated charge. When Native properties are missing, preserve positive source SOC as diagnostic evidence and withhold the capped gallons and percentage until capacity returns. Valid zero SOC remains zero.
 
-Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and mixed
-water (`T10`) measure different plumbing points, where temperatures can
-differ legitimately. The plugin has no stratification or thermal recovery
-lag model. Refill uses observed charge gain during active charging and
-reports its evidence limits. Native flow uses the mixing estimate when
-the temperatures support it, with raw domestic flow as fallback. The
-existing 125 °F mixing cap applies to the flow estimate when `T10` is
-absent. The Hot Water Temp reading requires its own `T10` probe.
+Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and the optional `T10` pipe probe measure different plumbing points. The December 21 replay identifies `T4` as the tank-top channel. This candidate uses a valid T4 for Tank Temp, retains T1 and T10 as pipe evidence, and withholds Hot Water Temp until there is a verified delivery measurement. Confirm the T4 mapping for other hardware and firmware families before live use. Native flow uses the existing mixing estimate when the pipe temperatures support it, including the 125 °F fallback for flow math. The fallback never supplies an owner-facing temperature. Near-full charge (at least 95%) alongside a pipe reading below 100 °F or tank top below 110 °F pauses use/refill estimates. A difference of at least 30 °F between tank top and a pipe probe gets a notice because the locations may legitimately differ.
 
 **Optional metadata.** The native poll reads properties, profile, and
 software serially after the snapshot. Each route has its own eight-second
@@ -206,8 +192,7 @@ offending head is replaced or removed, or a valid observation overtakes it.
   Present reserve separately. Water temperature and a reserve setting are
   separate measurements. (S1, S3.)
 - **Temperatures.** S1 retains `OUTDOOR_TEMP` and `T1`, `T2`, `T3`,
-  `T6`, and `T10` in Fahrenheit. Phase 1 maps `T1` to tank-supply water
-  at the Pod and `T10` to mixed domestic hot water. Standing pipe water can
+  `T6`, and `T10` in Fahrenheit. Phase 1 observed `T1` at the tank supply at the Pod and `T10` at the domestic-water pipe. Neither verifies delivery or tank-top temperature. Standing pipe water can
   cool at rest. T-DHW is hardware-dependent and a sensor can be absent.
   [PD2A field service manual](https://docs.harvest-thermal.com/assets/HT%20Service%20Manual%20-%20PD2A.pdf#page=41),
   [PD2B field service manual](https://docs.harvest-thermal.com/assets/HT%20Service%20Manual%20-%20PD2B.pdf#page=46),

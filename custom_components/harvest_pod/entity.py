@@ -21,7 +21,10 @@ class HarvEntity(CoordinatorEntity):
 
     @property
     def reading(self):
-        item = self.coordinator.data.get(self.group)
+        data = self.coordinator.data
+        if self.group == "ThermalBattery" and data.get("estimatesPaused"):
+            return None
+        item = data.get(self.group)
         return item.get(self.field) if isinstance(item, dict) else None
 
     @property
@@ -31,8 +34,11 @@ class HarvEntity(CoordinatorEntity):
     @property
     def extra_state_attributes(self):
         data = self.coordinator.data
-        return {
+        attributes = {
             "synthetic": True,
             "source": data["source"],
             "observed_at": datetime.fromtimestamp(data["time"] / 1000, UTC).isoformat(),
         }
+        if data.get("thermalNotice"):
+            attributes["reading_notice"] = data["thermalNotice"]
+        return attributes

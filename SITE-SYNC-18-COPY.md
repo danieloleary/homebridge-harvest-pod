@@ -1,6 +1,6 @@
 # SITE-SYNC-18 · Muse copy handoff
 
-**Staged for Muse review.** Source baseline `cc1170c` (Homebridge 1.6.3). Apply these copy replacements to the existing ChatGPT Sites Harv demo and the Muse Space when Muse is ready. Match by the placement and topic below. The hosted surfaces were outside this lane, so their current text and layout have not been read back. All quoted blocks are ready to paste.
+**Staged for Muse review.** Updated source baseline is the 1.6.5 full-stack candidate. Apply these copy replacements to the existing ChatGPT Sites Harv demo and the Muse Space when Muse is ready. Match by the placement and topic below. The hosted surfaces were outside this lane, so their current text and layout have not been read back. All quoted blocks are ready to paste.
 
 ## Both surfaces
 
@@ -10,7 +10,7 @@
 >
 > Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 >
-> Harvest Pod for Homebridge v1.6.3 · 20 read-only MCP tools
+> Harvest Pod for Homebridge v1.6.5 · 21 read-only MCP tools
 >
 > The unofficial UI for Harvest: Harv.
 
@@ -30,31 +30,31 @@ Replace demo source and observation labels with `Synthetic fixture` and `Example
 
 Replace percentage and capacity explanations with the following.
 
-> Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve.
+> Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and calculates charge from that same amount. The reference tank caps at 218.9 equivalent gallons (100%). Harv shows a notice when reported readings disagree or exceed that capacity.
 >
-> For example, a synthetic 260 equivalent gallons would display 100% with 200 gallons above reserve, enough for twenty showers or six shared baths.
+> For example, synthetic SOC 260 caps at 218.9 equivalent gallons, or 100%, with 158.9 gallons above a 60-gallon reserve. Show the capacity-limit notice.
 
 ### Units near the instruments
 
-> The temperatures are fixed synthetic examples. The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same.
+> Each synthetic snapshot supplies its own temperatures. The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same.
 
-Use the exact button labels `Show °C` and `Show °F`. Example text in °F is `Synthetic tank 140 °F · Hot water 110 °F`. The same example in °C is `Synthetic tank 60 °C · Hot water 43.33 °C`. The preference is local to the browser. The installed dashboard can also switch volume and flow to metric units. The optional `temperatureUnit` MCP argument on `tank_state`, `hot_water_now` and `last_night_recovery` defaults to `F`; `C` changes the human sentence for that call, with named numeric units unchanged.
+Use the exact button labels `Show °C` and `Show °F`. Example text in °F is `Tank top 146 °F · Hot water unavailable`. The same example in °C is `Tank top 63.33 °C · Hot water unavailable`. The preference is local to the browser. The installed dashboard can also switch volume and flow to metric units. The optional `temperatureUnit` MCP argument on `tank_state`, `hot_water_now` and `last_night_recovery` defaults to `F`; `C` changes the human sentence for that call, with named numeric units unchanged.
 
 ### Capacity card and answer voice
 
-For earlier PWA examples, caption the captures `Earlier synthetic example · fresh reading` and `Earlier synthetic example · offline and stale`. For the video, use the heading `Watch a synthetic day with Harv` and caption `Earlier synthetic app concept showing a morning charge, bath, shower, and refill.`
+Use only fresh captures from the corrected synthetic state for current illustrations. Keep the earlier concept video as historical evidence.
 
 Use `Synthetic example · assumed reserve of 60 gallons`, `Thermal Battery` and `Synthetic charge percentage`. Order the counts `Showers` · `or` · `Shared baths`.
 
-At the Pages slider's starting 79%, show `79%`, `about 173 equivalent gallons`, `112 whole gallons above reserve`, `11 Showers` and `3 Shared baths`. The whole-gallon readout floors the 112.9784 gallon budget; approximately 113 gallons is also valid when labeled as rounded.
+At the Pages slider's starting 79%, show `79%`, `172.9 equivalent gallons`, `112.9 gallons above reserve`, `11 Showers` and `3 Shared baths`. Both quantities are rounded to one decimal for display.
 
 > I’d budget for an estimated 11 showers or 3 shared baths.
 
 At 100%, show `15 Showers` or `5 Shared baths`. At 0%, show zero capacity and the sentence `I'm below reserve.` If there is too little for a full use above reserve, use `I'm above reserve, but there's too little for a full shower or bath.` If charge is missing, show an unavailable state and `Charge unavailable.`
 
-> This example uses a 60-gallon reserve, 30 gallons per shared bath, 10 per shower, and 218.96 equivalent gallons at full charge. The estimates are alternative uses of the same remaining budget. Actual draws vary.
+> This example uses a 60-gallon reserve, 30 gallons per shared bath, 10 per shower, and 218.9 equivalent gallons at full charge. The estimates are alternative uses of the same remaining budget. Actual draws vary.
 
-Keep the live 0–100% gauge clamp independent of valid equivalent gallons. The synthetic slider itself models 0–100% of nominal capacity. The 260-equivalent-gallon example is a separate worked example. Keep the existing synthetic fixtures distinct if the hosted card uses different assumptions.
+Import the shared thermal calculation and use the same capped SOC for the gauge, gallons, and budget. A cooler T1/T10 reading must be labeled as a pipe probe. A nearly full charge with cool probes pauses the estimates, with a visible notice.
 
 ### Evening forecast
 
@@ -78,7 +78,7 @@ Lead with a calm, clear shortage or an unavailable reason if the fixture lacks c
 
 > Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 >
-> The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.3 remains unverified.
+> The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.5 remains unverified.
 >
 > Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow.
 >

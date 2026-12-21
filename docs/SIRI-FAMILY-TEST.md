@@ -7,7 +7,7 @@ description: "Try the five-minute Siri family test for Harvest Pod accessory nam
 
 “I keep an eye on the heat in your tank. My battery percentage tells you how full I am. For gallons and shower estimates, ask me through your agent.”
 
-Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”.
+Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. Temperature answers now depend on verified probe availability.
 
 Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate.
 
@@ -34,8 +34,8 @@ The following variations are unverified. Try them if Siri picks the wrong sensor
 | Find in Home | Say exactly | Compare with the individual reading |
 | --- | --- | --- |
 | Thermal Battery | “What’s the battery level of Thermal Battery in Harvest?” | Stored heat %, never the phone’s charge. Siri may lack this intent. |
-| Hot Water Temp | “What’s the temperature of Hot Water Temperature in Harvest?” | Mixed outlet. If renamed, try “What’s the temperature of Outlet Probe in Harvest?” |
-| Tank Temp | “What’s the temperature of Tank Temperature in Harvest?” | Storage. If renamed, try “What’s the temperature of Storage Probe in Harvest?” |
+| Hot Water Temp | “What’s the temperature of Hot Water Temperature in Harvest?” | A delivery probe must be verified. Expect unavailable until then. |
+| Tank Temp | “What’s the temperature of Tank Temperature in Harvest?” | Tank top (T4 when present). Expect a fault without a valid tank-top reading. |
 | Heat Pump | “Is Heat Pump on in Harvest?” | On above 100 watts, otherwise off. This alone can’t tell you I’m charging. |
 | Heat Call | “Is Heat Call open in Harvest?” | Open means the thermostat wants heat. Closed means no call. |
 | Water Flow | “Is Water Flow in use in Harvest?” | In use for positive measured flow, idle at zero. No person or appliance identified. |

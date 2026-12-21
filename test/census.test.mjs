@@ -27,7 +27,7 @@ test('family plans use the same reserve and configured estimates, expire and pre
   assert.match(close.sentence, /short.*dip into the reserve/)
   const wash = await ask('laundry_ok', { hotGallons: 12.3456789 })
   assert.equal(wash.planned_gal, 12.3456789)
-  assert.match(wash.sentence, /need 12 gallons/)
+  assert.match(wash.sentence, /need 12\.3 gallons/)
   assert.equal((await ask('guests_tonight', { showers: 6 })).planned_gal, 60)
   for (const hotGallons of [0, 50, 51]) {
     assert.equal((await ask('laundry_ok', { hotGallons })).enough_for_plan, hotGallons <= 50)

@@ -7,9 +7,9 @@ description: "Review a disposable synthetic Home Assistant pairing test, its sta
 
 The [disposable test](#disposable-home-assistant-proof) used Home Assistant
 Core 2026.12.1 and Harvest Pod **1.4.1** with synthetic readings. Stale
-values lingered. The test did not measure automatic expiry or cover 1.6.3.
+values lingered. The test did not measure automatic expiry or cover the current 1.6.5 candidate.
 
-The native Home Assistant scaffold in 1.6.3 uses synthetic sandbox data only.
+The native Home Assistant scaffold in 1.6.5 uses synthetic sandbox data only.
 The supported route is Homebridge via HomeKit Device using HAP.
 [Native scaffold sandbox evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HA-NATIVE-17-REPORT.md).
 Matter is on the v2 roadmap, with native Matter via matter.js as a goal.
@@ -49,8 +49,7 @@ pass between them. The Pod itself can stay on the logger side.
 
 ## What Home Assistant shows
 
-These are the entity IDs, values, and classes from the metric disposable
-instance. Your IDs can differ.
+These are the entity IDs, values, and classes from the earlier 1.4.1 metric disposable instance. That earlier temperature mapping used pipe readings. The corrected candidate uses T4 for Tank Temp when present and faults Hot Water Temp without verified delivery evidence. Disputed charge faults the battery. Verify the current client behavior on a disposable bridge. Your IDs can differ.
 
 | Harvest accessory | Entity ID from the proof | Fresh reading | Device class |
 | --- | --- | --- | --- |
