@@ -426,7 +426,7 @@ function refillFixture(t, rows, time = familyTime) {
   const ask = askTools(state)
   return async (row, age = 0) => {
     clock = time + age
-    logger.write({ time, charge: 80, gallons: 160, power: 0, ...row })
+    logger.write({ time, charge: 73, gallons: 160, power: 0, ...row })
     await state.refresh()
     const answer = await ask('time_to_full')
     assert.equal(answer.sentence, state.read().answers.time_to_full.sentence)

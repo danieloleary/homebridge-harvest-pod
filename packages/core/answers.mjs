@@ -170,7 +170,20 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
   const tankF = reading?.TankTemp.fahrenheit ?? null
   const mixedF = reading?.HotWaterTemp.fahrenheit ?? null
   const safety = temperatureSafety(meta, tankF, mixedF, options.temperatureUnit)
-  const sentence = [summary.sentence]
+  const chargeNotice = {
+    temperature_disagreement: 'My tank top is too cool to confirm a full charge. I’ve paused water estimates.',
+    gallon_disagreement: 'My tank readings disagree. I’ve paused water estimates.',
+    rejected: 'I can’t verify the stored heat, so I’ve left out water estimates.',
+    capacity_disagreement: 'My logger charge disagrees with the assumed tank size.',
+    above_nominal: 'My stored heat exceeds nominal capacity. My gauge ends at 100 percent.',
+    invalid_percent: 'I discarded an invalid logger percentage.',
+  }[tank?.chargeIssue] ?? null
+  const tankPoint = reading?.tankPoint ?? (tankF === null ? 'unavailable' : 'supply')
+  const sentence = chargeNotice && meta.status === 'fresh' && tank?.equivalentGallons == null && tank?.percent == null
+    ? [] : [summary.sentence]
+  if (chargeNotice) sentence.push(chargeNotice)
+  if (reading?.tankPoint === 'unavailable') sentence.push('I can’t verify the tank top probe.')
+  if (tankPoint === 'supply') sentence.push('My Tank Temp measures supply water at the Pod.')
   if (pump.pump_status === 'unavailable') sentence.push(pump.sentence)
   if (tankF !== null || mixedF !== null) sentence.push(safety.sentence)
   const forecast = forecastAnswer({ capacity, reserveLabel: plan.label,
@@ -180,7 +193,9 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
     heat_pump_state: pump,
     tank_state: {
       ...plan.budget, planned_gal: plan.planned_gal, enough_for_plan: plan.enough_for_plan,
-      ...tank, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
+      ...tank, tankPoint, chargeNotice,
+      chargeSource: tank?.percent == null ? null : tank.capacitySource ?? 'logger',
+      trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
       sentence: sentence.join(' '),
       availability: availability(tank?.percent ?? tank?.equivalentGallons ?? null),
       equivalentAtFahrenheit: 110, equivalentAtCelsius: celsius(110),

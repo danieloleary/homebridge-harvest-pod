@@ -206,9 +206,9 @@
     setText(byId('baths'), fresh && whole(baths, 2000) ? `≈ ${baths}` : absent)
     const percent = ThermalBattery?.percent
     const gallons = ThermalBattery?.equivalentGallons
-    const fill = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0
+    const fill = inRange(percent, 0, 100) ? percent : 0
     gauge.style.setProperty('--fill', `${fill}%`)
-    setText(byId('charge'), Number.isFinite(percent) ? `${Math.round(fill)}%` : '—')
+    setText(byId('charge'), inRange(percent, 0, 100) ? `${Math.round(fill)}%` : '—')
     const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
     const ageLabel = { stale: 'Stale · ', dead: 'Expired · ' }[status] ?? ''
     const sourceUnavailable = reading?.reachable === false ? source + ' telemetry unavailable' : unavailable
@@ -225,7 +225,7 @@
       if (ui) {
         const safety = siri?.temperature_safety
         const threshold = f => !Number.isFinite(f) ? 'the recommended limit' : metric ? `${Number(((f - 32) * 5 / 9).toFixed(2))} °C` : `${f} °F`
-        const notes = []
+        const notes = siri?.charge_notice ? [siri.charge_notice] : []
         if (fresh && safety?.tank_at_or_below_floor === true) notes.push(`Tank at or below ${threshold(safety.storage_floor_f)}.`)
         if (fresh && safety?.mixed_above_ceiling === true) notes.push(`Hot water above ${threshold(safety.delivery_ceiling_f)}.`)
         const action = nextAction(reading, meta?.source === 'logger-db')
@@ -242,7 +242,7 @@
         : metric ? `${((f - 32) * 5 / 9).toFixed(2)} °C` : `${f} °F`
       const flow = WaterFlow?.gallonsPerMinute
       const values = {
-        TankTemp: temperature(TankTemp?.fahrenheit),
+        TankTemp: (reading?.observation?.tankPoint === 'top' && TankTemp?.fahrenheit != null ? 'Top · ' : '') + temperature(TankTemp?.fahrenheit),
         HotWaterTemp: temperature(HotWaterTemp?.fahrenheit),
         WaterFlow: inRange(flow, 0, 64) ? `${(flow * factor).toFixed(2)} ${metric ? 'L/min' : 'gpm'}` : absent,
       }
@@ -274,7 +274,7 @@
     const pumpNote = pumpStatus === 'unavailable' ? siri?.heat_pump_sentence : null
     const temperatureNote = TankTemp?.fahrenheit != null || HotWaterTemp?.fahrenheit != null
       ? siri?.temperature_safety?.sentence : null
-    const summary = outlook ? [outlook, pumpNote, temperatureNote].filter(Boolean).join(' ')
+    const summary = outlook && !siri?.charge_notice && !reading?.observation?.tankPoint ? [outlook, pumpNote, temperatureNote].filter(Boolean).join(' ')
       : siri?.sentence ?? 'Waiting for a tank reading.'
     updateUnits()
   }

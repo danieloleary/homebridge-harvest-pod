@@ -123,8 +123,8 @@ export function observeComfort(rows, { dayStarts, morningStart, morningEnd, peak
     return value.charge / value.scheduleCovered
   })))
   const low = Math.min(...typicalCharge)
-  if (Math.max(...typicalCharge) - low >= 1) {
-    schedule.trough = { hour: typicalCharge.indexOf(low), charge_percent: round(Math.max(0, Math.min(100, low))) }
+  if (Math.max(...typicalCharge) - low >= 1 && round(low) >= 0 && round(low) <= 100) {
+    schedule.trough = { hour: typicalCharge.indexOf(low), charge_percent: round(low) }
   }
   return { morning: morningReport, peak: peakReport, schedule }
 }

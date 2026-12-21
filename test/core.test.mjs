@@ -54,8 +54,9 @@ test('logger and native snapshots produce the same instruments', async (t) => {
       assert.ok(native[key].capacityEquivalentGallons > 0)
       assert.equal(native[key].capacitySource, 'pod_properties')
       assert.equal(native[key].exactPercent, 100 * 48.6 / native[key].capacityEquivalentGallons)
-      assert.equal(legacy[key].capacityEquivalentGallons, 218.96)
-      assert.equal(legacy[key].capacitySource, 'default')
+      assert.equal(legacy[key].capacityEquivalentGallons, null)
+      assert.equal(legacy[key].capacitySource, null)
+      assert.equal(legacy[key].chargeIssue, 'capacity_disagreement')
     } else assert.deepEqual(native[key], legacy[key])
   }
   assert.deepEqual(readFileSync(path), baseline)

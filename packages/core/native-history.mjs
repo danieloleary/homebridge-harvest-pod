@@ -19,6 +19,9 @@ function decode(time, encoded) {
   const row = JSON.parse(encoded)
   const tank = row.ThermalBattery
   const normalized = normalizeObservation('native', {
+    tankPoint: ['top', 'unavailable'].includes(row.tankPoint) ? row.tankPoint : undefined,
+    temperatureDisagreement: tank.chargeIssue === 'temperature_disagreement',
+    rejected: tank.chargeIssue === 'rejected',
     time, gallons: tank.equivalentGallons, capacity: tank.capacityEquivalentGallons,
     capacitySource: 'pod_properties', reserve: row.reserveEquivalentGallons,
     tankTemp: row.TankTemp.fahrenheit, hotWaterTemp: row.HotWaterTemp.fahrenheit,
@@ -26,6 +29,10 @@ function decode(time, encoded) {
     circulation: row.circulationGpm, outdoor: row.outdoorF, heatOutput: row.heatOutputBtuPerHour,
     airHandler: row.airHandlerVA, cooling: row.coolingVA, firmware: row.firmware,
   })
+  // Pre-upgrade rows retained above-nominal gallons without a notice.
+  if (!Object.hasOwn(tank, 'chargeIssue') && normalized.ThermalBattery.chargeIssue === 'above_nominal') {
+    tank.chargeIssue = 'above_nominal'
+  }
   if (!isDeepStrictEqual(row, normalized)) throw new Error('Invalid Native observation')
   return normalized
 }

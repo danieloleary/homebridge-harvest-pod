@@ -22,7 +22,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   const rows = [
     { time: fixtureTime - 10 * minute, charge: 55, gallons: 110, power: 1500 },
     { time: fixtureTime - 5 * minute, charge: 61, gallons: 122, power: 1500 },
-    { time: fixtureTime, charge: 68, gallons: 136, power: 1500 },
+    { time: fixtureTime, charge: 68, gallons: 149, power: 1500 },
   ]
   let now = fixtureTime + 10_000
   const { path } = loggerFixture(t, { rows })
@@ -99,7 +99,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.ok(await page.locator('#observed').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   const cache = await page.evaluate(async () => {
-    const shell = await caches.open('harv-glance-v5')
+    const shell = await caches.open('harv-glance-v6')
     return (await shell.keys()).map(request => new URL(request.url).pathname)
   })
   assert.ok(cache.includes('/pwa/'))
@@ -147,8 +147,8 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   })
   await page.reload()
   await page.getByText('Offline · stale', { exact: true }).waitFor()
-  assert.equal(await page.locator('#percent').textContent(), '100')
-  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '100 100')
+  assert.equal(await page.locator('#percent').textContent(), '—')
+  assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '0 100')
   assert.equal(await page.locator('#gallons').textContent(), 'Charge unavailable')
   await page.clock.fastForward(42 * minute)
   await page.getByText('Offline · expired', { exact: true }).waitFor()

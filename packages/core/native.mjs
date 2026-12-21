@@ -1,5 +1,5 @@
 import { isIP } from 'node:net'
-import { firmwareVersion, mapNative, PodError } from './model.mjs'
+import { firmwareVersion, freshness, hasTelemetry, nativeDecoder, PodError } from './model.mjs'
 
 const MAX_BODY_BYTES = 512 * 1024
 const knownReadRoutes = new Set([
@@ -66,7 +66,46 @@ function softwareStatus(result) {
 
 export function nativeTransport({ host, request = fetch, onEvent = () => {}, now = Date.now }) {
   const origin = podOrigin(host)
-  let lastFirmware
+  const decode = nativeDecoder()
+  const failures = new Map()
+  let confirmed
+  let candidate
+  let unsettled = false
+  let lastTime = 0
+
+  // Only advancing, usable source samples vote. A missing profile breaks
+  // the streak but leaves an open incident and its baseline intact.
+  function watch(sample) {
+    if (!hasTelemetry(sample) || freshness(sample, now()).status !== 'fresh') return
+    if (sample.time <= lastTime) return
+    lastTime = sample.time
+    for (const [endpoint, recovering] of failures) {
+      if (metadata[endpoint]?.failure) continue
+      if (!recovering) failures.set(endpoint, true)
+      else {
+        failures.delete(endpoint)
+        onEvent('info', 'metadata_recovery', { endpoint })
+      }
+    }
+    const version = sample.firmware
+    if (!version) {
+      candidate = undefined
+      return
+    }
+    confirmed ??= version
+    if (!unsettled && version !== confirmed) {
+      unsettled = true
+      onEvent('warn', 'api_drift', { message: 'Firmware differs from the last confirmed version.', previous: confirmed, current: version })
+    }
+    if (!unsettled) return
+    if (candidate === version) {
+      onEvent('info', 'firmware_stable', { message: version === confirmed ? 'Firmware returned to baseline.' : 'Firmware change confirmed.',
+        previous: confirmed, current: version })
+      confirmed = version
+      candidate = undefined
+      unsettled = false
+    } else candidate = version
+  }
   let lastSoftware = null
   const metadata = { properties: null, profile: null, software: null }
 
@@ -109,7 +148,6 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
       const value = decode(await read(route, beforeRead))
       if (value === null) throw new PodError('api_drift', route + ' returned no usable metadata.')
       const readAt = new Date(now()).toISOString()
-      if (metadata[key]?.failure) onEvent('info', 'metadata_recovery', { endpoint: key })
       metadata[key] = { checkedAt: readAt, observedAt: readAt, failure: null }
       return value
     } catch (error) {
@@ -120,7 +158,8 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
         observedAt: metadata[key]?.observedAt ?? null,
         failure,
       }
-      onEvent('warn', 'metadata_failure', { endpoint: key, ...failure })
+      if (!failures.has(key)) onEvent('warn', 'metadata_failure', { endpoint: key, ...failure })
+      failures.set(key, false)
       return null
     }
   }
@@ -133,12 +172,10 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
       const snapshot = await read('/api/installer-data', beforeRead)
       const properties = await readMetadata(beforeRead, 'properties', '/api/properties', (result) => record(result?.data))
       const firmware = await readMetadata(beforeRead, 'profile', '/get-system-profile', (result) => firmwareVersion(result?.version))
-      if (firmware && lastFirmware && firmware !== lastFirmware) {
-        onEvent('warn', 'api_drift', { message: 'Firmware changed.', previous: lastFirmware, current: firmware })
-      }
-      lastFirmware = firmware ?? lastFirmware
       lastSoftware = await readMetadata(beforeRead, 'software', '/get-software-status', softwareStatus)
-      return mapNative(snapshot?.data, properties, firmware)
+      const sample = decode(snapshot?.data, properties, firmware)
+      watch(sample)
+      return sample
     },
     // Only an explicit schedule query needs this extra GET. Forecasts use
     // their own stated tariff assumption.

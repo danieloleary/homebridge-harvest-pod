@@ -92,6 +92,7 @@ const payloads = {
   leak_watch: { ...range, samples: count, positiveSamples: count,
     longest: nullable(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds })) },
   tank_state: {
+    tankPoint: text, chargeNotice: text, chargeSource: text, chargeIssue: text,
     ...budget, confidence, planned_gal: gallons, enough_for_plan: flag, percent, exactPercent: percent,
     equivalentGallons: gallons, capacityEquivalentGallons: gallons, capacitySource: text, trend: text,
     equivalentLiters: liters, capacityEquivalentLiters: liters, equivalentAtCelsius: celsius,
@@ -151,7 +152,7 @@ const payloads = {
 }
 
 const optional = {
-  tank_state: ['percent', 'exactPercent', 'equivalentGallons', 'capacityEquivalentGallons', 'capacitySource'],
+  tank_state: ['chargeIssue', 'percent', 'exactPercent', 'equivalentGallons', 'capacityEquivalentGallons', 'capacitySource'],
   hot_water_now: ['active', 'gallonsPerMinute'],
   heat_pump_state: ['watts', 'running'],
 }

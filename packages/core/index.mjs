@@ -302,6 +302,7 @@ export function siriState({ observation, meta, answers }) {
     ...meta,
     observed_at: meta.observedAt,
     age_seconds: meta.ageSeconds,
+    tank_point: tank.tankPoint, charge_notice: tank.chargeNotice, charge_source: tank.chargeSource,
     tank_charge_pct: tank.percent ?? null,
     tank_gal: tank.equivalentGallons ?? null,
     thermostat_call: present?.HeatCall.label ?? null,

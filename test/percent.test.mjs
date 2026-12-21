@@ -13,7 +13,7 @@ for (const [scenario, gallons, percent, usable, baths, showers] of [
 ]) {
   test(`synthetic SOC ${scenario} shares one gauge and an independent gallon budget`, async () => {
     const native = mapNative({ snapshot: { TS: fixtureTime, SOC: gallons } }, { tank: { primary: { volume: 119 } } })
-    const logger = mapLogger({ timestamp: iso(fixtureTime), tank_gal: gallons, tank_charge_pct: gallons >= 218.96 ? 97 : percent })
+    const logger = mapLogger({ timestamp: iso(fixtureTime), tank_gal: gallons, tank_charge_pct: percent })
     for (const sample of [native, logger]) {
       const state = podState({ source: sample.source, latest: async () => sample }, { now: () => fixtureTime })
       await state.refresh()
@@ -31,8 +31,8 @@ for (const [scenario, gallons, percent, usable, baths, showers] of [
   })
 }
 
-test('synthetic logger-only percentages saturate without inventing gallons', () => {
-  for (const [charge, percent] of [[120, 100], [-1, 0], [null, null]]) {
+test('synthetic logger-only percentages reject invalid values without inventing gallons', () => {
+  for (const [charge, percent] of [[120, null], [-1, null], [null, null]]) {
     const { ThermalBattery } = mapLogger({ timestamp: iso(fixtureTime), tank_charge_pct: charge })
     assert.partialDeepStrictEqual(ThermalBattery, { percent, equivalentGallons: null, exactPercent: null })
   }
