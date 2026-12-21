@@ -43,8 +43,8 @@ needed. Repeat for all six, then reopen **Harvest**. If available, add
 | Accessory | Example | What I’m measuring |
 | --- | --- | --- |
 | Thermal Battery | 25% | Stored heat. If the Battery tile is missing or says **Not Supported**, open **Tank Temp** details for the same percentage. The dashboard also shows equivalent gallons. |
-| Tank Temp | 59 °C | Temperature inside the tank. The second battery reading counts the same stored heat once. |
-| Hot Water Temp | 48.9 °C | Mixed outlet temperature. Water in the pipes can cool before it reaches you. |
+| Tank Temp | Unavailable | Probe position pending verification. The second battery reading counts the same stored heat once. |
+| Hot Water Temp | Unavailable | Probe position pending verification. |
 | Water Flow | In use | The valve’s InUse signal means water is moving. It doesn’t tell you how much is left. |
 | Heat Call | Open | The thermostat is asking for heat. |
 | Heat Pump | On | The pump is drawing more than 100 W. It can run independently of a heat call. |
@@ -74,11 +74,11 @@ goes to the Pod.
 
 ## Ask Siri about temperatures and the pump
 
-Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”.
+Three native Siri phrases worked in earlier Apple Home checks — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature services now fault pending probe position verification.
 
 Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate.
 
-Compare each temperature with its own sensor in Home. A room average can hide the difference between stored water and the mixed outlet.
+Verify that both temperature services are unavailable and the Thermal Battery still reports charge.
 
 For my tank summary, [set up a separate Shortcut](CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
 on a trusted network. Use its own household key with **Get Contents of URL**

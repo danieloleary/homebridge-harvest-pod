@@ -15,7 +15,7 @@ private. Show the source and age of readings; frost and label a stale
 reading after 15 minutes, and make missing readings visibly unavailable.
 
 If Harv appears in your build, use the original little glass tank with
-blue water, rosy cheeks, orange heat core and wheat stalk from the
+blue water, rosy cheeks and orange heat core from the
 canonical [Meet Harv](https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html)
 model sheet. Let the vessel and its charge be the hero.
 

@@ -24,12 +24,12 @@
     <g transform="translate(288 112)" font-size="19">
       <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
       <text x="20" y="31">Tank Temp</text>
-      <text x="300" y="31" text-anchor="end" font-weight="600">59 °C</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">Unavailable</text>
     </g>
     <g transform="translate(288 166)" font-size="19">
       <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
       <text x="20" y="31">Hot Water Temp</text>
-      <text x="300" y="31" text-anchor="end" font-weight="600">48.9 °C</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">Unavailable</text>
     </g>
     <g transform="translate(288 220)" font-size="19">
       <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>

@@ -42,9 +42,7 @@ MCP carries the name and icon key for clients with a display.
   frost the last values and fault HomeKit from the observation's expiry.
   At 60 minutes, show **Expired** with the age and withdraw the old values.
   Use **Unavailable** when the source supplies no usable reading.
-- Tank and mixed hot-water temperatures come from separate sensors. The tank
-  supply temperature can differ from the water at the tap, especially after
-  the pipes have cooled. A missing sensor leaves its field unavailable.
+- Tank Temp and Hot Water Temp retain their accessory identities but fault until the physical probe positions are verified. Raw T1 and T10 readings are retained for diagnostics. At reported or calculated charge of at least 95%, either valid probe below 100 °F flags disagreement and withholds use and refill estimates.
 - If two logger records disagree on the same tank reading, charge is
   unavailable. Independent readings such as hot-water flow can still update.
   [Data quality details](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md#plugin-reading-contract)

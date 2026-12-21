@@ -5,8 +5,8 @@ baseurl: /homebridge-harvest-pod
 lang: en
 publisher: O'Leary Good, LLC
 publisher_url: https://olearygood.com/
-image: /images/harv/harv.png
-image_alt: Harv, the original smiling glass tank character
+image: /images/harv/icon-192.png
+image_alt: Harv Thermal Battery vessel
 plugins:
   - jekyll-optional-front-matter
   - jekyll-relative-links

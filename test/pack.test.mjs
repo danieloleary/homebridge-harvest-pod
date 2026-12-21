@@ -45,7 +45,7 @@ test('npm stages only owner docs and resolves their local links', (t) => {
   const guides = ['ACCESSORY-PRESENTATION.md', 'CONNECT-YOUR-AGENT.md', 'HOME-ASSISTANT.md', 'PAIRED-WALKTHROUGH.md', 'PRIVACY.md',
       'REMOTE-PILOT-15.md', 'REMOTE-PILOT-PRIVACY.md', 'SAFETY-AND-FAILURE-MODES.md', 'SIRI-FAMILY-TEST.md']
   assert.deepEqual(readdirSync(join(root, 'docs')).sort(), [...guides, 'images'])
-  assert.deepEqual(readdirSync(join(root, 'docs/images')), ['harv', 'paired-room.svg', 'paired-stale.svg', 'thermal-battery.png'])
+  assert.deepEqual(readdirSync(join(root, 'docs/images')), ['fixlabels-21', 'paired-room.svg', 'paired-stale.svg'])
   for (const file of ['MAINTENANCE.md', 'llms.txt']) assert.ok(!existsSync(join(root, file)))
 
   for (const file of ['README.md', 'CHANGELOG.md', ...guides.map(guide => join('docs', guide))]) {

@@ -10,7 +10,7 @@
 >
 > Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 >
-> Harvest Pod for Homebridge v1.6.3 · 20 read-only MCP tools
+> Harvest Pod for Homebridge v1.6.5 · 21 read-only MCP tools
 >
 > The unofficial UI for Harvest: Harv.
 
@@ -36,9 +36,9 @@ Replace percentage and capacity explanations with the following.
 
 ### Units near the instruments
 
-> The temperatures are fixed synthetic examples. The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Show °F to switch temperatures. Gallons and use estimates stay the same.
+> The temperatures are illustrative synthetic examples. The demo starts in Fahrenheit (°F). Choose Show °C or Show °F to switch illustrative temperatures. The installed glance marks named temperatures unavailable pending probe position verification.
 
-Use the exact button labels `Show °C` and `Show °F`. Example text in °F is `Synthetic tank 140 °F · Hot water 110 °F`. The same example in °C is `Synthetic tank 60 °C · Hot water 43.33 °C`. The preference is local to the browser. The installed dashboard can also switch volume and flow to metric units. The optional `temperatureUnit` MCP argument on `tank_state`, `hot_water_now` and `last_night_recovery` defaults to `F`; `C` changes the human sentence for that call, with named numeric units unchanged.
+Use the exact button labels `Show °C` and `Show °F`. Example text in °F is `Illustrative storage 140 °F · Delivery 110 °F`. The same example in °C is `Illustrative storage 60 °C · Delivery 43.33 °C`. The preference is local to the browser. The installed dashboard can also switch volume and flow to metric units. The optional `temperatureUnit` MCP argument on `tank_state`, `hot_water_now` and `last_night_recovery` defaults to `F`; `C` changes the human sentence for that call, with named numeric units unchanged.
 
 ### Capacity card and answer voice
 
@@ -78,7 +78,7 @@ Lead with a calm, clear shortage or an unavailable reason if the fixture lacks c
 
 > Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 >
-> The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.3 remains unverified.
+> The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.6.5 remains unverified.
 >
 > Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow.
 >
@@ -93,6 +93,6 @@ Link `Install in Homebridge` to https://github.com/danieloleary/homebridge-harve
 
 ## Canonical art and gate
 
-Use the existing original glass-tank Harv and model sheet at [Harv](docs/images/harv/harv.png) and [model sheet](docs/images/harv/harv-model-sheet.png). His signature is a wheat stalk, blue water, rosy cheeks and an orange heat core. Use the Thermal Battery vessel and the existing design tokens. No fish or new mascot artwork. Keep the examples read-only and local fixture based, with no requests to a Pod, collector, relay or Homebridge, and no key or address prompts.
+Use the existing Thermal Battery vessel and design tokens. Canonical Harv has blue water, rosy cheeks and an orange heat core, with no fish or sprout. Use the sprout-free vessel icon until Muse approves corrected mascot art. Keep the examples read-only and local fixture based, with no requests to a Pod, collector, relay or Homebridge, and no key or address prompts.
 
 The [Pages candidate](docs/demo.md), [percent clamp evidence](PCT-CLAMP-17-REPORT.md), [temperature toggle evidence](FC-TOGGLE-17-REPORT.md), [HA native sandbox evidence](HA-NATIVE-17-REPORT.md), [master plan](docs/HARVEST-POD-MASTER-PLAN.md) and [family fixture](test/fixtures/brain.mjs) govern these claims. Muse owns the hosted edits. Publication and live changes require separate owner approval.

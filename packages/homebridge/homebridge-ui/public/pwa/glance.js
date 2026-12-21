@@ -57,23 +57,7 @@
   }
 
   const value = number => Number.isFinite(number) ? number : '—'
-  const preference = 'harv.glance.temperature'
-  const toggle = byId('temperature-unit')
-  let celsius = false
-  try { celsius = localStorage.getItem(preference) === 'C' } catch { /* Storage may be blocked. */ }
-  toggle.addEventListener('click', () => {
-    celsius = !celsius
-    try { localStorage.setItem(preference, celsius ? 'C' : 'F') } catch { /* Page-only preference. */ }
-    render()
-  })
-
-  function temperature(f) {
-    if (!Number.isFinite(f) || f < -40 || f > 250) return '—'
-    return celsius ? Number(((f - 32) * 5 / 9).toFixed(2)) + ' °C' : f + ' °F'
-  }
-
   function render() {
-    toggle.textContent = celsius ? 'Show °F' : 'Show °C'
     byId('login').hidden = Boolean(key)
     byId('glance').hidden = !key
     byId('sign-out').hidden = !key
@@ -86,6 +70,7 @@
     else if (status === 'fresh' && (!connected || age > staleAfter)) status = 'stale'
     const fresh = status === 'fresh'
     const measured = fresh || status === 'stale'
+    const disagreement = fresh && reading?.temperatureDisagreement === true
     const percent = measured && Number.isFinite(reading?.percent)
       ? Math.max(0, Math.min(100, reading.percent)) : null
     const source = { 'logger-db': 'Logger', native: 'Native Pod' }[reading?.source] ?? ''
@@ -97,19 +82,22 @@
     byId('instruments').dataset.status = status
     byId('instruments').dataset.charging = String(fresh && reading.charging === true)
     text('temperatures', measured
-      ? `Tank ${temperature(reading.tankF)} · Hot water ${temperature(reading.mixedF)}`
+      ? 'Temperatures unavailable · probe positions unverified'
       : 'Temperatures unavailable')
     text('percent', value(percent))
-    text('gallons', measured && Number.isFinite(reading.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
+    text('gallons', measured && Number.isFinite(reading.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 ? Number(reading.gallons.toFixed(2)) + ' equivalent gal' : 'Charge unavailable')
+    byId('harv').style.setProperty('--fill', `${percent ?? 0}%`)
     byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'
     byId('arc').setAttribute('stroke-dasharray', (percent ?? 0) + ' 100')
 
-    text('baths', fresh && whole(reading.baths, 2000) ? reading.baths : '—')
-    text('showers', fresh && whole(reading.showers, 2000) ? reading.showers : '—')
-    text('capacity-note', fresh && reading.confidence === 'low'
+    text('baths', fresh && !disagreement && whole(reading.baths, 2000) ? reading.baths : '—')
+    text('showers', fresh && !disagreement && whole(reading.showers, 2000) ? reading.showers : '—')
+    text('capacity-note', disagreement
+      ? 'Charge and temperature readings disagree. Estimates unavailable.'
+      : fresh && reading.confidence === 'low'
       ? (age >= interval ? 'I may have missed some use.' : 'I’m assuming the reserve.')
       : '')
-    const minutes = fresh && whole(reading.refillMinutes, 7 * 24 * 60) ? reading.refillMinutes : null
+    const minutes = fresh && !disagreement && whole(reading.refillMinutes, 7 * 24 * 60) ? reading.refillMinutes : null
     text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Full' : 'About ' + minutes + ' min' : '—')
     text('refill-detail', Number.isFinite(minutes) && minutes > 0
       ? (reading.charging ? 'Charging now' : 'Once charging starts') : '')

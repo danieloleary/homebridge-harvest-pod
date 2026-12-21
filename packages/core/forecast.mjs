@@ -166,6 +166,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   if (age) {
     return { ...result, reason: meta.status, sentence: age + " I can't estimate whether the tank will last." }
   }
+  if (capacity.temperature_disagreement) {
+    return { ...result, reason: 'temperature_disagreement', sentence: capacity.sentence }
+  }
   if (reserve === null) {
     return { ...result, reason: 'reserve_unavailable', sentence: "I need a valid reserve to estimate how long the tank will last." }
   }

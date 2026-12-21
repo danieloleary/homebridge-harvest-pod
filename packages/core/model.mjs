@@ -4,6 +4,9 @@ export const FRESHNESS_MS = 15 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
+const NEAR_FULL_PERCENT = 95
+const COLD_PROBE_F = 100
+export const temperatureDisagreementMessage = "My charge and temperature readings disagree. I need consistent readings to estimate hot water use or refill time."
 export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22']
 const DEFAULT_SOC_MULTIPLIER = 1.84
 // Logger rows omit Pod properties. Match the decoder's assumed tank size.
@@ -119,11 +122,10 @@ export function mapNative(data, properties, firmware) {
   const t1 = waterTemperature(raw.T1)
   const t2 = waterTemperature(raw.T2)
   const t3 = waterTemperature(raw.T3)
-  // These probes measure different plumbing points. There is no model of tank
-  // stratification or thermal recovery lag, and no probe substitutes for T10.
+  // T1 and T10 are raw protocol probes; their physical positions are unverified.
+  // Preserve the existing flow calculation and its bounds.
   // When T10 is unavailable, cap the mixing estimate at 125 °F and at the
-  // tank temperature. This fallback is only for flow math. Temperature
-  // reporting and safety comparisons require a valid T10 reading.
+  // T1 reading. This fallback is only for flow math.
   const mixed = waterTemperature(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
   const draw = flowRate(raw.DF1)
   const hydronic = flowRate(raw.DF2)
@@ -204,6 +206,27 @@ export function mapLogger(row) {
   })
 }
 
+// Preserve the historical normalized measurement format on disk. The public
+// temperature services are unavailable until the probe positions are verified.
+export function ownerObservation(observation) {
+  if (!observation) return null
+  return { ...observation,
+    unverifiedProbes: { T1: observation.TankTemp.fahrenheit, T10: observation.HotWaterTemp.fahrenheit },
+    TankTemp: { fahrenheit: null }, HotWaterTemp: { fahrenheit: null },
+  }
+}
+
+// A near-full reported charge contradicts even one cold protocol probe. This
+// is a conservative estimate gate; the probes do not establish water safety.
+export function temperatureDisagreement(observation) {
+  const battery = observation?.ThermalBattery
+  if (!battery || (battery.percent === null && battery.exactPercent === null)) return null
+  if (!(battery.percent >= NEAR_FULL_PERCENT || battery.exactPercent >= NEAR_FULL_PERCENT)) return false
+  const probes = [observation.TankTemp.fahrenheit, observation.HotWaterTemp.fahrenheit]
+  if (probes.some(value => Number.isFinite(value) && value < COLD_PROBE_F)) return true
+  return probes.every(Number.isFinite) ? false : null
+}
+
 export function hasTelemetry(observation) {
   const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } = observation
   return [ThermalBattery.percent, ThermalBattery.equivalentGallons, TankTemp.fahrenheit, HotWaterTemp.fahrenheit,
@@ -268,7 +291,8 @@ export function readiness(observation, meta, { plannedGallons, reserveGallons } 
   const configured = reserveGallons != null
   const reserve = configured ? volume(reserveGallons) : podReserve ?? 60
   const source = configured ? 'configured' : podReserve != null ? 'pod_properties' : 'default'
-  const usable = soc === null || reserve === null ? null : budgetValue(Math.max(0, soc - reserve))
+  const disagreement = meta.status === 'fresh' ? temperatureDisagreement(observation) : null
+  const usable = soc === null || reserve === null || disagreement === true ? null : budgetValue(Math.max(0, soc - reserve))
   const demand = Number.isFinite(plannedGallons) && plannedGallons > 0 && plannedGallons <= 10000 ? plannedGallons : null
   // After a nominal sample period, unobserved draws make even a known
   // reserve less informative. These are qualitative limits, not probabilities.
@@ -279,7 +303,7 @@ export function readiness(observation, meta, { plannedGallons, reserveGallons } 
   return {
     budget: { soc_gal: soc, reserve_gal: reserve, reserve_source: source, gallons_above_reserve: usable, confidence },
     planned_gal: demand, enough_for_plan: usable === null || demand === null ? null : usable >= demand,
-    label: reserveLabels[source], caution,
+    label: reserveLabels[source], caution, temperatureDisagreement: disagreement,
   }
 }
 
@@ -299,20 +323,18 @@ export function describeTank(observation, meta, plan, unit) {
       : "I can't see a Thermal Battery reading right now."
     return { trend: null, sentence }
   }
+  const gallonsUnit = plan.temperatureDisagreement ? 'equivalent gallon' : 'gallon'
+  const waterReference = plan.temperatureDisagreement ? 'at' : 'of hot water at'
   const measures = [
     percent === null ? null : `${Math.round(percent)} percent`,
-    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon')} of hot water at ${spokenTemperature(110, unit)}`,
+    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, gallonsUnit)} ${waterReference} ${spokenTemperature(110, unit)}`,
   ].filter(Boolean).join(', ')
-  const verb = meta.status === 'stale' ? 'was' : 'is'
-  const tankTemp = observation?.TankTemp?.fahrenheit
-  const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
-  const temperatures = [
-    Number.isFinite(tankTemp) ? `tank ${verb} ${spokenTemperature(tankTemp, unit)}` : null,
-    Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${spokenTemperature(hotWaterTemp, unit)}` : null,
-  ].filter(Boolean).join(' and the ')
-  const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
+  const temperatureSentence = ' I need verified probe positions to report tank and hot water temperatures.'
   if (meta.status === 'stale') {
     return { trend: null, sentence: `My last Thermal Battery reading is stale. I was at ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
+  }
+  if (plan.temperatureDisagreement) {
+    return { trend: null, sentence: `My Thermal Battery reports ${measures}.${temperatureSentence} ${temperatureDisagreementMessage}` }
   }
   const trend = tankCharging(observation) ? 'charging' : null
   let judgment = trend === 'charging' ? " I'm charging up with the heat pump." : ''

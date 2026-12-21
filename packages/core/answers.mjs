@@ -3,7 +3,7 @@ import { temperatureSafety } from './temperature-safety.mjs'
 import { refillAnswer } from './refill.mjs'
 import { comfortLedger } from './comfort.mjs'
 import { forecastAnswer } from './forecast.mjs'
-import { agedReading, budgetValue, describeTank, readiness } from './model.mjs'
+import { agedReading, budgetValue, describeTank, readiness, temperatureDisagreementMessage } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
   MINUTE_MS, sampleDraw } from './flow.mjs'
 
@@ -67,6 +67,8 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
   const age = agedReading(meta, 'tank reading')
   if (age) {
     sentence = age + ' I need a fresh reading to count showers and baths.'
+  } else if (plan.temperatureDisagreement) {
+    sentence = temperatureDisagreementMessage
   } else if (reserve === null) {
     sentence = "I need a valid reserve to count showers and baths."
   } else if (baths !== null || showers !== null) {
@@ -89,7 +91,7 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
   }
   return { availability: availability(baths ?? showers), showers_available: showers, baths_available: baths,
     showers_after_one_bath: afterBath, ...plan.budget,
-    gal_per_shower: perShower, gal_per_shared_bath: perBath, sentence }
+    gal_per_shower: perShower, gal_per_shared_bath: perBath, temperature_disagreement: plan.temperatureDisagreement, sentence }
 }
 
 function drawAnswers(observation, meta, draw) {
@@ -167,12 +169,10 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
   const summary = describeTank(reading, meta, plan, options.temperatureUnit)
   const capacity = hotWaterCapacity(meta, plan, options)
   const pump = heatPumpAnswer(reading, meta, failure)
-  const tankF = reading?.TankTemp.fahrenheit ?? null
-  const mixedF = reading?.HotWaterTemp.fahrenheit ?? null
-  const safety = temperatureSafety(meta, tankF, mixedF, options.temperatureUnit)
+  const safety = temperatureSafety(meta, null, null, options.temperatureUnit)
   const sentence = [summary.sentence]
   if (pump.pump_status === 'unavailable') sentence.push(pump.sentence)
-  if (tankF !== null || mixedF !== null) sentence.push(safety.sentence)
+  if (reading) sentence.push(safety.sentence)
   const forecast = forecastAnswer({ capacity, reserveLabel: plan.label,
     meta, observation: reading, window: options.window, evenings: options.evenings,
     historyUnavailable: options.historyUnavailable })
@@ -180,16 +180,15 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
     heat_pump_state: pump,
     tank_state: {
       ...plan.budget, planned_gal: plan.planned_gal, enough_for_plan: plan.enough_for_plan,
-      ...tank, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
+      ...tank, trend: meta.status === 'fresh' && !plan.temperatureDisagreement ? measuredTrend ?? summary.trend : null,
       sentence: sentence.join(' '),
       availability: availability(tank?.percent ?? tank?.equivalentGallons ?? null),
       equivalentAtFahrenheit: 110, equivalentAtCelsius: celsius(110),
       equivalentLiters: liters(tank?.equivalentGallons),
       capacityEquivalentLiters: liters(tank?.capacityEquivalentGallons),
-      tank_temp_c: celsius(tankF), hot_water_temp_c: celsius(mixedF),
-      tank_temp_f: tankF,
-      hot_water_temp_f: mixedF,
-      temperature_safety: safety,
+      tank_temp_c: null, hot_water_temp_c: null,
+      tank_temp_f: null, hot_water_temp_f: null,
+      temperature_disagreement: plan.temperatureDisagreement, temperature_safety: safety,
     },
     showers_available: capacity,
     time_to_full: refillAnswer(reading, meta, options.window, options.charging, options.historyUnavailable),

@@ -97,7 +97,7 @@ const payloads = {
     equivalentLiters: liters, capacityEquivalentLiters: liters, equivalentAtCelsius: celsius,
     tank_temp_c: celsius, hot_water_temp_c: celsius,
     equivalentAtFahrenheit: temperature, tank_temp_f: temperature, hot_water_temp_f: temperature,
-    temperature_safety: temperatureSafety,
+    temperature_disagreement: flag, temperature_safety: temperatureSafety,
   },
   hot_water_now: {
     temperatureC: celsius, litersPerMinute: quantity('Liters per minute'),
@@ -126,7 +126,7 @@ const payloads = {
   schedule_read: { learned, ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
-    failure, pump_status: pumpStatus,
+    failure, pump_status: pumpStatus, temperature_disagreement: flag,
     metadata: nullable({
       type: 'object', additionalProperties: false,
       properties: { properties: metadataReceipt, profile: metadataReceipt, software: metadataReceipt },
@@ -135,7 +135,7 @@ const payloads = {
   },
   showers_available: {
     ...budget, confidence, showers_available: count, baths_available: count, showers_after_one_bath: count,
-    gal_per_shower: gallons, gal_per_shared_bath: gallons,
+    gal_per_shower: gallons, gal_per_shared_bath: gallons, temperature_disagreement: flag,
   },
   hot_water_running: running,
   shower_in_progress: shower,

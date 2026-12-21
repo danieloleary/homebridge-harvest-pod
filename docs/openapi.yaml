@@ -153,7 +153,7 @@ components:
           description: Pod-reported outdoor temperature in degrees Fahrenheit.
         T1:
           type: number
-          description: Tank supply temperature at the Pod in degrees Fahrenheit.
+          description: Raw T1 probe in degrees Fahrenheit; physical position unverified.
         T2:
           type: number
           description: Cold-water inlet temperature in degrees Fahrenheit.
@@ -165,7 +165,7 @@ components:
           description: Raw optional heat-pump-loop temperature channel.
         T10:
           type: number
-          description: Mixed hot-water temperature at the Pod in degrees Fahrenheit.
+          description: Raw T10 probe in degrees Fahrenheit; physical position unverified.
         DF1:
           type: number
           description: Raw domestic-water flow input. The logger uses temperatures to estimate mixed flow.

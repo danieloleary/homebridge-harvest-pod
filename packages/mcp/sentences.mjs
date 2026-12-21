@@ -7,7 +7,7 @@ export function waterSentence(meta, observation, unit) {
   const temperature = observation?.HotWaterTemp.fahrenheit
   const flow = observation?.WaterFlow.gallonsPerMinute
   if (temperature == null && flow == null) return "I can't read the hot water temperature or flow right now."
-  if (temperature == null) return `I'm seeing a flow of ${flowRate(flow)}. I don't have a hot water temperature reading.`
+  if (temperature == null) return `I'm seeing a flow of ${flowRate(flow)}. I don't have a hot water temperature reading with a verified probe position.`
   if (flow == null) return `I'm seeing hot water at ${spokenTemperature(temperature, unit)}. I don't have a flow reading.`
   return `I'm seeing hot water at ${spokenTemperature(temperature, unit)} and a flow of ${flowRate(flow)}.`
 }

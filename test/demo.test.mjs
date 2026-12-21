@@ -33,9 +33,9 @@ test('synthetic demo keeps assumptions and alternatives with the result at every
   runInNewContext(source, { document: { getElementById: id => nodes[id] } })
   assert.equal(nodes.pct.textContent, 79)
   assert.match(nodes.coast.textContent, /^I think we'll have our reserve/)
-  assert.equal(nodes.temperatures.textContent, 'Synthetic tank 140 °F · Hot water 110 °F')
+  assert.equal(nodes.temperatures.textContent, 'Illustrative storage 140 °F · Delivery 110 °F')
   toggle()
-  assert.equal(nodes.temperatures.textContent, 'Synthetic tank 60 °C · Hot water 43.33 °C')
+  assert.equal(nodes.temperatures.textContent, 'Illustrative storage 60 °C · Delivery 43.33 °C')
   toggle()
   assert.equal(nodes['temperature-unit'].textContent, 'Show °C')
   for (let pct = 0; pct <= 100; pct++) {

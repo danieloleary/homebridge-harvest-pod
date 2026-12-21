@@ -16,19 +16,13 @@ description: "Understand temperature bounds, missing readings, stale data and li
   qualified installer verify temperatures at the fixtures.
 
 Harvest uses the CDC potable-water storage limit as a conservative
-reference. Tank Temp is a probe reading. Hot Water Temp measures mixed
-water at the Pod. Neither describes every part of the system. The
+reference. The physical positions of T1 and T10 are unverified. Tank Temp and Hot Water Temp are unavailable until their positions are verified. The
 110 °F equivalent-gallons unit expresses stored energy as volume.
 [CDC potable water guidance](https://www.cdc.gov/control-legionella/php/toolkit/potable-water-systems-module.html) ·
 [CDC home guidance](https://www.cdc.gov/drinking-water/prevention/preventing-waterborne-germs-at-home.html) ·
 [CPSC scald alert](https://www.cpsc.gov/s3fs-public/pdfs/5098.pdf)
 
-Harv names both limits when reading a water temperature. With fresh data,
-a tank reading at or below 140 °F or a mixed reading above 120 °F gets a
-specific notice. Old readings can describe the past with their age. They
-cannot trigger a current warning. An absent reading leaves its comparison
-unknown. One reading cannot verify safe delivery, storage throughout the
-tank, or Legionella control.
+Harv retains both guidance limits and reports their comparisons as unknown until the probe positions are verified. A reading of at least 95% charge with either valid raw probe below 100 °F flags disagreement. Harv retains the reported charge and withholds baths, showers, planned use, evening readiness and refill estimates. This flag is a conservative estimate gate. One probe cannot verify safe delivery, storage throughout the tank, or Legionella control.
 
 The plugin is read-only. It never controls the Pod, thermostat, or
 Homebridge. A reserve override changes the estimated volume available

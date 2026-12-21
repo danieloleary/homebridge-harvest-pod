@@ -1,6 +1,6 @@
 import { duration, quantity } from './speech.mjs'
 import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
-import { agedReading, tankCharging } from './model.mjs'
+import { agedReading, tankCharging, temperatureDisagreement, temperatureDisagreementMessage } from './model.mjs'
 
 // Require two nominal logger intervals of charging so a single five-minute
 // step cannot set the refill rate.
@@ -31,7 +31,7 @@ export function measureCharging(rows, since, onRun) {
 
   for (const row of rows) {
     if (row.time < since) continue
-    if (!tankCharging(row) || row.ThermalBattery.equivalentGallons === null) {
+    if (!tankCharging(row) || row.ThermalBattery.equivalentGallons === null || temperatureDisagreement(row)) {
       finishRun()
       continue
     }
@@ -63,6 +63,9 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   if (meta.status === 'unavailable') {
     return { ...result, reason: 'capacity_unavailable',
       sentence: "I can't see a current tank reading to estimate refill time." }
+  }
+  if (temperatureDisagreement(observation)) {
+    return { ...result, reason: 'temperature_disagreement', sentence: temperatureDisagreementMessage }
   }
   // Treat the last two percentage points as full to avoid promising a
   // precise finish time for a tiny gap, even with no charging history.

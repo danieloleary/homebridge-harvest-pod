@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/homebridge-harvest-pod.png" alt="Harv, the smiling Harvest Pod tank" width="100" height="100">
+  <img src="assets/homebridge-harvest-pod.png" alt="Harv Thermal Battery vessel" width="100" height="100">
 </p>
 
 <h1 align="center">Harvest Pod for Homebridge | Harv</h1>
@@ -22,12 +22,12 @@ This open release starts with one user. You can install Harv locally without an 
 [Your household’s privacy](docs/PRIVACY.md) ·
 [Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/)
 
-![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
+![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/fixlabels-21/hero.png)
 
-*Your thermal battery, beautifully visible. Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
+*Your thermal battery, beautifully visible. Synthetic candidate dashboard capture from a logger fixture. The slider uses separate example settings.*
 
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod. It
-shows thermal battery charge, hot water temperature and heating system status
+shows thermal battery charge and measured heating system status
 in Apple Home (HomeKit), a local dashboard and local agents through the Model
 Context Protocol (MCP). Harv leaves the Pod and thermostat settings alone.
 An agent may share answers with its provider.
@@ -85,8 +85,8 @@ Favorites**, put Thermal Battery first. Home chooses which services appear.
 | Suggested order | Accessory | Shows |
 | --- | --- | --- |
 | 1 | Thermal Battery | Charge percent. Low below 25%. |
-| 2 | Tank Temp | Tank temperature and a second copy of charge. |
-| 3 | Hot Water Temp | Mixed hot water temperature. |
+| 2 | Tank Temp | Temperature unavailable pending probe position verification. A second copy of charge remains. |
+| 3 | Hot Water Temp | Temperature unavailable pending probe position verification. |
 | 4 | Water Flow | Measured flow on a valve. |
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state on a status switch. |
@@ -132,7 +132,7 @@ Keep history and backups private.
 [History storage and limits](docs/ACCESSORY-PRESENTATION.md#native-history)
 
 ## Checking names and rooms for Siri
-Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”.
+Three native Siri phrases worked in earlier Apple Home checks — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The two named temperatures now fault until their probe positions are verified.
 
 Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate.
 
@@ -147,17 +147,13 @@ Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
 
 ## Dashboard units
-Choose **Show °C and liters** above the instruments to switch both temperatures,
-equivalent hot water and flow. **Show °F and US gallons** switches back.
+Choose **Show °C and liters** above the instruments to switch equivalent hot water, flow and temperature guidance. **Show °F and US gallons** switches back.
 The dashboard remembers the choice in this browser when storage is available.
 The volume estimates hot water at 110 °F (about 43.33 °C). The dashboard also switches
 the temperatures in its safety guidance. Settings and planning inputs stay
 in US units.
 
-In the Harv home-screen glance and synthetic demo, choose **Show °C** beside
-the temperatures or **Show °F** to switch back. Each starts in Fahrenheit
-and remembers its own choice when browser storage is available. Gallons and
-use estimates stay the same.
+In the synthetic demo, choose **Show °C** or **Show °F** for illustrative temperatures. The Harv home-screen glance marks named temperatures unavailable pending probe position verification.
 
 For Celsius in MCP sentences, pass `{"temperatureUnit":"C"}` to `tank_state`,
 `hot_water_now` or `last_night_recovery`. Omit it for Fahrenheit. This choice
@@ -172,7 +168,7 @@ applies to one request and leaves structured measurement units unchanged.
 - For water-use estimates, temperature bounds, or missing values, read
   [hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md).
   Showers and shared baths share a single volume budget above reserve.
-  The temperature readings describe separate points in the system.
+  At near-full charge, either cold raw probe flags disagreement and withholds use and refill estimates. Raw probe positions remain unverified.
 
 ## Meet Harv
 
@@ -199,7 +195,7 @@ for filter and service intervals.
 ## Frequently asked questions
 ### What is Harv for Harvest Pod?
 
-Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP).
+Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP). Named tank and hot water temperatures are unavailable pending probe position verification.
 
 ### Can Harv control the Harvest Pod or thermostat?
 

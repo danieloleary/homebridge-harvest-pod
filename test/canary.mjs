@@ -39,10 +39,9 @@ test('canary tank_state has a bounded charge, equivalent gallons, and observatio
 
 test('canary hot_water_now keeps logger flow and protocol temperature under the source clock', async () => {
   const result = await ask('hot_water_now')
-  if (result.temperatureF === null) {
-    const rows = await transport.history(range.from, range.to)
-    assert.ok(rows.some((row) => Number.isFinite(row.HotWaterTemp.fahrenheit)), 'No protocol temperature in the reference window.')
-  }
+  assert.equal(result.temperatureF, null)
+  assert.equal(result.temperatureC, null)
+  assert.ok(replay.observation.unverifiedProbes)
   assert.ok(Number.isFinite(result.gallonsPerMinute) && result.active === (result.gallonsPerMinute > 0))
 })
 

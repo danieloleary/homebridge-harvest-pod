@@ -116,18 +116,19 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const safety = await desktopSentence.textContent()
   assert.match(safety, safetyWording)
   assert.match(safety, scaldWording)
-  assert.match(safety, /My mixed-water reading is above 120 degrees Fahrenheit/)
+  assert.match(safety, /need verified probe positions/)
   assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
   const toggle = desktop.page.locator('#units')
   await toggle.click()
   await desktop.page.getByText('184 L left · 43.33 °C equivalent').waitFor()
-  await desktop.page.getByText('59.00 °C', { exact: true }).waitFor()
-  await desktop.page.getByText('48.94 °C', { exact: true }).waitFor()
+  for (const field of ['TankTemp', 'HotWaterTemp']) {
+    assert.equal(await desktop.page.locator(`[data-field="${field}"] dd`).textContent(), 'Unavailable')
+  }
   await desktop.page.getByText('0.00 L/min', { exact: true }).waitFor()
   assert.doesNotMatch(await desktopSentence.textContent(), /Fahrenheit/)
-  assert.match(await desktopSentence.textContent(), /above 48.89 degrees Celsius/)
+  assert.match(await desktopSentence.textContent(), /no hotter than 48.89 degrees Celsius/)
   await toggle.click()
-  await desktop.page.getByText('120.1 °F', { exact: true }).waitFor()
+  await desktop.page.getByText('0.00 gpm', { exact: true }).waitFor()
   const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
     vessel: getComputedStyle(card.querySelector('.vessel')).borderTopLeftRadius,
@@ -333,15 +334,26 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.match(await settings.page.locator('#test-state').textContent(), /Changed/)
   assert.equal(await settings.page.locator('#charge').textContent(), '—')
   for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
-  if (process.env.HARVEST_UI_HERO) {
+  if (process.env.HARVEST_UI_HERO || process.env.HARVEST_FIXLABELS_SCREENSHOTS) {
     mkdirSync(join(repo, 'docs', 'images'), { recursive: true })
     await desktop.page.waitForFunction(() => {
       const vessel = document.querySelector('.vessel')
       const liquid = document.querySelector('.liquid')
       return liquid.getBoundingClientRect().height / vessel.clientHeight >= 0.31
     })
+    if (process.env.HARVEST_FIXLABELS_SCREENSHOTS) {
+      await desktop.page.locator('.vessel-card').evaluate(card => {
+        const label = document.createElement('small')
+        label.className = 'hint'
+        label.style.gridColumn = '1 / -1'
+        label.textContent = 'Synthetic fixture'
+        card.prepend(label)
+      })
+    }
     await desktop.page.locator('.vessel-card').screenshot({
-      path: join(repo, 'docs', 'images', 'thermal-battery.png'), caret: 'initial',
+      path: process.env.HARVEST_FIXLABELS_SCREENSHOTS
+        ? join(process.env.HARVEST_FIXLABELS_SCREENSHOTS, 'hero.png')
+        : join(repo, 'docs', 'images', 'thermal-battery.png'), caret: 'initial',
     })
   }
 })
@@ -396,7 +408,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       assert.equal(await page.getByRole('link', { name: 'Open Harv' }).getAttribute('href'), base + '/')
       assert.equal(await page.locator('#pump-status').textContent(), 'Running')
       assert.match(await page.locator('#baths').textContent(), /[1-9]/)
-      assert.match(await page.locator('#glance-summary').textContent(), /Tank at or below 140 °F.*Hot water above 120 °F/)
+      assert.match(await page.locator('#glance-summary').textContent(), /Temperatures unavailable until probe positions are verified/)
       for (const id of ['advanced-settings', 'local-app-settings', 'setup', 'reading-details', 'siri', 'sentence-panel']) {
         assert.equal(await page.locator('#' + id).evaluate(el => el.open), false, id)
       }
@@ -671,4 +683,64 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   await page.getByText('Unavailable', { exact: true }).waitFor()
   assert.equal(await page.locator('#percent').textContent(), '—')
   assert.match(await page.locator('#age').textContent(), /age unavailable/)
+})
+
+test('synthetic mixed-probe disagreement is visible on app and plugin at phone and desktop widths', { timeout: 45_000 }, async t => {
+  const clock = Date.UTC(2026, 11, 21, 12)
+  const { path } = loggerFixture(t, { rows: [{ time: clock, charge: 96.3, gallons: 119 * 1.84 * 0.963,
+    tank: 104.4, mixed: 83.9, power: 0 }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock })
+  await state.refresh()
+  const storagePath = scratch(t)
+  const keys = openHouseholdKeys(storagePath)
+  t.after(() => keys.close())
+  const { key: householdKey } = keys.generate('Synthetic glance')
+  const ownerKey = randomBytes(24).toString('hex')
+  const server = localHttpServer(state, { listenerPort: 0, agentToken: ownerKey }, undefined, { storagePath })
+  await once(server, 'listening')
+  t.after(() => closeServer(server))
+  const base = `http://127.0.0.1:${server.address().port}`
+  const browser = await launchBrowser(t)
+  for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 900 }]) {
+    const size = viewport.width === 390 ? 'phone' : 'desktop'
+    for (const surface of ['plugin', 'glance']) {
+      const { page, errors } = await localPage(t, browser, viewport, { reducedMotion: 'reduce' })
+      await page.clock.install({ time: new Date(clock) })
+      await page.goto(base + (surface === 'glance' ? '/pwa/' : '/'))
+      if (surface === 'glance') {
+        await page.getByLabel('Household key').fill(householdKey)
+        await page.getByRole('button', { name: 'Connect', exact: true }).click()
+        await page.getByText('Fresh', { exact: true }).waitFor()
+        assert.equal(await page.locator('#percent').textContent(), '96.3')
+        assert.equal(await page.locator('#temperatures').textContent(), 'Temperatures unavailable · probe positions unverified')
+        assert.equal(await page.locator('#showers').textContent(), '—')
+        assert.equal(await page.locator('#baths').textContent(), '—')
+        assert.equal(await page.locator('#refill').textContent(), '—')
+        assert.match(await page.locator('#capacity-note').textContent(), /readings disagree/)
+      } else {
+        await connectCompanion(page, ownerKey)
+        await page.getByText('96%', { exact: true }).waitFor()
+        for (const field of ['TankTemp', 'HotWaterTemp']) {
+          assert.equal(await page.locator(`[data-field="${field}"] dd`).textContent(), 'Unavailable')
+        }
+        assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
+        assert.equal(await page.locator('#refill').textContent(), 'Unavailable')
+        assert.match(await page.locator('#sentence').textContent(), /readings disagree/)
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), viewport.width)
+      assert.deepEqual(errors, [])
+      const directory = process.env.HARVEST_FIXLABELS_SCREENSHOTS
+      if (directory) {
+        await page.evaluate(() => {
+          const label = document.createElement('p')
+          label.className = 'hint'
+          label.textContent = 'Synthetic fixture · mixed-probe replay'
+          document.querySelector('main').prepend(label)
+          const shortcut = document.getElementById('siri')
+          if (shortcut) shortcut.open = false
+        })
+        await page.screenshot({ path: join(directory, `${surface}-${size}.png`), fullPage: true })
+      }
+    }
+  }
 })

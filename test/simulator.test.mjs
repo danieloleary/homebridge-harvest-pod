@@ -290,10 +290,10 @@ test('synthetic native equipment matrix distinguishes contacts, stages, watts, c
     assert.equal(observation.WaterFlow.gallonsPerMinute, 0)
     const tank = await ask('tank_state')
     assert.partialDeepStrictEqual(tank, {
-      tank_temp_f: 145, tank_temp_c: 62.778, hot_water_temp_f: 115, hot_water_temp_c: 46.111,
+      tank_temp_f: null, tank_temp_c: null, hot_water_temp_f: null, hot_water_temp_c: null,
       equivalentAtFahrenheit: 110, equivalentAtCelsius: 43.333, equivalentLiters: 416.395,
     })
-    assert.partialDeepStrictEqual(tank.temperature_safety, { tank_at_or_below_floor: false, mixed_above_ceiling: false })
+    assert.partialDeepStrictEqual(tank.temperature_safety, { tank_at_or_below_floor: null, mixed_above_ceiling: null })
     assert.equal(tank.exactPercent, 100 * 110 / capacity)
   }
   const row = sample(time, 110, { call: 'heat stage 1', circulation: 3, air: 130, cooling: 20 })
@@ -308,18 +308,19 @@ test('synthetic native equipment matrix distinguishes contacts, stages, watts, c
 })
 
 test('synthetic sensor loss and limits preserve zero, reject implausible readings and age honestly', async t => {
-  for (const [tank, mixed, tankF, mixedF, storage, delivery] of [
+  for (const [tank, mixed, tankF, mixedF] of [
     [140, 120, 140, 120, true, false], [140.01, 120.01, 140.01, 120.01, false, true],
     [105, 130, 105, 130, true, true], [-41, 251, null, null, null, null],
     [null, null, null, null, null, null], [0, 0, 0, 0, true, false],
   ]) {
-    const { ask } = await replay(t, [sample(morning, 0, { tank, mixed })])
+    const { ask, reading } = await replay(t, [sample(morning, 0, { tank, mixed })])
+    assert.deepEqual(reading.observation.unverifiedProbes, { T1: tankF, T10: mixedF })
     const current = await ask('tank_state')
-    assert.equal(current.tank_temp_f, tankF)
-    assert.equal(current.hot_water_temp_f, mixedF)
-    assert.equal(current.tank_temp_c, tankF === null ? null : Number(((tankF - 32) * 5 / 9).toFixed(3)))
-    assert.equal(current.hot_water_temp_c, mixedF === null ? null : Number(((mixedF - 32) * 5 / 9).toFixed(3)))
-    assert.partialDeepStrictEqual(current.temperature_safety, { tank_at_or_below_floor: storage, mixed_above_ceiling: delivery })
+    assert.equal(current.tank_temp_f, null)
+    assert.equal(current.hot_water_temp_f, null)
+    assert.equal(current.tank_temp_c, null)
+    assert.equal(current.hot_water_temp_c, null)
+    assert.partialDeepStrictEqual(current.temperature_safety, { tank_at_or_below_floor: null, mixed_above_ceiling: null })
   }
   const { ask } = await replay(t, [sample(morning, null, { tank: null, mixed: null, power: null, draw: null, call: null, circulation: null })])
   assert.equal((await ask('tank_state')).availability, 'unavailable')
