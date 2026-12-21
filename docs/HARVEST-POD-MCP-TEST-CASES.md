@@ -69,7 +69,7 @@ and inputs can differ from today's contracts.
 ## Ask
 
 1. **tank_state** ("How much hot water is there?") — VALIDATED. The logger supplied charge percent, equivalent gallons, observation time, and charge direction.
-2. **hot_water_now** ("Is someone in the shower?") — VALIDATED. The logger supplied flow and the status payload supplied mixed hot-water temperature. Keep each observation time.
+2. **hot_water_now** ("Is someone in the shower?") — VALIDATED. The logger supplied flow and the earlier status payload labeled a pipe temperature as mixed hot water. The corrected decoder withholds delivery temperature pending probe verification. Keep each observation time.
 3. **heat_pump_state** ("Is the heat pump running?") — VALIDATED. Power and daily runtime were available in the logger.
 4. **house_calls** ("How’s the Pod serving the call?") — VALIDATED. The logger recorded a heat call alongside the tank and heat-pump activity serving it.
 5. **last_night_recovery** ("Was the house warm when we woke up?") — VALIDATED against historical mornings. A nightly beestat refresh can add up to a day of lag until the live ecobee route lands.

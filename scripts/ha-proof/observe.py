@@ -14,8 +14,8 @@ BASE = "http://127.0.0.1:8123"
 PROOF = Path("/proof")
 DOMAIN = "homekit_controller"
 ATTRIBUTES = ("friendly_name", "device_class", "unit_of_measurement", "in_use")
-FRESH = ["25", "59", "25", "48.9", "on", "on", "on"]
-RECOVERED = ["44", "60", "44", "43.3", "off", "off", "off"]
+FRESH = ["25", "59", "25", "unavailable", "on", "on", "on"]
+RECOVERED = ["44", "60", "44", "unavailable", "off", "off", "off"]
 DEVICES = ["Thermal Battery", "Tank Temp", "Tank Temp", "Hot Water Temp",
            "Water Flow", "Heat Call", "Heat Pump"]
 TYPES = ["sensor", "sensor", "sensor", "sensor", "switch", "binary_sensor", "switch"]

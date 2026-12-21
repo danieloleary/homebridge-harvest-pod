@@ -2,7 +2,7 @@
   "data": {
     "system_type": "OPEN",
     "tank": {
-      "primary": { "volume": 83 },
+      "primary": { "volume": 119 },
       "secondary": { "volume": 0 },
       "soc_multiplier": 1.84
     }

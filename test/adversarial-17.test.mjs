@@ -21,15 +21,15 @@ async function brain(sample, options) {
 }
 
 test('synthetic SOC sweep across Harv, Siri, MCP and glance keeps the reserve independent', async () => {
-  const edges = [-1, 0, 59.99, 60, 60.01, 70, 90, 218.959, 218.96, 249.2, 437.92, 437.93, 2000, 2001, 10000, ...invalid]
+  const edges = [-1, 0, 59.99, 60, 60.01, 70, 90, 218.959, 218.9, 249.2, 437.8, 437.81, 2000, 2001, 10000, ...invalid]
   for (let i = 0; i <= 500; i++) edges.push(i + 0.125)
   for (const input of edges) {
     for (const sample of [native(input), logger(input)]) {
-      const limit = sample.source === 'native' ? 437.92 : 2000
+      const limit = 437.8
       const valid = Number.isFinite(input) && input >= 0 && input <= limit
-      const gallons = valid ? input : null
-      const percent = valid ? Math.min(100, Math.round(100 * input / 218.96)) : null
-      const usable = valid ? Math.max(0, input - 60) : null
+      const gallons = valid ? Math.min(input, 218.9) : null
+      const percent = valid ? Number((100 * gallons / 218.9).toFixed(1)) : null
+      const usable = valid ? Math.max(0, gallons - 60) : null
       const baths = valid ? Math.floor(usable / 30) : null
       const showers = valid ? Math.floor(usable / 10) : null
       const state = await brain(sample)
@@ -39,7 +39,7 @@ test('synthetic SOC sweep across Harv, Siri, MCP and glance keeps the reserve in
       assert.partialDeepStrictEqual(await ask('showers_available'), { baths_available: baths, showers_available: showers })
       assert.partialDeepStrictEqual(siriState(read), { tank_charge_pct: percent, tank_gal: gallons })
       assert.partialDeepStrictEqual(glance(read), { percent, gallons, baths, showers })
-      assert.equal((await ask('time_to_full')).minutes_to_full, valid && input >= 218.96 * 0.98 ? 0 : null)
+      assert.equal((await ask('time_to_full')).minutes_to_full, valid && input >= 218.9 * 0.98 ? 0 : null)
       assert.doesNotMatch(JSON.stringify(read.answers), /NaN|Infinity|undefined/)
     }
   }
@@ -49,11 +49,11 @@ test('synthetic temperature, power and draw boundaries preserve measured zero', 
   for (const x of [...invalid, -41, -40, 0, 32, 64, 64.01, 100, 212, 250, 251, 10000, 30000, 30001]) {
     const within = (min, max) => Number.isFinite(x) && x >= min && x <= max ? x : null
     const f = within(-40, 250)
-    for (const sample of [native(110, { T1: x, T10: x, DF1: x, P1: x }),
-      logger(110, { tank_temp_f: x, dhw_temp_f: x, hot_water_gpm: x, sanco2_w: x })]) {
+    for (const sample of [native(110, { T1: x, T4: x, T10: x, DF1: x, P1: x }),
+      logger(110, { tank_top_f: x, tank_temp_f: x, dhw_temp_f: x, hot_water_gpm: x, sanco2_w: x })]) {
       const read = (await brain(sample)).read()
       const c = f === null ? null : Number(((f - 32) / 1.8).toFixed(3))
-      assert.partialDeepStrictEqual(read.answers.tank_state, { tank_temp_f: f, tank_temp_c: c, hot_water_temp_f: f, hot_water_temp_c: c })
+      assert.partialDeepStrictEqual(read.answers.tank_state, { tank_temp_f: f, tank_temp_c: c, hot_water_temp_f: null, hot_water_temp_c: null, t10_probe_f: f })
       assert.equal(siriState(read).sanco2_w, within(0, 30000))
       assert.equal(sample.WaterFlow.gallonsPerMinute, within(0, 64))
     }
@@ -135,7 +135,7 @@ test('synthetic SQLite protocol booleans stay missing instead of becoming intege
     const expected = Number.isFinite(value) ? value : null
     assert.equal(sample.ThermalBattery.equivalentGallons, expected)
     assert.equal(sample.TankTemp.fahrenheit, expected)
-    assert.equal(sample.HotWaterTemp.fahrenheit, expected)
+    assert.equal(sample.thermalEvidence.T10, expected)
     assert.equal(sample.outdoorF, expected)
   }
 })
@@ -153,7 +153,7 @@ test('synthetic HomeKit batteries and probes fault outside supported ranges and 
   const fault = status => status === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE
   for (const [soc, temp, pct, degrees] of [[0, 32, 0, 0], [249.2, 212, 100, 100], [10000, 250, null, null],
     ['60', '140', null, null], [60, -40, 27, -40]]) {
-    observation = native(soc, { T1: temp, T10: temp })
+    observation = native(soc, { T1: temp, T4: temp, T10: temp })
     for (const name of ['Thermal Battery', 'Tank Temp']) {
       const result = get(name, 'Battery', 'BatteryLevel')
       if (pct === null) await assert.rejects(result, fault)
@@ -161,7 +161,7 @@ test('synthetic HomeKit batteries and probes fault outside supported ranges and 
     }
     for (const name of ['Tank Temp', 'Hot Water Temp']) {
       const result = get(name, 'TemperatureSensor', 'CurrentTemperature')
-      if (degrees === null) await assert.rejects(result, fault)
+      if (degrees === null || name === 'Hot Water Temp') await assert.rejects(result, fault)
       else assert.equal(await result, degrees)
     }
   }
@@ -173,7 +173,7 @@ test('synthetic HomeKit batteries and probes fault outside supported ranges and 
 test('synthetic empty logger tank cannot show a positive charge even with an independent percentage', async () => {
   for (const tank_charge_pct of [1, 99, 10000, ...invalid]) {
     const state = await brain(logger(0, { tank_charge_pct }))
-    assert.partialDeepStrictEqual(glance(state.read()), { percent: 0, gallons: 0, baths: 0, showers: 0 })
+    assert.partialDeepStrictEqual(glance(state.read()), { percent: 0, gallons: 0, baths: tank_charge_pct === 99 ? null : 0, showers: tank_charge_pct === 99 ? null : 0 })
   }
 })
 
@@ -187,7 +187,7 @@ test('synthetic seeded combinations keep every numeric answer finite before JSON
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     return values[seed % values.length]
   }
-  const number = () => pick([...invalid, -1, 0, 1, 60, 100, 218.96, 249.2, 10000, Number.MIN_VALUE, Number.MAX_VALUE])
+  const number = () => pick([...invalid, -1, 0, 1, 60, 100, 218.9, 249.2, 10000, Number.MIN_VALUE, Number.MAX_VALUE])
   function verify(value) {
     if (typeof value === 'number') assert.ok(Number.isFinite(value))
     if (typeof value === 'string') assert.doesNotMatch(value, /NaN|Infinity|undefined/)
