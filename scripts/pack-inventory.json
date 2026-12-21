@@ -34,6 +34,7 @@
   "packages/core/package.json",
   "packages/core/pod-spacing.mjs",
   "packages/core/presentation.mjs",
+  "packages/core/probes.mjs",
   "packages/core/refill.mjs",
   "packages/core/speech.mjs",
   "packages/core/state.mjs",

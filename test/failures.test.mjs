@@ -59,7 +59,7 @@ test('bad logger timestamps keep the prior source age and malformed optional JSO
 })
 
 test('unreadable history keeps current flow but cannot establish a shower, trend or forecast', async (t) => {
-  const { path } = loggerFixture(t, { rows: [{ time: familyTime, draw: 2 }] })
+  const { path } = loggerFixture(t, { rows: [{ time: familyTime, draw: 2, charge: 22 }] })
   const transport = transportFor({ dbPath: path })
   // Simulate storage disappearing after the latest snapshot was read.
   const state = podState({

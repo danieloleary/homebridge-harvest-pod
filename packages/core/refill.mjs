@@ -51,7 +51,7 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   const hasPumpReading = fresh && observation.HeatPump.running !== null
   const charging = hasPumpReading ? tankCharging(observation) : null
   const result = {
-    availability: 'unavailable', charge_percent: percent, soc_gal: gallons, charging,
+    availability: 'unavailable', charge_percent: percent ?? tank?.percent ?? null, soc_gal: gallons, charging,
     gallons_to_full: null, minutes_to_full: null, charge_gal_per_hour: null, charging_episodes: 0,
     assumed_rate_plan: 'PG&E EV2-A', cheap_window_open: window.open,
     cheap_window_starts_at: new Date(window.start).toISOString(),
@@ -66,7 +66,7 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   }
   // Treat the last two percentage points as full to avoid promising a
   // precise finish time for a tiny gap, even with no charging history.
-  if (percent >= 98) {
+  if (percent >= 98 && tank.capacityEquivalentGallons > 0 && gallons !== null) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
       sentence: `I'm already comfortably full at ${Math.round(percent)} percent. I've got nothing to refill.` }
   }

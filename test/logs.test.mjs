@@ -16,7 +16,7 @@ test('structured startup, denied read, poll, drift, stale and recovery logs excl
   let clock = fixtureTime
   const { host, pod } = await fake(t, { now: () => clock })
   const privateBody = randomBytes(22).toString('hex')
-  const dependencies = { onEvent: platform.logEvent }
+  const dependencies = { onEvent: platform.logEvent, now: () => clock }
   const failed = podState(transportFor({ host }, {
     ...dependencies, request: async () => new Response(privateBody, { status: 403 }),
   }), { ...dependencies, now: () => clock })

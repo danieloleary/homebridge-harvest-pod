@@ -86,8 +86,8 @@
     else if (status === 'fresh' && (!connected || age > staleAfter)) status = 'stale'
     const fresh = status === 'fresh'
     const measured = fresh || status === 'stale'
-    const percent = measured && Number.isFinite(reading?.percent)
-      ? Math.max(0, Math.min(100, reading.percent)) : null
+    const percent = measured && Number.isFinite(reading?.percent) && reading.percent >= 0 && reading.percent <= 100
+      ? Math.round(reading.percent) : null
     const source = { 'logger-db': 'Logger', native: 'Native Pod' }[reading?.source] ?? ''
     const badge = !connected ? (status === 'dead' ? 'Offline · expired' : status === 'stale' ? 'Offline · stale' : 'Offline · unavailable')
       : { fresh: 'Fresh', stale: 'Stale', dead: 'Expired', unavailable: 'Unavailable' }[status]
@@ -97,7 +97,7 @@
     byId('instruments').dataset.status = status
     byId('instruments').dataset.charging = String(fresh && reading.charging === true)
     text('temperatures', measured
-      ? `Tank ${temperature(reading.tankF)} · Hot water ${temperature(reading.mixedF)}`
+      ? `Tank${reading.tankPoint === 'top' ? ' top' : ''} ${temperature(reading.tankF)} · Hot water ${temperature(reading.mixedF)}`
       : 'Temperatures unavailable')
     text('percent', value(percent))
     text('gallons', measured && Number.isFinite(reading.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
@@ -118,6 +118,7 @@
       : status === 'dead' ? 'My last reading has expired.'
       : status === 'stale' ? 'My last reading is stale. I need a fresh one for estimates.'
       : status === 'unavailable' ? 'I can’t see the tank right now.'
+      : reading.chargeNotice ? reading.chargeNotice
       : percent === null ? 'I don’t have a charge reading.' : '')
     text('observed', age === null ? 'Observation time unavailable'
       : 'Observed ' + new Date(reading.observedAt).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC'))

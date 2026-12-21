@@ -25,7 +25,7 @@ test('synthetic SOC sweep across Harv, Siri, MCP and glance keeps the reserve in
   for (let i = 0; i <= 500; i++) edges.push(i + 0.125)
   for (const input of edges) {
     for (const sample of [native(input), logger(input)]) {
-      const limit = sample.source === 'native' ? 437.92 : 2000
+      const limit = 437.92
       const valid = Number.isFinite(input) && input >= 0 && input <= limit
       const gallons = valid ? input : null
       const percent = valid ? Math.min(100, Math.round(100 * input / 218.96)) : null

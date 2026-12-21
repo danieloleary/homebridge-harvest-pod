@@ -160,10 +160,19 @@ timestamp. Both are 110 °F equivalent gallons. The
 With disagreement both equivalent gallons and percent are withheld, and
 independent measurements remain eligible. The logger's percentage is a
 display value and may use a different capacity than the plugin's assumption.
-An empty tank reads 0%. At or above nominal capacity the gauge reads 100%.
-Between those endpoints, the plugin
-bounds a reported percentage to 0–100 or rounds the calculated percentage
-if no percentage was supplied. A percentage alone never supplies gallons.
+An empty tank reads 0%. Invalid percentages are discarded and flagged.
+When a valid logger percentage disagrees with the default capacity, the
+logger wins for display and refill waits for reliable capacity. Otherwise
+the gauge rounds the ratio of equivalent gallons to nominal capacity.
+Above nominal capacity the gauge reads 100% with a notice. Valid excess
+gallons still count toward the budget. Percent alone never supplies gallons.
+
+**Candidate labeled layouts.** Synthetic fixtures use a `sensors` map keyed
+by channel with an explicit role label and Fahrenheit unit. A unique tank
+top is the headline. A top below 110 °F calls a near-full reading (98% or
+more) into question. Hold the budget until they agree. This is a review
+rule, not a physical model. No installed label format has been verified.
+The following channel numbers describe the legacy layout only.
 
 Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and mixed
 water (`T10`) measure different plumbing points, where temperatures can

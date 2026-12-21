@@ -12,9 +12,10 @@ unless Dan has separately authorized a specific private canary.
 1. Compare the last two authorized receipts. Record plugin and firmware
    versions, transport, whether source time advanced, missing fields,
    changed units, and whether fresh reads recovered. Keep the receipts private.
-2. Check `system_health`. Native compares consecutive usable profile versions
-   in memory and logs an `api_drift` warning on change. A restart loses that
-   comparison. `firmwareKnown: false` means outside the reference list,
+2. Check `system_health`. Native logs one `api_drift` warning when a fresh
+   observation first differs from the confirmed version. Two matching
+   readings with advancing source times confirm a change or recovery.
+   A missing profile breaks the streak. A restart clears the baseline. `firmwareKnown: false` means outside the reference list,
    and null means unknown. A logger without profile data cannot establish
    a firmware change. Neither a familiar version nor a successful poll
    proves that the measurements are compatible.

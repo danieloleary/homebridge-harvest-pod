@@ -1,3 +1,4 @@
+import { decodeProbes } from './probes.mjs'
 import { spokenTemperature, quantity } from './speech.mjs'
 
 export const FRESHNESS_MS = 15 * 60_000
@@ -14,7 +15,6 @@ const ageList = new Intl.ListFormat('en-US')
 // rounding or replacing a missing sample with zero.
 const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max ? value : null
 const waterTemperature = (value) => inRange(value, -40, 250)
-const clampPercent = value => Math.max(0, Math.min(100, value))
 const volume = (value) => inRange(value, 0, 2_000)
 const power = (value) => inRange(value, 0, 30_000)
 export const flowRate = (value) => inRange(value, 0, 64)
@@ -45,6 +45,44 @@ export function firmwareVersion(value) {
   return typeof value === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value) ? value : null
 }
 
+// Compare only quantities with a shared reference. A supply pipe or mixed
+// outlet can cool at rest and cannot contradict the energy in the tank.
+function storedHeat(source, fields) {
+  const capacity = volume(fields.capacity)
+  const reported = inRange(fields.charge, 0, 100)
+  const raw = volume(fields.gallons)
+  const oversized = raw > 2 * (capacity > 0 ? capacity : LOGGER_CAPACITY)
+  // The two-capacity check is a plausibility guard. A larger logger layout
+  // needs corroboration before we spend a large, otherwise isolated value.
+  const corroborated = source === 'logger-db' && fields.tankGallonsAgreement === 'agree'
+  const rejected = fields.rejected || (fields.gallons != null && raw === null) || (oversized && !corroborated)
+  const above = capacity > 0 && raw > capacity
+  const ratio = capacity > 0 && raw !== null ? above ? 100 : 100 * raw / capacity : null
+  const conflict = reported !== null && ratio !== null && (Number.isInteger(reported)
+    ? Math.round(ratio) !== reported : Math.abs(reported - ratio) > 1e-9)
+  // The default is only a hypothesis. A rounded logger percentage carries
+  // no extra precision. Zero gallons implies zero under every positive size.
+  const useReport = raw !== 0 && (conflict || ratio === null)
+  const exact = useReport && Number.isInteger(reported) ? null : useReport ? reported : ratio
+  const charge = exact ?? reported
+  const coldTop = fields.tankPoint === 'top' && Number.isFinite(fields.tankTemp) &&
+    fields.tankTemp < 110 && (charge >= 98 || fields.temperatureDisagreement)
+  const issue = rejected ? 'rejected' : coldTop ? 'temperature_disagreement'
+    : fields.tankGallonsAgreement === 'disagree' ? 'gallon_disagreement'
+    : conflict ? 'capacity_disagreement' : fields.charge != null && reported === null ? 'invalid_percent'
+    : above ? 'above_nominal' : null
+  const hold = rejected || coldTop
+  const disputedSize = conflict || (reported !== null && raw === null)
+  return {
+    ...(issue && { chargeIssue: issue }),
+    percent: hold || charge === null ? null : Math.round(charge),
+    exactPercent: hold ? null : exact,
+    equivalentGallons: hold ? null : raw,
+    capacityEquivalentGallons: disputedSize ? null : capacity,
+    capacitySource: !disputedSize && capacity > 0 ? fields.capacitySource : null,
+  }
+}
+
 // Both transports meet here. Without a source clock the whole sample is
 // unusable. A missing measurement only removes its own evidence, since
 // turning an unknown rate into zero would falsely report an idle system.
@@ -54,15 +92,7 @@ export function normalizeObservation(source, fields) {
   }
   const call = typeof fields.call === 'string' ? fields.call.trim().toLowerCase() : ''
   const validCall = /^(?:off|fan|(?:heat|cool)(?: stage [1-9]\d*)?)$/.test(call)
-  const gallons = volume(fields.gallons)
-  const capacity = volume(fields.capacity)
-  // Only the gauge saturates. Keep all valid SOC for the reserve budget.
-  const exactPercent = capacity > 0 && gallons !== null ? clampPercent(100 * gallons / capacity) : null
-  // Below full, the logger may know a more specific capacity than our default.
-  const reported = Number.isFinite(fields.charge) ? clampPercent(fields.charge) : null
-  // Every positive capacity gives zero charge for an empty tank.
-  const displayPercent = exactPercent === 0 || exactPercent === 100
-    ? exactPercent : reported ?? (exactPercent === null ? null : Math.round(exactPercent))
+  const battery = storedHeat(source, fields)
   const draw = flowRate(fields.draw)
   const watts = power(fields.watts)
   const circulation = flowRate(fields.circulation)
@@ -71,14 +101,9 @@ export function normalizeObservation(source, fields) {
     source,
     time: fields.time,
     observedAt: new Date(fields.time).toISOString(),
-    ThermalBattery: {
-      percent: displayPercent,
-      exactPercent,
-      equivalentGallons: gallons,
-      capacityEquivalentGallons: capacity,
-      capacitySource: capacity > 0 ? fields.capacitySource : null,
-    },
+    ThermalBattery: battery,
     reserveEquivalentGallons: volume(fields.reserve),
+    ...(fields.tankPoint && { tankPoint: fields.tankPoint }),
     TankTemp: { fahrenheit: waterTemperature(fields.tankTemp) },
     HotWaterTemp: { fahrenheit: waterTemperature(fields.hotWaterTemp) },
     WaterFlow: { gallonsPerMinute: draw, active: draw === null ? null : draw > 0 },
@@ -91,11 +116,25 @@ export function normalizeObservation(source, fields) {
     airHandlerVA: power(fields.airHandler),
     coolingVA: power(fields.cooling),
     firmware: firmwareVersion(fields.firmware),
-    tankGallonsAgreement: fields.tankGallonsAgreement ?? (gallons === null ? 'missing' : 'single'),
+    tankGallonsAgreement: fields.tankGallonsAgreement ?? (battery.equivalentGallons === null ? 'missing' : 'single'),
   }
 }
 
-export function mapNative(data, properties, firmware) {
+// One decoder per source. Losing a previously known layout, size or
+// reserve must not silently switch a retry to a less restrictive default.
+export function nativeDecoder() {
+  const prior = {}
+  return (data, properties, firmware) => {
+    const sample = mapNative(data, properties, firmware, prior)
+    if (firmware) prior.unknown = !KNOWN_FIRMWARE.includes(firmware)
+    prior.capacity ||= sample.ThermalBattery.capacityEquivalentGallons > 0
+    prior.reserve ||= sample.reserveEquivalentGallons !== null
+    prior.labeled ||= data.sensors !== undefined || data.snapshot.sensors !== undefined || properties?.sensors !== undefined
+    return sample
+  }
+}
+
+export function mapNative(data, properties, firmware, prior = {}) {
   const raw = data?.snapshot
   if (!raw || !Object.hasOwn(raw, 'TS')) {
     throw new PodError('api_drift', 'Installer data is missing data.snapshot.TS.')
@@ -112,19 +151,15 @@ export function mapNative(data, properties, firmware) {
     ? DEFAULT_SOC_MULTIPLIER : inRange(configuredMultiplier, 0, 10)
   const capacity = primary !== null && secondary !== null && multiplier !== null
     ? volume((primary + secondary) * multiplier) : null
-  const reportedGallons = volume(raw.SOC)
-  // Valid charge may exceed nominal capacity. Discard reported gallons above
-  // twice the configured capacity.
-  const gallons = capacity > 0 && reportedGallons > 2 * capacity ? null : reportedGallons
-  const t1 = waterTemperature(raw.T1)
-  const t2 = waterTemperature(raw.T2)
-  const t3 = waterTemperature(raw.T3)
-  // These probes measure different plumbing points. There is no model of tank
-  // stratification or thermal recovery lag, and no probe substitutes for T10.
-  // When T10 is unavailable, cap the mixing estimate at 125 °F and at the
-  // tank temperature. This fallback is only for flow math. Temperature
-  // reporting and safety comparisons require a valid T10 reading.
-  const mixed = waterTemperature(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
+  const unknown = firmware ? !KNOWN_FIRMWARE.includes(firmware) : prior.unknown
+  const layouts = [data.sensors, raw.sensors, properties?.sensors].filter(value => value !== undefined)
+  if (!layouts.length && (prior.labeled || unknown)) layouts.push(null)
+  const probes = decodeProbes(raw, ...layouts)
+  const { supply: t1, inlet: t2, returning: t3 } = probes
+  // Only mixing math may use the legacy 125 °F estimate. Temperature
+  // reporting and safety comparisons always need a measured mixed probe.
+  const estimatedMixed = !probes.tankPoint && t1 !== null ? Math.min(t1, 125) : null
+  const mixed = probes.hotWaterTemp ?? estimatedMixed
   const draw = flowRate(raw.DF1)
   const hydronic = flowRate(raw.DF2)
   // DF2 counts 64 pulses per gallon. Convert pulses per second to gpm for
@@ -133,22 +168,26 @@ export function mapNative(data, properties, firmware) {
   // Mixing conserves heat. Each gallon from T1 carries (T1 − T2) degrees
   // of rise above the inlet, so it supplies that rise divided by the rise
   // at the tap. Fall back to DF1 when the correction cannot be made.
-  const measuredDraw = draw !== null && draw > 0 && t1 !== null && t2 !== null && mixed > t2 && mixed <= t1
+  const measuredDraw = draw !== null && draw > 0 && t1 !== null && t2 !== null && mixed !== null && mixed > t2 && mixed <= t1
     ? draw * (t1 - t2) / (mixed - t2) : draw
-  let call = raw.DS === 0 ? null : data.thermostat_call_mapping?.[String(raw.CALL)]
+  let call = raw.DS === 0 || !Number.isSafeInteger(raw.CALL) ? null : data.thermostat_call_mapping?.[String(raw.CALL)]
   if (call === 'HEAT' && typeof raw.HEATER_BOOST !== 'undefined') {
-    call = raw.HEATER_BOOST ? 'HEAT STAGE 2' : 'HEAT STAGE 1'
+    call = [true, 1].includes(raw.HEATER_BOOST) ? 'HEAT STAGE 2'
+      : [false, 0].includes(raw.HEATER_BOOST) ? 'HEAT STAGE 1' : null
   }
   // Water weighs about 8.34 lb/gal and releases about 1 BTU per lb per °F.
   // The supply-to-return drop turns loop gpm into BTU/h after scaling by 60.
   const heat = circulation !== null && t1 !== null && t3 !== null
     ? circulation * (t1 - t3) * 8.34 * 60 : null
 
+  const reserve = volume(tank?.hot_water_reserve_gal) ?? volume(properties?.hot_water_reserve_gal)
+  const lostMetadata = (prior.capacity && !(capacity > 0)) || (prior.reserve && reserve === null)
   return normalizeObservation('native', {
+    rejected: lostMetadata && volume(raw.SOC) > 0,
     time: raw.TS,
-    gallons, capacity, capacitySource: 'pod_properties',
-    reserve: volume(tank?.hot_water_reserve_gal) ?? volume(properties?.hot_water_reserve_gal),
-    tankTemp: t1, hotWaterTemp: raw.T10, draw: measuredDraw, call,
+    gallons: raw.SOC, capacity, capacitySource: 'pod_properties',
+    reserve,
+    tankTemp: probes.tankTemp, tankPoint: probes.tankPoint, hotWaterTemp: probes.hotWaterTemp, draw: measuredDraw, call,
     watts: raw.P1, circulation, outdoor: raw.OUTDOOR_TEMP,
     heatOutput: heat <= 50_000 ? heat : null,
     airHandler: properties?.system_type === 'OPEN' ? raw.P2 : null,
@@ -185,14 +224,16 @@ export function mapLogger(row) {
   const agreement = logged === null && protocol === null ? 'missing'
     : logged === null || protocol === null ? 'single'
     : Math.abs(logged - protocol) <= 0.1 + 1e-12 ? 'agree' : 'disagree'
+  const probes = row.probe_json ? JSON.parse(row.probe_json) : null
   return normalizeObservation('logger-db', {
     time: loggerTime(row.timestamp),
     charge: agreement === 'disagree' ? null : row.tank_charge_pct,
     gallons: agreement === 'disagree' ? null : logged ?? protocol,
+    rejected: (row.tank_gal != null && logged === null) || (row.protocol_soc_gal != null && protocol === null),
     tankGallonsAgreement: agreement,
     capacity: LOGGER_CAPACITY, capacitySource: 'default',
-    tankTemp: row.tank_temp_f,
-    hotWaterTemp: row.dhw_temp_f,
+    ...(probes ? decodeProbes(probes, probes.sensors)
+      : { tankTemp: row.tank_temp_f, hotWaterTemp: row.dhw_temp_f }),
     draw: row.hot_water_gpm,
     call: row.thermostat_call,
     watts: row.sanco2_w,
@@ -307,7 +348,7 @@ export function describeTank(observation, meta, plan, unit) {
   const tankTemp = observation?.TankTemp?.fahrenheit
   const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
   const temperatures = [
-    Number.isFinite(tankTemp) ? `tank ${verb} ${spokenTemperature(tankTemp, unit)}` : null,
+    Number.isFinite(tankTemp) ? `tank${observation.tankPoint === 'top' ? ' top' : ''} ${verb} ${spokenTemperature(tankTemp, unit)}` : null,
     Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${spokenTemperature(hotWaterTemp, unit)}` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
@@ -329,7 +370,7 @@ export function describeTank(observation, meta, plan, unit) {
   } else {
     judgment += reserve === null ? " I need a valid reserve to estimate how much I can use." : " I need a gallon reading to estimate what's left above reserve."
   }
-  const opening = observation.ThermalBattery.exactPercent >= 98 && usable > 0
+  const opening = observation.ThermalBattery.capacityEquivalentGallons > 0 && observation.ThermalBattery.exactPercent >= 98 && usable > 0
     ? "I'm comfortably full at" : 'My Thermal Battery is at'
   return { trend, sentence: `${opening} ${measures}.${temperatureSentence}${judgment}` }
 }

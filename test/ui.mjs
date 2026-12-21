@@ -355,7 +355,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
   const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })
   for (let i = 0; i < 5; i++) {
     clock += 300000
-    logger.write({ time: clock, gallons: 136 + i * 5, charge: 62 + i * 2.25, power: 840 })
+    logger.write({ time: clock, gallons: 136 + i * 5, charge: Math.round((136 + i * 5) / 2.1896), power: 840 })
     await state.refresh()
   }
   const key = randomBytes(24).toString('hex')
@@ -564,7 +564,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
   }
 })
 
-test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all gallons', async t => {
+test('REST respects logger charge and dashboard rejects malformed legacy percent', async t => {
   const { path } = loggerFixture(t, { rows: [{ gallons: 260, charge: 99 }] })
   const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
   await state.refresh()
@@ -574,7 +574,7 @@ test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all 
   t.after(() => closeServer(app))
   const base = `http://127.0.0.1:${app.address().port}`
   const response = await fetch(base + '/tank.json', { headers: { Authorization: `Bearer ${key}` } })
-  assert.partialDeepStrictEqual(await response.json(), { tank_charge_pct: 100, tank_gal: 260 })
+  assert.partialDeepStrictEqual(await response.json(), { tank_charge_pct: 99, tank_gal: 260 })
 
   const browser = await launchBrowser(t)
   const { page } = await localPage(t, browser, { width: 1024, height: 900 })
@@ -586,8 +586,9 @@ test('synthetic overfill keeps REST, dashboard text and vessel at 100% with all 
   })
   await page.goto(base)
   await connectCompanion(page, key)
-  await page.getByText('100%', { exact: true }).waitFor()
-  assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '100%')
+  await page.getByText(/260 gal left/).first().waitFor()
+  assert.equal(await page.locator('#charge').textContent(), '—')
+  assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '0%')
   assert.match(await page.locator('#gallons').textContent(), /^260 gal left/)
 })
 
@@ -671,4 +672,35 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   await page.getByText('Unavailable', { exact: true }).waitFor()
   assert.equal(await page.locator('#percent').textContent(), '—')
   assert.match(await page.locator('#age').textContent(), /age unavailable/)
+})
+
+test('tank top and disputed heat stay visible at phone and desktop widths', async t => {
+  const { mapNative } = await import('../packages/core/model.mjs')
+  const key = randomBytes(24).toString('hex')
+  const browser = await launchBrowser(t)
+  for (const [name, top, width, height] of [['phone', 151, 390, 844], ['desktop', 89, 1280, 960]]) {
+    const item = mapNative({
+      snapshot: { TS: fixtureTime, T1: 130, T8: top, T9: 114, SOC: top === 89 ? 216 : 156, P1: 0, DF1: 0, DF2: 0, CALL: 0 },
+      thermostat_call_mapping: { 0: 'OFF' },
+      sensors: { T8: { label: 'Tank top', unit: 'F' }, T9: { label: 'Mixed hot water', unit: 'F' } },
+    }, { tank: { primary: { volume: 119 }, hot_water_reserve_gal: 60 } })
+    const state = podState({ source: 'native', latest: async () => item }, { now: () => fixtureTime })
+    await state.refresh()
+    const app = localHttpServer(state, { listenerPort: 0, agentToken: key }, undefined, { storagePath: scratch(t) })
+    await once(app, 'listening')
+    t.after(() => closeServer(app))
+    const { page } = await localPage(t, browser, { width, height }, { reducedMotion: 'reduce' })
+    await page.goto(`http://127.0.0.1:${app.address().port}`)
+    await connectCompanion(page, key)
+    await page.getByText(`Top · ${top} °F`).waitFor()
+    assert.equal(await page.locator('#charge').textContent(), top === 89 ? '—' : '71%')
+    if (top === 89) assert.match(await page.locator('#sentence').textContent(), /too cool/)
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    if (process.env.ROOTBUILD_SCREENSHOTS) {
+      await page.evaluate(() => window.scrollTo(0, 0))
+      const bottom = await page.locator('#comfort').evaluate(el => el.getBoundingClientRect().top)
+      await page.screenshot({ path: join(process.env.ROOTBUILD_SCREENSHOTS, name + '.png'),
+        clip: { x: 0, y: 0, width, height: Math.ceil(bottom) }, animations: 'disabled' })
+    }
+  }
 })

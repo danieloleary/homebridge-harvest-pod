@@ -94,8 +94,11 @@ The Ask section also includes five tools for the owner's hot water questions.
 - **time_to_full** treats an unrounded charge of at least 98 percent as full.
   Otherwise it subtracts current equivalent gallons from capacity and divides
   the deficit by the measured refill rate. In **tank_state**, `exactPercent`
-  uses that same capacity. Both the unrounded ratio in percent and the
-  displayed `percent` stay within 0–100. Valid `equivalentGallons` can exceed
+  uses that same capacity when available. A conflicting logger report
+  replaces the assumed gauge and suspends refill. A whole-number report
+  alone leaves `exactPercent` unknown. `chargeSource`, `chargeNotice` and
+  `tankPoint` explain the source, warnings and probe position. Both
+  `exactPercent` and displayed `percent` stay within 0–100. Valid `equivalentGallons` can exceed
   capacity. Bath and shower estimates use all gallons above reserve. `capacitySource` identifies Pod properties
   (`pod_properties`) or the logger-db assumption of 218.96 equivalent gallons
   (`default`).

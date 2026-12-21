@@ -103,15 +103,19 @@ for (const source of ['native', 'logger-db']) {
       const { gallons, percent, above, showers, baths, afterBath, reported } = scenario
       observe(sample(time, gallons, reported === undefined ? {} : { charge: reported }))
       await state.refresh()
-      const answers = await check({ percent, gallons })
+      const disputed = source === 'logger-db' && reported === 97
+      const answers = await check({ percent: disputed ? reported : percent, gallons })
       assert.partialDeepStrictEqual(answers.showers_available, {
         soc_gal: gallons, reserve_gal: 60, gallons_above_reserve: above,
         showers_available: showers, baths_available: baths, showers_after_one_bath: afterBath,
         gal_per_shower: 10, gal_per_shared_bath: 30,
       }, scenario.name)
-      assert.equal(answers.tank_state.exactPercent, Math.min(100, 100 * gallons / capacity))
+      if (disputed) {
+        assert.equal(answers.tank_state.exactPercent, null)
+        assert.equal(answers.time_to_full.reason, 'capacity_unavailable')
+      } else assert.equal(answers.tank_state.exactPercent, Math.min(100, 100 * gallons / capacity))
       assert.ok(answers.tank_state.exactPercent >= 0 && answers.tank_state.exactPercent <= 100)
-      if (percent === 100) assert.partialDeepStrictEqual(answers.time_to_full, {
+      if (!disputed && percent === 100) assert.partialDeepStrictEqual(answers.time_to_full, {
         charge_percent: 100, soc_gal: gallons, gallons_to_full: 0, minutes_to_full: 0, reason: 'already_full',
       })
       const plan = await askTools(state, { now })('guests_tonight', { showers: 2, baths: 1 })
@@ -121,12 +125,12 @@ for (const source of ['native', 'logger-db']) {
     }
     // Fresh at the exact 15-minute limit, stale one millisecond later.
     time += 15 * 60_000
-    const lastFresh = await check({ percent: 100, gallons: 249.2 })
+    const lastFresh = await check({ percent: source === 'logger-db' ? 97 : 100, gallons: 249.2 })
     assert.equal(lastFresh.showers_available.confidence, 'low')
     // Successful duplicate polls cannot refresh source age. Queries never poll.
     time++
     await state.refresh()
-    const stale = await check({ percent: 100, gallons: 249.2, status: 'stale', sentence: /stale/ })
+    const stale = await check({ percent: source === 'logger-db' ? 97 : 100, gallons: 249.2, status: 'stale', sentence: /stale/ })
     assert.equal(stale.showers_available.showers_available, null)
     assert.equal(stale.time_to_full.minutes_to_full, null)
     assert.equal(stale.heat_pump_state.pump_status, 'stale')
@@ -346,7 +350,7 @@ test('synthetic native draw math and bad measurements preserve probe independenc
 
 
 test('synthetic logger-only display bounds do not create a gallon budget', async t => {
-  for (const [charge, percent] of [[113, 100], [-1, 0], [null, null]]) {
+  for (const [charge, percent] of [[113, null], [-1, null], [null, null]]) {
     const { ask } = await replay(t, [sample(morning, null, { charge })])
     const tank = await ask('tank_state')
     assert.equal(tank.percent, percent)
