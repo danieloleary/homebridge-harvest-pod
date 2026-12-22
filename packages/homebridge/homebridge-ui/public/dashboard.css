@@ -31,7 +31,7 @@
 .harvest *, .harvest *::before, .harvest *::after { box-sizing: inherit; }
 .harvest [hidden] { display: none !important; }
 .harvest p, .harvest h1, .harvest h2 { margin: 0; }
-.harvest h2 { margin-bottom: 12px; font-size: 1.15rem; font-weight: 650; }
+.harvest h2 { margin-bottom: 8px; font-size: 1.15rem; font-weight: 650; }
 .harvest .material p + p { margin-top: var(--grid); }
 
 .harvest .masthead, .harvest .brand {
@@ -41,7 +41,7 @@
 }
 .harvest .masthead {
   justify-content: space-between;
-  margin-bottom: calc(var(--grid) * 2);
+  margin-bottom: calc(var(--grid) * 1.25);
 }
 .harvest .brand { font-weight: 675; }
 .harvest .brand img { display: block; border-radius: 9px; }
@@ -66,9 +66,9 @@
   display: grid;
   grid-template-columns: minmax(96px, 0.85fr) minmax(0, 1.3fr);
   align-items: center;
-  gap: calc(var(--grid) * 2) calc(var(--grid) * 3);
-  padding: calc(var(--grid) * 3);
-  margin: 0 0 calc(var(--grid) * 2);
+  gap: calc(var(--grid) * 1.5) calc(var(--grid) * 3);
+  padding: calc(var(--grid) * 2);
+  margin: 0 0 calc(var(--grid) * 1.5);
   border: 1px solid var(--divider);
   border-radius: var(--card-radius);
   background: radial-gradient(ellipse at 22% 110%, var(--water-tint), transparent 68%), var(--surface);
@@ -256,7 +256,7 @@
 
 .harvest .material {
   margin: 0 0 calc(var(--grid) * 2);
-  padding: clamp(14px, 4cqw, 22px);
+  padding: clamp(12px, 3.5cqw, 18px);
   border: 1px solid var(--divider);
   border-radius: var(--card-radius);
   background: var(--surface);
@@ -392,6 +392,13 @@
   padding-block: calc(var(--grid) * 1.5);
 }
 .harvest.settings-mode .outlook { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid); }
+.harvest.settings-mode .vessel { height: clamp(84px, 22cqw, 118px); }
+.harvest.settings-mode .sentence { line-height: 1.4; padding-top: 8px; }
+.harvest.settings-mode form, .harvest.settings-mode .fields { gap: calc(var(--grid) * 0.75); }
+.harvest.settings-mode input, .harvest.settings-mode select { padding-block: 6px; }
+.harvest.settings-mode .charge { font-size: clamp(1.9rem, 10cqw, 3rem); }
+.harvest.settings-mode .reading-meta { margin-top: 6px; }
+.harvest.settings-mode .app-card { padding-block: calc(var(--grid) * 1.25); }
 .harvest.settings-mode .outlook dd { font-size: 1rem; }
 .harvest .app-card { display: flex; align-items: center; flex-wrap: wrap; gap: var(--grid); }
 .harvest .app-card > div { flex: 1 1 10rem; }
