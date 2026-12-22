@@ -1,0 +1,68 @@
+name: Verify Harvest Pod on a Node runtime
+description: Run the coverage, pack, and privacy checks on one locked Node version.
+inputs:
+  node-version:
+    description: Exact supported Node.js version
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      with:
+        node-version: ${{ inputs.node-version }}
+        package-manager-cache: false
+    - name: Start with fresh generated fixtures and package outputs
+      shell: bash
+      run: rm -rf "$GITHUB_WORKSPACE/.local-build"
+    - name: Install locked dependencies
+      shell: bash
+      run: npm ci --ignore-scripts
+    - name: Check release facts and MCP catalog
+      shell: bash
+      run: npm run check:consistency
+    - name: Check documentation links and anchors
+      shell: bash
+      run: npm run check:docs
+    - name: Run the fixture suite and enforce coverage
+      shell: bash
+      run: |
+        mkdir -p .local-build
+        HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log" npm run test:coverage
+    - name: Pack and install in a disposable prefix
+      shell: bash
+      run: |
+        npm run pack:local
+        npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
+        node test/packed-install.mjs .local-build/consumer
+    - name: Scan history, sample logs, and the package
+      shell: bash
+      run: |
+        root=$PWD
+        mkdir -p .local-build/secret-scan/archive
+        cp .local-build/homebridge-harvest-pod-*.tgz .local-build/secret-scan/archive/plugin.tar.gz
+        cd .local-build/secret-scan
+        release=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1
+        case "$(uname -s)-$(uname -m)" in
+          Darwin-arm64)
+            platform=darwin_arm64
+            digest=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
+            ;;
+          Darwin-x86_64)
+            platform=darwin_x64
+            digest=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
+            ;;
+          Linux-x86_64)
+            platform=linux_x64
+            digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+            ;;
+          *) echo "Unsupported scanner platform"; exit 1 ;;
+        esac
+        asset="gitleaks_8.30.1_${platform}.tar.gz"
+        curl -fsSL "$release/$asset" -o "$asset"
+        # Review this digest alongside the release when upgrading the scanner.
+        echo "$digest  $asset" > tool.sha256
+        shasum -a 256 -c tool.sha256
+        tar -xzf "$asset" gitleaks
+        ./gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts=--all "$root"
+        ./gitleaks dir --redact=100 --ignore-gitleaks-allow "$root/.local-build/fixture.log"
+        ./gitleaks dir --redact=100 --ignore-gitleaks-allow --max-archive-depth 2 archive
