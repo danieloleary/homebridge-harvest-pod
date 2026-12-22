@@ -29,6 +29,7 @@ def read_cache(path):
             or meta["status"] != "fresh"
             or meta["source"] != "native"
             or obs["source"] != meta["source"]
+            or not isinstance(obs.get("thermalEvidence"), dict)
             or type(obs["time"]) is not int
             or not -15000 <= time() * 1000 - obs["time"] <= 900000
         ):

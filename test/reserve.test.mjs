@@ -37,12 +37,12 @@ test('planned demand and complete uses share one budget at every source age', as
   }
   age = 0
   for (const gallons of [null, 0, 60]) {
-    write({ time: familyTime, gallons, charge: 30 })
+    write({ time: familyTime, gallons })
     await state.refresh()
     const tank = await ask('tank_state')
     assert.equal(tank.enough_for_plan, gallons === null ? null : false)
     assert.equal((await ask('showers_available')).showers_available, gallons === null ? null : 0)
-    if (gallons === null) assert.match(tank.sentence, /need a gallon reading/)
+    if (gallons === null) assert.match(tank.sentence, /can.t see a Thermal Battery reading/)
     else assert.match((await ask('showers_available')).sentence, /don't have enough above the reserve/)
   }
 })

@@ -19,17 +19,17 @@
       <text x="120" y="184" font-size="21">Thermal</text>
       <text x="120" y="210" font-size="21">Battery</text>
       <text x="120" y="276" font-size="56" font-weight="600">25%</text>
-      <text x="120" y="316" font-size="16">54.5 eq. gal</text>
+      <text x="120" y="316" font-size="16">54.7 eq. gal</text>
     </g>
     <g transform="translate(288 112)" font-size="19">
       <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
       <text x="20" y="31">Tank Temp</text>
-      <text x="300" y="31" text-anchor="end" font-weight="600">59 °C</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">140 °F</text>
     </g>
     <g transform="translate(288 166)" font-size="19">
       <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>
       <text x="20" y="31">Hot Water Temp</text>
-      <text x="300" y="31" text-anchor="end" font-weight="600">48.9 °C</text>
+      <text x="300" y="31" text-anchor="end" font-weight="600">Fault</text>
     </g>
     <g transform="translate(288 220)" font-size="19">
       <rect width="320" height="48" rx="24" fill="#F7F4EF" opacity=".1"/>

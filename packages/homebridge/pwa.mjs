@@ -40,7 +40,10 @@ export function glance({ meta, answers }) {
   return {
     source: meta.source, status: meta.status, observedAt: meta.observedAt, ageSeconds: meta.ageSeconds,
     tankF: tank.tank_temp_f, mixedF: tank.hot_water_temp_f,
+    t1F: tank.t1_probe_f, t10F: tank.t10_probe_f,
+    notice: meta.thermalNotice ?? null,
     percent: tank.percent ?? null, gallons: tank.equivalentGallons ?? null,
+    capacityGallons: tank.capacityEquivalentGallons ?? null,
     showers: capacity.showers_available, baths: capacity.baths_available,
     reserveSource: capacity.reserve_source, confidence: capacity.confidence,
     refillMinutes: refill.minutes_to_full, charging: refill.charging,

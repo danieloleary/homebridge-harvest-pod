@@ -6,6 +6,7 @@ import { forecastAnswer } from './forecast.mjs'
 import { agedReading, budgetValue, describeTank, readiness } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
   MINUTE_MS, sampleDraw } from './flow.mjs'
+import { fullUses } from '../../docs/assets/thermal.mjs'
 
 const DEFAULT_GALLONS_PER_SHOWER = 10
 
@@ -46,11 +47,6 @@ function drawSize(value, fallback) {
   return Number.isFinite(value) && value >= 1 && value <= 2000 ? value : null
 }
 
-function fullUses(gallons, perUse) {
-  const count = gallons === null || perUse === null ? null : Math.floor(budgetValue(gallons / perUse))
-  return Number.isSafeInteger(count) ? count : null
-}
-
 const uses = (count, unit) => count === 1 ? unit : unit + 's'
 
 // The reserve is a read-only estimate of volume available for household use.
@@ -67,6 +63,8 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
   const age = agedReading(meta, 'tank reading')
   if (age) {
     sentence = age + ' I need a fresh reading to count showers and baths.'
+  } else if (meta.estimatesPaused) {
+    sentence = meta.thermalNotice
   } else if (reserve === null) {
     sentence = "I need a valid reserve to count showers and baths."
   } else if (baths !== null || showers !== null) {
@@ -83,7 +81,7 @@ function hotWaterCapacity(meta, plan, { galPerShower, galPerBath }) {
       perShower === null ? null : `${quantity(perShower, 'gallon')} per shower`,
       perBath === null ? null : `${quantity(perBath, 'gallon')} per shared bath`,
     ].filter(Boolean)
-    sentence = `${capacity}${together} I've got ${quantity(aboveReserve, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}. I use estimates of ${sizes.join(' and ')}.${plan.caution}`
+    sentence = `${capacity}${together} I've got ${quantity(aboveReserve, 'gallon', 1)} above the ${plan.label} reserve of ${quantity(reserve, 'gallon', 1)}. I use estimates of ${sizes.join(' and ')}.${plan.caution}`
   } else if (aboveReserve !== null) {
     sentence = "I need valid gallon estimates per shower and shared bath."
   }
@@ -180,7 +178,7 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
     heat_pump_state: pump,
     tank_state: {
       ...plan.budget, planned_gal: plan.planned_gal, enough_for_plan: plan.enough_for_plan,
-      ...tank, trend: meta.status === 'fresh' ? measuredTrend ?? summary.trend : null,
+      ...tank, trend: meta.status === 'fresh' && !meta.estimatesPaused ? measuredTrend ?? summary.trend : null,
       sentence: sentence.join(' '),
       availability: availability(tank?.percent ?? tank?.equivalentGallons ?? null),
       equivalentAtFahrenheit: 110, equivalentAtCelsius: celsius(110),
@@ -189,6 +187,8 @@ export function ownerAnswers(observation, meta, draw, measuredTrend, options, fa
       tank_temp_c: celsius(tankF), hot_water_temp_c: celsius(mixedF),
       tank_temp_f: tankF,
       hot_water_temp_f: mixedF,
+      t1_probe_f: reading?.thermalEvidence?.T1 ?? null,
+      t10_probe_f: reading?.thermalEvidence?.T10 ?? null,
       temperature_safety: safety,
     },
     showers_available: capacity,

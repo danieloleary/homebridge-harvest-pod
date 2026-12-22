@@ -13,7 +13,7 @@ Harvest Pod for Homebridge v1.6.5 · 21 read-only MCP tools
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
 
-[Try the synthetic Harv demo on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the synthetic charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
+[Earlier synthetic Harv demo on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the synthetic charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
@@ -22,12 +22,12 @@ This open release starts with one user. You can install Harv locally without an 
 [Your household’s privacy](docs/PRIVACY.md) ·
 [Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/)
 
-![Synthetic dashboard showing 32% charge and 49 equivalent gallons](docs/images/thermal-battery.png)
+![Harv, the original smiling glass tank with a wheat sprout](docs/images/harv/harv.png)
 
-*Your thermal battery, beautifully visible. Synthetic dashboard capture from a [logger fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/TOKENS-REPORT.md). The slider uses separate example settings.*
+*Your thermal battery, beautifully visible. [Try a synthetic snapshot](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).*
 
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod. It
-shows thermal battery charge, hot water temperature and heating system status
+shows thermal battery charge, available temperature readings and heating system status
 in Apple Home (HomeKit), a local dashboard and local agents through the Model
 Context Protocol (MCP). Harv leaves the Pod and thermostat settings alone.
 An agent may share answers with its provider.
@@ -85,16 +85,13 @@ Favorites**, put Thermal Battery first. Home chooses which services appear.
 | Suggested order | Accessory | Shows |
 | --- | --- | --- |
 | 1 | Thermal Battery | Charge percent. Low below 25%. |
-| 2 | Tank Temp | Tank temperature and a second copy of charge. |
-| 3 | Hot Water Temp | Mixed hot water temperature. |
+| 2 | Tank Temp | Tank-top probe (T4 when present) and a second copy of charge. |
+| 3 | Hot Water Temp | Unavailable until a delivery probe is verified. |
 | 4 | Water Flow | Measured flow on a valve. |
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state on a status switch. |
 
-Harv shows charge from 0% to 100%. Equivalent gallons measure how much
-110 °F water the stored heat can provide. That estimate can exceed nominal
-capacity even when the gauge reads 100%. Harv counts showers or shared
-baths from all the gallons above reserve.
+Harv calculates charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. The dashboard and agents show charge to one decimal place. HomeKit displays a whole percent. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. Disagreeing readings pause estimates and fault HomeKit charge. T1 and T10 remain pipe probes. The tank-top accessory requires T4, and Hot Water Temp requires verified delivery evidence.
 
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured
@@ -132,7 +129,7 @@ Keep history and backups private.
 [History storage and limits](docs/ACCESSORY-PRESENTATION.md#native-history)
 
 ## Checking names and rooms for Siri
-Three native Siri phrases have worked in Apple Home — “Hot water temperature”, “Is the heat pump on?” and “Tank temp”.
+Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature answers now depend on verified probe availability.
 
 Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate.
 
@@ -219,7 +216,7 @@ When the source observation is more than 15 minutes old, HomeKit reports a fault
 
 ### Can Thermal Battery charge exceed 100%?
 
-Harv keeps the Thermal Battery gauge between 0% and 100%. Valid equivalent gallons can exceed nominal capacity and still count toward the hot-water budget above reserve.
+Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and calculates charge from that same amount. The reference tank caps at 218.9 equivalent gallons (100%). Harv shows a notice when reported readings disagree or exceed that capacity.
 
 ### Does Harv support HomeKit and Matter?
 

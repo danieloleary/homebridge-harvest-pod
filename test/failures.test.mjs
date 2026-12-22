@@ -96,7 +96,9 @@ test('history limits reject excessive spans and dense samples instead of returni
 test('native clock drift cannot replace a valid reading and recovery clears the warning', async () => {
   let snapshot = { TS: familyTime + CLOCK_SKEW_MS, SOC: 40 }
   const request = async url => url.pathname === '/api/installer-data'
-    ? Response.json({ data: { snapshot } }) : new Response(null, { status: 204 })
+    ? Response.json({ data: { snapshot } })
+    : url.pathname === '/api/properties' ? Response.json({ data: { tank: { primary: { volume: 119 } } } })
+      : new Response(null, { status: 204 })
   const state = podState(transportFor({ host: 'pod.local' }, { request }), { now })
   const initial = await state.refresh()
   assert.equal(initial.meta.ageSeconds, 0)

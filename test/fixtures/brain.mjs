@@ -2,7 +2,7 @@ import { fixtureTime } from '../support.mjs'
 
 export const minute = 60_000
 
-export const midCharge = { charge: 50, gallons: 110, tank: 140, mixed: 118 }
+export const midCharge = { gallons: 110, tank: 140, mixed: 118 }
 
 export const sustainedDrawRows = [
   { ...midCharge, time: fixtureTime - 15 * minute, draw: 0 },
@@ -11,7 +11,7 @@ export const sustainedDrawRows = [
   { ...midCharge, time: fixtureTime, draw: 2 },
 ]
 
-export const midChargeSnapshot = { TS: fixtureTime, SOC: 110, T1: 140, T2: 96, T10: 118, DF1: 0 }
+export const midChargeSnapshot = { TS: fixtureTime, SOC: 110, T1: 140, T2: 96, T4: 140, T10: 118, DF1: 0 }
 
 export const openTankProperties = {
   data: {
