@@ -76,7 +76,12 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
     if (!knownReadRoutes.has(route)) throw new PodError('invalid_route', 'Unsupported read operation.')
     if (beforeRead) await beforeRead()
     const operation = route.split('?')[0]
-    const signal = AbortSignal.timeout(8_000)
+    const controller = new AbortController()
+    const { signal } = controller
+    // Keep the deadline tied to the entire request, including body consumption.
+    const deadline = setTimeout(() => {
+      controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
+    }, 8_000)
     try {
       const response = await request(new URL(route, origin), {
         method: 'GET',
@@ -99,6 +104,8 @@ export function nativeTransport({ host, request = fetch, onEvent = () => {}, now
       const code = error.cause?.code ?? error.code
       const cause = typeof code === 'string' && /^[A-Z][A-Z_0-9]{1,35}$/.test(code) ? ` (${code})` : ''
       throw new PodError('network_error', `Pod request failed${cause}.`)
+    } finally {
+      clearTimeout(deadline)
     }
   }
 

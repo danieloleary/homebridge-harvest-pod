@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -15,23 +16,24 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify (${{ matrix.os }}, Node ${{ matrix.node }})
+    name: Verify (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
-        node: ['22.23.4', '24.22.2', '26.13.0']
         include:
+          - os: macos-26
+            timeout: 36
           - os: ubuntu-24.04
-            node: '24.22.2'
+            timeout: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Guard the credential documentation scrub
+        id: scrub
         shell: bash
         run: |
           removed_phrase="$(printf '%s %s' 'factory' 'default')"
@@ -42,56 +44,23 @@ jobs:
             status=$?
             test "$status" -eq 1
           fi
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      # Keep every supported macOS runtime in one hosted runner allocation.
+      # A failed runtime leaves the job red but does not skip the remaining versions.
+      - name: Verify Node 22.23.4 (macOS)
+        if: ${{ !cancelled() && steps.scrub.outcome == 'success' && matrix.os == 'macos-26' }}
+        uses: ./.github/actions/verify-node
         with:
-          node-version: ${{ matrix.node }}
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts
-      - name: Check release facts and MCP catalog
-        run: npm run check:consistency
-      - name: Check documentation links and anchors
-        run: npm run check:docs
-      - name: Run the fixture suite and enforce coverage
-        run: |
-          mkdir -p .local-build
-          HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log" npm run test:coverage
-      - name: Pack and install in a disposable prefix
-        run: |
-          npm run pack:local
-          npm install --ignore-scripts --no-audit --no-fund --no-save --prefix .local-build/consumer "$PWD"/.local-build/homebridge-harvest-pod-*.tgz
-          node test/packed-install.mjs .local-build/consumer
-      - name: Scan history, sample logs, and the package
-        shell: bash
-        run: |
-          root=$PWD
-          mkdir -p .local-build/secret-scan/archive
-          cp .local-build/homebridge-harvest-pod-*.tgz .local-build/secret-scan/archive/plugin.tar.gz
-          cd .local-build/secret-scan
-          release=https://github.com/gitleaks/gitleaks/releases/download/v8.30.1
-          case "$(uname -s)-$(uname -m)" in
-            Darwin-arm64)
-              platform=darwin_arm64
-              digest=b40ab0ae55c505963e365f271a8d3846efbc170aa17f2607f13df610a9aeb6a5
-              ;;
-            Darwin-x86_64)
-              platform=darwin_x64
-              digest=dfe101a4db2255fc85120ac7f3d25e4342c3c20cf749f2c20a18081af1952709
-              ;;
-            Linux-x86_64)
-              platform=linux_x64
-              digest=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-              ;;
-            *) echo "Unsupported scanner platform"; exit 1 ;;
-          esac
-          asset="gitleaks_8.30.1_${platform}.tar.gz"
-          curl -fsSL "$release/$asset" -o "$asset"
-          # Review this digest alongside the release when upgrading the scanner.
-          echo "$digest  $asset" > tool.sha256
-          shasum -a 256 -c tool.sha256
-          tar -xzf "$asset" gitleaks
-          ./gitleaks git --redact=100 --ignore-gitleaks-allow --log-opts=--all "$root"
-          ./gitleaks dir --redact=100 --ignore-gitleaks-allow "$root/.local-build/fixture.log"
-          ./gitleaks dir --redact=100 --ignore-gitleaks-allow --max-archive-depth 2 archive
+          node-version: '22.23.4'
+      - name: Verify Node 24.22.2
+        if: ${{ !cancelled() && steps.scrub.outcome == 'success' }}
+        uses: ./.github/actions/verify-node
+        with:
+          node-version: '24.22.2'
+      - name: Verify Node 26.13.0 (macOS)
+        if: ${{ !cancelled() && steps.scrub.outcome == 'success' && matrix.os == 'macos-26' }}
+        uses: ./.github/actions/verify-node
+        with:
+          node-version: '26.13.0'
 
   first-run-browser:
     name: First run (${{ matrix.browser }})
