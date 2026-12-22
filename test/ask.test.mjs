@@ -59,8 +59,8 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
   const ask = askTools(state, { now })
   const history = { samples: 4, events: [{ classification: 'likely_bath', gallons: 30, seconds: 600, partial: true }] }
   const readings = {
-    tank_state: { percent: 50, equivalentGallons: 110 },
-    hot_water_now: { temperatureF: 118, gallonsPerMinute: 3 },
+    tank_state: { percent: 50.3, equivalentGallons: 110 },
+    hot_water_now: { temperatureF: null, gallonsPerMinute: 3 },
     heat_pump_state: { running: false, watts: 1 },
     house_calls: { call: 'off', heatRequested: false, tankDeliveringHeat: false },
     system_health: { loggerReadable: true, podReachable: null },
@@ -70,7 +70,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
     shower_in_progress: { likely_bath: true, approximate_gallons: 30 },
     hot_water_running: { in_use: true, hot_water_gpm: 3 },
     will_it_last: { lasts_to_next_charge: true, estimated_draw_gal: 40 },
-    time_to_full: { minutes_to_full: 109, gallons_to_full: 108.96, charge_gal_per_hour: 60 },
+    time_to_full: { minutes_to_full: 109, gallons_to_full: 108.9, charge_gal_per_hour: 60 },
   }
   const withdrawn = {
     hot_water_now: { temperatureF: null, temperatureC: null, litersPerMinute: null, shower_in_progress: { in_use: null } },

@@ -160,12 +160,15 @@ components:
         T3:
           type: number
           description: Hydronic return temperature in degrees Fahrenheit.
+        T4:
+          type: number
+          description: Tank-top probe in the December 21 replay mapping. Confirm the position on other hardware.
         T6:
           type: number
           description: Raw optional heat-pump-loop temperature channel.
         T10:
           type: number
-          description: Mixed hot-water temperature at the Pod in degrees Fahrenheit.
+          description: Optional domestic-water pipe probe in degrees Fahrenheit. Delivery temperature requires separate verification.
         DF1:
           type: number
           description: Raw domestic-water flow input. The logger uses temperatures to estimate mixed flow.

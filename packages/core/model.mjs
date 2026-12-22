@@ -1,4 +1,5 @@
 import { spokenTemperature, quantity } from './speech.mjs'
+import { budgetValue, inRange, REFERENCE_CAPACITY, thermalReading, usableHeat, volume, waterTemperature } from '../../docs/assets/thermal.mjs'
 
 export const FRESHNESS_MS = 15 * 60_000
 export const DEAD_MS = 60 * 60_000
@@ -7,15 +8,11 @@ export const LOW_CHARGE_PERCENT = 25
 export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22']
 const DEFAULT_SOC_MULTIPLIER = 1.84
 // Logger rows omit Pod properties. Match the decoder's assumed tank size.
-const LOGGER_CAPACITY = 119 * DEFAULT_SOC_MULTIPLIER
+const LOGGER_CAPACITY = REFERENCE_CAPACITY
 const ageList = new Intl.ListFormat('en-US')
 
 // Generous residential telemetry bounds reject impossible values without
 // rounding or replacing a missing sample with zero.
-const inRange = (value, min, max) => Number.isFinite(value) && value >= min && value <= max ? value : null
-const waterTemperature = (value) => inRange(value, -40, 250)
-const clampPercent = value => Math.max(0, Math.min(100, value))
-const volume = (value) => inRange(value, 0, 2_000)
 const power = (value) => inRange(value, 0, 30_000)
 export const flowRate = (value) => inRange(value, 0, 64)
 
@@ -54,15 +51,11 @@ export function normalizeObservation(source, fields) {
   }
   const call = typeof fields.call === 'string' ? fields.call.trim().toLowerCase() : ''
   const validCall = /^(?:off|fan|(?:heat|cool)(?: stage [1-9]\d*)?)$/.test(call)
-  const gallons = volume(fields.gallons)
-  const capacity = volume(fields.capacity)
-  // Only the gauge saturates. Keep all valid SOC for the reserve budget.
-  const exactPercent = capacity > 0 && gallons !== null ? clampPercent(100 * gallons / capacity) : null
-  // Below full, the logger may know a more specific capacity than our default.
-  const reported = Number.isFinite(fields.charge) ? clampPercent(fields.charge) : null
-  // Every positive capacity gives zero charge for an empty tank.
-  const displayPercent = exactPercent === 0 || exactPercent === 100
-    ? exactPercent : reported ?? (exactPercent === null ? null : Math.round(exactPercent))
+  const heat = thermalReading({
+    gallons: fields.gallons, capacity: fields.capacity, reportedPercent: fields.charge,
+    tankTop: fields.tankTemp, delivery: fields.hotWaterTemp, supplyProbe: fields.supplyProbe,
+    pipeProbe: fields.pipeProbe, agreement: fields.tankGallonsAgreement,
+  })
   const draw = flowRate(fields.draw)
   const watts = power(fields.watts)
   const circulation = flowRate(fields.circulation)
@@ -72,15 +65,18 @@ export function normalizeObservation(source, fields) {
     time: fields.time,
     observedAt: new Date(fields.time).toISOString(),
     ThermalBattery: {
-      percent: displayPercent,
-      exactPercent,
-      equivalentGallons: gallons,
-      capacityEquivalentGallons: capacity,
-      capacitySource: capacity > 0 ? fields.capacitySource : null,
+      percent: heat.percent,
+      exactPercent: heat.exactPercent,
+      equivalentGallons: heat.equivalentGallons,
+      capacityEquivalentGallons: heat.capacityEquivalentGallons,
+      capacitySource: heat.capacityEquivalentGallons === null ? null : fields.capacitySource,
     },
     reserveEquivalentGallons: volume(fields.reserve),
-    TankTemp: { fahrenheit: waterTemperature(fields.tankTemp) },
-    HotWaterTemp: { fahrenheit: waterTemperature(fields.hotWaterTemp) },
+    TankTemp: { fahrenheit: heat.topF },
+    HotWaterTemp: { fahrenheit: heat.deliveryF },
+    thermalEvidence: heat.evidence,
+    thermalNotice: heat.notice,
+    estimatesPaused: heat.estimatesPaused,
     WaterFlow: { gallonsPerMinute: draw, active: draw === null ? null : draw > 0 },
     HeatCall: { label: validCall ? call : null, active: validCall ? call.startsWith('heat') : null },
     HeatPump: { watts, running: watts === null ? null : watts > 100 },
@@ -91,7 +87,7 @@ export function normalizeObservation(source, fields) {
     airHandlerVA: power(fields.airHandler),
     coolingVA: power(fields.cooling),
     firmware: firmwareVersion(fields.firmware),
-    tankGallonsAgreement: fields.tankGallonsAgreement ?? (gallons === null ? 'missing' : 'single'),
+    tankGallonsAgreement: fields.tankGallonsAgreement ?? (heat.evidence.socGallons === null ? 'missing' : 'single'),
   }
 }
 
@@ -102,8 +98,8 @@ export function mapNative(data, properties, firmware) {
   }
   // SOC already measures equivalent gallons of 110 °F water. The multiplier
   // converts physical tank volume to the same scale for the denominator only.
-  // With the fixture’s 119 gallons and default 1.84, full is 218.96 equivalent
-  // gallons. SOC 110 then rounds to 50%. Keep SOC even if capacity is unknown.
+  // The shared decoder caps that scale at its conservative tenth-gallon
+  // capacity. A 119-gallon tank has a 218.9-equivalent-gallon cap.
   const tank = properties?.tank
   const primary = volume(tank?.primary?.volume)
   const secondary = volume(tank?.secondary?.volume ?? 0)
@@ -112,18 +108,14 @@ export function mapNative(data, properties, firmware) {
     ? DEFAULT_SOC_MULTIPLIER : inRange(configuredMultiplier, 0, 10)
   const capacity = primary !== null && secondary !== null && multiplier !== null
     ? volume((primary + secondary) * multiplier) : null
-  const reportedGallons = volume(raw.SOC)
-  // Valid charge may exceed nominal capacity. Discard reported gallons above
-  // twice the configured capacity.
-  const gallons = capacity > 0 && reportedGallons > 2 * capacity ? null : reportedGallons
   const t1 = waterTemperature(raw.T1)
   const t2 = waterTemperature(raw.T2)
   const t3 = waterTemperature(raw.T3)
-  // These probes measure different plumbing points. There is no model of tank
-  // stratification or thermal recovery lag, and no probe substitutes for T10.
+  // These probes measure different plumbing points. Keep T1 and T10 for
+  // flow math and diagnostics. T4 supplies the tank top when present.
+  // Neither pipe reading establishes the delivered hot-water temperature.
   // When T10 is unavailable, cap the mixing estimate at 125 °F and at the
-  // tank temperature. This fallback is only for flow math. Temperature
-  // reporting and safety comparisons require a valid T10 reading.
+  // supply temperature. This fallback is only for flow math.
   const mixed = waterTemperature(raw.T10) ?? (t1 === null ? null : Math.min(t1, 125))
   const draw = flowRate(raw.DF1)
   const hydronic = flowRate(raw.DF2)
@@ -146,9 +138,9 @@ export function mapNative(data, properties, firmware) {
 
   return normalizeObservation('native', {
     time: raw.TS,
-    gallons, capacity, capacitySource: 'pod_properties',
+    gallons: raw.SOC, capacity, capacitySource: 'pod_properties',
     reserve: volume(tank?.hot_water_reserve_gal) ?? volume(properties?.hot_water_reserve_gal),
-    tankTemp: t1, hotWaterTemp: raw.T10, draw: measuredDraw, call,
+    tankTemp: raw.T4, supplyProbe: t1, pipeProbe: raw.T10, draw: measuredDraw, call,
     watts: raw.P1, circulation, outdoor: raw.OUTDOOR_TEMP,
     heatOutput: heat <= 50_000 ? heat : null,
     airHandler: properties?.system_type === 'OPEN' ? raw.P2 : null,
@@ -188,11 +180,12 @@ export function mapLogger(row) {
   return normalizeObservation('logger-db', {
     time: loggerTime(row.timestamp),
     charge: agreement === 'disagree' ? null : row.tank_charge_pct,
-    gallons: agreement === 'disagree' ? null : logged ?? protocol,
+    gallons: agreement === 'disagree' ? null : protocol ?? logged,
     tankGallonsAgreement: agreement,
     capacity: LOGGER_CAPACITY, capacitySource: 'default',
-    tankTemp: row.tank_temp_f,
-    hotWaterTemp: row.dhw_temp_f,
+    tankTemp: row.tank_top_f,
+    supplyProbe: row.tank_temp_f,
+    pipeProbe: row.dhw_temp_f,
     draw: row.hot_water_gpm,
     call: row.thermostat_call,
     watts: row.sanco2_w,
@@ -207,6 +200,7 @@ export function mapLogger(row) {
 export function hasTelemetry(observation) {
   const { ThermalBattery, TankTemp, HotWaterTemp, WaterFlow, HeatCall, HeatPump } = observation
   return [ThermalBattery.percent, ThermalBattery.equivalentGallons, TankTemp.fahrenheit, HotWaterTemp.fahrenheit,
+    observation.thermalEvidence?.socGallons ?? null, observation.thermalEvidence?.T1 ?? null, observation.thermalEvidence?.T10 ?? null,
     WaterFlow.gallonsPerMinute, HeatCall.label, HeatPump.watts, observation.circulationGpm,
     observation.outdoorF, observation.heatOutputBtuPerHour, observation.airHandlerVA, observation.coolingVA]
     .some((value) => value !== null)
@@ -225,6 +219,8 @@ export function freshness(observation, now = Date.now(), source = observation?.s
     status,
     observedAt: observation?.observedAt ?? null,
     tankGallonsAgreement: observation?.tankGallonsAgreement ?? null,
+    ...(['fresh', 'stale'].includes(status) && observation?.thermalNotice && { thermalNotice: observation.thermalNotice }),
+    ...(['fresh', 'stale'].includes(status) && observation?.estimatesPaused && { estimatesPaused: true }),
     ageSeconds: ageMs === null ? null : Math.floor(Math.max(ageMs, 0) / 1000),
   }
 }
@@ -256,7 +252,7 @@ export function agedReading(meta, subject) {
 
 // Ignore binary arithmetic noise at decimal boundaries (for example,
 // 70.1 minus 60). Never use the rounded spoken amount for a decision.
-export const budgetValue = value => Number(value.toPrecision(14))
+export { budgetValue }
 
 const reserveLabels = { configured: 'configured', pod_properties: 'Pod', default: 'assumed' }
 
@@ -268,7 +264,7 @@ export function readiness(observation, meta, { plannedGallons, reserveGallons } 
   const configured = reserveGallons != null
   const reserve = configured ? volume(reserveGallons) : podReserve ?? 60
   const source = configured ? 'configured' : podReserve != null ? 'pod_properties' : 'default'
-  const usable = soc === null || reserve === null ? null : budgetValue(Math.max(0, soc - reserve))
+  const usable = usableHeat(soc, reserve, observation?.estimatesPaused)
   const demand = Number.isFinite(plannedGallons) && plannedGallons > 0 && plannedGallons <= 10000 ? plannedGallons : null
   // After a nominal sample period, unobserved draws make even a known
   // reserve less informative. These are qualitative limits, not probabilities.
@@ -297,28 +293,29 @@ export function describeTank(observation, meta, plan, unit) {
     const sentence = meta.status === 'stale'
       ? `My last Pod reading is ${readingAge(meta.ageSeconds)} old, so it's stale. I had no Thermal Battery charge reading then.`
       : "I can't see a Thermal Battery reading right now."
-    return { trend: null, sentence }
+    return { trend: null, sentence: [sentence, meta.thermalNotice].filter(Boolean).join(' ') }
   }
   const measures = [
-    percent === null ? null : `${Math.round(percent)} percent`,
-    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon')} of hot water at ${spokenTemperature(110, unit)}`,
+    percent === null ? null : `${percent} percent`,
+    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon', 1)} of hot water at ${spokenTemperature(110, unit)}`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
   const tankTemp = observation?.TankTemp?.fahrenheit
   const hotWaterTemp = observation?.HotWaterTemp?.fahrenheit
   const temperatures = [
-    Number.isFinite(tankTemp) ? `tank ${verb} ${spokenTemperature(tankTemp, unit)}` : null,
+    Number.isFinite(tankTemp) ? `tank top ${verb} ${spokenTemperature(tankTemp, unit)}` : null,
     Number.isFinite(hotWaterTemp) ? `hot water ${verb} ${spokenTemperature(hotWaterTemp, unit)}` : null,
   ].filter(Boolean).join(' and the ')
   const temperatureSentence = temperatures ? ` My ${temperatures}.` : ''
+  const notice = observation?.thermalNotice ? ` ${observation.thermalNotice}` : ''
   if (meta.status === 'stale') {
-    return { trend: null, sentence: `My last Thermal Battery reading is stale. I was at ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}` }
+    return { trend: null, sentence: `My last Thermal Battery reading is stale. I was at ${measures}, ${readingAge(meta.ageSeconds)} ago.${temperatureSentence}${notice}` }
   }
   const trend = tankCharging(observation) ? 'charging' : null
   let judgment = trend === 'charging' ? " I'm charging up with the heat pump." : ''
   const { gallons_above_reserve: usable, reserve_gal: reserve } = plan.budget
   if (usable !== null) {
-    judgment += ` I estimate ${quantity(usable, 'gallon')} above the ${plan.label} reserve of ${quantity(reserve, 'gallon')}.`
+    judgment += ` I estimate ${quantity(usable, 'gallon', 1)} above the ${plan.label} reserve of ${quantity(reserve, 'gallon', 1)}.`
     if (usable === 0) judgment += " I'd be careful with hot water."
     if (plan.enough_for_plan !== null) {
       judgment += plan.enough_for_plan
@@ -326,10 +323,10 @@ export function describeTank(observation, meta, plan, unit) {
         : " I'm afraid I'm short of the hot water you planned to use."
     }
     judgment += plan.caution
-  } else {
+  } else if (!observation.estimatesPaused) {
     judgment += reserve === null ? " I need a valid reserve to estimate how much I can use." : " I need a gallon reading to estimate what's left above reserve."
   }
   const opening = observation.ThermalBattery.exactPercent >= 98 && usable > 0
     ? "I'm comfortably full at" : 'My Thermal Battery is at'
-  return { trend, sentence: `${opening} ${measures}.${temperatureSentence}${judgment}` }
+  return { trend, sentence: `${opening} ${measures}.${temperatureSentence}${notice}${judgment}` }
 }

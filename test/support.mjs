@@ -36,9 +36,13 @@ export function loggerFixture(t, { protocol = true, directory = scratch(t), rows
   if (protocol) db.exec('CREATE TABLE pod_protocol_status (observed_at TEXT PRIMARY KEY, snapshot_json TEXT)')
   const write = (data, writer) => {
     const row = {
-      time: fixtureTime, charge: 32, gallons: 48.6, call: 'Off', power: 1, circulation: 0, draw: 0,
+      time: fixtureTime, gallons: 48.6, call: 'Off', power: 1, circulation: 0, draw: 0,
       output: 0, air: 0, cooling: 0, tank: 138.2, mixed: 120.1, outdoor: 54.8, ...data,
     }
+    // When a test changes only charge, construct the matching synthetic SOC.
+    // Explicit pairs remain untouched so disagreement tests exercise raw input.
+    if (!Object.hasOwn(data, 'gallons') && Number.isFinite(data.charge)) row.gallons = 218.9 * data.charge / 100
+    if (!Object.hasOwn(data, 'charge')) row.charge = row.gallons == null ? null : Number((100 * Math.min(row.gallons, 218.9) / 218.9).toFixed(1))
     const connection = writer ?? new DatabaseSync(path)
     try {
       connection.exec('BEGIN')
@@ -47,7 +51,7 @@ export function loggerFixture(t, { protocol = true, directory = scratch(t), rows
           row.output, row.air, row.cooling)
       if (protocol) {
         connection.prepare('INSERT OR REPLACE INTO pod_protocol_status VALUES (?, ?)')
-          .run(iso(row.time), JSON.stringify({ T1: row.tank, T10: row.mixed, OUTDOOR_TEMP: row.outdoor, SOC: row.rawGallons }))
+          .run(iso(row.time), JSON.stringify({ T4: row.tank, T1: Object.hasOwn(row, 'supply') ? row.supply : row.tank, T10: row.mixed, OUTDOOR_TEMP: row.outdoor, SOC: row.rawGallons }))
       }
       connection.exec('COMMIT')
     } catch (error) {

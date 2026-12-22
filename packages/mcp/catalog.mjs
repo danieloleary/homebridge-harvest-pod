@@ -20,12 +20,12 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
 })
 
 export const toolEntries = [
-  makeTool('tank_state', instruments[0].name, 'Read charge, hot water equivalent gallons, tank and hot water temperatures, and readiness.',
+  makeTool('tank_state', instruments[0].name, 'Read capped stored heat, calculated charge, tank-top temperature, separate pipe probes, verified delivery temperature and readiness when readings agree.',
     ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
       temperatureUnit,
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
-  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read mixed hot water temperature and domestic flow.',
+  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read measured domestic flow and delivery temperature when a verified delivery probe is available.',
     ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
   makeTool('heat_pump_state', instruments[5].name, 'Read run state, watts and observed runtime. The default runtime window starts at midnight UTC.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),

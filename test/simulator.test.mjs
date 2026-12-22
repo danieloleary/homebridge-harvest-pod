@@ -54,7 +54,7 @@ async function surfaces(t, state, clock) {
     assert.equal(pwa.baths, rest.answers.showers_available.baths_available)
     assert.equal(pwa.refillMinutes, rest.answers.time_to_full.minutes_to_full)
     if (percent !== null) {
-      assert.ok(Number.isInteger(mcp.percent) && mcp.percent >= 0 && mcp.percent <= 100)
+      assert.ok(Number.isFinite(mcp.percent) && mcp.percent >= 0 && mcp.percent <= 100)
       assert.match(mcp.sentence, new RegExp(`\\b${percent} percent\\b`))
     }
     if (sentence) assert.match(mcp.sentence, sentence)
@@ -65,12 +65,12 @@ async function surfaces(t, state, clock) {
 
 const socCases = [
   { name: 'empty', gallons: 0, percent: 0, above: 0, showers: 0, baths: 0, afterBath: null },
-  { name: 'below reserve', gallons: 44, percent: 20, above: 0, showers: 0, baths: 0, afterBath: null },
-  { name: 'reserve floor', gallons: 60, percent: 27, above: 0, showers: 0, baths: 0, afterBath: null },
+  { name: 'below reserve', gallons: 44, percent: 20.1, above: 0, showers: 0, baths: 0, afterBath: null },
+  { name: 'reserve floor', gallons: 60, percent: 27.4, above: 0, showers: 0, baths: 0, afterBath: null },
   { name: 'half', gallons: 109.48, percent: 50, above: 49.48, showers: 4, baths: 1, afterBath: 1 },
-  { name: 'full', gallons: capacity, percent: 100, above: 158.96, showers: 15, baths: 5, afterBath: 12 },
-  { name: '113% regression', gallons: 249.2, percent: 100, reported: 113, above: 189.2, showers: 18, baths: 6, afterBath: 15 },
-  { name: 'over-capacity with lower reported gauge', gallons: 249.2, percent: 100, reported: 97, above: 189.2, showers: 18, baths: 6, afterBath: 15 },
+  { name: 'full', gallons: capacity, percent: 100, above: 158.9, showers: 15, baths: 5, afterBath: 12 },
+  { name: '113% regression', gallons: 249.2, percent: 100, reported: 113, above: 158.9, showers: 15, baths: 5, afterBath: 12 },
+  { name: 'over-capacity with lower reported gauge', gallons: 249.2, percent: 100, reported: 97, above: 158.9, showers: 15, baths: 5, afterBath: 12 },
 ]
 
 for (const source of ['native', 'logger-db']) {
@@ -103,30 +103,32 @@ for (const source of ['native', 'logger-db']) {
       const { gallons, percent, above, showers, baths, afterBath, reported } = scenario
       observe(sample(time, gallons, reported === undefined ? {} : { charge: reported }))
       await state.refresh()
-      const answers = await check({ percent, gallons })
+      const capped = Math.min(gallons, capacity)
+      const paused = source === 'logger-db' && reported === 97
+      const answers = await check({ percent, gallons: capped })
       assert.partialDeepStrictEqual(answers.showers_available, {
-        soc_gal: gallons, reserve_gal: 60, gallons_above_reserve: above,
-        showers_available: showers, baths_available: baths, showers_after_one_bath: afterBath,
+        soc_gal: capped, reserve_gal: 60, gallons_above_reserve: paused ? null : above,
+        showers_available: paused ? null : showers, baths_available: paused ? null : baths, showers_after_one_bath: paused ? null : afterBath,
         gal_per_shower: 10, gal_per_shared_bath: 30,
       }, scenario.name)
       assert.equal(answers.tank_state.exactPercent, Math.min(100, 100 * gallons / capacity))
       assert.ok(answers.tank_state.exactPercent >= 0 && answers.tank_state.exactPercent <= 100)
-      if (percent === 100) assert.partialDeepStrictEqual(answers.time_to_full, {
-        charge_percent: 100, soc_gal: gallons, gallons_to_full: 0, minutes_to_full: 0, reason: 'already_full',
+      if (percent === 100 && !paused) assert.partialDeepStrictEqual(answers.time_to_full, {
+        charge_percent: 100, soc_gal: capped, gallons_to_full: 0, minutes_to_full: 0, reason: 'already_full',
       })
       const plan = await askTools(state, { now })('guests_tonight', { showers: 2, baths: 1 })
       assert.equal(plan.planned_gal, 50)
-      assert.equal(plan.enough_for_plan, above >= 50)
+      assert.equal(plan.enough_for_plan, paused ? null : above >= 50)
       if (source === 'logger-db') verifyReadOnly()
     }
     // Fresh at the exact 15-minute limit, stale one millisecond later.
     time += 15 * 60_000
-    const lastFresh = await check({ percent: 100, gallons: 249.2 })
-    assert.equal(lastFresh.showers_available.confidence, 'low')
+    const lastFresh = await check({ percent: 100, gallons: capacity })
+    assert.equal(lastFresh.showers_available.confidence, source === 'logger-db' ? 'unavailable' : 'low')
     // Successful duplicate polls cannot refresh source age. Queries never poll.
     time++
     await state.refresh()
-    const stale = await check({ percent: 100, gallons: 249.2, status: 'stale', sentence: /stale/ })
+    const stale = await check({ percent: 100, gallons: capacity, status: 'stale', sentence: /stale/ })
     assert.equal(stale.showers_available.showers_available, null)
     assert.equal(stale.time_to_full.minutes_to_full, null)
     assert.equal(stale.heat_pump_state.pump_status, 'stale')
@@ -187,7 +189,7 @@ test('synthetic late-morning refill and idle forecast use measured charging, wit
   assert.deepEqual(rows.map(row => row.gallons), [100, 105, 110])
   const refill = await ask('time_to_full')
   assert.partialDeepStrictEqual(refill, {
-    charging: true, charge_gal_per_hour: 60, charging_episodes: 1, gallons_to_full: 108.96,
+    charging: true, charge_gal_per_hour: 60, charging_episodes: 1, gallons_to_full: 108.9,
     minutes_to_full: 109, cheap_window_open: true, cheap_window_starts_at: '2026-01-05T08:00:00.000Z',
   })
   assert.match(refill.sentence, /charging away.*60 gallons per hour.*1 hour and 49 minutes/)
@@ -290,10 +292,10 @@ test('synthetic native equipment matrix distinguishes contacts, stages, watts, c
     assert.equal(observation.WaterFlow.gallonsPerMinute, 0)
     const tank = await ask('tank_state')
     assert.partialDeepStrictEqual(tank, {
-      tank_temp_f: 145, tank_temp_c: 62.778, hot_water_temp_f: 115, hot_water_temp_c: 46.111,
+      tank_temp_f: 145, tank_temp_c: 62.778, hot_water_temp_f: null, hot_water_temp_c: null, t10_probe_f: 115,
       equivalentAtFahrenheit: 110, equivalentAtCelsius: 43.333, equivalentLiters: 416.395,
     })
-    assert.partialDeepStrictEqual(tank.temperature_safety, { tank_at_or_below_floor: false, mixed_above_ceiling: false })
+    assert.partialDeepStrictEqual(tank.temperature_safety, { tank_at_or_below_floor: false, mixed_above_ceiling: null })
     assert.equal(tank.exactPercent, 100 * 110 / capacity)
   }
   const row = sample(time, 110, { call: 'heat stage 1', circulation: 3, air: 130, cooling: 20 })
@@ -316,10 +318,10 @@ test('synthetic sensor loss and limits preserve zero, reject implausible reading
     const { ask } = await replay(t, [sample(morning, 0, { tank, mixed })])
     const current = await ask('tank_state')
     assert.equal(current.tank_temp_f, tankF)
-    assert.equal(current.hot_water_temp_f, mixedF)
+    assert.equal(current.hot_water_temp_f, null)
     assert.equal(current.tank_temp_c, tankF === null ? null : Number(((tankF - 32) * 5 / 9).toFixed(3)))
-    assert.equal(current.hot_water_temp_c, mixedF === null ? null : Number(((mixedF - 32) * 5 / 9).toFixed(3)))
-    assert.partialDeepStrictEqual(current.temperature_safety, { tank_at_or_below_floor: storage, mixed_above_ceiling: delivery })
+    assert.equal(current.t10_probe_f, mixedF)
+    assert.partialDeepStrictEqual(current.temperature_safety, { tank_at_or_below_floor: storage, mixed_above_ceiling: null })
   }
   const { ask } = await replay(t, [sample(morning, null, { tank: null, mixed: null, power: null, draw: null, call: null, circulation: null })])
   assert.equal((await ask('tank_state')).availability, 'unavailable')
@@ -346,7 +348,7 @@ test('synthetic native draw math and bad measurements preserve probe independenc
 
 
 test('synthetic logger-only display bounds do not create a gallon budget', async t => {
-  for (const [charge, percent] of [[113, 100], [-1, 0], [null, null]]) {
+  for (const [charge, percent] of [[113, null], [-1, null], [null, null]]) {
     const { ask } = await replay(t, [sample(morning, null, { charge })])
     const tank = await ask('tank_state')
     assert.equal(tank.percent, percent)
