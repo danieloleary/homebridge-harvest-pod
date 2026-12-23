@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.0 - 2026-12-23
+
+One thermal brain everywhere, truthful tank labels (tank top from the real probe), release notes enforced by the build. Gate 276 tests.
+
 ## 1.6.5 - 2026-12-19
 
 Harv icon everywhere, config status up front, essentials visible, logs quiet. Gate 268 tests.
