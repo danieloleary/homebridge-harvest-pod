@@ -35,8 +35,10 @@ these notes to users when they update, and the Homebridge reviewer flagged
 their absence during verification. The flow:
 
 1. Write the version notes at docs/releases/vX.Y.Z.md using the template
-   above plus the fixed closing block (the "New to Harvest?" section with
-   the Harvest Thermal link and the independence line).
+   above plus the fixed closing block below. The block is required for
+   every release after v1.6.5; the check grandfathers the backfilled
+   v1.6.1 to v1.6.5 notes without it, at the owner word on Dec 23, 2026
+   to leave the published notes as they are.
 2. The release check enforces it: npm run check:consistency runs
    scripts/check-release-notes.mjs, which fails when the current
    package.json version has no notes file or the file is missing a
@@ -52,3 +54,19 @@ their absence during verification. The flow:
 Voice: write to homeowners the way the owner talks. A thermal battery is
 smart tech and a smart investment: comfort, control, money. No
 environmental sermon, no guilt, no preaching. Plain words, no em dashes.
+
+
+### Fixed closing block (every release after v1.6.5, verbatim)
+
+## New to Harvest?
+
+This plugin is for the Harvest Thermal system. To use it, you will need
+to be a Harvest Thermal customer: a heat pump and a thermal battery that
+stores hot water the way a battery stores charge. It is smart tech and a
+smart investment: comfort, control, and lower bills. Order one or learn
+more at https://www.harvest-thermal.com/
+
+Harv is open source, built by O'Leary Good:
+https://github.com/danieloleary/homebridge-harvest-pod
+
+Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
