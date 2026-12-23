@@ -27,3 +27,46 @@ version, links and proof before requesting publication. Use the
   version information. Keep keys, addresses and household readings private.
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
+
+## Every release ships notes (standing rule, Dec 23, 2026)
+
+No release goes out without GitHub release notes. The Homebridge UI shows
+these notes to users when they update, and the Homebridge reviewer flagged
+their absence during verification. The flow:
+
+1. Write the version notes at docs/releases/vX.Y.Z.md using the template
+   above plus the fixed closing block below. The block is required for
+   every release after v1.6.5; the check grandfathers the backfilled
+   v1.6.1 to v1.6.5 notes without it, at the owner word on Dec 23, 2026
+   to leave the published notes as they are.
+2. The release check enforces it: npm run check:consistency runs
+   scripts/check-release-notes.mjs, which fails when the current
+   package.json version has no notes file or the file is missing a
+   required section. CI runs the same check, so a noteless release fails
+   before it ships.
+3. Publish the GitHub release FROM the checked-in file, front matter
+   stripped (the notes files carry Pages front matter; GitHub readers
+   should never see it): sed the file from its first heading into a
+   temp file, then gh release create vX.Y.Z --notes-file that file.
+   Repo text and public notes stay the same words.
+4. Read the release back on GitHub before calling it done.
+
+Voice: write to homeowners the way the owner talks. A thermal battery is
+smart tech and a smart investment: comfort, control, money. No
+environmental sermon, no guilt, no preaching. Plain words, no em dashes.
+
+
+### Fixed closing block (every release after v1.6.5, verbatim)
+
+## New to Harvest?
+
+This plugin is for the Harvest Thermal system. To use it, you will need
+to be a Harvest Thermal customer: a heat pump and a thermal battery that
+stores hot water the way a battery stores charge. It is smart tech and a
+smart investment: comfort, control, and lower bills. Order one or learn
+more at https://www.harvest-thermal.com/
+
+Harv is open source, built by O'Leary Good:
+https://github.com/danieloleary/homebridge-harvest-pod
+
+Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
