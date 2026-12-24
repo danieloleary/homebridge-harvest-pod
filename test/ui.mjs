@@ -14,6 +14,7 @@ import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
 import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium, webkit } = require(process.env.HARVEST_PLAYWRIGHT ?? 'playwright')
@@ -65,7 +66,7 @@ async function connectCompanion(page, key) {
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
 }
 
-test('the companion app and custom settings render at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
+test('the companion app and custom settings render at desktop and mobile widths', { timeout: testTimeout(30_000) }, async (t) => {
   let clock = fixtureTime + 10_000
   const { path } = loggerFixture(t)
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
@@ -349,7 +350,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
 
 // Both layouts use the same synthetic charging run. The settings fixture
 // simulates Homebridge IPC. Dashboard reads go through HTTP.
-test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, async (t) => {
+test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30_000) }, async (t) => {
   const logger = loggerFixture(t, { rows: [] })
   let clock = fixtureTime
   const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })

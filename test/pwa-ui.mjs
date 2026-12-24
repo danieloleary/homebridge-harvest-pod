@@ -8,12 +8,13 @@ import { podState, transportFor } from '../packages/core/index.mjs'
 import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { fixtureTime, loggerFixture, scratch } from './support.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const executablePath = process.env.HARVEST_CHROMIUM
 const browserName = process.env.HARVEST_UI_BROWSER ?? (executablePath ? 'chromium' : 'webkit')
 const minute = 60_000
 
-test('Harv installs its shell, shows the shared estimates and ages offline until expiry', { timeout: 45_000 }, async t => {
+test('Harv installs its shell, shows the shared estimates and ages offline until expiry', { timeout: testTimeout(45_000) }, async t => {
   const storagePath = scratch(t)
   const keys = openHouseholdKeys(storagePath)
   t.after(() => keys.close())
