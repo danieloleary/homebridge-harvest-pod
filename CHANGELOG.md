@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 - 2026-12-23
+
+- Packaging fix: the 1.8.0 npm archive was assembled from the wrong directory and missed the shared core package, so the plugin could not start. 1.8.1 is the same code, packed through the project's staging script. The 1.8.0 release is deprecated on npm.
+
+
 ## 1.8.0 - 2026-12-23
 
 - Yesterday and week summaries computed on Pacific calendar boundaries (they were UTC, which returned the wrong day's totals for Pacific households); no UTC left in spoken answers, including the pump runtime window and shower start times.
