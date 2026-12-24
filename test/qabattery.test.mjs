@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { checkInput, toolDefinitions } from '../packages/mcp/tools.mjs'
+import { adversarial, checkExpectation } from './qabattery/adversarial.mjs'
 import { readSurfaces } from './qabattery/agreement.mjs'
 import { countsFor, scoreAnswer } from './qabattery/analyzer.mjs'
 import { corpus } from './qabattery/corpus.mjs'
@@ -61,6 +62,22 @@ test('the analyzer distinguishes missing readings and raw fields from clear lang
   assert.deepEqual(check({ sentence: 'I have 2.5 gallons and 50.1 percent charge.', percent: 50.1 }), ['whole'])
 })
 
+test('the adversarial questions have explicit checks and valid fixture assignments', () => {
+  assert.ok(adversarial.length >= 25)
+  for (const key of ['id', 'question']) assert.equal(new Set(adversarial.map(entry => entry[key])).size, adversarial.length)
+  for (const { state, question, calls } of adversarial) {
+    assert.ok(Object.hasOwn(scenarios, state), question)
+    assert.ok(calls.length > 0, question)
+    for (const { tool, expect } of calls) {
+      assert.ok(expect.description && (expect.contains || expect.excludes || Object.keys(expect.fields ?? {}).length), question)
+      assert.ok(toolDefinitions.some(({ name }) => name === tool) || expect.fields?.reason === 'unknown_tool', question)
+    }
+  }
+  const { calls: [{ expect }] } = adversarial.find(({ id }) => id === 'dead-flow')
+  assert.ok(checkExpectation(expect, { sentence: 'I see zero flow.', hot_water_gpm: 0 }).some(({ field }) => field === 'hot_water_gpm'))
+  assert.deepEqual(checkExpectation(expect, { sentence: "I can't tell. My reading expired." }), [])
+})
+
 for (const [id, scenario] of Object.entries(scenarios)) {
   test(`All corpus questions get an MCP answer (${scenario.label})`, async t => {
     const reads = await openScenario(t, scenario)
@@ -78,13 +95,24 @@ for (const [id, scenario] of Object.entries(scenarios)) {
         t.diagnostic('Adding one gallon to the household glance triggers the agreement rule')
       }
     }
+    for (const { id: caseId, question, calls } of adversarial.filter(entry => entry.state === id)) {
+      for (const [index, { tool, args, expect }] of calls.entries()) {
+        const response = await reads.call(tool, args)
+        const entry = { id: `adversarial/${caseId}/${index + 1}`, caseId, question, tool, args, expectation: expect.description }
+        const row = scoreAnswer(entry, id, response, surfaces)
+        row.violations.push(...checkExpectation(expect, response.answer))
+        rows.push(row)
+      }
+    }
     t.diagnostic(`${corpus.length} MCP answers scored, ${errors} marked as tool errors`)
   })
 }
 
 test.after(() => {
   if (!output) return
-  assert.equal(rows.length, corpus.length * Object.keys(scenarios).length)
+  const adversarialCalls = adversarial.reduce((total, entry) => total + entry.calls.length, 0)
+  assert.equal(rows.length, corpus.length * Object.keys(scenarios).length + adversarialCalls)
   writeScores(output, rows)
-  console.log(JSON.stringify(countsFor(rows).byRule))
+  const { byRule, adversarial: results } = countsFor(rows)
+  console.log(JSON.stringify({ byRule, adversarial: results }))
 })

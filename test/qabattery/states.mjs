@@ -51,14 +51,15 @@ function loggerRows(observed, { week, run, gallons = 110, fields }) {
   // the same stored history can reveal a wrong calendar-day boundary.
   const rows = []
   for (let start = weekStart; start < observed; start += day) {
+    const sunday = start === weekStart + 6 * day
     const daily = simulate({ start, gallons: 100, phases: [
       { intervals: 12, chargePerHour: 24, power: 1500 }, // Midnight recharge.
       { intervals: 72 },
-      { intervals: 2, draw: 1.25 }, // Breakfast.
+      { intervals: 2, draw: sunday ? 2.4 : 1.25 }, // Breakfast.
       { intervals: 106 },
       { intervals: 3, draw: 0.75, power: 850 }, // Start of the Pacific evening.
       { intervals: 27 },
-      { intervals: 2, draw: 0.4 }, // Late dinner draw.
+      { intervals: 2, draw: sunday ? 1.2 : 0.4 }, // Late dinner draw.
       { intervals: 64 },
     ] })
     rows.push(...daily.slice(0, -1).filter(row => row.time < observed))
