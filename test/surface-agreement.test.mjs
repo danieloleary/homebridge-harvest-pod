@@ -1,15 +1,9 @@
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
 import test from 'node:test'
-import { Client } from '@modelcontextprotocol/sdk/client/index.js'
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { podState } from '../packages/core/index.mjs'
 import { mapLogger, mapNative } from '../packages/core/model.mjs'
-import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
-import { localHttpServer } from '../packages/homebridge/http.mjs'
-import { dashboard } from '../packages/homebridge/homebridge-ui/reads.mjs'
-import { fixtureTime, iso, scratch } from './support.mjs'
+import { surfaceReads } from './fixtures/surface-reads.mjs'
+import { fixtureTime, iso } from './support.mjs'
 
 const minute = 60_000
 // Cross each independent snapshot with the three age bands. The raw SOC and
@@ -50,43 +44,6 @@ function sample(source, item) {
     tank_charge_pct: item.reportedPercent ?? item.percent, tank_top_f: item.top, tank_temp_f: 144, dhw_temp_f: 144,
     sanco2_w: item.watts, hot_water_gpm: item.draw, circ_pump_gpm: 0, thermostat_call: 'off',
   })
-}
-
-async function surfaces(t, state, now) {
-  const storagePath = scratch(t)
-  const keys = openHouseholdKeys(storagePath)
-  const { key: householdKey } = keys.generate('Synthetic surface agreement')
-  keys.close()
-  const agentToken = randomBytes(24).toString('hex')
-  const config = { listenerEnabled: true, listenerPort: 0, agentToken }
-  const server = localHttpServer(state, config, undefined, { storagePath, clock: now })
-  await once(server, 'listening')
-  config.listenerPort = server.address().port
-  const base = 'http://127.0.0.1:' + config.listenerPort
-  const headers = { Authorization: 'Bearer ' + agentToken }
-  const client = new Client({ name: 'surface-fixture', version: '1' })
-  t.after(async () => {
-    try {
-      await client.close()
-    } finally {
-      await new Promise(resolve => { server.close(resolve); server.closeAllConnections() })
-    }
-  })
-  await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
-  async function get(path, token = agentToken) {
-    const response = await fetch(base + path, { headers: { Authorization: 'Bearer ' + token } })
-    assert.equal(response.status, 200, path)
-    return response.json()
-  }
-  async function ask(name) {
-    const result = await client.callTool({ name })
-    assert.equal(result.isError, false, name)
-    assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent, name)
-    return result.structuredContent
-  }
-  return {
-    get, ask, dashboard: () => dashboard(config), glance: () => get('/pwa/glance.json', householdKey),
-  }
 }
 
 function answerValues(tank, pump) {
@@ -138,7 +95,7 @@ for (const [source, scenarios] of [['native', [...common, ...nativeOnly]], ['log
       const observation = sample(source, item)
       const state = podState({ source, latest: async () => observation }, { now })
       await state.refresh()
-      const reads = await surfaces(t, state, now)
+      const reads = await surfaceReads(t, state, now)
       for (const [status, age] of [['fresh', 0], ['stale', 40 * minute], ['dead', 65 * minute]]) {
         clock = fixtureTime + age
         const fresh = status === 'fresh'

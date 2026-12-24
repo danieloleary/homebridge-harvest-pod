@@ -4,6 +4,7 @@ import test from 'node:test'
 import { podState, siriState, transportFor } from '../packages/core/index.mjs'
 import { glance } from '../packages/homebridge/pwa.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
+import { mistypedLoggerFlow, mistypedLoggerPower } from './fixtures/realtests-drift.mjs'
 import { fixtureTime, iso, loggerFixture, toolArguments } from './support.mjs'
 
 const now = () => fixtureTime
@@ -50,9 +51,9 @@ const columns = [
   ['tank_top_f', 'tank', '145', { TankTemp: { fahrenheit: null } }],
   ['tank_temp_f', 'supply', '140', { thermalEvidence: { socGallons: 110, T1: null, T10: 120 } }],
   ['dhw_temp_f', 'mixed', '120', { thermalEvidence: { socGallons: 110, T1: 140, T10: null } }],
-  ['hot_water_gpm', 'draw', '1.25 gpm', { WaterFlow: { gallonsPerMinute: null, active: null } }],
+  ['hot_water_gpm', 'draw', mistypedLoggerFlow, { WaterFlow: { gallonsPerMinute: null, active: null } }],
   ['thermostat_call', 'call', Buffer.from('Heat Stage 2'), { HeatCall: { label: null, active: null } }],
-  ['sanco2_w', 'power', '800 W', { HeatPump: { watts: null, running: null } }],
+  ['sanco2_w', 'power', mistypedLoggerPower, { HeatPump: { watts: null, running: null } }],
   ['circ_pump_gpm', 'circulation', '2.5 gpm', { circulationGpm: null, tankDeliveringHeat: null }],
   ['outdoor_f', 'outdoor', '55', { outdoorF: null }],
   ['heater_output_btu', 'output', '12000 BTU', { heatOutputBtuPerHour: null }],
