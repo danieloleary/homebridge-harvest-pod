@@ -13,11 +13,11 @@ test('a mid-charge tank covers five showers and reports the arithmetic', async (
   assert.equal(state.read().answers, answers)
   const { tank_state: tank, showers_available: showers, shower_in_progress: shower, hot_water_running: running } = answers
 
-  assert.equal(tank.percent, 50)
+  assert.equal(tank.percent, 50.3)
   assert.equal(tank.equivalentGallons, 110)
   assert.equal(tank.tank_temp_f, 140)
-  assert.equal(tank.hot_water_temp_f, 118)
-  assert.match(tank.sentence, /50 percent.*about 110 gallons of hot water at 110 degrees Fahrenheit.*tank is 140 degrees Fahrenheit.*hot water is 118 degrees Fahrenheit/)
+  assert.equal(tank.hot_water_temp_f, null)
+  assert.match(tank.sentence, /50\.3 percent.*about 110 gallons of hot water at 110 degrees Fahrenheit.*tank top is 140 degrees Fahrenheit/)
   assert.deepEqual(showers, {
     availability: 'available', confidence: 'low', showers_available: 5, baths_available: 1, showers_after_one_bath: 2,
     soc_gal: 110, reserve_gal: 60, reserve_source: 'default', gallons_above_reserve: 50,
@@ -117,9 +117,9 @@ test('stale observations keep the last tank reading and withhold current shower 
   const { meta, answers } = state.read()
   assert.equal(meta.status, 'stale')
   assert.equal(meta.observedAt, iso(fixtureTime))
-  assert.equal(meta.ageSeconds, 16 * 60)
+  assert.equal(meta.ageSeconds, 31 * 60)
   assert.equal(answers.tank_state.equivalentGallons, 110)
-  assert.match(answers.tank_state.sentence, /last Thermal Battery reading is stale.*16 minutes ago.*tank was/)
+  assert.match(answers.tank_state.sentence, /last Thermal Battery reading is stale.*31 minutes ago.*tank top was/)
   assert.equal(answers.showers_available.showers_available, null)
   assert.equal(answers.showers_available.gallons_above_reserve, null)
   assert.equal(answers.showers_available.baths_available, null)
@@ -132,10 +132,10 @@ test('stale observations keep the last tank reading and withhold current shower 
   assert.equal(answers.hot_water_running.hot_water_gpm, null)
   for (const name of ['showers_available', 'shower_in_progress', 'hot_water_running']) {
     assert.equal(answers[name].availability, 'unavailable')
-    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 16 minutes old, so it's stale/)
+    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 31 minutes old, so it's stale/)
   }
   clock += minute
-  assert.match(state.read().answers.hot_water_running.sentence, /17 minutes old/)
+  assert.match(state.read().answers.hot_water_running.sentence, /32 minutes old/)
 })
 
 test('native properties, configured overrides, and zero gallons above reserve feed the same calculation', async (t) => {
@@ -145,10 +145,10 @@ test('native properties, configured overrides, and zero gallons above reserve fe
   const transport = transportFor({ host })
   const state = podState(transport, { now })
   const { answers } = await state.refresh()
-  assert.equal(answers.tank_state.capacityEquivalentGallons, 119 * 1.84)
-  assert.equal(answers.tank_state.percent, 50)
+  assert.equal(answers.tank_state.capacityEquivalentGallons, 218.9)
+  assert.equal(answers.tank_state.percent, 50.3)
   assert.equal(answers.tank_state.tank_temp_f, 140)
-  assert.equal(answers.tank_state.hot_water_temp_f, 118)
+  assert.equal(answers.tank_state.hot_water_temp_f, null)
   assert.equal(answers.showers_available.reserve_source, 'pod_properties')
   assert.equal(answers.showers_available.reserve_gal, 64)
   assert.equal(answers.showers_available.gallons_above_reserve, 46)

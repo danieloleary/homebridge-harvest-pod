@@ -234,6 +234,7 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
       THEN json_extract(${snapshot}, '$.${field}') END`
     return `SELECT status.*, ${numeric('T1')} AS tank_temp_f,
       ${numeric('T10')} AS dhw_temp_f,
+      ${numeric('T4')} AS tank_top_f,
       ${numeric('OUTDOOR_TEMP')} AS outdoor_f,
       ${numeric('SOC')} AS protocol_soc_gal
       FROM pod_status AS status ${join}`

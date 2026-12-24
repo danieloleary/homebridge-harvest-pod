@@ -12,7 +12,7 @@ const fixture = path ? null : loggerFixture({ after }, { rows: [
   { time: fixtureTime - 15 * 60_000 },
   { time: fixtureTime - 10 * 60_000, draw: 1.2, power: 720 },
   { time: fixtureTime - 5 * 60_000, draw: 1.4, power: 720 },
-  { time: fixtureTime, charge: 31, gallons: 47, power: 720, call: 'Heat Stage 2' },
+  { time: fixtureTime, gallons: 47, power: 720, call: 'Heat Stage 2' },
 ] })
 const originalBytes = fixture && readFileSync(fixture.path)
 const transport = transportFor({ transport: 'logger-db', dbPath: path || fixture.path }, { storagePath: scratch({ after }) })
@@ -41,7 +41,7 @@ test('canary hot_water_now keeps logger flow and protocol temperature under the 
   const result = await ask('hot_water_now')
   if (result.temperatureF === null) {
     const rows = await transport.history(range.from, range.to)
-    assert.ok(rows.some((row) => Number.isFinite(row.HotWaterTemp.fahrenheit)), 'No protocol temperature in the reference window.')
+    assert.ok(rows.some((row) => Number.isFinite(row.thermalEvidence.T10)), 'No protocol temperature in the reference window.')
   }
   assert.ok(Number.isFinite(result.gallonsPerMinute) && result.active === (result.gallonsPerMinute > 0))
 })
@@ -96,7 +96,7 @@ test('canary forecaster uses the current snapshot and withholds estimates when e
 test('canary refill time requires a measured rate for a nonzero estimate', async () => {
   const { instruments: _instruments, units: _units, ...answer } = await ask('time_to_full')
   assert.deepEqual(answer, { ...replay.meta, ...replay.answers.time_to_full })
-  if (answer.charge_percent >= 98) {
+  if (replay.answers.tank_state.exactPercent >= 98 && !replay.meta.estimatesPaused) {
     assert.equal(answer.minutes_to_full, 0)
   } else if (answer.availability === 'available') {
     assert.ok(answer.charging_episodes > 0 && answer.charge_gal_per_hour > 0)

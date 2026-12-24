@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { normalizeObservation, PodError } from './model.mjs'
+import { volume } from '../../docs/assets/thermal.mjs'
 import { MAX_HISTORY_DAYS, timeRange } from './history-range.mjs'
 import { pluginStorage } from './storage.mjs'
 
@@ -15,19 +16,41 @@ export const HISTORY_BATCH_SIZE = 12
 // Rebuild derived fields from the stored measurements. A mismatched clock,
 // impossible reading or unexpected field invalidates the whole requested span.
 // Never skip a broken row and estimate flow across the resulting gap.
-function decode(time, encoded) {
-  const row = JSON.parse(encoded)
+export function decodeNativeObservation(time, row) {
   const tank = row.ThermalBattery
+  const legacy = !Object.hasOwn(row, 'thermalEvidence')
   const normalized = normalizeObservation('native', {
-    time, gallons: tank.equivalentGallons, capacity: tank.capacityEquivalentGallons,
+    time, gallons: legacy ? tank.equivalentGallons : row.thermalEvidence.socGallons, capacity: tank.capacityEquivalentGallons,
     capacitySource: 'pod_properties', reserve: row.reserveEquivalentGallons,
-    tankTemp: row.TankTemp.fahrenheit, hotWaterTemp: row.HotWaterTemp.fahrenheit,
+    tankTemp: legacy ? null : row.TankTemp.fahrenheit, hotWaterTemp: legacy ? null : row.HotWaterTemp.fahrenheit,
+    supplyProbe: legacy ? row.TankTemp.fahrenheit : row.thermalEvidence.T1,
+    pipeProbe: legacy ? row.HotWaterTemp.fahrenheit : row.thermalEvidence.T10,
     draw: row.WaterFlow.gallonsPerMinute, call: row.HeatCall.label, watts: row.HeatPump.watts,
     circulation: row.circulationGpm, outdoor: row.outdoorF, heatOutput: row.heatOutputBtuPerHour,
     airHandler: row.airHandlerVA, cooling: row.coolingVA, firmware: row.firmware,
   })
-  if (!isDeepStrictEqual(row, normalized)) throw new Error('Invalid Native observation')
+  // Older archives stored T1/T10 under the temperature service names and
+  // an uncapped SOC. Validate the original record before returning the
+  // corrected view. Never rewrite or reinterpret old pipe values as T4.
+  let expected = normalized
+  if (legacy) {
+    const { thermalEvidence, thermalNotice, estimatesPaused, ...previous } = normalized
+    const capacity = volume(tank.capacityEquivalentGallons)
+    const gallons = volume(tank.equivalentGallons)
+    const exactPercent = capacity > 0 && gallons !== null ? Math.min(100, 100 * gallons / capacity) : null
+    expected = { ...previous,
+      ThermalBattery: { percent: exactPercent === null ? null : Math.round(exactPercent), exactPercent,
+        equivalentGallons: gallons, capacityEquivalentGallons: capacity, capacitySource: capacity > 0 ? 'pod_properties' : null },
+      TankTemp: { fahrenheit: thermalEvidence.T1 }, HotWaterTemp: { fahrenheit: thermalEvidence.T10 },
+      tankGallonsAgreement: gallons === null ? 'missing' : 'single',
+    }
+  }
+  if (!isDeepStrictEqual(row, expected)) throw new Error('Invalid Native observation')
   return normalized
+}
+
+function decode(time, encoded) {
+  return decodeNativeObservation(time, JSON.parse(encoded))
 }
 
 export function nativeHistory(storagePath, host) {

@@ -37,7 +37,7 @@ function intervals(rows, from, to) {
     const first = before.ThermalBattery
     const last = after.ThermalBattery
     const refill = tankCharging(before)
-    if (first.exactPercent === null || last.exactPercent === null ||
+    if (before.estimatesPaused || after.estimatesPaused || first.exactPercent === null || last.exactPercent === null ||
         first.equivalentGallons === null || last.equivalentGallons === null ||
         refill === null || tankCharging(after) === null) continue
     scheduleCovered += span

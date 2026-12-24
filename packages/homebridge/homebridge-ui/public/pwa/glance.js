@@ -6,7 +6,7 @@
   const storageKey = 'harv-glance-v1'
   const household = /^hp-tank\+[a-f0-9]{48}$/
   const interval = 300_000
-  const staleAfter = 900_000
+  const staleAfter = 1_800_000
   const expiresAfter = 3600_000
   let key = null
   let reading = null
@@ -26,6 +26,7 @@
           source: reading.source, status: reading.status, observedAt: reading.observedAt,
           ageSeconds: reading.ageSeconds, receivedAt: reading.receivedAt,
           percent: reading.percent, gallons: reading.gallons,
+          capacityGallons: reading.capacityGallons, notice: reading.notice,
         }
         localStorage.setItem(storageKey, JSON.stringify({ key, past }))
       }
@@ -86,8 +87,10 @@
     else if (status === 'fresh' && (!connected || age > staleAfter)) status = 'stale'
     const fresh = status === 'fresh'
     const measured = fresh || status === 'stale'
-    const percent = measured && Number.isFinite(reading?.percent)
-      ? Math.max(0, Math.min(100, reading.percent)) : null
+    const percent = measured && Number.isFinite(reading?.percent) && reading.percent >= 0 && reading.percent <= 100
+      ? reading.percent : null
+    const gallons = measured && Number.isFinite(reading?.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 &&
+      (reading.capacityGallons === null || reading.gallons <= reading.capacityGallons) ? reading.gallons : null
     const source = { 'logger-db': 'Logger', native: 'Native Pod' }[reading?.source] ?? ''
     const badge = !connected ? (status === 'dead' ? 'Offline · expired' : status === 'stale' ? 'Offline · stale' : 'Offline · unavailable')
       : { fresh: 'Fresh', stale: 'Stale', dead: 'Expired', unavailable: 'Unavailable' }[status]
@@ -97,10 +100,13 @@
     byId('instruments').dataset.status = status
     byId('instruments').dataset.charging = String(fresh && reading.charging === true)
     text('temperatures', measured
-      ? `Tank ${temperature(reading.tankF)} · Hot water ${temperature(reading.mixedF)}`
+      ? `Tank top ${temperature(reading.tankF)} · Hot water ${temperature(reading.mixedF)}`
       : 'Temperatures unavailable')
+    text('probes', measured && (reading.t1F != null || reading.t10F != null)
+      ? `Pipe probes · T1 ${temperature(reading.t1F)} · T10 ${temperature(reading.t10F)}` : '')
+    text('reading-notice', measured && typeof reading.notice === 'string' ? reading.notice : '')
     text('percent', value(percent))
-    text('gallons', measured && Number.isFinite(reading.gallons) && reading.gallons >= 0 && reading.gallons <= 2000 ? reading.gallons + ' equivalent gal' : 'Charge unavailable')
+    text('gallons', gallons !== null ? Number(gallons.toFixed(1)) + ' equivalent gal' : 'Charge unavailable')
     byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'
     byId('arc').setAttribute('stroke-dasharray', (percent ?? 0) + ' 100')
 
@@ -110,7 +116,7 @@
       ? (age >= interval ? 'I may have missed some use.' : 'I’m assuming the reserve.')
       : '')
     const minutes = fresh && whole(reading.refillMinutes, 7 * 24 * 60) ? reading.refillMinutes : null
-    text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Full' : 'About ' + minutes + ' min' : '—')
+    text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Comfortably full' : 'About ' + minutes + ' min' : '—')
     text('refill-detail', Number.isFinite(minutes) && minutes > 0
       ? (reading.charging ? 'Charging now' : 'Once charging starts') : '')
     text('message', !reading ? 'I’m waiting for a tank reading.'
@@ -241,7 +247,9 @@
     const stored = JSON.parse(localStorage.getItem(storageKey))
     if (household.test(stored?.key)) {
       key = stored.key
-      reading = stored.past
+      // Older caches used pipe probes and uncapped gallons. Keep the key,
+      // but wait for the updated brain before displaying a cached reading.
+      reading = stored.past && Object.hasOwn(stored.past, 'capacityGallons') ? stored.past : null
     }
   } catch {
     // A blocked or invalid stored value starts with a clean sign-in.

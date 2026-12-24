@@ -16,15 +16,14 @@ description: "Understand temperature bounds, missing readings, stale data and li
   qualified installer verify temperatures at the fixtures.
 
 Harvest uses the CDC potable-water storage limit as a conservative
-reference. Tank Temp is a probe reading. Hot Water Temp measures mixed
-water at the Pod. Neither describes every part of the system. The
+reference. Tank Temp reads the tank-top T4 probe when present. T1 and T10 read separate pipes. Hot Water Temp requires a verified delivery measurement and stays unavailable without it. The
 110 °F equivalent-gallons unit expresses stored energy as volume.
 [CDC potable water guidance](https://www.cdc.gov/control-legionella/php/toolkit/potable-water-systems-module.html) ·
 [CDC home guidance](https://www.cdc.gov/drinking-water/prevention/preventing-waterborne-germs-at-home.html) ·
 [CPSC scald alert](https://www.cpsc.gov/s3fs-public/pdfs/5098.pdf)
 
 Harv names both limits when reading a water temperature. With fresh data,
-a tank reading at or below 140 °F or a mixed reading above 120 °F gets a
+a tank-top reading at or below 140 °F or a verified delivery reading above 120 °F gets a
 specific notice. Old readings can describe the past with their age. They
 cannot trigger a current warning. An absent reading leaves its comparison
 unknown. One reading cannot verify safe delivery, storage throughout the
@@ -38,7 +37,7 @@ schedule, and they never trigger control.
 
 ## What each surface reports
 
-Data is stale when its **source observation** is more than 15 minutes old.
+Data is stale when its **source observation** is more than 30 minutes old.
 A repeated sample keeps its original time. A failed read withholds current
 data immediately, even if the last successful observation is still young.
 The Pod and logger do not supply a dedicated heat-pump online signal.
@@ -69,7 +68,7 @@ charging history.
 ## Example of a stale fault clearing
 
 - At 12:00 UTC the Pod records a reading. Just past 12:15 UTC, that reading
-  is more than 15 minutes old. Homebridge reports a fault to Apple Home and
+  is more than 30 minutes old. Homebridge reports a fault to Apple Home and
   the dashboard shows **Stale**.
 - At 12:19 UTC the scheduled Native Pod poll gets the same 12:00 UTC
   reading. The fault stays. If you ask about the heat pump, Harv says

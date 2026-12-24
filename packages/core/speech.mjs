@@ -1,8 +1,8 @@
 import { isDraw } from './flow.mjs'
 
 // Round only for speech. Decisions and reported measurements keep their precision.
-export function quantity(value, unit) {
-  const count = Math.round(value)
+export function quantity(value, unit, places = 0) {
+  const count = places ? Number(value.toFixed(places)) : Math.round(value)
   if (value > 0 && !count) return `less than one ${unit}`
   return `${count} ${unit}${count === 1 ? '' : 's'}`
 }

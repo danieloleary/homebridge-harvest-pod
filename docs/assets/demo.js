@@ -1,62 +1,80 @@
-(() => {
-  const fullGallons = 218.96
-  const reserveGallons = 60
-  const gallonsPerBath = 30
-  const gallonsPerShower = 10
+import { REFERENCE_CAPACITY, thermalReading, usableHeat, fullUses } from './thermal.mjs'
+
+const reserveGallons = 60
+const gallonsPerBath = 30
+const gallonsPerShower = 10
+
+// All values are invented together. Each example represents one synthetic
+// observation, including the pipe readings that may differ from the tank top.
+export function demoReading(percent, scenario) {
+  if (!Number.isFinite(percent) || percent < 0 || percent > 100) return thermalReading({})
+  const warmth = Math.min(1, percent / 60)
+  const normal = { tankTop: Math.round(65 + 81 * warmth), supplyProbe: Math.round(63 + 81 * warmth), pipeProbe: Math.round(62 + 56 * warmth) }
+  const probes = scenario === 'mixed' ? { tankTop: 148, supplyProbe: 106, pipeProbe: 84 }
+    : scenario === 'cool' ? { supplyProbe: 85, pipeProbe: 82 } : normal
+  return thermalReading({ gallons: REFERENCE_CAPACITY * percent / 100, capacity: REFERENCE_CAPACITY, ...probes })
+}
+
+export function bindDemo(document, storage) {
   const byId = id => document.getElementById(id)
   const charge = byId('charge')
-
+  const scenario = byId('scenario')
   const preference = 'harv.demo.temperature'
   const toggle = byId('temperature-unit')
   let celsius = false
-  try { celsius = localStorage.getItem(preference) === 'C' } catch { /* Storage may be blocked. */ }
+  try { celsius = storage.getItem(preference) === 'C' } catch { /* Storage may be blocked. */ }
   toggle.addEventListener('click', () => {
     celsius = !celsius
-    try { localStorage.setItem(preference, celsius ? 'C' : 'F') } catch { /* Page-only preference. */ }
+    try { storage.setItem(preference, celsius ? 'C' : 'F') } catch { /* Page-only preference. */ }
     renderCharge()
   })
 
   function temperature(f) {
+    if (f === null) return 'unavailable'
     return celsius ? Number(((f - 32) * 5 / 9).toFixed(2)) + ' °C' : f + ' °F'
   }
 
+  const number = value => value === null ? '—' : Number(value.toFixed(1))
   function renderCharge() {
     toggle.textContent = celsius ? 'Show °F' : 'Show °C'
-    byId('temperatures').textContent = `Synthetic tank ${temperature(140)} · Hot water ${temperature(110)}`
-    const percent = typeof charge.value === 'string' && charge.value.trim() ? Number(charge.value) : NaN
-    if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
-      byId('liquid').style.height = '0%'
-      for (const id of ['pct', 'gal', 'left', 'baths', 'showers']) byId(id).textContent = '—'
-      byId('sentence').textContent = 'Charge unavailable.'
-      byId('coast').textContent = 'I need a valid charge to estimate tonight.'
-      return
-    }
-    const gallons = fullGallons * percent / 100
-    // Both counts spend the same budget. Round down only for whole uses.
-    const availableGallons = Math.max(0, gallons - reserveGallons)
-    const baths = Math.floor(availableGallons / gallonsPerBath)
-    const showers = Math.floor(availableGallons / gallonsPerShower)
-    byId('liquid').style.height = `${percent}%`
-    byId('pct').textContent = percent
-    byId('gal').textContent = `about ${gallons.toFixed(0)} equivalent gallons`
-    byId('left').textContent = Math.floor(availableGallons)
-    byId('baths').textContent = baths
-    byId('showers').textContent = showers
-    const showerCount = showers + (showers === 1 ? ' shower' : ' showers')
+    const input = typeof charge.value === 'string' && charge.value.trim() ? Number(charge.value) : NaN
+    const reading = demoReading(input, scenario.value)
+    const { percent, equivalentGallons: gallons, topF, deliveryF, evidence, notice } = reading
+    byId('temperatures').textContent = `Tank top ${temperature(topF)} · Hot water ${temperature(deliveryF)}`
+    byId('probes').textContent = `Pipe probes · T1 ${temperature(evidence.T1)} · T10 ${temperature(evidence.T10)}`
+    byId('notice').textContent = notice ?? ''
+    byId('liquid').style.height = `${percent ?? 0}%`
+    byId('pct').textContent = number(percent)
+    byId('gal').textContent = gallons === null ? 'Charge unavailable' : `${number(gallons)} equivalent gallons`
+    const available = usableHeat(gallons, reserveGallons, reading.estimatesPaused)
+    const baths = fullUses(available, gallonsPerBath)
+    const showers = fullUses(available, gallonsPerShower)
+    byId('left').textContent = number(available)
+    byId('baths').textContent = number(baths)
+    byId('showers').textContent = number(showers)
     let message
-    if (gallons < reserveGallons) message = "I'm below reserve."
+    if (available === null) message = 'Hot-water estimates unavailable.'
+    else if (gallons < reserveGallons) message = "I'm below reserve."
     else if (gallons === reserveGallons) message = "I'm at reserve."
     else if (!showers) message = "I'm above reserve, but there's too little for a full shower or bath."
-    else if (!baths) message = `I’d budget for an estimated ${showerCount}, with no full shared bath.`
-    else message = `I’d budget for an estimated ${showerCount} or ${baths}${baths === 1 ? ' shared bath' : ' shared baths'}.`
+    else {
+      const showerCount = showers + (showers === 1 ? ' shower' : ' showers')
+      message = baths ? `I’d budget for an estimated ${showerCount} or ${baths}${baths === 1 ? ' shared bath' : ' shared baths'}.`
+        : `I’d budget for an estimated ${showerCount}, with no full shared bath.`
+    }
     byId('sentence').textContent = message
     const eveningDraw = 20
-    byId('coast').textContent = gallons >= reserveGallons && availableGallons >= eveningDraw
-      ? "I think we'll have our reserve at midnight Pacific. Estimated draw is 20 gallons. I saw the pump idle across 120 of 120 elapsed peak minutes."
-      : "My estimate puts us below reserve at midnight Pacific. Estimated draw is 20 gallons. I saw the pump idle across 120 of 120 elapsed peak minutes."
-
+    byId('coast').textContent = available === null ? 'I need a valid reading with agreeing measurements to estimate tonight.'
+      : gallons >= reserveGallons && available >= eveningDraw
+        ? "I think we'll have our reserve at midnight Pacific. Estimated draw is 20 gallons."
+        : 'My estimate puts us below reserve at midnight Pacific. Estimated draw is 20 gallons.'
   }
-
   charge.addEventListener('input', renderCharge)
+  scenario.addEventListener('change', () => {
+    charge.value = { normal: '79', cool: '100', mixed: '96' }[scenario.value]
+    renderCharge()
+  })
   renderCharge()
-})()
+}
+
+if (typeof document !== 'undefined') bindDemo(document, window.localStorage)

@@ -61,7 +61,7 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
   const range = { from: iso(fixtureTime - minute), to: iso(fixtureTime) }
   for (const status of ['unavailable', 'fresh', 'stale']) {
     if (status === 'fresh') await state.refresh()
-    if (status === 'stale') clock += 16 * minute
+    if (status === 'stale') clock += 31 * minute
     assert.equal(state.read().meta.status, status)
     const openings = new Set()
     for (const { name, inputSchema } of toolDefinitions) {
@@ -75,7 +75,7 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
       assertSpoken(result, context)
       openings.add(result.sentence.split(/\s+/).slice(0, 3).join(' '))
       if (status === 'stale' && ['hot_water_now', 'heat_pump_state', 'house_calls', 'system_health'].includes(name)) {
-        assert.match(result.sentence, /16 minutes old/, context)
+        assert.match(result.sentence, /31 minutes old/, context)
         assert.match(result.sentence, /stale/, context)
       }
     }
@@ -87,17 +87,17 @@ test('Harv is quietly proud when full and gentle when the reserve is all that is
   let clock = fixtureTime
   const now = () => clock
   const { path, write } = loggerFixture(t, { rows: [
-    { charge: 100, gallons: 218.96, tank: 145, mixed: 118, power: 0 },
+    { charge: 100, gallons: 218.9, tank: 145, mixed: 118, power: 0 },
   ] })
   const state = podState(transportFor({ dbPath: path }), { now })
   const ask = askTools(state, { now })
   await state.refresh()
   const full = await ask('tank_state')
   assertSpoken(full, 'full tank state')
-  assert.match(full.sentence, /^I'm comfortably full at 100 percent, about 219 gallons of hot water at 110 degrees Fahrenheit/)
+  assert.match(full.sentence, /^I'm comfortably full at 100 percent, about 218\.9 gallons of hot water at 110 degrees Fahrenheit/)
   assert.partialDeepStrictEqual(full, {
-    status: 'fresh', observedAt: iso(clock), percent: 100, equivalentGallons: 218.96,
-    reserve_gal: 60, gallons_above_reserve: 158.96,
+    status: 'fresh', observedAt: iso(clock), percent: 100, equivalentGallons: 218.9,
+    reserve_gal: 60, gallons_above_reserve: 158.9,
   })
 
   clock += 5 * minute
@@ -107,17 +107,17 @@ test('Harv is quietly proud when full and gentle when the reserve is all that is
   assertSpoken(low, 'low tank state')
   assert.match(low.sentence, /I estimate 0 gallons above the assumed reserve of 60 gallons. I'd be careful with hot water./)
   assert.partialDeepStrictEqual(low, {
-    status: 'fresh', observedAt: iso(clock), percent: 10, equivalentGallons: 20,
+    status: 'fresh', observedAt: iso(clock), percent: 9.1, equivalentGallons: 20,
     gallons_above_reserve: 0,
   })
 
-  clock += 16 * minute
+  clock += 31 * minute
   const stale = await ask('tank_state')
   assertSpoken(stale, 'stale tank state')
-  assert.match(stale.sentence, /My last Thermal Battery reading is stale. I was at 10 percent, about 20 gallons of hot water at 110 degrees Fahrenheit, 16 minutes ago./)
+  assert.match(stale.sentence, /My last Thermal Battery reading is stale. I was at 9.1 percent, about 20 gallons of hot water at 110 degrees Fahrenheit, 31 minutes ago./)
   assert.partialDeepStrictEqual(stale, {
-    status: 'stale', ageSeconds: 960, observedAt: low.observedAt,
-    percent: 10, equivalentGallons: 20, gallons_above_reserve: null,
+    status: 'stale', ageSeconds: 1860, observedAt: low.observedAt,
+    percent: 9.1, equivalentGallons: 20, gallons_above_reserve: null,
   })
 })
 
@@ -128,10 +128,10 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   const ask = askTools(state, { now: () => clock })
   await state.refresh()
   const tank = await ask('tank_state', { plannedGallons: 30 })
-  assert.equal(tank.percent, 32)
+  assert.equal(tank.percent, 22.2)
   assert.equal(tank.equivalentGallons, 48.6)
   assert.equal(tank.equivalentLiters, 183.971)
-  assert.equal(tank.hot_water_temp_c, 48.944)
+  assert.equal(tank.hot_water_temp_c, null)
   assert.equal(tank.equivalentAtCelsius, 43.333)
   assert.equal(tank.units.tank_temp_c, 'Degrees Celsius')
   assert.equal(tank.enough_for_plan, false)
@@ -139,12 +139,12 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   assert.match(tank.sentence, /I'm afraid I'm short/)
   assert.match(tank.sentence, /I'm short of the hot water you planned to use\./)
   const water = await ask('hot_water_now')
-  assert.equal(water.temperatureF, 120.1)
-  assert.equal(water.temperatureC, 48.944)
+  assert.equal(water.temperatureF, null)
+  assert.equal(water.temperatureC, null)
   assert.equal(water.litersPerMinute, 0)
   assert.equal(water.active, false)
   assert.equal(water.gallonsPerMinute, 0)
-  assert.match(water.sentence, /^I'm seeing hot water at 120.1 degrees Fahrenheit and a flow of 0 gallons per minute\./)
+  assert.match(water.sentence, /flow of 0 gallons per minute.*don't have a hot water temperature reading/)
   const pump = await ask('heat_pump_state')
   assert.equal(pump.running, true)
   assert.equal(pump.sentence, "My heat pump is running, drawing 879 watts.")
@@ -164,7 +164,7 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   clock += FRESHNESS_MS + 1
   assert.equal((await ask('tank_state')).status, 'stale')
   assert.partialDeepStrictEqual(await ask('flow_events', { from: iso(fixtureTime), to: iso(clock) }), {
-    reason: 'logger_history_required', coveredSeconds: null, requestedSeconds: 900.001,
+    reason: 'logger_history_required', coveredSeconds: null, requestedSeconds: 1800.001,
     sentence: 'I need saved flow readings to see when you used hot water.',
   })
   assert.equal((await ask('energy_report', { from: iso(fixtureTime), to: iso(clock) })).reason, 'vendor_report_contract_uncaptured')
@@ -289,10 +289,10 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.equal(siri.sentence, snapshot.answers.tank_state.sentence)
   assert.equal((await read('/sentence')).sentence, siri.sentence)
   assert.match(siri.sentence, /I've got enough for the hot water you planned to use\./)
-  assert.equal(siri.tank_charge_pct, 50)
+  assert.equal(siri.tank_charge_pct, 50.3)
   assert.equal(siri.tank_gal, 110)
   assert.equal(siri.tank_temp_f, 140)
-  assert.equal(siri.hot_water_temp_f, 118)
+  assert.equal(siri.hot_water_temp_f, null)
   assert.equal((await fetch(`${base}/sentence?question=unknown`, { headers })).status, 400)
 
   const planned = await client.callTool({ name: 'tank_state', arguments: { plannedGallons: 120 } })
@@ -426,7 +426,7 @@ function refillFixture(t, rows, time = familyTime) {
   const ask = askTools(state)
   return async (row, age = 0) => {
     clock = time + age
-    logger.write({ time, charge: 80, gallons: 160, power: 0, ...row })
+    logger.write({ time, gallons: 160, power: 0, ...row })
     await state.refresh()
     const answer = await ask('time_to_full')
     assert.equal(answer.sentence, state.read().answers.time_to_full.sentence)
@@ -435,7 +435,7 @@ function refillFixture(t, rows, time = familyTime) {
 }
 
 const run = (minutesAgo, readings, time = familyTime) => readings.map((gallons, index) => ({
-  time: time - (minutesAgo - 5 * index) * minute, power: 1200, gallons, charge: gallons / 2,
+  time: time - (minutesAgo - 5 * index) * minute, power: 1200, gallons,
 }))
 
 test('logger refill and tank state share the decoder capacity despite display rounding', async (t) => {
@@ -445,32 +445,32 @@ test('logger refill and tank state share the decoder capacity despite display ro
   await state.refresh()
   const ask = askTools(state)
   const tank = await ask('tank_state')
-  assert.equal(tank.percent, 93)
-  assert.equal(tank.exactPercent, 100 * gallons / 218.96)
-  assert.equal(tank.capacityEquivalentGallons, 218.96)
+  assert.equal(tank.percent, 92.5)
+  assert.equal(tank.exactPercent, 100 * gallons / 218.9)
+  assert.equal(tank.capacityEquivalentGallons, 218.9)
   assert.equal(tank.capacitySource, 'default')
-  assert.equal((await ask('time_to_full')).gallons_to_full, 16.38)
+  assert.equal((await ask('time_to_full')).gallons_to_full, 16.32)
 })
 
 test('rounding up to 98 percent does not suppress the remaining deficit', async (t) => {
   const refill = refillFixture(t, [])
-  const answer = await refill({ charge: 98, gallons: 214 })
-  assert.equal(answer.gallons_to_full, 4.96)
+  const answer = await refill({ charge: 98, gallons: 214.48 })
+  assert.equal(answer.gallons_to_full, 4.42)
   assert.equal(answer.reason, 'insufficient_charging_history')
 })
 
-test('refill needs no history at 98 percent but still expires after 15 minutes', async (t) => {
+test('refill needs no history at 98 percent but still expires after 30 minutes', async (t) => {
   const refill = refillFixture(t, [])
   const full = { charge: 98, gallons: 215 }
   const answer = await refill(full, FRESHNESS_MS)
   assert.equal(answer.minutes_to_full, 0)
   assertSpoken(answer, 'full tank')
-  assert.equal(answer.sentence, "I'm already comfortably full at 98 percent. I've got nothing to refill.")
+  assert.equal(answer.sentence, "I'm already comfortably full at 98.2 percent. I've got nothing to refill.")
   const stale = await refill(full, FRESHNESS_MS + 1)
   assert.equal(stale.reason, 'stale')
   assert.equal(stale.minutes_to_full, null)
   assertSpoken(stale, 'stale refill')
-  assert.match(stale.sentence, /15 minutes old, so it's stale/)
+  assert.match(stale.sentence, /30 minutes old, so it's stale/)
 })
 
 test('refill pools net gains over charging time, including plateaus and the latest sample', async (t) => {
@@ -478,7 +478,7 @@ test('refill pools net gains over charging time, including plateaus and the late
   const answer = await refill({ power: 1200 })
   assert.equal(answer.charging_episodes, 2)
   assert.equal(answer.charge_gal_per_hour, 40)
-  assert.equal(answer.gallons_to_full, 58.96)
+  assert.equal(answer.gallons_to_full, 58.9)
   assert.equal(answer.minutes_to_full, 89)
   assertSpoken(answer, 'charging tank')
   assert.equal(answer.sentence, "I'm charging away at an estimated 40 gallons per hour. I should be full in about 1 hour and 29 minutes.")
@@ -513,7 +513,7 @@ test('refill withholds estimates for thin or interrupted history and unknown cap
   assert.equal(answer.charge_gal_per_hour, null)
   assert.equal(answer.minutes_to_full, null)
   assert.equal(answer.sentence, "I need more recent charging history to measure my refill rate.")
-  assert.equal((await refill({ charge: 0, gallons: 0 })).gallons_to_full, 218.96)
+  assert.equal((await refill({ charge: 0, gallons: 0 })).gallons_to_full, 218.9)
   assert.equal((await refill({ gallons: null })).soc_gal, null)
 })
 
@@ -526,7 +526,7 @@ test('refill excludes null flow and a gap of exactly 7.5 minutes from the learne
   const answer = await refill({})
   assert.equal(answer.charging_episodes, 1)
   assert.equal(answer.charge_gal_per_hour, 18)
-  assert.equal(answer.gallons_to_full, 58.96)
+  assert.equal(answer.gallons_to_full, 58.9)
   assert.equal(answer.minutes_to_full, 197)
   const unknown = await refill({ power: 1200, draw: null })
   assert.equal(unknown.charging, null)
@@ -537,11 +537,11 @@ test('refill excludes null flow and a gap of exactly 7.5 minutes from the learne
 test('refill counts exactly ten minutes at the week boundary and rounds a short wait up', async (t) => {
   const week = 7 * 24 * 60
   const refill = refillFixture(t, run(week + 5, [60, 80, 105, 130]))
-  // The first jump is outside the week. The remaining 4.46 gallons take
+  // The first jump is outside the week. The remaining 4.42 gallons take
   // under a minute at the observed rate, with exact charge below 98%.
-  const answer = await refill({ charge: 98, gallons: 214.5, power: 1200 })
+  const answer = await refill({ charge: 98, gallons: 214.48, power: 1200 })
   assert.equal(answer.charge_gal_per_hour, 300)
-  assert.equal(answer.gallons_to_full, 4.46)
+  assert.equal(answer.gallons_to_full, 4.42)
   assert.equal(answer.minutes_to_full, 1)
   assert.match(answer.sentence, /about 1 minute\./)
 })
@@ -663,18 +663,18 @@ test('synthetic temperature speech converts before rounding at the probe limits 
 
 test('synthetic MCP temperatures use per-call units and preserve safety boundaries', async t => {
   const now = () => fixtureTime
-  const { path } = loggerFixture(t, { rows: [{ tank: 140, mixed: 120, charge: 50, gallons: 100 }] })
+  const { path } = loggerFixture(t, { rows: [{ tank: 140, mixed: 120, gallons: 100 }] })
   const state = podState(transportFor({ dbPath: path }), { now })
   await state.refresh()
   const ask = askTools(state, { now })
   for (const name of ['tank_state', 'hot_water_now']) {
     const original = await ask(name)
-    assert.match(original.sentence, /120 degrees Fahrenheit/)
+    if (name === 'tank_state') assert.match(original.sentence, /140 degrees Fahrenheit/)
+    else assert.match(original.sentence, /don't have a hot water temperature reading/)
     const metric = await ask(name, { temperatureUnit: 'C' })
     assert.doesNotMatch(metric.sentence, /Fahrenheit/)
-    assert.match(metric.sentence, /48.89 degrees Celsius/)
     assert.match(metric.temperature_safety.sentence, /above 60 degrees Celsius/)
-    assert.equal(metric.temperature_safety.mixed_above_ceiling, false)
+    assert.equal(metric.temperature_safety.mixed_above_ceiling, null)
     if (name === 'tank_state') {
       assert.equal(metric.temperature_safety.tank_at_or_below_floor, true)
       assert.match(metric.sentence, /43.33 degrees Celsius/)

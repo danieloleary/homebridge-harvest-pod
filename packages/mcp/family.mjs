@@ -30,8 +30,8 @@ export function familyPlan(name, args, capacity, meta) {
   const enough_for_plan = gallons_above_reserve === null ? null : gallons_above_reserve >= planned_gal
   const plan = guests ? 'that guest plan' : 'that wash'
   const verdict = enough_for_plan ? "I've got enough" : "I'm short"
-  const need = quantity(planned_gal, 'gallon')
-  const available = gallons_above_reserve === null ? null : quantity(gallons_above_reserve, 'gallon')
+  const need = quantity(planned_gal, 'gallon', 1)
+  const available = gallons_above_reserve === null ? null : quantity(gallons_above_reserve, 'gallon', 1)
   const estimate = !enough_for_plan && need === available
     ? "I'd be careful, because that would dip into the reserve."
     : `I estimate you'll need ${need}. I have ${available} above the reserve.`
@@ -41,7 +41,7 @@ export function familyPlan(name, args, capacity, meta) {
     ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
     availability: enough_for_plan === null ? 'unavailable' : 'available',
     sentence: reserve_gal === null ? "I need a valid reserve to check that plan." : enough_for_plan === null
-      ? agedReading(meta, 'tank reading') ?? "I need a fresh tank reading in gallons to check that plan."
+      ? agedReading(meta, 'tank reading') ?? (meta.estimatesPaused ? meta.thermalNotice : "I need a fresh tank reading in gallons to check that plan.")
       : `${verdict} for ${plan} right now. ${estimate}${caution}`,
   }
 }

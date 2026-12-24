@@ -1,7 +1,7 @@
 // Synthetic telemetry only. This is a scripted, sample-and-hold water budget,
 // not a physical Pod/controller model. All timestamps are fixed UTC instants.
 export const sampleMs = 300_000
-export const capacity = 218.96 // 119 physical gallons × 1.84 equivalents.
+export const capacity = 218.9 // 119 physical gallons × 1.84 equivalents.
 export const reserve = 60
 export const morning = Date.UTC(2026, 0, 5, 19) // 11:00 Pacific.
 export const coastStart = Date.UTC(2026, 0, 5, 23) // 15:00 Pacific.
@@ -17,8 +17,8 @@ const idle = {
 export function sample(time, gallons, fields = {}) {
   return {
     ...idle, time, gallons, rawGallons: gallons,
-    // Deliberately retain the unbounded source percentage for decoder testing.
-    charge: gallons === null ? null : Math.round(100 * gallons / capacity), ...fields,
+    // Normal rows have a coherent reported percentage. Tests can override it.
+    charge: gallons === null ? null : Math.round(100 * Math.min(gallons, capacity) / capacity), ...fields,
   }
 }
 
@@ -48,7 +48,7 @@ export function nativeSnapshot(row) {
   const rawFlow = row.draw === null ? null : row.draw === 0 ? 0
     : row.draw * (row.mixed - inlet) / (row.tank - inlet)
   return {
-    TS: row.time, SOC: row.gallons, T1: row.tank, T2: inlet, T3: 120, T10: row.mixed,
+    TS: row.time, SOC: row.gallons, T1: row.tank, T2: inlet, T3: 120, T4: row.tank, T10: row.mixed,
     OUTDOOR_TEMP: row.outdoor, DF1: rawFlow, DF2: row.circulation === null ? null : row.circulation * 64 / 60,
     P1: row.power, P2: row.air, P6: row.cooling,
     DS: row.call === null ? 0 : 1, CALL: row.call === 'off' ? 0 : 1,

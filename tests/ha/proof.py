@@ -51,7 +51,7 @@ async def proof(root, frame):
     def state(key):
         return hass.states.get(ids["harv-synthetic_" + key])
 
-    assert state("ThermalBattery_percent").state == "32"
+    assert state("ThermalBattery_percent").state == "22.2"
     assert state("HeatPump_running").state == state("HeatCall_active").state == "on"
     assert state("WaterFlow_active").state == "off"
     assert state("HeatPump_watts").state == "879"
@@ -61,7 +61,8 @@ async def proof(root, frame):
     assert meter.attributes["synthetic"] and meter.attributes["source"] == "native"
     observed = meter.attributes["observed_at"]
     obs = frame["observation"]
-    assert all(hass.states.get(key).state != "unavailable" for key in ids.values())
+    assert state("HotWaterTemp_fahrenheit").state == "unavailable"
+    assert all(hass.states.get(key).state != "unavailable" for name, key in ids.items() if not name.endswith("HotWaterTemp_fahrenheit"))
 
     async def refresh():
         await hass.async_add_executor_job(path.write_text, json.dumps(frame))

@@ -39,7 +39,7 @@ if (!built) {
   }
 }
 
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' }
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' }
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, 'http://localhost').pathname
@@ -72,6 +72,7 @@ try {
     const page = await context.newPage()
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
+    page.on('console', message => { if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text()) })
     async function open(name) {
       assert.equal((await page.goto(base + (name === 'home' ? '' : 'demo.html'))).status(), 200)
       await page.locator('img').evaluateAll(images => Promise.all(images.map(image => {
@@ -90,7 +91,7 @@ try {
     }
     await open('home')
     const home = await page.locator('main').innerText()
-    assert.match(home, /between 0% and 100%/)
+    assert.match(home, /218\.9 equivalent gallons \(100%\)/)
     assert.match(home, /HomeKit Accessory Protocol \(HAP\)/)
     assert.match(home, /Matter is on the v2 roadmap/)
     assert.match(home, /three of the last seven Pacific evenings/)
@@ -103,43 +104,42 @@ try {
     assert.equal(await text('pct'), '79')
     assert.equal(await text('showers'), '11')
     assert.equal(await text('baths'), '3')
-    assert.equal(await text('left'), '112')
-    assert.match(await text('sentence'), /^I’d budget for an estimated 11 showers or 3 shared baths/)
-    assert.equal(await text('temperatures'), 'Synthetic tank 140 °F · Hot water 110 °F')
-    assert.match(await page.locator('main').innerText(), /Synthetic forecast example, separate from the slider/)
-    assert.match(await page.locator('main').innerText(), /260 equivalent gallons would display 100% with 200 gallons above reserve/)
+    assert.equal(await text('left'), '112.9')
+    assert.equal(await text('gal'), '172.9 equivalent gallons')
+    assert.equal(await text('temperatures'), 'Tank top 146 °F · Hot water unavailable')
     await toggle.click()
-    assert.equal(await text('temperatures'), 'Synthetic tank 60 °C · Hot water 43.33 °C')
+    assert.equal(await text('temperatures'), 'Tank top 63.33 °C · Hot water unavailable')
     await page.reload()
-    assert.equal(await text('temperatures'), 'Synthetic tank 60 °C · Hot water 43.33 °C')
-    assert.equal(await text('showers'), '11')
+    assert.equal(await text('temperatures'), 'Tank top 63.33 °C · Hot water unavailable')
+    await toggle.click()
     await charge.press('Home')
     assert.equal(await text('pct'), '0')
     assert.equal(await text('showers'), '0')
     assert.match(await text('sentence'), /below reserve/)
     await charge.press('End')
     assert.equal(await text('pct'), '100')
+    assert.equal(await text('gal'), '218.9 equivalent gallons')
     assert.equal(await text('showers'), '15')
     assert.equal(await text('baths'), '5')
     assert.equal(await page.locator('#liquid').evaluate(element => element.style.height), '100%')
-    if (device === 'desktop') {
-      await toggle.click()
-      await page.reload()
-      assert.equal(await text('pct'), '79')
-      assert.match(await text('temperatures'), /140 °F/)
-    }
-    // Wait for the existing concept video's first frame, including after the
-    // preference-persistence reloads, so the capture contains the artwork.
-    await page.locator('video').evaluateAll(videos => {
-      for (const video of videos) video.preload = 'auto'
-    })
-    await page.waitForFunction(() => [...document.querySelectorAll('video')].every(video => video.readyState >= 2))
+    await page.locator('#scenario').selectOption('cool')
+    assert.equal(await text('pct'), '100')
+    assert.match(await text('notice'), /conflicts.*estimates are paused/)
+    assert.equal(await text('showers'), '—')
+    await page.locator('#scenario').selectOption('mixed')
+    assert.equal(await text('pct'), '96')
+    assert.equal(await text('gal'), '210.1 equivalent gallons')
+    assert.equal(await text('temperatures'), 'Tank top 148 °F · Hot water unavailable')
+    assert.match(await text('probes'), /T1 106 °F · T10 84 °F/)
+    assert.match(await text('notice'), /differ substantially.*estimates are paused/)
+    for (const id of ['left', 'showers', 'baths']) assert.equal(await text(id), '—')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${device} demo overflows`)
     await page.screenshot({ path: join(output, `demo-${device}.png`), fullPage: true })
+    await page.locator('.demo-card').screenshot({ path: join(output, `reading-${device}.png`) })
     assert.deepEqual(errors, [])
     assert.deepEqual(unexpectedRequests, [])
     await context.close()
-    console.log(`${device} ${viewport.width}×${viewport.height}: Pages landing, demo, FAQ, 0/79/100%, shower-first copy, F/C persistence, layout and request checks passed`)
+    console.log(`${device} ${viewport.width}×${viewport.height}: Pages landing, demo, FAQ, 0/79/100%, cool and mixed snapshots, F/C persistence, layout and request checks passed`)
   }
 } finally {
   await browser?.close()

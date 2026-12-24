@@ -8,7 +8,7 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 **Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
 ## Ask (state and history)
 1. **tank_state**: charge, equivalent gallons, temperatures and readiness for a supplied plan.
-2. **hot_water_now**: mixed hot water temperature and measured flow.
+2. **hot_water_now**: measured flow and delivery temperature when a verified probe is available.
 3. **heat_pump_state**: run state, power draw and observed runtime.
 4. **house_calls**: thermostat demand and observed equipment response.
 5. **last_night_recovery**: room temperatures compared with morning targets from a paired export.
@@ -95,17 +95,14 @@ The Ask section also includes five tools for the owner's hot water questions.
   Otherwise it subtracts current equivalent gallons from capacity and divides
   the deficit by the measured refill rate. In **tank_state**, `exactPercent`
   uses that same capacity. Both the unrounded ratio in percent and the
-  displayed `percent` stay within 0–100. Valid `equivalentGallons` can exceed
-  capacity. Bath and shower estimates use all gallons above reserve. `capacitySource` identifies Pod properties
-  (`pod_properties`) or the logger-db assumption of 218.96 equivalent gallons
-  (`default`).
+  displayed `percent` stay within 0–100. `equivalentGallons` is SOC capped at nominal capacity. Bath and shower estimates use that same capped amount above reserve. `capacitySource` identifies Pod properties (`pod_properties`) or the logger-db assumption of 218.9 equivalent gallons (`default`). Read `thermalNotice` and `estimatesPaused` when evidence disagrees. `tank_temp_f` requires a valid T4 tank-top reading, `hot_water_temp_f` requires a verified delivery measurement, and `t1_probe_f` and `t10_probe_f` identify the separate pipe readings.
   Over the past seven days it pools net gains and elapsed time for rising
   charging runs lasting at least ten minutes, with gaps under 7.5 minutes.
   Each sample needs a running heat pump, no draw, no heat call and no
   heat delivery. When idle it gives the assumed EV2-A window above and
   the charging time alone. Harv withholds estimates beyond seven days
   or at rates above twice the nominal tank capacity per hour.
-  Missing evidence or a reading over 15 minutes
+  Missing evidence or a reading over 30 minutes
   old withholds the estimate. Also available in `/state.json` and at
   `/sentence?question=time_to_full`.
 The current-reading tools share the source observation time, age, and

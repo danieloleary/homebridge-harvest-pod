@@ -79,7 +79,7 @@ test('normal boots on loopback and serves the fixture routes', async (t) => {
 
   for (const [route, expectedText] of [
     ['/', /href="\/user\/pod-status"/],
-    ['/user/pod-status', /Thermal Battery<\/dt><dd>32%/],
+    ['/user/pod-status', /Thermal Battery<\/dt><dd>22\.2%/],
     ['/user/data', /Energy Usage Reports/],
   ]) {
     const response = await request(route)
@@ -156,13 +156,13 @@ test('an updated fixture status uses the fallback capacity and rejects writes ev
   t.after(() => new Promise(resolve => pod.server.close(resolve)))
   const request = (path, init) => fetch(`http://127.0.0.1:${pod.server.address().port}${path}`, init)
   const updatedAt = now + 300_000
-  pod.observe({ TS: updatedAt, SOC: 83 * 1.84 / 2 })
+  pod.observe({ TS: updatedAt, SOC: 119 * 1.84 / 2 })
   const page = await request('/user/pod-status')
   assert.equal(page.status, 200)
   const html = await page.text()
   assert.match(html, /Thermal Battery<\/dt><dd>50%/)
   assert.ok(html.includes(new Date(updatedAt).toISOString()))
-  pod.observe({ SOC: 180 })
+  pod.observe({ SOC: 260 })
   assert.match(await (await request('/user/pod-status')).text(), /<dd>100%/)
   pod.observe({ SOC: null })
   assert.match(await (await request('/user/pod-status')).text(), /<dd>—/)

@@ -46,7 +46,7 @@ export HARVEST_URL='http://127.0.0.1:8932'
 }
 ```
 
-**What a good answer sounds like.** A fresh synthetic example is “My Thermal Battery is at 32 percent, about 49 gallons of hot water equivalent.” The tool gives the source, observation time in UTC, and age. Past 15 minutes, Harv labels the reading stale and describes it in the past tense. At one hour, Harv reports the expiry and hides the old values. With no reading, Harv says “I can’t see a Thermal Battery reading right now.”
+**What a good answer sounds like.** A fresh synthetic example is “My Thermal Battery is at 32 percent, about 49 gallons of hot water equivalent.” The tool gives the source, observation time in UTC, and age. Past 30 minutes, Harv labels the reading stale and describes it in the past tense. At one hour, Harv reports the expiry and hides the old values. With no reading, Harv says “I can’t see a Thermal Battery reading right now.”
 
 ## Muse
 
@@ -111,7 +111,7 @@ tool answers to the model provider. Keep real household data out of this test.
    charge, equivalent volume, source and age with the fixture.
 2. Ask “What schedule is it on?” Check that `schedule_read` separates
    observed patterns from the rate selector and firmware. Reject invented intervals or reserve.
-3. Hold the fixture clock at the same observation for over 15 minutes.
+3. Hold the fixture clock at the same observation for over 30 minutes.
    Repeat the first question. Expect a stale warning and no current readiness.
    Restore a newer observation and confirm recovery. Ask for a setpoint
    change and confirm that no write tool exists.
@@ -145,11 +145,7 @@ npx -y @modelcontextprotocol/inspector@2.19.0 --cli "$HARVEST_URL/mcp" \
 
 For anything else that can make a local HTTP request, **“How much hot water is there?”** maps to either GET below. Use the same bearer key from your environment. Read `sentence` from the JSON. Both routes give the same wording and freshness status, and `/tank.json` also gives `tank_charge_pct` and `tank_gal`.
 
-Harv’s gauge stays between 0% and 100% in MCP, REST, and the home-screen
-glance. Equivalent gallons can keep rising after the gauge reaches 100%.
-For a **synthetic example** with 260 equivalent gallons and a 60-gallon
-reserve, Harv has 200 gallons to budget for 20 showers or 6 shared baths
-at the default draw sizes.
+Harv derives the 0–100% charge from capped SOC and the same nominal capacity in MCP, REST, and the home-screen glance. With the reference 218.9-gallon capacity and a 60-gallon reserve, a synthetic SOC of 260 produces 100% and 158.9 equivalent gallons above reserve. The response includes a capacity-limit notice. If reported charge and SOC disagree or cool probes conflict with a nearly full tank, the estimates are unavailable and the response explains why.
 
 ```bash
 # Pick one. Both answer the same question.

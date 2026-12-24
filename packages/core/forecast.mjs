@@ -75,7 +75,7 @@ function learnSchedule(rows, ends, peakEnds, starts) {
   let coasts = 0
   let peaks = 0
   let days = 0
-  const gallons = row => row.ThermalBattery.equivalentGallons
+  const gallons = row => row.estimatesPaused ? null : row.ThermalBattery.equivalentGallons
   function covered(samples, start, end) {
     return samples.length > 1 && samples[0].time - start < MAX_SAMPLE_GAP_MS &&
       end - samples.at(-1).time < MAX_SAMPLE_GAP_MS &&
@@ -166,6 +166,9 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   if (age) {
     return { ...result, reason: meta.status, sentence: age + " I can't estimate whether the tank will last." }
   }
+  if (meta.estimatesPaused) {
+    return { ...result, reason: 'reading_disagreement', sentence: meta.thermalNotice }
+  }
   if (reserve === null) {
     return { ...result, reason: 'reserve_unavailable', sentence: "I need a valid reserve to estimate how long the tank will last." }
   }
@@ -201,7 +204,7 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   // Use the largest adjusted draw and round up to whole gallons for a cautious estimate.
   const estimate = Math.ceil(Math.max(...totals))
   const lasts = charge >= reserve && estimate <= usable
-  const budget = `I've got ${quantity(charge, 'gallon')} in the tank, with the ${reserveLabel} reserve set at ${quantity(reserve, 'gallon')}.`
+  const budget = `I've got ${quantity(charge, 'gallon', 1)} in the tank, with the ${reserveLabel} reserve set at ${quantity(reserve, 'gallon', 1)}.`
   const judgment = lasts ? "I think we should still have our reserve" : 'My estimate puts us below reserve'
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
