@@ -19,6 +19,7 @@ import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pair
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
 import { loggerFixture, repo, scratch } from './support.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const HttpClient = hap.default
 const short = (type) => type.split('-')[0].replace(/^0+/, '').toUpperCase()
@@ -36,7 +37,7 @@ async function port() {
 }
 
 async function waitUntil(check, reason, alive = () => true) {
-  for (let attempt = 0; attempt < 120 && alive(); attempt++) {
+  for (let attempt = 0; attempt < testTimeout(120) && alive(); attempt++) {
     if (await check()) return
     await pause(100)
   }
@@ -48,7 +49,7 @@ async function stage(name, operation) {
   try {
     return await Promise.race([
       operation(),
-      pause(8_000, undefined, { signal: timer.signal }).then(() => assert.fail(`Timed out during ${name}.`)),
+      pause(testTimeout(8_000), undefined, { signal: timer.signal }).then(() => assert.fail(`Timed out during ${name}.`)),
     ])
   } finally {
     timer.abort()
@@ -167,7 +168,7 @@ test('legacy services gain spoken defaults in place and keep controller names on
   assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Storage Charge')
 })
 
-test('the 1.6.5 cache keeps all six accessories and owner names while the tank probe reads the top', { timeout: 15_000 }, async t => {
+test('the 1.6.5 cache keeps all six accessories and owner names while the tank probe reads the top', { timeout: testTimeout(15_000) }, async t => {
   // Produced by the tagged 1.6.5 plugin and Homebridge's own serializer,
   // with synthetic controller names and the original abbreviated labels.
   const serialized = JSON.parse(readFileSync(new URL('./fixtures/cached-accessories-1.6.5.json', import.meta.url), 'utf8'))
@@ -270,7 +271,7 @@ test('pairing view waits for persisted child identity and keeps paired status wh
   assert.equal(readFileSync(accessoryPath, 'utf8'), paired)
 })
 
-test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, recovers, and rolls back a logger source change', { timeout: 65_000 }, async (t) => {
+test('a disposable Homebridge child pairs, keeps IDs across restart and reinstall, faults stale, recovers, and rolls back a logger source change', { timeout: testTimeout(65_000) }, async (t) => {
   const base = scratch(t)
   const storage = join(base, 'storage')
   const plugins = join(base, 'plugins')
