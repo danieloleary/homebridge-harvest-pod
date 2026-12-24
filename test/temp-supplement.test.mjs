@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { supplementTankTemp } from '../packages/core/model.mjs'
+import { mapLogger, supplementTankTemp } from '../packages/core/model.mjs'
 import { withTemperatureSupplement } from '../packages/core/temp-supplement.mjs'
 
 const T0 = Date.parse('2026-12-23T12:00:00.000Z')
@@ -52,4 +52,28 @@ test('wrapper supplements through latest', async () => {
   const direct = { latest: async () => nativeObs() }
   const out = await withTemperatureSupplement(base, direct).latest()
   assert.equal(out.TankTemp.fahrenheit, 138.5)
+})
+
+test('a logger row with probes but no tank top says so out loud', () => {
+  const row = {
+    timestamp: '2026-12-23T12:00:00.000Z', tank_gal: 130, protocol_soc_gal: 130,
+    tank_charge_pct: 59, tank_top_f: null, tank_temp_f: 96, dhw_temp_f: 81,
+    hot_water_gpm: 0, thermostat_call: 'off', sanco2_w: 1, circ_pump_gpm: 0,
+    outdoor_f: 45, heater_output_btu: 0, air_handler_va: 0, hpac_va: 0,
+  }
+  const obs = mapLogger(row)
+  assert.equal(obs.TankTemp.fahrenheit, null)
+  assert.match(obs.thermalNotice ?? '', /did not include the tank-top temperature/)
+})
+
+test('a logger row with a tank top carries no missing-temperature notice', () => {
+  const row = {
+    timestamp: '2026-12-23T12:00:00.000Z', tank_gal: 130, protocol_soc_gal: 130,
+    tank_charge_pct: 59, tank_top_f: 133.7, tank_temp_f: 96, dhw_temp_f: 81,
+    hot_water_gpm: 0, thermostat_call: 'off', sanco2_w: 1, circ_pump_gpm: 0,
+    outdoor_f: 45, heater_output_btu: 0, air_handler_va: 0, hpac_va: 0,
+  }
+  const obs = mapLogger(row)
+  assert.equal(obs.TankTemp.fahrenheit, 133.7)
+  assert.doesNotMatch(obs.thermalNotice ?? '', /did not include the tank-top/)
 })

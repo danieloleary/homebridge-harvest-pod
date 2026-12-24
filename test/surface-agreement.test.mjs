@@ -14,7 +14,7 @@ const common = [
   { name: 'stored heat above capacity', soc: 260, percent: 100, gallons: 218.9, top: 147.5, watts: 1700, draw: 2.4,
     notice: /stored heat exceeds nominal capacity/ },
   { name: 'zero stored heat', soc: 0, percent: 0, gallons: 0, top: 139.1, watts: 0, draw: 0 },
-  { name: 'missing top probe and pump power', soc: 88.5, percent: 40.4, gallons: 88.5, top: null, watts: null, draw: 0.0001 },
+  { name: 'missing top probe and pump power', soc: 88.5, percent: 40.4, gallons: 88.5, top: null, watts: null, draw: 0.0001 , notice: /did not include the tank-top temperature/ },
 ]
 const nativeOnly = [
   { name: 'unknown tank capacity with positive SOC', soc: 150, percent: null, gallons: null, top: 145.7, watts: 101, draw: 0.0001,
