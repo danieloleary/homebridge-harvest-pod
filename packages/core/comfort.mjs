@@ -133,14 +133,15 @@ const hourLabel = hour => hour === 24 ? 'midnight' : `${hour % 12 || 12} ${hour 
 const windowLabel = window => `${hourLabel(window.start_hour)}–${hourLabel(window.end_hour)} Pacific`
 
 export function learnedSentence(schedule) {
+  const coverage = `I have enough tank and pump readings across ${schedule.complete_days} of the last ${schedule.lookback_days} midnight-to-midnight Pacific days.`
   if (schedule.complete_days < MIN_DAYS) {
-    return `I need at least ${MIN_DAYS} well-sampled days to learn the daily pattern. I have ${schedule.complete_days}.`
+    return `${coverage} I need at least ${MIN_DAYS} such days to learn the daily pattern.`
   }
   const refill = schedule.refill_window ? `I usually see a refill window around ${windowLabel(schedule.refill_window)}.` : "I haven’t seen a recurring refill window yet."
   const trough = schedule.trough
-  const low = trough ? `I see a typical trough around ${hourLabel(trough.hour)} Pacific, at ${trough.charge_percent} percent.` : "I haven’t seen a distinct trough yet."
+  const low = trough ? `I see a typical trough around ${hourLabel(trough.hour)} Pacific, at ${Math.round(trough.charge_percent)} percent.` : "I haven’t seen a distinct trough yet."
   const coast = schedule.peak_coast ? `I usually see a peak coast around ${windowLabel(schedule.peak_coast)} on assumed EV2-A.` : "I haven’t seen a recurring peak coast yet."
-  return `I've compared ${schedule.complete_days} well-sampled days. ${refill} ${low} ${coast} I've learned these patterns from observations.`
+  return `${coverage} ${refill} ${low} ${coast}`
 }
 
 export function comfortLedger(meta, comfort, forecast, observation) {
@@ -151,14 +152,18 @@ export function comfortLedger(meta, comfort, forecast, observation) {
     Date.parse(comfort.morning.from) >= Date.parse(forecast.cheap_window_starts_at)
   const morning = fresh && sameDay ? comfort?.morning ?? null : null
   const schedule = fresh ? comfort?.schedule ?? emptySchedule() : emptySchedule()
-  const warmth = morning?.pump_kwh != null
-    ? `I estimate the heat pump used ${morning.pump_kwh} kWh this morning. I had readings for ${round(morning.covered_minutes)} of ${round(morning.requested_minutes)} morning minutes through my last sample or noon Pacific. I can't establish the cost or room comfort from pump power.`
+  const morningHeadline = morning?.pump_kwh != null
+    ? `I estimate the heat pump used ${morning.pump_kwh} kWh this morning.`
     : 'I need covered morning power readings to estimate the warmth bought.'
+  const warmth = morning?.pump_kwh != null
+    ? `${morningHeadline} I had readings for ${round(morning.covered_minutes)} of ${round(morning.requested_minutes)} morning minutes through my last sample or noon Pacific. I can't establish the cost or room comfort from pump power.`
+    : morningHeadline
   const peak = fresh && sameDay ? comfort?.peak ?? null : null
   const peakSentence = peak?.pump_runtime_minutes != null
     ? ` I saw the heat pump run for ${round(peak.pump_runtime_minutes)} of ${round(peak.covered_minutes)} observed peak minutes. My readings cover ${round(peak.covered_minutes)} of ${round(peak.requested_minutes)} elapsed peak minutes on assumed EV2-A.`
     : ''
-  const coast = fresh ? forecast.sentence + peakSentence : "I need a fresh tank reading to estimate tonight's hot water."
+  const needFresh = "I need a fresh tank reading to estimate tonight's hot water."
+  const coast = fresh ? forecast.sentence + peakSentence : needFresh
   const vacationObservations = {
     heat_pump_running: fresh ? observation.HeatPump.running : null,
     heat_requested: fresh ? observation.HeatCall.active : null,
@@ -170,8 +175,12 @@ export function comfortLedger(meta, comfort, forecast, observation) {
     (pump === null ? '' : pump ? ' I see the heat pump running.' : ' I see the heat pump resting.') +
     (call === null ? '' : call ? ' I see a call for heat.' : " I don't see a call for heat.")
   const age = agedReading(meta, 'Pod reading')
-  const sentence = age ? `${age} ${coast} ${vacation}`
-    : `${coast} ${warmth} ${vacation}`
+  let outlook = "I can't estimate tonight's hot water yet."
+  if (!fresh) outlook = needFresh
+  else if (forecast.lasts_to_next_charge === true) outlook = 'I expect to have enough hot water to stay at or above reserve at midnight Pacific.'
+  else if (forecast.lasts_to_next_charge === false) outlook = 'My estimate puts us below reserve at midnight Pacific.'
+  else if (forecast.reason === 'cheap_window_open') outlook = "I see the lower-rate window on my assumed rate plan is already open."
+  const sentence = `${outlook} ${age ?? morningHeadline} I can't read a vacation hold.`
   return {
     availability: fresh && (morning?.pump_kwh != null || forecast.lasts_to_next_charge !== null || peak?.pump_runtime_minutes != null ||
       Object.values(vacationObservations).some(value => value !== null) || schedule.trough || schedule.refill_window || schedule.peak_coast)
