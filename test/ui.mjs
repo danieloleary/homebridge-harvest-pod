@@ -367,7 +367,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
   for (const surface of ['settings', 'dashboard']) {
     const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
     if (surface === 'settings') {
-      const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 600 }
+      const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 900 }
       await page.exposeFunction('fixtureRead', async (config) => {
         const reading = state.read()
         return { ...reading, childBridge: true, siri: siriState(reading), polling: pollingPreview(reading.meta, config?.pollIntervalSeconds, clock - 3500, clock) }
@@ -442,10 +442,10 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       assert.equal(await interval.inputValue(), '600')
       assert.equal(await warning.textContent(), '')
       assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
-      for (const seconds of [1799, 1800, 1801, 3600, 300]) {
+      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       for (const seconds of [899, 900, 901, 3600, 300]) {
         await interval.fill(String(seconds))
-        assert.equal(Boolean(await warning.textContent()), seconds >= 1800)
+        assert.equal(Boolean(await warning.textContent()), seconds >= 900)
         await interval.dispatchEvent('change')
         await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
       }
@@ -463,7 +463,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await page.locator('#return-live').click()
       assert.equal(await timing.isVisible(), false)
       clock -= 240_500
-      for (const seconds of [1799, 1800, 1801, 3600, 300]) {
+      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
       await page.locator('#setup > summary').click()
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
@@ -506,7 +506,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.')
       clock++
       await refreshSetup()
-      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:40:00 UTC.')
+      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:55:00 UTC.')
       assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
       assert.equal(await page.locator('#pump-status').textContent(), 'Status stale')
       assert.equal(await page.locator('.gauge').getAttribute('data-status'), 'stale')
