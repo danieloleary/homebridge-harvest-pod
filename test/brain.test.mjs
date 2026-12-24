@@ -117,9 +117,9 @@ test('stale observations keep the last tank reading and withhold current shower 
   const { meta, answers } = state.read()
   assert.equal(meta.status, 'stale')
   assert.equal(meta.observedAt, iso(fixtureTime))
-  assert.equal(meta.ageSeconds, 16 * 60)
+  assert.equal(meta.ageSeconds, 31 * 60)
   assert.equal(answers.tank_state.equivalentGallons, 110)
-  assert.match(answers.tank_state.sentence, /last Thermal Battery reading is stale.*16 minutes ago.*tank top was/)
+  assert.match(answers.tank_state.sentence, /last Thermal Battery reading is stale.*31 minutes ago.*tank top was/)
   assert.equal(answers.showers_available.showers_available, null)
   assert.equal(answers.showers_available.gallons_above_reserve, null)
   assert.equal(answers.showers_available.baths_available, null)
@@ -132,10 +132,10 @@ test('stale observations keep the last tank reading and withhold current shower 
   assert.equal(answers.hot_water_running.hot_water_gpm, null)
   for (const name of ['showers_available', 'shower_in_progress', 'hot_water_running']) {
     assert.equal(answers[name].availability, 'unavailable')
-    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 16 minutes old, so it's stale/)
+    assert.match(answers[name].sentence, /last (?:tank|flow) reading is 31 minutes old, so it's stale/)
   }
   clock += minute
-  assert.match(state.read().answers.hot_water_running.sentence, /17 minutes old/)
+  assert.match(state.read().answers.hot_water_running.sentence, /32 minutes old/)
 })
 
 test('native properties, configured overrides, and zero gallons above reserve feed the same calculation', async (t) => {

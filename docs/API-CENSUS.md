@@ -140,7 +140,7 @@ field by field. Valid zeroes remain measurements.
 
 | Source age | Structured status | Current reading and presentation |
 | --- | --- | --- |
-| Up to 15 minutes, including 5 and exactly 15 minutes | `fresh` | Valid fields drive accessories and current answers. Derived answers still require their own evidence. |
+| Up to 30 minutes, including 5 and exactly 30 minutes | `fresh` | Valid fields drive accessories and current answers. Derived answers still require their own evidence. |
 | Over 15 minutes and under 60 minutes | `stale` | The dashboard and tank summary label the last measurements as stale. Current judgments and HomeKit reads fault or report unavailable. |
 | 60 minutes or more | `dead` | Current values are withdrawn and the dashboard shows Expired. Source, last observation time and age remain available. |
 | No usable observation from the latest read | `unavailable` | Current values are withdrawn. The last accepted timestamp and its age are retained when available. |

@@ -1,6 +1,6 @@
 import { classifyDraw, joinDraws, sampleDraw } from './flow.mjs'
 
-// This sample-gap limit controls historical integration independently of
+// reading current for 30 minutes must not pretend two samples half an hour
 // the age at which the latest observation stops being current.
 const SAMPLE_GAP_MS = 15 * 60_000
 
