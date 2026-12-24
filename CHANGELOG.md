@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0 - 2026-12-23
+
+- Yesterday and week summaries computed on Pacific calendar boundaries (they were UTC, which returned the wrong day's totals for Pacific households); no UTC left in spoken answers, including the pump runtime window and shower start times.
+- Casual questions get stated defaults instead of argument errors: guests (2 showers), laundry (a typical wash, about 7 gallons), flow history and leak watch (the last 24 hours).
+- schedule_read reports the last observed recharge start from history, in Pacific time.
+- System health includes the tank charge.
+- The 210-question answer battery joined the test suite as a standing regression gate.
+
+
 ## 1.7.1 - 2026-12-23
 
 - Logger installs: the tank-top temperature can be paired in from the Pod's direct feed when the logger feed lacks it (host opt-in, labeled, withheld on disagreement).
