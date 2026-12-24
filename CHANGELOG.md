@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.2 - 2026-12-23
+
+- Compatibility guard: a new test checks every tool answer against the previous release's tool list. Adding an answer field is a breaking change for agent apps still holding the old list (the 1.8.0 schedule_read field made Claude Desktop reject good answers with a generic connector error on Dec 23, 2026). The connection guide now records the mechanism and the fix: fully quit and reopen agent apps after a plugin update.
+
+
 ## 1.8.1 - 2026-12-23
 
 - Packaging fix: the 1.8.0 npm archive was assembled from the wrong directory and missed the shared core package, so the plugin could not start. 1.8.1 is the same code, packed through the project's staging script. The 1.8.0 release is deprecated on npm.
