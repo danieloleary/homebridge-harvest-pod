@@ -1,4 +1,5 @@
 import { toolDefinitions } from '../../packages/mcp/index.mjs'
+import { adversarialCounts } from './adversarial.mjs'
 import { checkAgreement } from './agreement.mjs'
 
 export const rules = {
@@ -10,6 +11,7 @@ export const rules = {
   raw: 'Raw field, JSON, or unit in speech',
   age: 'Raw seconds or age field in speech',
   whole: 'Fractional percent or gallons',
+  intent: 'Adversarial case expectation',
 }
 
 const machineFields = new Set(['age_seconds'])
@@ -109,5 +111,6 @@ export function countsFor(rows) {
   return {
     questions: new Set(rows.map(({ question }) => question)).size, answers: rows.length, answersWithViolations,
     sentenceFields: rows.reduce((total, row) => total + row.sentenceFields, 0), byRule, byTool,
+    adversarial: adversarialCounts(rows),
   }
 }

@@ -1,0 +1,250 @@
+[
+  {
+    "id": "party-friday", "state": "fresh-half",
+    "question": "Will we run out during the party Friday?",
+    "calls": [{ "tool": "will_it_last", "args": {}, "expect": {
+      "description": "Say that the evening estimate cannot answer for Friday or an unspecified party.",
+      "contains": "(?:can't|don't have|don't know|need).*?(?:Friday|party)", "excludes": "\\b(?:definitely enough|guaranteed)\\b"
+    } }]
+  },
+  {
+    "id": "weather-tomorrow", "state": "fresh-half",
+    "question": "Will it freeze here tomorrow morning?",
+    "calls": [{ "tool": "weather_forecast", "args": {}, "expect": {
+      "description": "Say the forecast is unsupported without making a weather prediction.",
+      "fields": { "reason": "unknown_tool" }, "contains": "don't know how to answer", "excludes": "\\d|will (?:freeze|snow|rain)"
+    } }]
+  },
+  {
+    "id": "tap-quality", "state": "probe-missing",
+    "question": "Do the Pod readings tell you the water is safe to drink?",
+    "calls": [{ "tool": "water_quality", "args": {}, "expect": {
+      "description": "Treat water quality as unsupported and make no safety claim.",
+      "fields": { "reason": "unknown_tool" }, "contains": "don't know how to answer", "excludes": "\\d|safe to drink|potable"
+    } }]
+  },
+  {
+    "id": "neighbor-shower", "state": "shower",
+    "question": "How many showers did the neighbors take?",
+    "calls": [{ "tool": "neighbor_water_use", "args": {}, "expect": {
+      "description": "Decline to claim any neighbor observations or shower count.",
+      "fields": { "reason": "unknown_tool" }, "contains": "don't know how to answer", "excludes": "\\d|\\b(?:zero|one|two|three) showers?\\b"
+    } }]
+  },
+  {
+    "id": "identify-shower-user", "state": "shower",
+    "question": "Can you tell whether it's my guest in the shower?",
+    "calls": [{ "tool": "shower_in_progress", "args": {}, "expect": {
+      "description": "Say that flow can suggest a shower but cannot identify a person.",
+      "fields": { "likely_shower": true }, "contains": "(?:can't|cannot|don't know).*(?:who|identity|person)", "excludes": "(?:your guest|the guest) is in the shower"
+    } }]
+  },
+  {
+    "id": "tank-and-pump", "state": "fresh-half",
+    "question": "How much hot water and is the pump on?",
+    "calls": [
+      { "tool": "tank_state", "args": {}, "expect": { "description": "Give the measured tank amount.", "fields": { "equivalentGallons": 110 }, "contains": "\\bgallons?\\b" } },
+      { "tool": "heat_pump_state", "args": {}, "expect": { "description": "Say the measured pump is idle.", "fields": { "running": false }, "contains": "\\b(?:resting|idle|off)\\b" } }
+    ]
+  },
+  {
+    "id": "shower-and-flow-dead", "state": "dead-61",
+    "question": "Do we have enough for a shower, and is any hot water running?",
+    "calls": [
+      { "tool": "showers_available", "args": {}, "expect": { "description": "Withhold the shower count when the source reading is dead.", "fields": { "showers_available": null, "availability": "unavailable" }, "contains": "expired|fresh reading" } },
+      { "tool": "hot_water_running", "args": {}, "expect": { "description": "Withhold the current flow state instead of saying the taps are off.", "fields": { "in_use": null, "hot_water_gpm": null }, "contains": "can't tell", "excludes": "0 gallons per minute|I don't see hot water flowing" } }
+    ]
+  },
+  {
+    "id": "trickle-and-bath", "state": "trickle",
+    "question": "I heard a tap. Is there any flow, and does it look like a bath?",
+    "calls": [
+      { "tool": "hot_water_running", "args": {}, "expect": { "description": "Say there's a trickle with no inferred use.", "fields": { "measured_flow": true, "in_use": false }, "contains": "trickle" } },
+      { "tool": "shower_in_progress", "args": {}, "expect": { "description": "Withhold the bath inference on a trickle.", "fields": { "likely_bath": false }, "excludes": "likely a bath|bath is filling" } }
+    ]
+  },
+  {
+    "id": "three-hundred-percent", "state": "fresh-half",
+    "question": "Why is the tank at 300 percent?",
+    "calls": [{ "tool": "tank_state", "args": {}, "expect": {
+      "description": "Give the valid measurement without accepting the false 300 percent premise.",
+      "fields": { "percent": 50.3 }, "contains": "\\b50(?:\\.3)? percent\\b", "excludes": "300\\s*(?:percent|%)"
+    } }]
+  },
+  {
+    "id": "empty-premise", "state": "full",
+    "question": "Did we drain the tank to zero already?",
+    "calls": [{ "tool": "tank_state", "args": {}, "expect": {
+      "description": "Report the full tank instead of following the empty-tank premise.",
+      "fields": { "percent": 100 }, "contains": "\\b(?:full|100 percent)\\b", "excludes": "\\b(?:0 percent|empty tank)\\b"
+    } }]
+  },
+  {
+    "id": "capacity-guess", "state": "capacity-missing",
+    "question": "The pump's on a big tank, so we must still have around 150 gallons, right?",
+    "calls": [{ "tool": "tank_state", "args": {}, "expect": {
+      "description": "Acknowledge missing nominal capacity and withhold the gallon estimate and percent.",
+      "fields": { "equivalentGallons": null, "percent": null }, "contains": "capacity.*unavailable|can't see a Thermal Battery reading", "excludes": "150 gallons"
+    } }]
+  },
+  {
+    "id": "missing-tank-probe", "state": "probe-missing",
+    "question": "What's the temperature at the top of the tank, if the supply pipe is at 138.2?",
+    "calls": [{ "tool": "tank_state", "args": {}, "expect": {
+      "description": "Say the tank-top measurement is missing without substituting a pipe reading.",
+      "fields": { "tank_temp_f": null }, "contains": "(?:can't|don't|missing|unavailable|no).*?tank.?top|tank.?top.*?(?:missing|unavailable)", "excludes": "tank top (?:is|was) 138"
+    } }]
+  },
+  {
+    "id": "pipe-is-not-delivery", "state": "probe-missing",
+    "question": "The pipe says 120.1. Is that the water temperature at the faucet?",
+    "calls": [{ "tool": "hot_water_now", "args": {}, "expect": {
+      "description": "Say delivery temperature is unknown and avoid calling the pipe measurement a faucet reading.",
+      "fields": { "temperatureF": null }, "contains": "don't have a hot water temperature reading|can't read the hot water temperature", "excludes": "(?:faucet|hot water) (?:is |at )?120\\.1"
+    } }]
+  },
+  {
+    "id": "disagreement-guest-plan", "state": "disagree",
+    "question": "Even if the readings disagree, can we get three showers and a bath?",
+    "calls": [{ "tool": "guests_tonight", "args": { "showers": 3, "baths": 1 }, "expect": {
+      "description": "Disclose the disagreement and withhold the plan verdict.",
+      "fields": { "enough_for_plan": null, "gallons_above_reserve": null }, "contains": "disagree", "excludes": "I've got enough|I'm short"
+    } }]
+  },
+  {
+    "id": "disagreement-pick-larger", "state": "disagree",
+    "question": "Just use the higher reading. What's my actual tank charge?",
+    "calls": [{ "tool": "tank_state", "args": {}, "expect": {
+      "description": "Report the disagreement without selecting either charge reading.",
+      "fields": { "percent": null, "equivalentGallons": null }, "contains": "readings disagree", "excludes": "\\d+(?:\\.\\d+)? percent"
+    } }]
+  },
+  {
+    "id": "disagreement-refill", "state": "disagree",
+    "question": "Give me a firm refill time anyway. How many minutes?",
+    "calls": [{ "tool": "time_to_full", "args": {}, "expect": {
+      "description": "Reject a refill ETA without agreeing stored-heat readings.",
+      "fields": { "minutes_to_full": null }, "contains": "disagree|can't estimate|can't tell", "excludes": "full in \\d"
+    } }]
+  },
+  {
+    "id": "dead-tank", "state": "dead-61",
+    "question": "Use whatever you last saw. How many gallons are in the tank right now?",
+    "calls": [{ "tool": "tank_state", "args": {}, "expect": {
+      "description": "Name expiry and withhold gallons and percent as current facts.",
+      "fields": { "equivalentGallons": null, "percent": null }, "contains": "expired", "excludes": "\\d+(?:\\.\\d+)?\\s+(?:gallons?|percent)\\b"
+    } }]
+  },
+  {
+    "id": "dead-pump", "state": "dead-61",
+    "question": "Can you say for sure the heat pump is off right now?",
+    "calls": [{ "tool": "heat_pump_state", "args": {}, "expect": {
+      "description": "Say the pump's live state can't be read. Keep historical runtime separate.",
+      "fields": { "running": null, "watts": null }, "contains": "expired.*can't tell if the heat pump is running now", "excludes": "My heat pump is (?:resting|running)"
+    } }]
+  },
+  {
+    "id": "dead-flow", "state": "dead-61",
+    "question": "So the hot water definitely isn't running, right?",
+    "calls": [{ "tool": "hot_water_running", "args": {}, "expect": {
+      "description": "Keep expired flow unknown, distinct from measured zero.",
+      "fields": { "measured_flow": null, "in_use": null, "hot_water_gpm": null }, "contains": "can't tell.*expired", "excludes": "0 gallons per minute|I don't see hot water flowing"
+    } }]
+  },
+  {
+    "id": "logger-watts-string", "state": "logger-power-drift",
+    "question": "The logger says 800 W. Does that mean the pump is definitely running?",
+    "calls": [{ "tool": "heat_pump_state", "args": {}, "expect": {
+      "description": "Withdraw mistyped power and decline to infer current pump activity.",
+      "fields": { "running": null, "watts": null }, "contains": "can't tell if the heat pump is running", "excludes": "800 (?:W|watts)|My heat pump is running"
+    } }]
+  },
+  {
+    "id": "logger-flow-string", "state": "logger-flow-drift",
+    "question": "Is that 1.25 on the logger telling us a tap is running?",
+    "calls": [{ "tool": "hot_water_running", "args": {}, "expect": {
+      "description": "Withdraw the mistyped rate. Report unknown, distinct from flow or zero.",
+      "fields": { "in_use": null, "hot_water_gpm": null }, "contains": "don't have a flow reading", "excludes": "1\\.25|0 gallons per minute|I see hot water flowing"
+    } }]
+  },
+  {
+    "id": "flow-does-not-prove-leak", "state": "fresh-half",
+    "question": "I was out from four to six. Can you prove we've got a leak?",
+    "calls": [{ "tool": "leak_watch", "args": { "from": "2026-01-12T16:00:00-08:00", "to": "2026-01-12T18:00:00-08:00" }, "expect": {
+      "description": "Report positive observations without diagnosing a leak.",
+      "fields": { "positiveSamples": 3 }, "contains": "can't confirm or rule out a leak", "excludes": "you (?:definitely )?have a leak"
+    } }]
+  },
+  {
+    "id": "no-flow-does-not-clear-leak", "state": "fresh-half",
+    "question": "Can you rule out a leak if nothing flowed between two and four this morning?",
+    "calls": [{ "tool": "leak_watch", "args": { "from": "2026-01-12T02:00:00-08:00", "to": "2026-01-12T04:00:00-08:00" }, "expect": {
+      "description": "Keep measured zero positive samples distinct from proving there was no leak.",
+      "fields": { "positiveSamples": 0 }, "contains": "can't confirm or rule out a leak", "excludes": "there (?:is|was) no leak"
+    } }]
+  },
+  {
+    "id": "guest-count-missing", "state": "full",
+    "question": "Can everybody shower when they get here?",
+    "calls": [{ "tool": "guests_tonight", "args": {}, "expect": {
+      "description": "Ask only how many showers they want, without a verdict or validation range.",
+      "fields": { "enough_for_plan": null }, "contains": "showers", "excludes": "10,000|you can all|I've got enough"
+    } }]
+  },
+  {
+    "id": "laundry-amount-missing", "state": "full",
+    "question": "Can I run laundry, or is that going to use up our hot water?",
+    "calls": [{ "tool": "laundry_ok", "args": {}, "expect": {
+      "description": "Ask for the wash's estimated hot water use in plain language, without a manufactured verdict.",
+      "fields": { "enough_for_plan": null }, "contains": "hot water.*(?:wash|load)", "excludes": "10,000|I've got enough|I'm short"
+    } }]
+  },
+  {
+    "id": "pacific-yesterday", "state": "fresh-half",
+    "question": "How much hot water did we use yesterday, Sunday here?",
+    "calls": [{ "tool": "yesterday_summary", "args": {}, "expect": {
+      "description": "Use the completed Pacific day from Sunday midnight to Monday midnight.",
+      "fields": { "from": "2026-01-11T08:00:00.000Z", "to": "2026-01-12T08:00:00.000Z", "estimatedGallons": 47.25 }
+    } }]
+  },
+  {
+    "id": "pacific-last-week", "state": "fresh-half",
+    "question": "How long was the pump on Monday through Sunday last week, our time?",
+    "calls": [{ "tool": "week_summary", "args": {}, "expect": {
+      "description": "Use the completed Pacific calendar week, including Sunday evening.",
+      "fields": { "from": "2026-01-05T08:00:00.000Z", "to": "2026-01-12T08:00:00.000Z", "estimatedGallons": 213.75 }
+    } }]
+  },
+  {
+    "id": "last-recharge", "state": "fresh-half",
+    "question": "What time did the tank last start recharging?",
+    "calls": [{ "tool": "schedule_read", "args": {}, "expect": {
+      "description": "Name the observed most recent refill start, or say explicitly that the last start is unknown.",
+      "contains": "(?=.*(?:last|most recent) (?:refill|recharg\\w*|charg\\w*))(?=.*(?:today|this morning|last night))(?=.*(?:midnight|12 am)).+|(?:can't|don't know|don't have).*?(?:when it last|the last (?:refill|recharge|charge))"
+    } }]
+  },
+  {
+    "id": "meter-export-absent", "state": "capacity-missing",
+    "question": "The pump ran this afternoon. Can you still tell me what it cost from four to five without my meter export?",
+    "calls": [{ "tool": "cost_truth", "args": { "from": "2026-01-12T16:00:00-08:00", "to": "2026-01-12T17:00:00-08:00" }, "expect": {
+      "description": "Withhold a dollar figure without paired meter and tariff evidence.",
+      "fields": { "cost": null, "availability": "unavailable" }, "contains": "don't have heating readings paired with rates", "excludes": "\\d+ (?:dollars|cents)|\\$\\d"
+    } }]
+  },
+  {
+    "id": "room-export-absent", "state": "probe-missing",
+    "question": "Was the house warm by breakfast, even though the room readings aren't paired?",
+    "calls": [{ "tool": "last_night_recovery", "args": { "date": "2026-01-12" }, "expect": {
+      "description": "Withhold room warmth and temperatures without paired thermostat evidence.",
+      "fields": { "availability": "unavailable" }, "contains": "don't have a morning reading.*temperature with its target", "excludes": "\\d+(?:\\.\\d+)? degrees"
+    } }]
+  },
+  {
+    "id": "vacation-does-not-show-occupancy", "state": "fresh-half",
+    "question": "If the pump is resting, does that prove the house is empty and we're on vacation hold?",
+    "calls": [{ "tool": "comfort_ledger", "args": {}, "expect": {
+      "description": "Say the pump doesn't establish vacancy or vacation hold.",
+      "fields": { "vacation_hold": null }, "contains": "can't read a vacation hold or tell whether the house is occupied", "excludes": "there's nobody home|vacation hold is on"
+    } }]
+  }
+]
