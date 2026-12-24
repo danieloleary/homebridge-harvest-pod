@@ -306,14 +306,14 @@ for (const source of ['native', 'logger-db']) {
     const fixture = await bridge(t, native ? { host: native.host } : { dbPath: logger.path }, () => clock)
     await fixture.refresh()
     assert.equal((await fixture.hap()).values[0], 22)
-    for (const [minutes, age] of [[5, '5 minutes'], [15, '15 minutes'], [16, '16 minutes'],
+    for (const [minutes, age] of [[5, '5 minutes'], [15, '15 minutes'], [31, '31 minutes'],
       [60, '1 hour'], [120, '2 hours'], [1440, '1 day']]) {
       await t.test(age, async (t) => {
         clock = fixtureTime + minutes * minute
         const reading = await observe(t, fixture)
         assert.equal(reading.state.meta.ageSeconds, minutes * 60)
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
-        if (minutes <= 15) {
+        if (minutes <= 30) {
           assert.equal(reading.state.meta.status, 'fresh')
           assert.deepEqual(reading.home.faults, [0, 1, 0, 0, 0])
           assert.equal(reading.home.values[0], 22)
@@ -417,7 +417,7 @@ for (const source of ['native', 'logger-db']) {
       })
     }
     // The last sample was missing power. Aging it must not invent an older pump measurement.
-    clock += 16 * minute
+    clock += 31 * minute
     const [siri, pump] = await Promise.all([fixture.get('/tank.json'), fixture.ask('heat_pump_state')])
     assert.equal(siri.heat_pump_status, 'stale')
     assert.equal(siri.heat_pump_sentence, pumpWording.staleMissing)
@@ -620,8 +620,8 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   assert.ok(!fixture.events.some(({ event }) => event === 'recovery'))
   const stale = await fixture.ask('heat_pump_state')
   assert.equal(stale.observedAt, iso(fixtureTime))
-  assert.equal(stale.ageSeconds, 19 * 60)
-  assert.equal(stale.sentence, "My last heat pump reading is 19 minutes old, so it's stale. I can't tell if the heat pump is running now.")
+  assert.equal(stale.ageSeconds, 34 * 60)
+  assert.equal(stale.sentence, "My last heat pump reading is 34 minutes old, so it's stale. I can't tell if the heat pump is running now.")
   assert.equal((await fixture.get('/tank.json')).heat_pump_sentence, stale.sentence)
 
   const repolled = once(updates, 'updated')
@@ -744,7 +744,7 @@ test('a throwing expiry callback replaces the pending poll with one delayed retr
   t.mock.timers.tick(1)
   assert.equal(checkFreshness.mock.callCount(), 1)
   assert.equal(refresh.mock.callCount(), 1)
-  assert.equal(fixture.state.read().meta.ageSeconds, 900)
+  assert.equal(fixture.state.read().meta.ageSeconds, 1800)
   await checkCallbackFault(t, fixture, 'expiry', privateText)
 
   clock += 600_000

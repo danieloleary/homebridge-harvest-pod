@@ -170,14 +170,14 @@ test('synthetic Pod through outbound pull and MCP with independent owner grants'
   assert.equal(revoked.structuredContent, undefined)
   assert.equal((await fetch(relay.resource, { headers: flow.headers })).status, 401)
   assert.equal((await call(tank, 'tank_state')).structuredContent.status, 'fresh')
-  clock += 960000
+  clock += 1860000
   await state.refresh() // duplicate source observation
   const renewed = await connect('tank.read', 'tank_state')
   const stale = (await call(renewed, 'tank_state')).structuredContent
   assert.equal(stale.status, 'stale')
   assert.equal(stale.observedAt, fresh.observedAt)
-  assert.equal(stale.ageSeconds, 960)
-  assert.match(stale.sentence, /stale.*16 minutes ago/)
+  assert.equal(stale.ageSeconds, 1860)
+  assert.match(stale.sentence, /stale.*31 minutes ago/)
   assert.deepEqual(polls, [fixtureTime, fixtureTime + 300000, clock])
 })
 

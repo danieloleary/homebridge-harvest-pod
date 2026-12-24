@@ -37,9 +37,9 @@ test('family plans use the same reserve and configured estimates, expire and pre
   assert.partialDeepStrictEqual(await askTools(configured)('guests_tonight', plan), {
     planned_gal: 56, enough_for_plan: false, gallons_above_reserve: 55, confidence: 'moderate',
   })
-  clock += 16 * minute
+  clock += 31 * minute
   for (const answer of [await ask('guests_tonight', plan), await ask('laundry_ok', { hotGallons: 0 })]) {
-    assert.match(answer.sentence, /16 minutes old.*stale/)
+    assert.match(answer.sentence, /31 minutes old.*stale/)
     assert.equal(answer.enough_for_plan, null)
     assert.equal(answer.availability, 'unavailable')
   }
@@ -61,7 +61,7 @@ test('completed UTC day and week separate flow and pump coverage across gaps and
     { time: yesterday, draw: 1, power: 900 }, { time: yesterday + 5 * minute, power: 0 },
     { time: yesterday + 10 * minute, draw: null, power: 0 },
     { time: midnight - minute, draw: 9 }, { time: midnight, draw: 9 },
-    { time: familyTime - 16 * minute },
+    { time: familyTime - 31 * minute },
   ] })
   const state = podState(transportFor({ dbPath: path }), { now })
   await state.refresh()
@@ -69,7 +69,7 @@ test('completed UTC day and week separate flow and pump coverage across gaps and
   const runtime = { runtimeSeconds: 300, coveredSeconds: 600 }
   const day = await ask('yesterday_summary')
   assert.partialDeepStrictEqual(day, { ...range, estimatedGallons: 5, flowSeconds: 300, runtime, status: 'stale' })
-  assert.match(day.sentence, /16 minutes old.*stale.*yesterday.*about 5 gallons/)
+  assert.match(day.sentence, /31 minutes old.*stale.*yesterday.*about 5 gallons/)
   assert.partialDeepStrictEqual(await ask('week_summary'), {
     from: iso(monday), to: iso(midnight), estimatedGallons: 15, flowSeconds: 600, runtime,
   })
