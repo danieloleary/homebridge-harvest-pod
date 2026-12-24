@@ -4,21 +4,45 @@ import { MAX_SAMPLE_GAP_MS } from '../core/flow.mjs'
 import { heatRuntime } from '../core/history.mjs'
 
 const day = 86_400_000
+const HOUR_MS = 3_600_000
 const iso = time => new Date(time).toISOString()
 
-// Use completed UTC periods so repeated calls don't move the comparison window.
+// Periods are Pacific calendar periods: the household lives in
+// America/Los_Angeles, and a "yesterday" computed in UTC hands the family
+// the wrong day's numbers, not just the wrong label. Midnights are resolved
+// one at a time so a DST change cannot shift a window by an hour.
+const pacificClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric',
+  hour: 'numeric', hourCycle: 'h23',
+})
+export function pacificDate(time) {
+  const { year, month, day: d, hour } = Object.fromEntries(
+    pacificClock.formatToParts(time).map(({ type, value }) => [type, Number(value)]))
+  return { date: Date.UTC(year, month - 1, d), hour }
+}
+export function pacificMidnight(date) {
+  const anchor = date + 8 * HOUR_MS
+  return anchor - pacificDate(anchor).hour * HOUR_MS
+}
+
+// Use completed Pacific periods so repeated calls don't move the window.
 export function completedPeriod(name, now) {
-  const today = new Date(now).setUTCHours(0, 0, 0, 0)
-  const week = name === 'week_summary'
-  const end = week ? today - ((new Date(today).getUTCDay() + 6) % 7) * day : today
-  return { from: iso(end - (week ? 7 : 1) * day), to: iso(end) }
+  const { date } = pacificDate(now)
+  if (name === 'week_summary') {
+    const daysSinceMonday = (new Date(date).getUTCDay() + 6) % 7
+    const thisMonday = date - daysSinceMonday * day
+    return { from: iso(pacificMidnight(thisMonday - 7 * day)), to: iso(pacificMidnight(thisMonday)) }
+  }
+  return { from: iso(pacificMidnight(date - day)), to: iso(pacificMidnight(date)) }
 }
 
 export function familyPlan(name, args, capacity, meta) {
   const { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence,
     gal_per_shower, gal_per_shared_bath } = capacity
   const guests = name === 'guests_tonight'
-  const { showers, baths = 0, extraGallons = 0 } = args
+  const assumedShowers = guests && args.showers == null
+  const assumedWash = !guests && args.hotGallons == null
+  const { showers = 2, baths = 0, extraGallons = 0 } = args
   if (guests && (gal_per_shower === null || (baths > 0 && gal_per_shared_bath === null))) {
     return { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, showers, baths,
       extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath, planned_gal: null, enough_for_plan: null,
@@ -26,7 +50,7 @@ export function familyPlan(name, args, capacity, meta) {
   }
   const planned_gal = guests
     ? budgetValue(showers * gal_per_shower + baths * gal_per_shared_bath + extraGallons)
-    : args.hotGallons
+    : (args.hotGallons ?? 7)
   const enough_for_plan = gallons_above_reserve === null ? null : gallons_above_reserve >= planned_gal
   const plan = guests ? 'that guest plan' : 'that wash'
   const verdict = enough_for_plan ? "I've got enough" : "I'm short"
@@ -42,7 +66,7 @@ export function familyPlan(name, args, capacity, meta) {
     availability: enough_for_plan === null ? 'unavailable' : 'available',
     sentence: reserve_gal === null ? "I need a valid reserve to check that plan." : enough_for_plan === null
       ? agedReading(meta, 'tank reading') ?? (meta.estimatesPaused ? meta.thermalNotice : "I need a fresh tank reading in gallons to check that plan.")
-      : `${verdict} for ${plan} right now. ${estimate}${caution}`,
+      : `${verdict} for ${plan} right now. ${estimate}${caution}${assumedShowers ? ' I assumed 2 showers; tell me if it is more.' : ''}${assumedWash ? ' I assumed a typical wash, about 7 gallons of hot water.' : ''}`,
   }
 }
 
@@ -88,7 +112,7 @@ export function periodSummary(rows, name) {
   }
   if (!flowSeconds && !runtime) return null
   const estimatedGallons = flowSeconds ? Number(gallons.toFixed(2)) : null
-  const period = name === 'week_summary' ? 'last calendar week' : 'yesterday'
+  const period = name === 'week_summary' ? 'last calendar week, Monday to Sunday here' : 'yesterday here'
   const water = flowSeconds
     ? `I tracked hot water use for ${duration(flowSeconds)} and counted ${estimatedGallons >= 1 ? 'about ' : ''}${quantity(estimatedGallons, 'gallon')}.`
     : "I don't have enough readings to estimate hot water use."
@@ -100,5 +124,5 @@ export function periodSummary(rows, name) {
       : `I didn't see the heat pump run during ${coverage} of readings.`
   }
   return { flowSeconds, estimatedGallons, runtime,
-    sentence: `I've looked back at ${period} in UTC. ${water} ${pump} I left out gaps in the readings.` }
+    sentence: `I've looked back at ${period}. ${water} ${pump} I left out gaps in the readings.` }
 }

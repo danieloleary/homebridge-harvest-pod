@@ -124,7 +124,7 @@ const payloads = {
     events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
       samples: count, partial: flag, classification: text })),
   },
-  schedule_read: { learned, ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule },
+  schedule_read: { learned, ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule, last_charge_start: { type: ['string', 'null'], format: 'date-time', description: 'When the most recent observed recharge began, from history.' } },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
     failure, pump_status: pumpStatus,
