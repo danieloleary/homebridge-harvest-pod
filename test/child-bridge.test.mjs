@@ -37,7 +37,7 @@ async function port() {
 }
 
 async function waitUntil(check, reason, alive = () => true) {
-  for (let attempt = 0; attempt < 120 && alive(); attempt++) {
+  for (let attempt = 0; attempt < testTimeout(120) && alive(); attempt++) {
     if (await check()) return
     await pause(100)
   }
