@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.1 - 2026-12-23
+
+- Logger installs: the tank-top temperature can be paired in from the Pod's direct feed when the logger feed lacks it (host opt-in, labeled, withheld on disagreement).
+- A reading that arrives without the tank-top temperature now says so in its notice instead of leaving the tile silently blank.
+
+
 ## 1.7.0 - 2026-12-23
 
 One thermal brain everywhere, truthful tank labels (tank top from the real probe), readings current for 30 minutes with the last reading time in the details, release notes enforced by the build. Gate 275 tests.

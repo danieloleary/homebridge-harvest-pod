@@ -104,6 +104,7 @@ for (const [name, change, affected] of [
     // The fake Pod serializes undefined fields as absent JSON keys.
     const reading = await next(() => change)
     const expected = { ...complete, time: now(), observedAt: iso(now()), ...affected }
+    if (name.startsWith('T4')) expected.thermalNotice = 'The reading did not include the tank-top temperature.'
     assert.equal(reading.failure, null)
     assert.equal(reading.meta.status, 'fresh')
     assert.deepEqual(reading.observation, expected)

@@ -139,6 +139,9 @@ for (const [column, field, wrongType, changed] of columns) {
       if (column === 'tank_charge_pct' && type === 'wrong type') {
         expected.thermalNotice = 'The reported charge percentage is invalid.'
       }
+      if (column === 'tank_top_f') {
+        expected.thermalNotice = 'The reading did not include the tank-top temperature.'
+      }
       const reading = await state.refresh()
       assert.equal(reading.failure, null)
       assert.equal(reading.meta.status, 'fresh')

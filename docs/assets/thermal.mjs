@@ -43,6 +43,7 @@ export function thermalReading({ gallons, capacity, reportedPercent, tankTop, de
   if (percentConflict) notices.push('Reported charge and stored heat disagree at the assumed capacity.')
   if (capacity === null && sourceGallons > 0) notices.push('Nominal capacity is unavailable. I need it to report capped stored heat and charge.')
   if (capacity !== null && sourceGallons > capacity) notices.push('Reported stored heat exceeds nominal capacity. Showing the capacity limit.')
+  if (topF === null && pipeTemperatures.length) notices.push('The reading did not include the tank-top temperature.')
   if (spread) notices.push('The tank-top and pipe probe readings differ substantially.')
   if (temperatureConflict) notices.push('A nearly full charge conflicts with cool probe readings.')
   const estimatesPaused = agreement === 'disagree' || percentConflict || temperatureConflict

@@ -33,7 +33,7 @@ faq:
   </figure>
 </section>
 
-Harvest Pod for Homebridge v1.7.0 · 21 read-only MCP tools
+Harvest Pod for Homebridge v1.7.1 · 21 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -96,7 +96,7 @@ The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Sh
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
 - Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature answers now depend on verified probe availability. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
-- [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.7.0 remains unverified.
+- [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.7.1 remains unverified.
 - Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) and [optional paired exports](PAIRED-ANALYSIS.md).
