@@ -1,0 +1,5394 @@
+{
+ "release": "1.8.1",
+ "generatedFrom": "git tag v1.8.1",
+ "schemas": {
+  "tank_state": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "soc_gal": "US gallons equivalent at 110 °F",
+      "reserve_gal": "US gallons equivalent at 110 °F",
+      "gallons_above_reserve": "US gallons equivalent at 110 °F",
+      "planned_gal": "US gallons equivalent at 110 °F",
+      "percent": "Percent",
+      "exactPercent": "Percent",
+      "equivalentGallons": "US gallons equivalent at 110 °F",
+      "capacityEquivalentGallons": "US gallons equivalent at 110 °F",
+      "equivalentLiters": "Liters equivalent at 110 °F (about 43.33 °C)",
+      "capacityEquivalentLiters": "Liters equivalent at 110 °F (about 43.33 °C)",
+      "equivalentAtCelsius": "Degrees Celsius",
+      "tank_temp_c": "Degrees Celsius",
+      "hot_water_temp_c": "Degrees Celsius",
+      "equivalentAtFahrenheit": "Degrees Fahrenheit",
+      "tank_temp_f": "Degrees Fahrenheit",
+      "hot_water_temp_f": "Degrees Fahrenheit",
+      "t1_probe_f": "Degrees Fahrenheit",
+      "t10_probe_f": "Degrees Fahrenheit"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "soc_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gallons_above_reserve": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_source": {
+     "enum": [
+      "configured",
+      "pod_properties",
+      "default"
+     ]
+    },
+    "confidence": {
+     "enum": [
+      "moderate",
+      "low",
+      "unavailable"
+     ],
+     "description": "Confidence in the above-reserve budget"
+    },
+    "planned_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "enough_for_plan": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "percent": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Percent",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "exactPercent": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Percent",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "equivalentGallons": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "capacityEquivalentGallons": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "capacitySource": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "trend": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "equivalentLiters": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Liters equivalent at 110 °F (about 43.33 °C)"
+    },
+    "capacityEquivalentLiters": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Liters equivalent at 110 °F (about 43.33 °C)"
+    },
+    "equivalentAtCelsius": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Celsius"
+    },
+    "tank_temp_c": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Celsius"
+    },
+    "hot_water_temp_c": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Celsius"
+    },
+    "equivalentAtFahrenheit": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Fahrenheit"
+    },
+    "tank_temp_f": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Fahrenheit"
+    },
+    "hot_water_temp_f": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Fahrenheit"
+    },
+    "t1_probe_f": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Fahrenheit"
+    },
+    "t10_probe_f": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Fahrenheit"
+    },
+    "temperature_safety": {
+     "type": "object",
+     "properties": {
+      "storage_floor_f": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees Fahrenheit"
+      },
+      "delivery_ceiling_f": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees Fahrenheit"
+      },
+      "tank_at_or_below_floor": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "mixed_above_ceiling": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "sentence": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "storage_floor_f",
+      "delivery_ceiling_f",
+      "tank_at_or_below_floor",
+      "mixed_above_ceiling",
+      "sentence"
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "soc_gal",
+     "reserve_gal",
+     "gallons_above_reserve",
+     "reserve_source",
+     "confidence",
+     "planned_gal",
+     "enough_for_plan",
+     "trend",
+     "equivalentLiters",
+     "capacityEquivalentLiters",
+     "equivalentAtCelsius",
+     "tank_temp_c",
+     "hot_water_temp_c",
+     "equivalentAtFahrenheit",
+     "tank_temp_f",
+     "hot_water_temp_f",
+     "t1_probe_f",
+     "t10_probe_f",
+     "temperature_safety"
+    ]
+   }
+  },
+  "hot_water_now": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "temperatureC": "Degrees Celsius",
+      "litersPerMinute": "Liters per minute",
+      "temperatureF": "Degrees Fahrenheit",
+      "gallonsPerMinute": "US gallons per minute"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "temperatureC": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Celsius"
+    },
+    "litersPerMinute": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Liters per minute"
+    },
+    "temperatureF": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Degrees Fahrenheit"
+    },
+    "active": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "gallonsPerMinute": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons per minute"
+    },
+    "temperature_safety": {
+     "type": "object",
+     "properties": {
+      "storage_floor_f": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees Fahrenheit"
+      },
+      "delivery_ceiling_f": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees Fahrenheit"
+      },
+      "tank_at_or_below_floor": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "mixed_above_ceiling": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "sentence": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "storage_floor_f",
+      "delivery_ceiling_f",
+      "tank_at_or_below_floor",
+      "mixed_above_ceiling",
+      "sentence"
+     ]
+    },
+    "shower_in_progress": {
+     "type": "object",
+     "properties": {
+      "availability": {
+       "type": "string",
+       "enum": [
+        "available",
+        "unavailable"
+       ],
+       "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+      },
+      "sentence": {
+       "type": "string"
+      },
+      "measured_flow": {
+       "type": [
+        "boolean",
+        "null"
+       ],
+       "description": "Any positive flow"
+      },
+      "in_use": {
+       "type": [
+        "boolean",
+        "null"
+       ],
+       "description": "Inferred draw at or above 0.3 US gallons per minute"
+      },
+      "hot_water_gpm": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons per minute"
+      },
+      "sustained": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "likely_shower": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "likely_bath": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "draw_started_at": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "minutes_so_far": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Minutes"
+      },
+      "approximate_gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons"
+      },
+      "flow_samples": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "nominal_sample_minutes": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Minutes"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "availability",
+      "sentence",
+      "measured_flow",
+      "in_use",
+      "hot_water_gpm",
+      "sustained",
+      "likely_shower",
+      "likely_bath",
+      "draw_started_at",
+      "minutes_so_far",
+      "approximate_gallons",
+      "flow_samples",
+      "nominal_sample_minutes"
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "temperatureC",
+     "litersPerMinute",
+     "temperatureF",
+     "temperature_safety",
+     "shower_in_progress"
+    ]
+   }
+  },
+  "heat_pump_state": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "watts": "Watts"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "watts": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Watts"
+    },
+    "running": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "pump_status": {
+     "enum": [
+      "running",
+      "idle",
+      "stale",
+      "unavailable"
+     ]
+    },
+    "stage": {
+     "type": "null"
+    },
+    "runtimeWindow": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "from": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "to": {
+         "type": "string",
+         "format": "date-time"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "from",
+        "to"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "runtime": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "runtimeSeconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        },
+        "coveredSeconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "runtimeSeconds",
+        "coveredSeconds"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "pump_status",
+     "stage",
+     "runtimeWindow",
+     "runtime"
+    ]
+   }
+  },
+  "house_calls": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "coolingApparentVA": "Volt-amperes"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "call": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "heatRequested": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "tankDeliveringHeat": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "heatPumpRunning": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "coolingApparentVA": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Volt-amperes"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "call",
+     "heatRequested",
+     "tankDeliveringHeat",
+     "heatPumpRunning",
+     "coolingApparentVA"
+    ]
+   }
+  },
+  "last_night_recovery": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "date": {
+     "type": "string"
+    },
+    "rooms": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "room": {
+        "type": "string",
+        "description": "Room label from the paired export, as data."
+       },
+       "observedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "ageSeconds": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Seconds"
+       },
+       "targetF": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Degrees Fahrenheit"
+       },
+       "actualF": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Degrees Fahrenheit"
+       },
+       "differenceF": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Degrees Fahrenheit"
+       },
+       "metTarget": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "room",
+       "observedAt",
+       "ageSeconds",
+       "targetF",
+       "actualF",
+       "differenceF",
+       "metTarget"
+      ]
+     }
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "if": {
+     "properties": {
+      "availability": {
+       "const": "available"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "date",
+      "rooms"
+     ]
+    },
+    "else": {
+     "required": [
+      "reason"
+     ]
+    }
+   }
+  },
+  "energy_report": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "reason"
+    ]
+   }
+  },
+  "cost_truth": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "cost": "Amount in the reported currency",
+      "requestedSeconds": "Seconds",
+      "coveredSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "cost": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Amount in the reported currency"
+    },
+    "currency": {
+     "type": "string"
+    },
+    "requestedSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "coveredSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "windows": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "window": {
+        "type": "string"
+       },
+       "cost": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Amount in the reported currency"
+       },
+       "kwh": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Kilowatt-hours"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "window",
+       "cost",
+       "kwh"
+      ]
+     }
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "if": {
+     "properties": {
+      "availability": {
+       "const": "available"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "from",
+      "to",
+      "cost",
+      "currency",
+      "requestedSeconds",
+      "coveredSeconds",
+      "windows"
+     ]
+    },
+    "else": {
+     "required": [
+      "reason"
+     ]
+    }
+   }
+  },
+  "flow_events": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "coveredSeconds": "Seconds",
+      "requestedSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "method": {
+     "type": "string"
+    },
+    "samples": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "coveredSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "requestedSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "startedAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "lastPositiveAt": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "seconds": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Seconds"
+       },
+       "gallons": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "US gallons"
+       },
+       "samples": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "partial": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "classification": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "startedAt",
+       "lastPositiveAt",
+       "seconds",
+       "gallons",
+       "samples",
+       "partial",
+       "classification"
+      ]
+     }
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "if": {
+     "properties": {
+      "availability": {
+       "const": "available"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "from",
+      "to",
+      "method",
+      "samples",
+      "coveredSeconds",
+      "requestedSeconds",
+      "events"
+     ]
+    },
+    "else": {
+     "required": []
+    }
+   }
+  },
+  "schedule_read": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "partial",
+      "unavailable"
+     ],
+     "description": "Partial when supported historical patterns, current estimates or rate selector are available. Programmed schedule and vacation hold remain unavailable."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "learned": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "time_zone": {
+         "const": "America/Los_Angeles"
+        },
+        "covered_days": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        },
+        "covered_peaks": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "minimum": 0
+        },
+        "refill_window": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "hour": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 23
+            },
+            "matches": {
+             "type": [
+              "integer",
+              "null"
+             ],
+             "minimum": 0
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "hour",
+            "matches"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "daily_trough": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "hour": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 23
+            },
+            "matches": {
+             "type": [
+              "integer",
+              "null"
+             ],
+             "minimum": 0
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "hour",
+            "matches"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "peak_coast": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "start_hour": {
+             "const": 16
+            },
+            "end_hour": {
+             "const": 21
+            },
+            "matches": {
+             "type": [
+              "integer",
+              "null"
+             ],
+             "minimum": 0
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "start_hour",
+            "end_hour",
+            "matches"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "time_zone",
+        "covered_days",
+        "covered_peaks",
+        "refill_window",
+        "daily_trough",
+        "peak_coast"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "ratePlan": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "intervals": {
+     "type": "null"
+    },
+    "reserve": {
+     "type": "null"
+    },
+    "firmware": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "learned_schedule": {
+     "type": "object",
+     "properties": {
+      "time_zone": {
+       "type": "string"
+      },
+      "lookback_days": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "minimum_days": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "complete_days": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "from": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "to": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "refill_window": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "start_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 23
+          },
+          "end_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 24
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "start_hour",
+          "end_hour"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "trough": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 23
+          },
+          "charge_percent": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "Percent",
+           "minimum": 0,
+           "maximum": 100
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "hour",
+          "charge_percent"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "peak_coast": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "start_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 23
+          },
+          "end_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 24
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "start_hour",
+          "end_hour"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "time_zone",
+      "lookback_days",
+      "minimum_days",
+      "complete_days",
+      "from",
+      "to",
+      "refill_window",
+      "trough",
+      "peak_coast"
+     ]
+    },
+    "last_charge_start": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time",
+     "description": "When the most recent observed recharge began, from history."
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "learned",
+     "ratePlan",
+     "intervals",
+     "reserve",
+     "firmware",
+     "limits",
+     "learned_schedule",
+     "last_charge_start"
+    ]
+   }
+  },
+  "system_health": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "sourceReachable": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "podReachable": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "loggerReadable": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "firmware": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "firmwareKnown": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "failure": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "code",
+        "message"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "pump_status": {
+     "enum": [
+      "running",
+      "idle",
+      "stale",
+      "unavailable"
+     ]
+    },
+    "metadata": {
+     "anyOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "properties": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "checkedAt": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "observedAt": {
+             "anyOf": [
+              {
+               "type": "string",
+               "format": "date-time"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "failure": {
+             "anyOf": [
+              {
+               "type": "object",
+               "properties": {
+                "code": {
+                 "type": "string"
+                },
+                "message": {
+                 "type": "string"
+                }
+               },
+               "additionalProperties": false,
+               "required": [
+                "code",
+                "message"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "checkedAt",
+            "observedAt",
+            "failure"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "profile": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "checkedAt": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "observedAt": {
+             "anyOf": [
+              {
+               "type": "string",
+               "format": "date-time"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "failure": {
+             "anyOf": [
+              {
+               "type": "object",
+               "properties": {
+                "code": {
+                 "type": "string"
+                },
+                "message": {
+                 "type": "string"
+                }
+               },
+               "additionalProperties": false,
+               "required": [
+                "code",
+                "message"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "checkedAt",
+            "observedAt",
+            "failure"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "software": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "checkedAt": {
+             "type": "string",
+             "format": "date-time"
+            },
+            "observedAt": {
+             "anyOf": [
+              {
+               "type": "string",
+               "format": "date-time"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "failure": {
+             "anyOf": [
+              {
+               "type": "object",
+               "properties": {
+                "code": {
+                 "type": "string"
+                },
+                "message": {
+                 "type": "string"
+                }
+               },
+               "additionalProperties": false,
+               "required": [
+                "code",
+                "message"
+               ]
+              },
+              {
+               "type": "null"
+              }
+             ]
+            }
+           },
+           "additionalProperties": false,
+           "required": [
+            "checkedAt",
+            "observedAt",
+            "failure"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "software": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "rebootPending": {
+         "type": [
+          "boolean",
+          "null"
+         ]
+        },
+        "running": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "component": {
+            "type": "string"
+           },
+           "running": {
+            "type": [
+             "boolean",
+             "null"
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "component",
+           "running"
+          ]
+         }
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "rebootPending",
+        "running"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "sourceReachable",
+     "podReachable",
+     "loggerReadable",
+     "firmware",
+     "firmwareKnown",
+     "failure",
+     "pump_status",
+     "metadata",
+     "software"
+    ]
+   }
+  },
+  "showers_available": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "soc_gal": "US gallons equivalent at 110 °F",
+      "reserve_gal": "US gallons equivalent at 110 °F",
+      "gallons_above_reserve": "US gallons equivalent at 110 °F",
+      "gal_per_shower": "US gallons equivalent at 110 °F",
+      "gal_per_shared_bath": "US gallons equivalent at 110 °F"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "soc_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gallons_above_reserve": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_source": {
+     "enum": [
+      "configured",
+      "pod_properties",
+      "default"
+     ]
+    },
+    "confidence": {
+     "enum": [
+      "moderate",
+      "low",
+      "unavailable"
+     ],
+     "description": "Confidence in the above-reserve budget"
+    },
+    "showers_available": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "baths_available": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "showers_after_one_bath": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "gal_per_shower": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gal_per_shared_bath": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "soc_gal",
+     "reserve_gal",
+     "gallons_above_reserve",
+     "reserve_source",
+     "confidence",
+     "showers_available",
+     "baths_available",
+     "showers_after_one_bath",
+     "gal_per_shower",
+     "gal_per_shared_bath"
+    ]
+   }
+  },
+  "shower_in_progress": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "hot_water_gpm": "US gallons per minute",
+      "minutes_so_far": "Minutes",
+      "approximate_gallons": "US gallons",
+      "nominal_sample_minutes": "Minutes"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "measured_flow": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Any positive flow"
+    },
+    "in_use": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Inferred draw at or above 0.3 US gallons per minute"
+    },
+    "hot_water_gpm": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons per minute"
+    },
+    "sustained": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "likely_shower": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "likely_bath": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "draw_started_at": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "minutes_so_far": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Minutes"
+    },
+    "approximate_gallons": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons"
+    },
+    "flow_samples": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "nominal_sample_minutes": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Minutes"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "measured_flow",
+     "in_use",
+     "hot_water_gpm",
+     "sustained",
+     "likely_shower",
+     "likely_bath",
+     "draw_started_at",
+     "minutes_so_far",
+     "approximate_gallons",
+     "flow_samples",
+     "nominal_sample_minutes"
+    ]
+   }
+  },
+  "hot_water_running": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "hot_water_gpm": "US gallons per minute"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "measured_flow": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Any positive flow"
+    },
+    "in_use": {
+     "type": [
+      "boolean",
+      "null"
+     ],
+     "description": "Inferred draw at or above 0.3 US gallons per minute"
+    },
+    "hot_water_gpm": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons per minute"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "measured_flow",
+     "in_use",
+     "hot_water_gpm"
+    ]
+   }
+  },
+  "will_it_last": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "soc_gal": "US gallons equivalent at 110 °F",
+      "reserve_gal": "US gallons equivalent at 110 °F",
+      "gallons_above_reserve": "US gallons equivalent at 110 °F",
+      "estimated_draw_gal": "US gallons"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "soc_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gallons_above_reserve": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_source": {
+     "enum": [
+      "configured",
+      "pod_properties",
+      "default"
+     ]
+    },
+    "cheap_window_starts_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "cheap_window_open": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "assumed_rate_plan": {
+     "type": "string"
+    },
+    "lasts_to_next_charge": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "estimated_draw_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons"
+    },
+    "complete_evenings": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "lookback_evenings": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "minimum_evenings": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "evenings": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "ends_at": {
+        "type": "string",
+        "format": "date-time"
+       },
+       "coverage_percent": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "description": "Percent",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "estimated": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "ends_at",
+       "coverage_percent",
+       "estimated"
+      ]
+     }
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "soc_gal",
+     "reserve_gal",
+     "gallons_above_reserve",
+     "reserve_source",
+     "cheap_window_starts_at",
+     "cheap_window_open",
+     "assumed_rate_plan",
+     "reason",
+     "lasts_to_next_charge",
+     "estimated_draw_gal",
+     "complete_evenings",
+     "lookback_evenings",
+     "minimum_evenings",
+     "evenings"
+    ]
+   }
+  },
+  "time_to_full": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "charge_percent": "Percent",
+      "soc_gal": "US gallons equivalent at 110 °F",
+      "gallons_to_full": "US gallons equivalent at 110 °F",
+      "minutes_to_full": "Minutes",
+      "charge_gal_per_hour": "110 °F equivalent US gallons per hour"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "cheap_window_starts_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "cheap_window_open": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "assumed_rate_plan": {
+     "type": "string"
+    },
+    "charge_percent": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Percent",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "soc_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "charging": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "gallons_to_full": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "minutes_to_full": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Minutes"
+    },
+    "charge_gal_per_hour": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "110 °F equivalent US gallons per hour"
+    },
+    "charging_episodes": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "cheap_window_starts_at",
+     "cheap_window_open",
+     "assumed_rate_plan",
+     "reason",
+     "charge_percent",
+     "soc_gal",
+     "charging",
+     "gallons_to_full",
+     "minutes_to_full",
+     "charge_gal_per_hour",
+     "charging_episodes"
+    ]
+   }
+  },
+  "yesterday_summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "flowSeconds": "Seconds",
+      "estimatedGallons": "US gallons"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "flowSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "estimatedGallons": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons"
+    },
+    "runtime": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "runtimeSeconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        },
+        "coveredSeconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "runtimeSeconds",
+        "coveredSeconds"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "if": {
+     "properties": {
+      "availability": {
+       "const": "available"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "from",
+      "to",
+      "flowSeconds",
+      "estimatedGallons",
+      "runtime"
+     ]
+    },
+    "else": {
+     "required": [
+      "reason"
+     ]
+    }
+   }
+  },
+  "week_summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "flowSeconds": "Seconds",
+      "estimatedGallons": "US gallons"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "flowSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "estimatedGallons": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons"
+    },
+    "runtime": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "runtimeSeconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        },
+        "coveredSeconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "runtimeSeconds",
+        "coveredSeconds"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "if": {
+     "properties": {
+      "availability": {
+       "const": "available"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "from",
+      "to",
+      "flowSeconds",
+      "estimatedGallons",
+      "runtime"
+     ]
+    },
+    "else": {
+     "required": [
+      "reason"
+     ]
+    }
+   }
+  },
+  "guests_tonight": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "soc_gal": "US gallons equivalent at 110 °F",
+      "reserve_gal": "US gallons equivalent at 110 °F",
+      "gallons_above_reserve": "US gallons equivalent at 110 °F",
+      "planned_gal": "US gallons equivalent at 110 °F",
+      "extra_gal": "US gallons equivalent at 110 °F",
+      "gal_per_shower": "US gallons equivalent at 110 °F",
+      "gal_per_shared_bath": "US gallons equivalent at 110 °F"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "soc_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gallons_above_reserve": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_source": {
+     "enum": [
+      "configured",
+      "pod_properties",
+      "default"
+     ]
+    },
+    "confidence": {
+     "enum": [
+      "moderate",
+      "low",
+      "unavailable"
+     ],
+     "description": "Confidence in the above-reserve budget"
+    },
+    "planned_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "enough_for_plan": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "showers": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "baths": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "extra_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gal_per_shower": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gal_per_shared_bath": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "soc_gal",
+     "reserve_gal",
+     "gallons_above_reserve",
+     "reserve_source",
+     "confidence",
+     "planned_gal",
+     "enough_for_plan",
+     "showers",
+     "baths",
+     "extra_gal",
+     "gal_per_shower",
+     "gal_per_shared_bath"
+    ]
+   }
+  },
+  "laundry_ok": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "soc_gal": "US gallons equivalent at 110 °F",
+      "reserve_gal": "US gallons equivalent at 110 °F",
+      "gallons_above_reserve": "US gallons equivalent at 110 °F",
+      "planned_gal": "US gallons equivalent at 110 °F"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "soc_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gallons_above_reserve": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_source": {
+     "enum": [
+      "configured",
+      "pod_properties",
+      "default"
+     ]
+    },
+    "confidence": {
+     "enum": [
+      "moderate",
+      "low",
+      "unavailable"
+     ],
+     "description": "Confidence in the above-reserve budget"
+    },
+    "planned_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "enough_for_plan": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "soc_gal",
+     "reserve_gal",
+     "gallons_above_reserve",
+     "reserve_source",
+     "confidence",
+     "planned_gal",
+     "enough_for_plan"
+    ]
+   }
+  },
+  "comfort_ledger": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "partial",
+      "unavailable"
+     ],
+     "description": "Partial when supported historical patterns, current estimates or rate selector are available. Programmed schedule and vacation hold remain unavailable."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "warmth_bought_morning": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "from": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "to": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "requested_minutes": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Minutes"
+        },
+        "covered_minutes": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Minutes"
+        },
+        "pump_kwh": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Kilowatt-hours"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "from",
+        "to",
+        "requested_minutes",
+        "covered_minutes",
+        "pump_kwh"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "coast_tonight": {
+     "type": "object",
+     "properties": {
+      "availability": {
+       "type": "string",
+       "enum": [
+        "available",
+        "unavailable"
+       ],
+       "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+      },
+      "sentence": {
+       "type": "string"
+      },
+      "reason": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "assumed_rate_plan": {
+       "type": "string"
+      },
+      "cheap_window_starts_at": {
+       "type": "string",
+       "format": "date-time"
+      },
+      "reserve_gal": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      },
+      "reserve_source": {
+       "enum": [
+        "configured",
+        "pod_properties",
+        "default"
+       ]
+      },
+      "lasts_to_next_charge": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "estimated_draw_gal": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      },
+      "gallons_above_reserve": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      },
+      "complete_evenings": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "observed_peak": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "from": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "to": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "requested_minutes": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "Minutes"
+          },
+          "covered_minutes": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "Minutes"
+          },
+          "pump_runtime_minutes": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "Minutes"
+          },
+          "net_charge_change_gal": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "US gallons equivalent at 110 °F"
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "from",
+          "to",
+          "requested_minutes",
+          "covered_minutes",
+          "pump_runtime_minutes",
+          "net_charge_change_gal"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "availability",
+      "sentence",
+      "reason",
+      "assumed_rate_plan",
+      "cheap_window_starts_at",
+      "reserve_gal",
+      "reserve_source",
+      "lasts_to_next_charge",
+      "estimated_draw_gal",
+      "gallons_above_reserve",
+      "complete_evenings",
+      "observed_peak"
+     ]
+    },
+    "vacation_hold": {
+     "type": "null"
+    },
+    "vacation_observations": {
+     "type": "object",
+     "properties": {
+      "heat_pump_running": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "heat_requested": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "tank_delivering_heat": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "heat_pump_running",
+      "heat_requested",
+      "tank_delivering_heat"
+     ]
+    },
+    "learned_schedule": {
+     "type": "object",
+     "properties": {
+      "time_zone": {
+       "type": "string"
+      },
+      "lookback_days": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "minimum_days": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "complete_days": {
+       "type": [
+        "integer",
+        "null"
+       ],
+       "minimum": 0
+      },
+      "from": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "to": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date-time"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "refill_window": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "start_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 23
+          },
+          "end_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 24
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "start_hour",
+          "end_hour"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "trough": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 23
+          },
+          "charge_percent": {
+           "type": [
+            "number",
+            "null"
+           ],
+           "description": "Percent",
+           "minimum": 0,
+           "maximum": 100
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "hour",
+          "charge_percent"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "peak_coast": {
+       "anyOf": [
+        {
+         "type": "object",
+         "properties": {
+          "start_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 23
+          },
+          "end_hour": {
+           "type": "integer",
+           "minimum": 0,
+           "maximum": 24
+          }
+         },
+         "additionalProperties": false,
+         "required": [
+          "start_hour",
+          "end_hour"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "time_zone",
+      "lookback_days",
+      "minimum_days",
+      "complete_days",
+      "from",
+      "to",
+      "refill_window",
+      "trough",
+      "peak_coast"
+     ]
+    },
+    "morning_sentence": {
+     "type": "string"
+    },
+    "vacation_sentence": {
+     "type": "string"
+    },
+    "schedule_sentence": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "warmth_bought_morning",
+     "coast_tonight",
+     "vacation_hold",
+     "vacation_observations",
+     "learned_schedule",
+     "morning_sentence",
+     "vacation_sentence",
+     "schedule_sentence"
+    ]
+   }
+  },
+  "leak_watch": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "from": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "to": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "samples": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "positiveSamples": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "longest": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "startedAt": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "lastPositiveAt": {
+         "type": "string",
+         "format": "date-time"
+        },
+        "seconds": {
+         "type": [
+          "number",
+          "null"
+         ],
+         "description": "Seconds"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "startedAt",
+        "lastPositiveAt",
+        "seconds"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "if": {
+     "properties": {
+      "availability": {
+       "const": "available"
+      }
+     }
+    },
+    "then": {
+     "required": [
+      "from",
+      "to",
+      "samples",
+      "positiveSamples",
+      "longest"
+     ]
+    },
+    "else": {
+     "required": [
+      "reason"
+     ]
+    }
+   }
+  }
+ }
+}
