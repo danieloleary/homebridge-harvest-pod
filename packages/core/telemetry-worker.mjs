@@ -3,13 +3,17 @@ import { currentDraw } from './answers.mjs'
 import { recentHistory } from './forecast.mjs'
 import { flowSummary, heatRuntime } from './history.mjs'
 import { loggerTransport } from './logger-db.mjs'
+import { nativeTransport } from './native.mjs'
+import { withTemperatureSupplement } from './temp-supplement.mjs'
 import { PodError } from './model.mjs'
 import { nativeHistory } from './native-history.mjs'
 import { reapSnapshots } from './storage.mjs'
 
-const { source, input, storagePath, owner } = workerData
+const { source, input, storagePath, owner, host } = workerData
+const loggerStore = source === 'logger-db'
+  ? loggerTransport(input, { retainSnapshot: true, storagePath, owner }) : null
 const store = source === 'logger-db'
-  ? loggerTransport(input, { retainSnapshot: true, storagePath, owner })
+  ? (typeof host === 'string' && host ? withTemperatureSupplement(loggerStore, nativeTransport({ host })) : loggerStore)
   : nativeHistory(storagePath, input)
 const handlers = {
   ...store,

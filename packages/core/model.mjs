@@ -91,6 +91,31 @@ export function normalizeObservation(source, fields) {
   }
 }
 
+
+// A logger feed may never carry the tank-top probe (the Pod's socket
+// snapshot omits T4; the direct feed has it). Pair the direct reading in
+// only when the logger has none, the two readings describe the same
+// moment (timestamps within the window, charge within a few points),
+// and the direct value is a real number. Anything else keeps the
+// logger's honest gap. The supplement is labeled, never silent.
+export function supplementTankTemp(loggerObs, nativeObs, { windowMs = 600_000, maxChargeDelta = 5 } = {}) {
+  if (!loggerObs || Number.isFinite(loggerObs.TankTemp?.fahrenheit)) return loggerObs
+  const top = nativeObs?.TankTemp?.fahrenheit
+  if (!Number.isFinite(top)) return loggerObs
+  if (Math.abs(nativeObs.time - loggerObs.time) > windowMs) return loggerObs
+  const lp = loggerObs.ThermalBattery?.percent
+  const np = nativeObs.ThermalBattery?.percent
+  if (Number.isFinite(lp) && Number.isFinite(np) && Math.abs(lp - np) > maxChargeDelta) return loggerObs
+  return {
+    ...loggerObs,
+    TankTemp: { fahrenheit: top },
+    temperatureSupplement: {
+      source: 'native', observedAt: nativeObs.observedAt,
+      deltaSeconds: Math.round(Math.abs(nativeObs.time - loggerObs.time) / 1000),
+    },
+  }
+}
+
 export function mapNative(data, properties, firmware) {
   const raw = data?.snapshot
   if (!raw || !Object.hasOwn(raw, 'TS')) {
