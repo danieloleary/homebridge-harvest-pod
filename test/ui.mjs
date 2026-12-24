@@ -440,30 +440,30 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       const deadline = page.locator('#poll-deadline')
       await page.getByText(/5-minute default/).waitFor()
       assert.equal(await interval.inputValue(), '900')
-      assert.match(await warning.textContent(), /unsuitable for continuous HomeKit availability/)
+      assert.equal(await warning.textContent(), '')
       assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
-      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
-      for (const seconds of [899, 900, 901, 3600, 300]) {
+      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:55:00 UTC.').waitFor()
+      for (const seconds of [1799, 1800, 1801, 3600, 300]) {
         await interval.fill(String(seconds))
-        assert.equal(Boolean(await warning.textContent()), seconds >= 900)
+        assert.equal(Boolean(await warning.textContent()), seconds >= 1800)
         await interval.dispatchEvent('change')
         await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
       }
       // A shorter interval can still exceed freshness because of source lag
       // and read duration. This preview is independent of the saved bridge.
       clock += 240_500
-      await interval.fill('660')
+      await interval.fill('1560')
       await interval.dispatchEvent('change')
       await page.locator('#test-connection').click()
-      await deadline.getByText('My preview stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      await deadline.getByText('My preview stays fresh through 2026-01-01 12:55:00 UTC.').waitFor()
       const timing = page.locator('#poll-timing')
       assert.match(await timing.textContent(), /source lag 241 s, read time 4 s/)
-      assert.match(await timing.textContent(), /next wait is 660 s.+retry waits 1320 s/)
+      assert.match(await timing.textContent(), /next wait is 1560 s.+retry waits 3120 s/)
       assert.match(await timing.textContent(), /cadence exceeds freshness/)
       await page.locator('#return-live').click()
       assert.equal(await timing.isVisible(), false)
       clock -= 240_500
-      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:55:00 UTC.').waitFor()
       await page.locator('#setup > summary').click()
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
@@ -503,10 +503,10 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       clock += FRESHNESS_MS
       await state.refresh() // A fresh duplicate has the same freshness deadline.
       await refreshSetup()
-      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.')
+      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading stays fresh through 2026-01-01 12:55:00 UTC.')
       clock++
       await refreshSetup()
-      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:40:00 UTC.')
+      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:55:00 UTC.')
       assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
       assert.equal(await page.locator('#pump-status').textContent(), 'Status stale')
       assert.equal(await page.locator('.gauge').getAttribute('data-status'), 'stale')
