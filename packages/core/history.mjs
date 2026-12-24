@@ -1,6 +1,11 @@
 import { classifyDraw, joinDraws, sampleDraw } from './flow.mjs'
 import { FRESHNESS_MS } from './model.mjs'
 
+// Evidence coverage still uses the tighter 15-minute sample gap: calling a
+// reading current for 30 minutes must not pretend two samples half an hour
+// apart were continuous flow or runtime.
+const SAMPLE_GAP_MS = 15 * 60_000
+
 const round = (number) => Math.round(number * 100) / 100
 
 function observedFlow(rows) {
@@ -25,7 +30,7 @@ function observedFlow(rows) {
     current.lastPositiveAt = row.observedAt
     const next = rows[index + 1]
     const interval = next ? next.time - row.time : Infinity
-    if (interval > 0 && interval <= FRESHNESS_MS && next.WaterFlow.active !== null) {
+    if (interval > 0 && interval <= SAMPLE_GAP_MS && next.WaterFlow.active !== null) {
       current.seconds += interval / 1_000
       current.gallons += interval / 60_000 * row.WaterFlow.gallonsPerMinute
     } else {
@@ -47,7 +52,7 @@ export function heatRuntime(rows) {
     const before = rows[index - 1]
     const after = rows[index]
     const interval = after.time - before.time
-    if (interval <= 0 || interval > FRESHNESS_MS || before.HeatPump.running === null ||
+    if (interval <= 0 || interval > SAMPLE_GAP_MS || before.HeatPump.running === null ||
         after.HeatPump.running === null) continue
     coveredSeconds += interval / 1_000
     if (before.HeatPump.running) runtimeSeconds += interval / 1_000
@@ -61,7 +66,7 @@ export function flowSummary(rows) {
     const before = rows[index - 1]
     const after = rows[index]
     const gap = after.time - before.time
-    if (gap > 0 && gap <= FRESHNESS_MS && before.WaterFlow.active !== null && after.WaterFlow.active !== null) {
+    if (gap > 0 && gap <= SAMPLE_GAP_MS && before.WaterFlow.active !== null && after.WaterFlow.active !== null) {
       coveredSeconds += gap / 1000
     }
   }

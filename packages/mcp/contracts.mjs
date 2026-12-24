@@ -174,7 +174,7 @@ export function outputSchema(name) {
     source: { ...text, description: 'Source of the readings.' },
     observedAt: { ...nullable(timestamp), description: 'Source observation time, not the time of this call. Paired reports have individual evidence times.' },
     ageSeconds: { ...seconds, description: 'Seconds' },
-    status: { type: 'string', description: 'Source freshness: fresh up to 15 minutes, stale over 15 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.', enum: ['fresh', 'stale', 'dead', 'unavailable', 'historical'] },
+    status: { type: 'string', description: 'Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.', enum: ['fresh', 'stale', 'dead', 'unavailable', 'historical'] },
     units: { type: 'object', const: unitsFor(name) },
   }
   const fields = payloads[name]

@@ -61,7 +61,7 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
   const range = { from: iso(fixtureTime - minute), to: iso(fixtureTime) }
   for (const status of ['unavailable', 'fresh', 'stale']) {
     if (status === 'fresh') await state.refresh()
-    if (status === 'stale') clock += 16 * minute
+    if (status === 'stale') clock += 31 * minute
     assert.equal(state.read().meta.status, status)
     const openings = new Set()
     for (const { name, inputSchema } of toolDefinitions) {
@@ -75,7 +75,7 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
       assertSpoken(result, context)
       openings.add(result.sentence.split(/\s+/).slice(0, 3).join(' '))
       if (status === 'stale' && ['hot_water_now', 'heat_pump_state', 'house_calls', 'system_health'].includes(name)) {
-        assert.match(result.sentence, /16 minutes old/, context)
+        assert.match(result.sentence, /31 minutes old/, context)
         assert.match(result.sentence, /stale/, context)
       }
     }
@@ -111,12 +111,12 @@ test('Harv is quietly proud when full and gentle when the reserve is all that is
     gallons_above_reserve: 0,
   })
 
-  clock += 16 * minute
+  clock += 31 * minute
   const stale = await ask('tank_state')
   assertSpoken(stale, 'stale tank state')
-  assert.match(stale.sentence, /My last Thermal Battery reading is stale. I was at 9.1 percent, about 20 gallons of hot water at 110 degrees Fahrenheit, 16 minutes ago./)
+  assert.match(stale.sentence, /My last Thermal Battery reading is stale. I was at 9.1 percent, about 20 gallons of hot water at 110 degrees Fahrenheit, 31 minutes ago./)
   assert.partialDeepStrictEqual(stale, {
-    status: 'stale', ageSeconds: 960, observedAt: low.observedAt,
+    status: 'stale', ageSeconds: 1860, observedAt: low.observedAt,
     percent: 9.1, equivalentGallons: 20, gallons_above_reserve: null,
   })
 })
@@ -164,7 +164,7 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   clock += FRESHNESS_MS + 1
   assert.equal((await ask('tank_state')).status, 'stale')
   assert.partialDeepStrictEqual(await ask('flow_events', { from: iso(fixtureTime), to: iso(clock) }), {
-    reason: 'logger_history_required', coveredSeconds: null, requestedSeconds: 900.001,
+    reason: 'logger_history_required', coveredSeconds: null, requestedSeconds: 1800.001,
     sentence: 'I need saved flow readings to see when you used hot water.',
   })
   assert.equal((await ask('energy_report', { from: iso(fixtureTime), to: iso(clock) })).reason, 'vendor_report_contract_uncaptured')
@@ -459,7 +459,7 @@ test('rounding up to 98 percent does not suppress the remaining deficit', async 
   assert.equal(answer.reason, 'insufficient_charging_history')
 })
 
-test('refill needs no history at 98 percent but still expires after 15 minutes', async (t) => {
+test('refill needs no history at 98 percent but still expires after 30 minutes', async (t) => {
   const refill = refillFixture(t, [])
   const full = { charge: 98, gallons: 215 }
   const answer = await refill(full, FRESHNESS_MS)
@@ -470,7 +470,7 @@ test('refill needs no history at 98 percent but still expires after 15 minutes',
   assert.equal(stale.reason, 'stale')
   assert.equal(stale.minutes_to_full, null)
   assertSpoken(stale, 'stale refill')
-  assert.match(stale.sentence, /15 minutes old, so it's stale/)
+  assert.match(stale.sentence, /30 minutes old, so it's stale/)
 })
 
 test('refill pools net gains over charging time, including plateaus and the latest sample', async (t) => {

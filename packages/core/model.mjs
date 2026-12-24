@@ -1,7 +1,7 @@
 import { spokenTemperature, quantity } from './speech.mjs'
 import { budgetValue, inRange, REFERENCE_CAPACITY, thermalReading, usableHeat, volume, waterTemperature } from '../../docs/assets/thermal.mjs'
 
-export const FRESHNESS_MS = 15 * 60_000
+export const FRESHNESS_MS = 30 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
@@ -206,8 +206,9 @@ export function hasTelemetry(observation) {
     .some((value) => value !== null)
 }
 
-// Source age alone sets the bands: 5 and 15 minutes are fresh, over 15
-// minutes is stale, and 60 minutes or more is dead. A dead sample retains
+// Source age alone sets the bands: a reading up to 30 minutes old is
+// current (the owner accepts 30 minutes as current), over 30 minutes is
+// stale, and 60 minutes or more is dead. A dead sample retains
 // diagnostics only. The state also checks whether the latest read supplied data.
 export function freshness(observation, now = Date.now(), source = observation?.source ?? null) {
   const ageMs = Number.isSafeInteger(observation?.time) && observation.time > 0 && observation.time < 8.64e15 &&
