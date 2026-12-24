@@ -6,9 +6,12 @@ import { familyTime, midCharge, minute } from './fixtures/brain.mjs'
 import { iso, loggerFixture } from './support.mjs'
 
 const now = () => familyTime
-const midnight = Date.UTC(2026, 0, 5)
-const yesterday = midnight - 86400000
-const monday = midnight - 7 * 86400000
+// Pacific windows for familyTime (Sunday Jan 4, 6 p.m. Pacific):
+// yesterday is Saturday Jan 3 Pacific, the last full week is Dec 22-28.
+const midnight = Date.UTC(2026, 0, 4, 8)
+const yesterday = Date.UTC(2026, 0, 3, 8)
+const monday = Date.UTC(2025, 11, 22, 8)
+const weekEnd = Date.UTC(2025, 11, 29, 8)
 const range = { from: iso(yesterday), to: iso(midnight) }
 
 test('family plans use the same reserve and configured estimates, expire and preserve zero', async t => {
@@ -29,6 +32,12 @@ test('family plans use the same reserve and configured estimates, expire and pre
   assert.equal(wash.planned_gal, 12.3456789)
   assert.match(wash.sentence, /need 12\.3 gallons/)
   assert.equal((await ask('guests_tonight', { showers: 6 })).planned_gal, 60)
+  const assumedGuests = await ask('guests_tonight', {})
+  assert.equal(assumedGuests.planned_gal, 20)
+  assert.match(assumedGuests.sentence, /assumed 2 showers/)
+  const assumedWash = await ask('laundry_ok', {})
+  assert.equal(assumedWash.planned_gal, 7)
+  assert.match(assumedWash.sentence, /assumed a typical wash/)
   for (const hotGallons of [0, 50, 51]) {
     assert.equal((await ask('laundry_ok', { hotGallons })).enough_for_plan, hotGallons <= 50)
   }
@@ -47,17 +56,19 @@ test('family plans use the same reserve and configured estimates, expire and pre
 
 test('family plan inputs reject missing, fractional counts and unsafe quantities before a read', async () => {
   const ask = askTools({ read: assert.fail })
-  for (const args of [{}, { showers: 0 }, { showers: 1.5 }, { showers: 1, baths: -1 }, { showers: 1, extraGallons: Infinity }]) {
+  for (const args of [{ showers: 0 }, { showers: 1.5 }, { showers: 1, baths: -1 }, { showers: 1, extraGallons: Infinity }]) {
     await assert.rejects(ask('guests_tonight', args), { code: 'invalid_arguments' })
   }
-  for (const args of [{}, { hotGallons: -1 }, { hotGallons: NaN }, { hotGallons: 10001 }]) {
+  for (const args of [{ hotGallons: -1 }, { hotGallons: NaN }, { hotGallons: 10001 }]) {
     await assert.rejects(ask('laundry_ok', args), { code: 'invalid_arguments' })
   }
 })
 
-test('completed UTC day and week separate flow and pump coverage across gaps and year boundaries', async t => {
+test('completed Pacific day and week separate flow and pump coverage across gaps and year boundaries', async t => {
   const { path } = loggerFixture(t, { rows: [
     { time: monday, draw: 2, power: null }, { time: monday + 5 * minute, power: null },
+    { time: monday + 2 * 86400000, draw: 1, power: 900 }, { time: monday + 2 * 86400000 + 5 * minute, power: 0 },
+    { time: monday + 2 * 86400000 + 10 * minute, draw: null, power: 0 },
     { time: yesterday, draw: 1, power: 900 }, { time: yesterday + 5 * minute, power: 0 },
     { time: yesterday + 10 * minute, draw: null, power: 0 },
     { time: midnight - minute, draw: 9 }, { time: midnight, draw: 9 },
@@ -71,7 +82,7 @@ test('completed UTC day and week separate flow and pump coverage across gaps and
   assert.partialDeepStrictEqual(day, { ...range, estimatedGallons: 5, flowSeconds: 300, runtime, status: 'stale' })
   assert.match(day.sentence, /31 minutes old.*stale.*yesterday.*about 5 gallons/)
   assert.partialDeepStrictEqual(await ask('week_summary'), {
-    from: iso(monday), to: iso(midnight), estimatedGallons: 15, flowSeconds: 600, runtime,
+    from: iso(monday), to: iso(weekEnd), estimatedGallons: 15, flowSeconds: 600, runtime,
   })
 })
 
