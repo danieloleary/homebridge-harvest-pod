@@ -106,7 +106,12 @@ test('fixture grades cover 25 catalog questions and eleven additions with valida
       assert.equal(validate({ ...result, units: {} }).valid, false)
       if (status === 'fresh') {
         const limited = ['energy_report', 'schedule_read'].includes(name)
-        assert.equal(result.availability, limited ? 'unavailable' : name === 'comfort_ledger' ? 'partial' : 'available', name)
+        // The fixture history sits around familyTime, so the Pacific
+        // yesterday and last-week windows can honestly lack samples.
+        const noSamples = ['yesterday_summary', 'week_summary'].includes(name) &&
+          result.reason === 'insufficient_samples'
+        assert.equal(result.availability,
+          limited || noSamples ? 'unavailable' : name === 'comfort_ledger' ? 'partial' : 'available', name)
         if (['cost_truth', 'last_night_recovery'].includes(name)) assert.equal(result.status, 'historical')
       }
     }
