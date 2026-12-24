@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { freshness, PodError } from './model.mjs'
+import { decodeNativeObservation } from './native-history.mjs'
 import { pluginStorage } from './storage.mjs'
 
 const floor = 300_000
@@ -54,6 +55,7 @@ export function sharedNative(transport, origin, storagePath, now) {
           if (row.source !== source || !row.sample) throw busy()
           const cached = JSON.parse(row.sample)
           if (freshness(cached.observation, time).status !== 'fresh') throw busy()
+          cached.observation = decodeNativeObservation(cached.observation.time, cached.observation)
           return { cached }
         }
         db.prepare('INSERT OR REPLACE INTO cycle VALUES (1, ?, ?, ?, NULL, 0)').run(source, owner, time + floor)

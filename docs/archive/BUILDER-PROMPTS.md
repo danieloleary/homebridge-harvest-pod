@@ -10,6 +10,8 @@ These prototype prompts predate the current tool catalog. Use the
 
 Attach the [API census](../API-CENSUS.md), [OpenAPI draft](../openapi.yaml), and
 [accessory presentation](../ACCESSORY-PRESENTATION.md) before using these prompts.
+These archived prompts describe earlier designs. Follow the [current MCP catalog](../HARVEST-POD-MCP-CATALOG.md) for probe identities and the charge calculation.
+
 Use synthetic data for the staged candidate. Review the
 [design language](../HARVEST-POD-DESIGN.md) and the [Muse gates](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/AGENTS.md#muse-gates)
 before proposing a live or public action.

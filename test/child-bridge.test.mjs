@@ -309,12 +309,15 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   })
   const readFaults = async (controller) =>
     (await controller.getCharacteristics(faultIds)).characteristics.map(({ value }) => value)
-  assert.deepEqual(await stage('fresh fault flags', () => readFaults(client)), [0, 0, 0, 0, 0])
+  assert.deepEqual(await stage('fresh fault flags', () => readFaults(client)), [0, 1, 0, 0, 0])
   assert.deepEqual(await stage('battery reads', () => readBatteryLevels(client)), [25, 25])
   assert.equal((await stage('valve read', () => client.getCharacteristics([waterFlow]))).characteristics[0].value, 1)
   const observed = await stage('temperature and heat-call read', () =>
     client.getCharacteristics(['Tank Temp', 'Hot Water Temp', 'Heat Call'].map((name) => id(initial[name]))))
-  assert.deepEqual(observed.characteristics.map(({ value }) => value), [59, 48.9, 1])
+  const measured = Object.fromEntries(observed.characteristics.map(row => [id(row), row]))
+  assert.equal(measured[id(initial['Tank Temp'])].value, 59)
+  assert.equal(measured[id(initial['Hot Water Temp'])].status, -70402)
+  assert.equal(measured[id(initial['Heat Call'])].value, 1)
   await stage('status switch write', () => client.setCharacteristics({ [heatPump]: false }))
   assert.equal((await stage('status switch readback', () => client.getCharacteristics([heatPump]))).characteristics[0].value, 1)
   await stage('owner service rename', () => client.setCharacteristics({ [configuredNames[1]]: 'Storage Probe' }))
@@ -340,7 +343,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
     return result.structuredContent
   }
   const historyRange = () => ({
-    from: new Date(observation - 17 * 60_000).toISOString(),
+    from: new Date(observation - 35 * 60_000).toISOString(),
     to: new Date(Date.now() + 1).toISOString(),
   })
   rotatedConfig.platforms[0].agentToken = rotatedOwnerKey
@@ -360,7 +363,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   await stage('restarted bridge shutdown', restart.stop)
 
   // The child's disposable storage holds generated HAP pairing material.
-  const stale = loggerFixture(t, { rows: [{ time: observation - 16 * 60_000 }] })
+  const stale = loggerFixture(t, { rows: [{ time: observation - 31 * 60_000 }] })
   const pluginConfig = JSON.parse(readFileSync(configPath))
   pluginConfig.platforms[0].dbPath = stale.path
   writeFileSync(configPath, JSON.stringify(pluginConfig), { mode: 0o600 })
@@ -382,7 +385,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   t.after(() => afterRecovery.close())
   assert.deepEqual(directoryMap(await stage('candidate source identity', () => afterRecovery.getAccessories())), initial)
   assert.deepEqual(await stage('recovered battery reads', () => readBatteryLevels(afterRecovery)), [44, 44])
-  assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterRecovery)), [0, 0, 0, 0, 0])
+  assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterRecovery)), [0, 1, 0, 0, 0])
   const candidateHistory = await ask('flow_events', historyRange())
   assert.equal(candidateHistory.samples, 2)
   assert.equal(candidateHistory.events.length, 0)
@@ -402,7 +405,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   assert.equal((await stage('rollback owner name', () => afterRollback.getCharacteristics([configuredNames[1]])))
     .characteristics[0].value, 'Storage Probe')
   assert.deepEqual(await stage('rollback batteries', () => readBatteryLevels(afterRollback)), [51, 51])
-  assert.deepEqual(await stage('rollback faults', () => readFaults(afterRollback)), [0, 0, 0, 0, 0])
+  assert.deepEqual(await stage('rollback faults', () => readFaults(afterRollback)), [0, 1, 0, 0, 0])
   assert.deepEqual((await stage('rollback measured states', () => afterRollback.getCharacteristics([waterFlow, heatPump])))
     .characteristics.map(({ value }) => value), [0, 0])
   assert.equal((await pairingView(storage, configPath)).status, 'paired')
@@ -517,6 +520,6 @@ test('the registered platform restores its cached accessory and serves the same 
     headers: { Authorization: 'Bearer ' + config.agentToken },
   })
   assert.equal(response.status, 200)
-  assert.partialDeepStrictEqual(await response.json(), { source: 'logger-db', status: 'fresh', tank_charge_pct: 41, tank_gal: 90 })
+  assert.partialDeepStrictEqual(await response.json(), { source: 'logger-db', status: 'fresh', tank_charge_pct: 41.1, tank_gal: 90 })
   assert.equal(await probe.getCharacteristic(api.hap.Characteristic.CurrentTemperature).handleGetRequest(), 59)
 })

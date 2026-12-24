@@ -38,15 +38,12 @@ MCP carries the name and icon key for clients with a display.
   The browser remembers your choice when local storage is available.
   Safety guidance keeps its original units.
 - Render each measurement's source and observation time. At 5 minutes and
-  exactly 15 minutes the reading is fresh. Past 15 minutes, mark it **Stale**,
+  exactly 30 minutes the reading is fresh. Past 30 minutes, mark it **Stale**,
   frost the last values and fault HomeKit from the observation's expiry.
   At 60 minutes, show **Expired** with the age and withdraw the old values.
   Use **Unavailable** when the source supplies no usable reading.
-- Tank and mixed hot-water temperatures come from separate sensors. The tank
-  supply temperature can differ from the water at the tap, especially after
-  the pipes have cooled. A missing sensor leaves its field unavailable.
-- If two logger records disagree on the same tank reading, charge is
-  unavailable. Independent readings such as hot-water flow can still update.
+- Tank Temp uses the tank-top T4 probe when present. T1 and T10 remain separate pipe readings for diagnostics and flow calculations. Hot Water Temp requires a verified delivery probe and faults while that evidence is missing. Compare only measurements from the same observation.
+- Cap SOC and use the same nominal capacity to calculate charge and usable gallons. A logger disagreement over 0.1 gallon withholds both charge and gallons. A reported percentage more than one point from the calculated percentage, or cool probes with near-full charge, pauses reserve and refill estimates. HomeKit charge faults during the disagreement. Independent readings such as flow still update.
   [Data quality details](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md#plugin-reading-contract)
 - Set the accessory firmware revision from a confirmed version. Keep
   reserve, optimization schedule, history, and energy reports in details
@@ -83,7 +80,7 @@ a failed check, or one interrupted by a restart still requires waiting. If the
 clock cannot be checked, Harv skips the read. Separate Homebridge storage
 directories have independent clocks.
 
-Intervals of 900 seconds or longer are unsuitable for continuous HomeKit
+Intervals of 1800 seconds or longer are unsuitable for continuous HomeKit
 availability. Even a shorter interval can exceed freshness when the source
 is already delayed, the read takes time, or a failure triggers backoff.
 Advanced settings shows the source deadline and estimates lag, read time,

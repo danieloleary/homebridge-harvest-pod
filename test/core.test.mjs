@@ -17,7 +17,7 @@ test('concurrent native refreshes share one set of local reads', async (t) => {
     ['GET', '/api/installer-data'], ['GET', '/api/properties'],
     ['GET', '/get-system-profile'], ['GET', '/get-software-status'],
   ])
-  assert.equal(state.read().observation.ThermalBattery.percent, 32)
+  assert.equal(state.read().observation.ThermalBattery.percent, 22.2)
   const { tank_state, time_to_full } = state.read().answers
   assert.equal(tank_state.capacitySource, 'pod_properties')
   assert.equal(time_to_full.gallons_to_full, Number((tank_state.capacityEquivalentGallons - 48.6).toFixed(2)))
@@ -54,7 +54,7 @@ test('logger and native snapshots produce the same instruments', async (t) => {
       assert.ok(native[key].capacityEquivalentGallons > 0)
       assert.equal(native[key].capacitySource, 'pod_properties')
       assert.equal(native[key].exactPercent, 100 * 48.6 / native[key].capacityEquivalentGallons)
-      assert.equal(legacy[key].capacityEquivalentGallons, 218.96)
+      assert.equal(legacy[key].capacityEquivalentGallons, 218.9)
       assert.equal(legacy[key].capacitySource, 'default')
     } else assert.deepEqual(native[key], legacy[key])
   }
@@ -96,7 +96,7 @@ test('all three logger reads see committed WAL rows and leave external files byt
       const latest = await logger.latest()
       assert.equal(latest.time, second)
       assert.equal(latest.ThermalBattery.percent, 74)
-      assert.equal(latest.HotWaterTemp.fahrenheit, 121)
+      assert.equal(latest.thermalEvidence.T10, 121)
       assert.deepEqual(contents(directory), baseline)
 
       const history = await logger.history(iso(first), iso(second + 1))
@@ -193,7 +193,7 @@ test('logger compares only paired readings of the same quantity and keeps zeroes
   const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
   let reading = await state.refresh()
   assert.equal(reading.meta.tankGallonsAgreement, 'agree')
-  assert.equal(reading.observation.ThermalBattery.equivalentGallons, 48.6)
+  assert.equal(reading.observation.ThermalBattery.equivalentGallons, 48.7)
 
   write({ gallons: 48.6, rawGallons: 48.71, draw: 0, power: 0 })
   reading = await state.refresh()
@@ -204,7 +204,7 @@ test('logger compares only paired readings of the same quantity and keeps zeroes
   assert.equal(reading.answers.tank_state.availability, 'unavailable')
   assert.match(reading.answers.tank_state.sentence, /readings disagree/)
   assert.equal(reading.observation.TankTemp.fahrenheit, 138.2)
-  assert.equal(reading.observation.HotWaterTemp.fahrenheit, 120.1)
+  assert.equal(reading.observation.thermalEvidence.T10, 120.1)
   assert.equal(reading.observation.WaterFlow.gallonsPerMinute, 0)
   assert.equal(reading.observation.HeatPump.watts, 0)
 
@@ -231,8 +231,9 @@ test('native mixing uses a physically ordered gradient while each temperature re
   pod.observe({ T1: 110, T2: 100, T10: 120 })
   reading = await state.refresh()
   assert.equal(reading.observation.WaterFlow.gallonsPerMinute, 1)
-  assert.equal(reading.observation.TankTemp.fahrenheit, 110)
-  assert.equal(reading.observation.HotWaterTemp.fahrenheit, 120)
+  assert.equal(reading.observation.TankTemp.fahrenheit, 138.2)
+  assert.equal(reading.observation.thermalEvidence.T1, 110)
+  assert.equal(reading.observation.thermalEvidence.T10, 120)
 
   pod.observe({ T1: 140, T10: null, DF1: 0, SOC: null })
   reading = await state.refresh()

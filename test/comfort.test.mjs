@@ -59,7 +59,7 @@ test('ledger learns recurring observed times and shares the same partial answer 
   assert.equal((await ask('comfort_ledger')).ageSeconds, 0)
   write(currentRow)
   await state.refresh()
-  clock += 16 * 60_000
+  clock += 31 * 60_000
   const stale = await ask('comfort_ledger')
   assert.partialDeepStrictEqual(stale, {
     status: 'stale', availability: 'unavailable', warmth_bought_morning: null,
@@ -67,7 +67,7 @@ test('ledger learns recurring observed times and shares the same partial answer 
     vacation_observations: { heat_pump_running: null, heat_requested: null, tank_delivering_heat: null },
     vacation_hold: null, learned_schedule: { complete_days: 0, refill_window: null, trough: null, peak_coast: null },
   })
-  assert.match(stale.sentence, /^My last Pod reading is 16 minutes old, so it's stale/)
+  assert.match(stale.sentence, /^My last Pod reading is 31 minutes old, so it's stale/)
   const staleSchedule = await ask('schedule_read')
   assert.partialDeepStrictEqual(staleSchedule, { availability: 'unavailable', learned: null })
   assert.deepEqual(staleSchedule.learned_schedule, stale.learned_schedule)
