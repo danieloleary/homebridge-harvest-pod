@@ -12,7 +12,7 @@ faq:
   - question: "How often does Harv check for new readings?"
     answer: "Harv waits at least five minutes (300 seconds) between scheduled cycles and backs off after failures. Reading the same observation again does not make it fresh."
   - question: "How does Harv handle stale readings?"
-    answer: "When the source observation is more than 15 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings."
+    answer: "When the source observation is more than 30 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings."
   - question: "Can Thermal Battery charge exceed 100%?"
     answer: "Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and calculates charge from that same amount. The reference tank caps at 218.9 equivalent gallons (100%). Harv shows a notice when reported readings disagree or exceed that capacity."
   - question: "Does Harv support HomeKit and Matter?"
@@ -74,7 +74,7 @@ This open release starts with one user. You can install Harv locally without an 
 </div>
 
 The dashboard, Apple Home, local MCP tools and Shortcut response share the same
-read-only observations. When an observation is over 15 minutes old, HomeKit
+read-only observations. When an observation is over 30 minutes old, HomeKit
 faults and Harv labels its age. Current capacity and refill estimates need
 fresh evidence. Tank Temp requires a valid tank-top T4 reading. T1 and T10 are pipe probes, and delivered hot-water temperature needs a verified delivery probe. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing).
 

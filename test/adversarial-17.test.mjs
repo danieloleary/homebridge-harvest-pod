@@ -61,7 +61,7 @@ test('synthetic temperature, power and draw boundaries preserve measured zero', 
 })
 
 test('synthetic age rejects malformed clocks and expires exactly at the source boundaries', async () => {
-  for (const [delta, status] of [[-15001, 'unavailable'], [-15000, 'fresh'], [900000, 'fresh'], [900001, 'stale'], [3600000, 'dead']]) {
+  for (const [delta, status] of [[-15001, 'unavailable'], [-15000, 'fresh'], [1800000, 'fresh'], [1800001, 'stale'], [3600000, 'dead']]) {
     const read = (await brain(native(249.2), { now: () => now + delta })).read()
     assert.equal(read.meta.status, status)
     if (status !== 'fresh') assert.partialDeepStrictEqual(glance(read), { showers: null, baths: null, refillMinutes: null })
@@ -165,7 +165,7 @@ test('synthetic HomeKit batteries and probes fault outside supported ranges and 
       else assert.equal(await result, degrees)
     }
   }
-  age = 900001
+  age = 1800001
   await assert.rejects(get('Thermal Battery', 'Battery', 'BatteryLevel'), fault)
   await assert.rejects(get('Tank Temp', 'TemperatureSensor', 'CurrentTemperature'), fault)
 })
@@ -197,7 +197,7 @@ test('synthetic seeded combinations keep every numeric answer finite before JSON
     const sample = index % 2 ? logger(number(), { tank_charge_pct: number(), tank_temp_f: number(),
       dhw_temp_f: number(), hot_water_gpm: number(), sanco2_w: number() })
       : native(number(), { T1: number(), T2: number(), T10: number(), DF1: number(), P1: number() })
-    const age = pick([0, 900000, 900001, 3600000])
+    const age = pick([0, 1800000, 1800001, 3600000])
     const state = await brain(sample, { now: () => now + age, reserveGallons: number(),
       galPerBath: number(), galPerShower: number(), plannedGallons: number() })
     const read = state.read()

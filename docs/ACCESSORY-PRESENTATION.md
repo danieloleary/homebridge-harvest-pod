@@ -38,7 +38,7 @@ MCP carries the name and icon key for clients with a display.
   The browser remembers your choice when local storage is available.
   Safety guidance keeps its original units.
 - Render each measurement's source and observation time. At 5 minutes and
-  exactly 15 minutes the reading is fresh. Past 15 minutes, mark it **Stale**,
+  exactly 30 minutes the reading is fresh. Past 30 minutes, mark it **Stale**,
   frost the last values and fault HomeKit from the observation's expiry.
   At 60 minutes, show **Expired** with the age and withdraw the old values.
   Use **Unavailable** when the source supplies no usable reading.
@@ -80,7 +80,7 @@ a failed check, or one interrupted by a restart still requires waiting. If the
 clock cannot be checked, Harv skips the read. Separate Homebridge storage
 directories have independent clocks.
 
-Intervals of 900 seconds or longer are unsuitable for continuous HomeKit
+Intervals of 1800 seconds or longer are unsuitable for continuous HomeKit
 availability. Even a shorter interval can exceed freshness when the source
 is already delayed, the read takes time, or a failure triggers backoff.
 Advanced settings shows the source deadline and estimates lag, read time,

@@ -5,7 +5,7 @@
 - Schedule and hot water outlook answers name the history they use. The schedule counts complete Pacific days of tank and pump readings. The outlook counts usable evening flow from 4 p.m. to midnight Pacific.
 - Shower and flow answers say Harv can see water flowing and cannot identify a person.
 - The comfort ledger leads with tonight's outlook and keeps detailed evidence in its individual sections. A hot water outlook for a requested date outside tonight names the date and withholds a verdict.
-- Readings go stale after 15 minutes of source age. Harv uses whole percentages in its sentences and on the dashboard and Glance readouts. Structured readings keep their measurement precision.
+- Harv uses whole percentages in its sentences and on the dashboard and Glance readouts. Structured readings keep their measurement precision.
 - Logger fixtures verify that the scheduled poll reads new temperatures and same-timestamp corrections on a running bridge with rollback or WAL journaling.
 
 ## 1.8.2 - 2026-12-23

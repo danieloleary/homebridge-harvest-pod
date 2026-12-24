@@ -15,7 +15,7 @@ Compare each temperature with its own sensor in Home. A room average can hide th
 
 ## Before the clock starts
 
-Keep your existing bridge paired. In **Reading health**, check the source time. Pause if the reading is missing or over 15 minutes old. A repeated reading keeps its original time.
+Keep your existing bridge paired. In **Reading health**, check the source time. Pause if the reading is missing or over 30 minutes old. A repeated reading keeps its original time.
 
 Open Home and find the [six accessories](PAIRED-WALKTHROUGH.md). Check for duplicate names. If you use a room other than **Harvest**, use its name in the optional tests.
 

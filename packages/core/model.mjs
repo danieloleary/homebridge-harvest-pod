@@ -1,7 +1,7 @@
 import { spokenTemperature, quantity } from './speech.mjs'
 import { budgetValue, inRange, REFERENCE_CAPACITY, thermalReading, usableHeat, volume, waterTemperature } from '../../docs/assets/thermal.mjs'
 
-export const FRESHNESS_MS = 15 * 60_000
+export const FRESHNESS_MS = 30 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
@@ -231,7 +231,7 @@ export function hasTelemetry(observation) {
     .some((value) => value !== null)
 }
 
-// A reading up to 15 minutes old is current. Over 15 minutes it is stale,
+// Source age alone sets the bands: a reading up to 30 minutes old is
 // and at 60 minutes it expires. An expired sample retains
 // diagnostics only. The state also checks whether the latest read supplied data.
 export function freshness(observation, now = Date.now(), source = observation?.source ?? null) {

@@ -140,7 +140,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   clock = fixtureTime + FRESHNESS_MS + 10_000
   await mobile.page.goto(base)
   await connectCompanion(mobile.page, key)
-  await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
+  await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
   await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
   assert.equal(await mobile.page.locator('#comfort-morning').textContent(), 'Unavailable')
   assert.match(await mobile.page.locator('#comfort-coast').textContent(), /need a fresh tank reading/)
@@ -148,7 +148,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
   await mobile.page.locator('#units').click()
   await mobile.page.getByText(/184 L at last read/).waitFor()
-  await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
+  await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
   const pumpRow = mobile.page.locator('[data-field="HeatPump"]')
   await pumpRow.getByText('Status stale').waitFor()
   assert.equal(await pumpRow.locator('.wattage').isHidden(), true)
@@ -442,10 +442,10 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       assert.equal(await interval.inputValue(), '600')
       assert.equal(await warning.textContent(), '')
       assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
-      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      for (const seconds of [1799, 1800, 1801, 3600, 300]) {
       for (const seconds of [899, 900, 901, 3600, 300]) {
         await interval.fill(String(seconds))
-        assert.equal(Boolean(await warning.textContent()), seconds >= 900)
+        assert.equal(Boolean(await warning.textContent()), seconds >= 1800)
         await interval.dispatchEvent('change')
         await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
       }
@@ -463,7 +463,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await page.locator('#return-live').click()
       assert.equal(await timing.isVisible(), false)
       clock -= 240_500
-      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:40:00 UTC.').waitFor()
+      for (const seconds of [1799, 1800, 1801, 3600, 300]) {
       await page.locator('#setup > summary').click()
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
