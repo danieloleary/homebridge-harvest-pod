@@ -167,6 +167,78 @@ test('legacy services gain spoken defaults in place and keep controller names on
   assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Storage Charge')
 })
 
+test('the 1.6.5 cache keeps all six accessories and owner names while the tank probe reads the top', { timeout: 15_000 }, async t => {
+  // Produced by the tagged 1.6.5 plugin and Homebridge's own serializer,
+  // with synthetic controller names and the original abbreviated labels.
+  const serialized = JSON.parse(readFileSync(new URL('./fixtures/cached-accessories-1.6.5.json', import.meta.url), 'utf8'))
+  assert.deepEqual(serialized.map(item => item.displayName), names)
+  assert.equal(new Set(serialized.map(item => item.UUID)).size, 6)
+  const api = new HomebridgeAPI()
+  const { Characteristic, Service, HAPStatus } = api.hap
+  const storage = scratch(t)
+  t.mock.method(api.user, 'storagePath', () => storage)
+  const cached = serialized.map(item => api.platformAccessory.deserialize(item))
+  const labels = accessory => ({
+    UUID: accessory.UUID, displayName: accessory.displayName,
+    services: accessory.services.map(service => ({
+      id: service.getServiceId(), displayName: service.displayName, primary: service.isPrimaryService,
+      name: service.testCharacteristic(Characteristic.Name) ? service.getCharacteristic(Characteristic.Name).value : null,
+      configuredName: service.testCharacteristic(Characteristic.ConfiguredName)
+        ? service.getCharacteristic(Characteristic.ConfiguredName).value : null,
+    })),
+  })
+  const originalLabels = cached.map(labels)
+  const originalServices = cached.map(accessory => [...accessory.services])
+  const tank = cached[1].getService(Service.TemperatureSensor)
+  const water = cached[2].getService(Service.TemperatureSensor)
+  const tankTemperature = tank.getCharacteristic(Characteristic.CurrentTemperature)
+  const waterTemperature = water.getCharacteristic(Characteristic.CurrentTemperature)
+  assert.equal(tankTemperature.value, 50) // 1.6.5 reported T1 (122 °F).
+  assert.equal(waterTemperature.value, 40) // 1.6.5 reported T10 (104 °F).
+  for (const accessory of cached) {
+    assert.match(accessory.services.find(service => service.isPrimaryService)
+      .getCharacteristic(Characteristic.ConfiguredName).value, /^Fixture /)
+  }
+
+  const { path } = loggerFixture(t, { rows: [{
+    time: Date.now(), gallons: 110, rawGallons: 110, tank: 149, supply: 122, mixed: 104,
+  }] })
+  const created = [], restored = []
+  api.on('registerPlatformAccessories', accessories => created.push(...accessories))
+  api.on('updatePlatformAccessories', accessories => restored.push(...accessories))
+  const polled = Promise.withResolvers()
+  const log = Object.fromEntries(['debug', 'info', 'warn', 'error'].map(level => [level, line => {
+    const entry = JSON.parse(line)
+    if (entry.event === 'poll_success') polled.resolve()
+    if (entry.event === 'poll_failure') polled.reject(new Error(entry.message))
+  }]))
+  const platform = new HarvestPodPlatform(log, { dbPath: path }, api)
+  t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
+  for (const accessory of cached) platform.configureAccessory(accessory)
+  api.emit('didFinishLaunching')
+  await polled.promise
+  await nextTurn()
+
+  assert.deepEqual(created, [])
+  assert.deepEqual(restored, cached)
+  assert.deepEqual([...platform.cache.keys()], serialized.map(item => item.UUID))
+  for (const [index, accessory] of cached.entries()) {
+    assert.equal(platform.cache.get(accessory.UUID), accessory)
+    assert.equal(accessory.services.length, originalServices[index].length)
+    for (const [serviceIndex, service] of accessory.services.entries()) {
+      assert.equal(service, originalServices[index][serviceIndex])
+    }
+  }
+  assert.deepEqual(cached.map(labels), originalLabels)
+  assert.equal(await tankTemperature.handleGetRequest(), 65) // T4 (149 °F), distinct from both old pipe readings.
+  await assert.rejects(waterTemperature.handleGetRequest(), status => status === HAPStatus.SERVICE_COMMUNICATION_FAILURE)
+  assert.equal(await tank.getCharacteristic(Characteristic.StatusFault).handleGetRequest(), Characteristic.StatusFault.NO_FAULT)
+  assert.equal(await water.getCharacteristic(Characteristic.StatusFault).handleGetRequest(), Characteristic.StatusFault.GENERAL_FAULT)
+
+  const saved = JSON.parse(JSON.stringify(cached.map(api.platformAccessory.serialize)))
+  assert.deepEqual(saved.map(item => api.platformAccessory.deserialize(item)).map(labels), originalLabels)
+})
+
 test('pairing view waits for persisted child identity and keeps paired status when setup data is unavailable', async t => {
   const storage = scratch(t)
   const configPath = join(storage, 'config.json')
