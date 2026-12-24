@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { podState, siriState, transportFor } from '../packages/core/index.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
+import { missingTankTop } from './fixtures/realtests-drift.mjs'
 import { fake, fixtureTime, iso } from './support.mjs'
 
 const { data: { snapshot } } = JSON.parse(readFileSync(
@@ -89,7 +90,7 @@ async function assertAnswers(state, now, expected) {
 }
 
 for (const [name, change, affected] of [
-  ['T4 disappears', { T4: undefined }, { TankTemp: { fahrenheit: null } }],
+  ['T4 disappears', missingTankTop, { TankTemp: { fahrenheit: null } }],
   ['SOC disappears', { SOC: undefined }, missingSoc],
   ['P1 disappears', { P1: undefined }, { HeatPump: { watts: null, running: null } }],
   ['DF1 disappears', { DF1: undefined }, { WaterFlow: { gallonsPerMinute: null, active: null } }],
