@@ -37,7 +37,7 @@ schedule, and they never trigger control.
 
 ## What each surface reports
 
-Data is stale when its **source observation** is more than 30 minutes old.
+Data is stale when its **source observation** is more than 15 minutes old.
 A repeated sample keeps its original time. A failed read withholds current
 data immediately, even if the last successful observation is still young.
 The Pod and logger do not supply a dedicated heat-pump online signal.
@@ -68,7 +68,7 @@ charging history.
 ## Example of a stale fault clearing
 
 - At 12:00 UTC the Pod records a reading. Just past 12:15 UTC, that reading
-  is more than 30 minutes old. Homebridge reports a fault to Apple Home and
+  is more than 15 minutes old. Homebridge reports a fault to Apple Home and
   the dashboard shows **Stale**.
 - At 12:19 UTC the scheduled Native Pod poll gets the same 12:00 UTC
   reading. The fault stays. If you ask about the heat pump, Harv says

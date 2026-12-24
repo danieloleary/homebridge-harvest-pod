@@ -1,9 +1,7 @@
 import { classifyDraw, joinDraws, sampleDraw } from './flow.mjs'
-import { FRESHNESS_MS } from './model.mjs'
 
-// Evidence coverage still uses the tighter 15-minute sample gap: calling a
-// reading current for 30 minutes must not pretend two samples half an hour
-// apart were continuous flow or runtime.
+// This sample-gap limit controls historical integration independently of
+// the age at which the latest observation stops being current.
 const SAMPLE_GAP_MS = 15 * 60_000
 
 const round = (number) => Math.round(number * 100) / 100

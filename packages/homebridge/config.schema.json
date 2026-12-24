@@ -28,7 +28,7 @@
       "pollIntervalSeconds": {
         "type": "integer",
         "title": "Reading interval (seconds)",
-        "description": "Recommended: 5-minute default (300 seconds). Readings are current up to 30 minutes past the source observation and stale after that. At 1800 seconds or longer, HomeKit may show No Response between reads. Source lag, read time or retry delays can also cause this at shorter intervals. Advanced settings shows when the reading goes stale in UTC.",
+        "description": "Recommended: 5-minute default (300 seconds). Readings are current up to 15 minutes past the source observation and stale after that. At 900 seconds or longer, HomeKit may show No Response between reads. Source lag, read time or retry delays can also cause this at shorter intervals. Advanced settings shows when the reading goes stale in UTC.",
         "default": 300,
         "minimum": 300,
         "maximum": 3600

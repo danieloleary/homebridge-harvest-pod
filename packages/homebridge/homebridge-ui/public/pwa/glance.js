@@ -6,7 +6,7 @@
   const storageKey = 'harv-glance-v1'
   const household = /^hp-tank\+[a-f0-9]{48}$/
   const interval = 300_000
-  const staleAfter = 1_800_000
+  const staleAfter = 15 * 60_000
   const expiresAfter = 3600_000
   let key = null
   let reading = null
@@ -57,7 +57,6 @@
     return days + (days === 1 ? ' day ago' : ' days ago')
   }
 
-  const value = number => Number.isFinite(number) ? number : '—'
   const preference = 'harv.glance.temperature'
   const toggle = byId('temperature-unit')
   let celsius = false
@@ -69,7 +68,7 @@
   })
 
   function temperature(f) {
-    if (!Number.isFinite(f) || f < -40 || f > 250) return '—'
+    if (!Number.isFinite(f) || f < -40 || f > 250) return '–'
     return celsius ? Number(((f - 32) * 5 / 9).toFixed(2)) + ' °C' : f + ' °F'
   }
 
@@ -105,18 +104,18 @@
     text('probes', measured && (reading.t1F != null || reading.t10F != null)
       ? `Pipe probes · T1 ${temperature(reading.t1F)} · T10 ${temperature(reading.t10F)}` : '')
     text('reading-notice', measured && typeof reading.notice === 'string' ? reading.notice : '')
-    text('percent', value(percent))
+    text('percent', percent === null ? '–' : Math.round(percent))
     text('gallons', gallons !== null ? Number(gallons.toFixed(1)) + ' equivalent gal' : 'Charge unavailable')
     byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'
     byId('arc').setAttribute('stroke-dasharray', (percent ?? 0) + ' 100')
 
-    text('baths', fresh && whole(reading.baths, 2000) ? reading.baths : '—')
-    text('showers', fresh && whole(reading.showers, 2000) ? reading.showers : '—')
+    text('baths', fresh && whole(reading.baths, 2000) ? reading.baths : '–')
+    text('showers', fresh && whole(reading.showers, 2000) ? reading.showers : '–')
     text('capacity-note', fresh && reading.confidence === 'low'
       ? (age >= interval ? 'I may have missed some use.' : 'I’m assuming the reserve.')
       : '')
     const minutes = fresh && whole(reading.refillMinutes, 7 * 24 * 60) ? reading.refillMinutes : null
-    text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Comfortably full' : 'About ' + minutes + ' min' : '—')
+    text('refill', Number.isFinite(minutes) ? minutes === 0 ? 'Comfortably full' : 'About ' + minutes + ' min' : '–')
     text('refill-detail', Number.isFinite(minutes) && minutes > 0
       ? (reading.charging ? 'Charging now' : 'Once charging starts') : '')
     text('message', !reading ? 'I’m waiting for a tank reading.'

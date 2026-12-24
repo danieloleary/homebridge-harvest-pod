@@ -71,7 +71,7 @@ export function refillAnswer(observation, meta, window, measurement, historyUnav
   // precise finish time for a tiny gap, even with no charging history.
   if (percent >= 98) {
     return { ...result, availability: 'available', reason: 'already_full', gallons_to_full: 0, minutes_to_full: 0,
-      sentence: `I'm already comfortably full at ${tank.percent} percent. I've got nothing to refill.` }
+      sentence: `I'm already comfortably full at ${Math.round(tank.percent)} percent. I've got nothing to refill.` }
   }
   const capacity = tank?.capacityEquivalentGallons
   if (!(capacity > 0) || gallons === null) {

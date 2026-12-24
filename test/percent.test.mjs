@@ -28,7 +28,7 @@ for (const [scenario, gallons, percent, usable, baths, showers] of [
         assert.equal(sample.thermalEvidence.socGallons, gallons)
         assert.match(tank.thermalNotice, /exceeds nominal capacity/)
       }
-      assert.match(tank.sentence, new RegExp(`at ${percent} percent`))
+      assert.match(tank.sentence, new RegExp(`at ${Math.round(percent)} percent`))
       assert.equal((await ask('time_to_full')).charge_percent, percent)
       assert.partialDeepStrictEqual(await ask('showers_available'), { baths_available: baths, showers_available: showers })
       assert.partialDeepStrictEqual(siriState(state.read()), { tank_charge_pct: percent, tank_gal: capped })
