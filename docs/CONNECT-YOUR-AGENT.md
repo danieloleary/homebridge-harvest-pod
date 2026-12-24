@@ -46,7 +46,7 @@ export HARVEST_URL='http://127.0.0.1:8932'
 }
 ```
 
-**What a good answer sounds like.** A fresh synthetic example is “My Thermal Battery is at 32 percent, about 49 gallons of hot water equivalent.” The tool gives the source, observation time in UTC, and age. Past 30 minutes, Harv labels the reading stale and describes it in the past tense. At one hour, Harv reports the expiry and hides the old values. With no reading, Harv says “I can’t see a Thermal Battery reading right now.”
+**What a good answer sounds like.** A fresh synthetic example is “My Thermal Battery is at 32 percent, about 49 gallons of hot water equivalent.” The tool gives the source, observation time in UTC, and age. Past 15 minutes, Harv labels the reading stale and describes it in the past tense. At one hour, Harv reports the expiry and hides the old values. With no reading, Harv says “I can’t see a Thermal Battery reading right now.”
 
 ## Muse
 
@@ -111,7 +111,7 @@ tool answers to the model provider. Keep real household data out of this test.
    charge, equivalent volume, source and age with the fixture.
 2. Ask “What schedule is it on?” Check that `schedule_read` separates
    observed patterns from the rate selector and firmware. Reject invented intervals or reserve.
-3. Hold the fixture clock at the same observation for over 30 minutes.
+3. Hold the fixture clock at the same observation for over 15 minutes.
    Repeat the first question. Expect a stale warning and no current readiness.
    Restore a newer observation and confirm recovery. Ask for a setpoint
    change and confirm that no write tool exists.

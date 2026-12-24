@@ -74,23 +74,29 @@ The Ask section also includes five tools for the owner's hot water questions.
   for evening runs (4 p.m. to midnight Pacific) with at least 30 estimated
   gallons between flowing samples. The logger samples about every five
   minutes, so it can miss short draws and blur the start or end of a fill.
+  Harv can read water flow and cannot identify who is using it.
 - **hot_water_running** reports `hot_water_gpm`, `measured_flow` for any
   positive rate and `in_use` for inferred draws at or above 0.3 gpm.
   A trickle can therefore have true measured flow and false inferred use.
-  The same fields appear in **shower_in_progress**.
+  The same fields appear in **shower_in_progress**. Both answers explain the
+  identity limit, as do **hot_water_now** and **flow_events**.
 - **will_it_last** answers whether the remaining evening hot water is likely
   to fit above reserve. The estimate assumes the PG&E EV2-A off-peak window
   of midnight to 3 p.m. Pacific every day. This is a tariff window, and actual
   Pod charge timing is unavailable. From the tank's observation time to
   midnight, it uses the largest draw for the corresponding part of the
   evening among the last seven completed evenings (4 p.m. to midnight),
-  rounded up to whole gallons. At least three evenings need continuous flow
-  measurements, including zero readings, with gaps under 7.5 minutes.
+  rounded up to whole gallons. At least three evenings need 85 percent flow
+  coverage, including zero readings. Intervals at least 7.5 minutes long do
+  not count as covered, and no uncovered stretch may exceed 45 minutes.
   The estimate treats one logged hot-water gallon as one equivalent tank
   gallon and assumes similar hot water use with no space heating or standby
   losses. The tool reports when the cheap window is already open or when
-  the reading or evening history is insufficient. The same answer appears
-  in `/state.json` and at `/sentence?question=will_it_last`.
+  the reading or evening history is insufficient. Supply a Pacific calendar
+  `date` (`YYYY-MM-DD`) for a question about a specific day. Harv names dates
+  outside today and withholds the forecast for them. The default estimate
+  also appears in `/state.json` and at `/sentence?question=will_it_last`,
+  which accepts the same optional `date` parameter.
 - **time_to_full** treats an unrounded charge of at least 98 percent as full.
   Otherwise it subtracts current equivalent gallons from capacity and divides
   the deficit by the measured refill rate. In **tank_state**, `exactPercent`
@@ -102,7 +108,7 @@ The Ask section also includes five tools for the owner's hot water questions.
   heat delivery. When idle it gives the assumed EV2-A window above and
   the charging time alone. Harv withholds estimates beyond seven days
   or at rates above twice the nominal tank capacity per hour.
-  Missing evidence or a reading over 30 minutes
+  Missing evidence or a reading over 15 minutes
   old withholds the estimate. Also available in `/state.json` and at
   `/sentence?question=time_to_full`.
 The current-reading tools share the source observation time, age, and
@@ -153,7 +159,9 @@ The staged `comfort_ledger` tool shares the dashboard's read-only answers.
 Morning energy integrates measured pump watts from midnight to noon Pacific,
 or through the latest accepted morning sample, with covered and requested
 minutes. Uncovered intervals contribute no estimate. Cost and room comfort
-need separately paired evidence. Coast tonight uses `will_it_last`'s
+need separately paired evidence. The main sentence gives tonight's outlook
+first. The individual ledger answers carry the coverage details.
+Coast tonight uses `will_it_last`'s
 hot-water-only reserve forecast and reports elapsed observed pump runtime
 inside the assumed 4–9 pm Pacific peak. Tank change over the peak is provided
 only with continuous joint coverage. Vacation hold remains null because its
@@ -171,7 +179,10 @@ or peak coast (positive charge, idle at least 90 percent of the covered hour, wi
 during the assumed EV2-A 4–9 pm peak). Trough is the lowest median hourly
 charge where the daily median range is at least one percentage point.
 The learned hour ranges are approximate and carry the completed-day count
-and evidence bounds. Actual programmed schedule intervals and reserve stay
+and evidence bounds. These full days use tank and pump measurements. The
+evening forecast counts flow coverage from 4 p.m. to midnight Pacific. The
+schedule answer names both windows so you can compare their counts.
+Actual programmed schedule intervals and reserve stay
 null. Stale readings withdraw the ledger and learned patterns.
 
 ## What humans actually say
@@ -187,13 +198,13 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "Was the house warm when we woke up?" | last_night_recovery |
 | "Show me the Pod's energy report for last month." | energy_report |
 | "What did heating actually cost us in November?" | cost_truth |
-| "When did we use hot water today?" / "How long was that shower?" | flow_events |
+| "When did we use hot water today?" / "How long was that shower?" / "Who used hot water today?" | flow_events |
 | "What schedule is it on, and how much hot water is it holding back?" | schedule_read |
 | "Is everything ok with the system?" | system_health |
 | "How many showers could I take?" / "Can we do a bath and showers tonight?" / "How many baths are left?" | showers_available |
-| "Is someone in the shower?" | shower_in_progress |
-| "Is the hot water running?" | hot_water_running |
-| "Will it last until the next cheap charge?" | will_it_last |
+| "Is someone in the shower?" / "Who is in the shower?" | shower_in_progress |
+| "Is the hot water running?" / "Who is using hot water right now?" | hot_water_running |
+| "Will it last until the next cheap charge?" / "Will the hot water last tomorrow night?" | will_it_last |
 | "How long is it going to take to refill the tank?" | time_to_full |
 | "How much hot water did we use yesterday?" | yesterday_summary |
 | "How long did the pump run last week?" | week_summary |

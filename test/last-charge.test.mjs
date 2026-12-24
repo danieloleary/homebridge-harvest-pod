@@ -22,7 +22,7 @@ test('schedule_read names the last observed recharge start from history', async 
   const ask = askTools(state, { now })
   const schedule = await ask('schedule_read')
   assert.equal(schedule.last_charge_start, new Date(familyTime - 110 * minute).toISOString())
-  assert.match(schedule.sentence, /last started recharging at .* Pacific/)
+  assert.match(schedule.sentence, /I last saw the tank start recharging at .* Pacific/)
 })
 
 test('schedule_read stays silent about a recharge it never saw', async t => {
@@ -35,5 +35,5 @@ test('schedule_read stays silent about a recharge it never saw', async t => {
   const ask = askTools(state, { now })
   const schedule = await ask('schedule_read')
   assert.equal(schedule.last_charge_start, null)
-  assert.doesNotMatch(schedule.sentence, /last started recharging/)
+  assert.doesNotMatch(schedule.sentence, /start recharging/)
 })

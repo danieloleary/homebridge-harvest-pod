@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 - 2026-12-24
+
+- Schedule and hot water outlook answers name the history they use. The schedule counts complete Pacific days of tank and pump readings. The outlook counts usable evening flow from 4 p.m. to midnight Pacific.
+- Shower and flow answers say Harv can see water flowing and cannot identify a person.
+- The comfort ledger leads with tonight's outlook and keeps detailed evidence in its individual sections. A hot water outlook for a requested date outside tonight names the date and withholds a verdict.
+- Readings go stale after 15 minutes of source age. Harv uses whole percentages in its sentences and on the dashboard and Glance readouts. Structured readings keep their measurement precision.
+- Logger fixtures verify that the scheduled poll reads new temperatures and same-timestamp corrections on a running bridge with rollback or WAL journaling.
+
 ## 1.8.2 - 2026-12-23
 
 - Compatibility guard: a new test checks every tool answer against the previous release's tool list. Adding an answer field is a breaking change for agent apps still holding the old list (the 1.8.0 schedule_read field made Claude Desktop reject good answers with a generic connector error on Dec 23, 2026). The connection guide now records the mechanism and the fix: fully quit and reopen agent apps after a plugin update.

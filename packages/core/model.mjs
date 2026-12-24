@@ -1,7 +1,7 @@
 import { spokenTemperature, quantity } from './speech.mjs'
 import { budgetValue, inRange, REFERENCE_CAPACITY, thermalReading, usableHeat, volume, waterTemperature } from '../../docs/assets/thermal.mjs'
 
-export const FRESHNESS_MS = 30 * 60_000
+export const FRESHNESS_MS = 15 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
@@ -231,9 +231,8 @@ export function hasTelemetry(observation) {
     .some((value) => value !== null)
 }
 
-// Source age alone sets the bands: a reading up to 30 minutes old is
-// current (the owner accepts 30 minutes as current), over 30 minutes is
-// stale, and 60 minutes or more is dead. A dead sample retains
+// A reading up to 15 minutes old is current. Over 15 minutes it is stale,
+// and at 60 minutes it expires. An expired sample retains
 // diagnostics only. The state also checks whether the latest read supplied data.
 export function freshness(observation, now = Date.now(), source = observation?.source ?? null) {
   const ageMs = Number.isSafeInteger(observation?.time) && observation.time > 0 && observation.time < 8.64e15 &&
@@ -322,7 +321,7 @@ export function describeTank(observation, meta, plan, unit) {
     return { trend: null, sentence: [sentence, meta.thermalNotice].filter(Boolean).join(' ') }
   }
   const measures = [
-    percent === null ? null : `${percent} percent`,
+    percent === null ? null : `${Math.round(percent)} percent`,
     equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon', 1)} of hot water at ${spokenTemperature(110, unit)}`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
