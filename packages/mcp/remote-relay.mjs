@@ -137,7 +137,7 @@ export async function remoteRelay({ bridge, fingerprint, tls, signingKey, owner,
         const data = await dispatch(grant, params.name, args, res)
         if (!valid() || !data) return denied
         return { structuredContent: data, _meta: { synthetic: true },
-          content: [{ type: 'text', text: 'Synthetic Pod — ' + JSON.stringify(data) }] }
+          content: [{ type: 'text', text: 'Synthetic Pod. ' + JSON.stringify(data) }] }
       } catch {
         return denied
       } finally {

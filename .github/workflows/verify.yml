@@ -117,7 +117,7 @@ jobs:
       - name: Install the selected Playwright browser
         run: ./node_modules/.bin/playwright install --with-deps "$HARVEST_UI_BROWSER"
       - name: Run the synthetic settings and dashboard flows
-        run: npm run test:ui
+        run: npm run test:ui -- --test-concurrency=1
 
   child-bridge-linux:
     name: Linux child bridge and SQLite canary

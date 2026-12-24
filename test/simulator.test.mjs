@@ -55,7 +55,7 @@ async function surfaces(t, state, clock) {
     assert.equal(pwa.refillMinutes, rest.answers.time_to_full.minutes_to_full)
     if (percent !== null) {
       assert.ok(Number.isFinite(mcp.percent) && mcp.percent >= 0 && mcp.percent <= 100)
-      assert.match(mcp.sentence, new RegExp(`\\b${percent} percent\\b`))
+      assert.match(mcp.sentence, new RegExp(`\\b${Math.round(percent)} percent\\b`))
     }
     if (sentence) assert.match(mcp.sentence, sentence)
     assert.doesNotMatch(mcp.sentence, /\b(?:NaN|Infinity|undefined|null)\b/)
@@ -121,7 +121,6 @@ for (const source of ['native', 'logger-db']) {
       assert.equal(plan.enough_for_plan, paused ? null : above >= 50)
       if (source === 'logger-db') verifyReadOnly()
     }
-    // Fresh at the exact 30-minute limit, stale one millisecond later.
     time += 30 * 60_000
     const lastFresh = await check({ percent: 100, gallons: capacity })
     assert.equal(lastFresh.showers_available.confidence, source === 'logger-db' ? 'unavailable' : 'low')
@@ -382,7 +381,7 @@ test('schedule_read learns Pacific hours across spring forward and expires with 
       refill_window: { hour: 7, matches: 3 }, daily_trough: { hour: 7, matches: 3 },
       peak_coast: { start_hour: 16, end_hour: 21, matches: 3 } },
   })
-  assert.match(result.sentence, /first refill.*7 am.*low point.*coasted.*Pacific.*can't read/)
+  assert.match(result.sentence, /first refill.*7 am.*low point.*coast with the pump off from 4 pm to 9 pm.*Pacific.*can't read/)
   now += 31 * 60000
   assert.partialDeepStrictEqual(await ask('schedule_read'), { status: 'stale', learned: null, availability: 'unavailable' })
 })

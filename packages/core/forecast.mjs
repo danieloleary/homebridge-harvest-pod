@@ -17,6 +17,9 @@ const pacificClock = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric',
   hour: 'numeric', hourCycle: 'h23',
 })
+const forecastDate = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric',
+})
 
 function pacificDate(time) {
   const { year, month, day, hour } = Object.fromEntries(
@@ -30,6 +33,13 @@ function pacificMidnight(date) {
   // Resolve each midnight independently so a DST change cannot shift the window by an hour.
   const anchor = date + 8 * HOUR_MS
   return anchor - pacificDate(anchor).hour * HOUR_MS
+}
+
+export function forecastHorizonSentence(date, now) {
+  const day = Date.parse(`${date}T00:00:00Z`)
+  if (day === pacificDate(now).date) return null
+  const requested = forecastDate.format(day + 12 * HOUR_MS)
+  return `I can't estimate whether the hot water will last on ${requested} in Pacific time. My outlook only reaches the next assumed low-rate window.`
 }
 
 // Assume EV2-A off-peak from midnight to 3 pm Pacific. This is a price
@@ -147,6 +157,10 @@ function eveningIntervals(rows, end) {
   return { end, intervals, coverage }
 }
 
+export function eveningCoverageSentence({ complete_evenings, lookback_evenings }) {
+  return `I have enough flow readings from 4 pm to midnight Pacific on ${complete_evenings} of the last ${lookback_evenings} evenings for my hot water forecast.`
+}
+
 export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings, historyUnavailable }) {
   // Compare the draw with a read-only reserve budget. This is not advice to
   // change reserve, setpoints, or schedules, and must never initiate control.
@@ -185,7 +199,7 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   }
   if (evenings.length < MIN_EVENINGS) {
     return { ...result, reason: 'insufficient_evening_history',
-      sentence: `I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have ${evenings.length} of the last ${HISTORY_EVENINGS} evenings with enough readings and need at least ${MIN_EVENINGS}.` }
+      sentence: `I need at least ${MIN_EVENINGS} evenings with enough flow readings to estimate whether the tank will last tonight. ${eveningCoverageSentence(result)}` }
   }
 
   // Align nights by time before midnight. Start at the charge sample, not
@@ -208,5 +222,5 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
   const judgment = lasts ? "I think we should still have our reserve" : 'My estimate puts us below reserve'
   return { ...result, availability: 'available', reason: null,
     lasts_to_next_charge: lasts, estimated_draw_gal: estimate,
-    sentence: `${judgment} at midnight Pacific, when I expect the lower EV2-A rate to start. ${budget} Based on ${evenings.length} evenings, I'd expect up to ${quantity(estimate, 'gallon')} of hot water use if we follow the same routine. I've left out home heating and heat lost from the tank.${caveat}` }
+    sentence: `${judgment} at midnight Pacific, when I expect the lower EV2-A rate to start. ${budget} I'd expect up to ${quantity(estimate, 'gallon')} of hot water use if we follow the same routine. ${eveningCoverageSentence(result)} I've left out home heating and heat lost from the tank.${caveat}` }
 }

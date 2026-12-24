@@ -3,7 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { basename } from 'node:path'
 import { isIPv4 } from 'node:net'
+import { forecastHorizonSentence } from '../core/forecast.mjs'
 import { siriState } from '../core/index.mjs'
+import { calendarDate } from '../core/model.mjs'
 import { designTokens, instruments } from '../core/presentation.mjs'
 import { mcpHandler } from '../mcp/index.mjs'
 import { openHouseholdKeys } from './household-keys.mjs'
@@ -148,17 +150,20 @@ export function localHttpServer(state, config, onEvent = () => {}, {
         sendJson(response, 200, { entries: previous })
       } else if (request.method === 'GET' && (path === '/sentence' || path.startsWith('/sentence?'))) {
         const query = new URLSearchParams(path.slice('/sentence'.length))
-        if (query.size && (query.size !== 1 || !query.has('question'))) {
-          sendJson(response, 400, { error: 'Expected one question.' })
+        const question = query.get('question') ?? 'tank_state'
+        const date = query.get('date')
+        if (query.size !== Number(query.has('question')) + Number(date !== null) ||
+            (date !== null && (question !== 'will_it_last' || !calendarDate(date)))) {
+          sendJson(response, 400, { error: 'Expected one question, with an optional Pacific date (YYYY-MM-DD) for will_it_last.' })
           return
         }
-        const question = query.get('question') ?? 'tank_state'
         const { answers, meta } = read()
         if (!Object.hasOwn(answers, question)) {
           sendJson(response, 400, { error: 'Unknown question.' })
           return
         }
-        sendJson(response, 200, { ...meta, question, sentence: answers[question].sentence })
+        const horizon = date && forecastHorizonSentence(date, Date.now())
+        sendJson(response, 200, { ...meta, question, sentence: horizon || answers[question].sentence })
       } else {
         sendJson(response, 404, { error: 'Unknown operation.' })
       }

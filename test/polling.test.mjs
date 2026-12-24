@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { setImmediate as nextTurn } from 'node:timers/promises'
 import test from 'node:test'
-import { FRESHNESS_MS, podState } from '../packages/core/index.mjs'
+import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { mapNative } from '../packages/core/model.mjs'
 import { startPolling } from '../packages/homebridge/index.mjs'
-import { fixtureTime, loggerFixture, scratch } from './support.mjs'
+import { fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
+import { askTools } from '../packages/mcp/index.mjs'
 import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { previewHandler } from '../packages/homebridge/homebridge-ui/reads.mjs'
 
@@ -24,7 +26,7 @@ test('source expiry can fault HomeKit between polls at and above 1800 seconds', 
   const sampleAge = 500
   const freshThrough = FRESHNESS_MS - sampleAge
   const cases = [
-    { interval: 1799, steps: [[1_798_999, 1, 'fresh'], [1_799_000, 2, 'fresh']] },
+    { interval: 1800, steps: [[freshThrough, 1, 'fresh'], [freshThrough + 1, 1, 'stale'], [1_800_000, 2, 'fresh']] },
     { interval: 1800, steps: [[freshThrough, 1, 'fresh'], [freshThrough + 1, 1, 'stale'], [1_800_000, 2, 'fresh']] },
   ]
   for (const { interval, steps } of cases) {
@@ -68,6 +70,49 @@ test('polling doubles after failures, caps at one hour and resets on success', a
   stop()
   t.mock.timers.tick(3600000)
   assert.equal(refresh.mock.callCount(), calls)
+})
+
+test('scheduled polls refresh the worker logger snapshot without restarting the bridge', { timeout: 10_000 }, async (t) => {
+  for (const journal of ['DELETE', 'WAL']) {
+    await t.test(journal, async (t) => {
+      t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: fixtureTime })
+      const { path, write } = loggerFixture(t, { rows: [{ tank: 135 }] })
+      const writer = new DatabaseSync(path)
+      t.after(() => writer.close())
+      writer.exec(`PRAGMA journal_mode = ${journal}; PRAGMA wal_autocheckpoint = 0;`)
+      const storagePath = scratch(t)
+      const retained = transportFor({ dbPath: path }, { storagePath, retainSnapshot: true })
+      t.after(() => retained.close())
+      const direct = transportFor({ dbPath: path }, { storagePath })
+      const state = podState(retained)
+      const ask = askTools(state)
+      let update = Promise.withResolvers()
+      const stop = startPolling(state, () => update.resolve(state.read()), 300)
+      t.after(stop)
+      assert.equal((await update.promise).observation.TankTemp.fahrenheit, 135)
+
+      t.mock.timers.tick(60_000)
+      const observedAt = Date.now()
+      write({ time: observedAt, tank: 145 }, writer)
+      assert.equal((await direct.latest()).TankTemp.fahrenheit, 145)
+      assert.equal(state.read().meta.observedAt, iso(fixtureTime))
+      assert.equal((await ask('tank_state')).tank_temp_f, 135)
+
+      update = Promise.withResolvers()
+      t.mock.timers.tick(240_000)
+      assert.equal((await update.promise).observation.TankTemp.fahrenheit, 145)
+      assert.partialDeepStrictEqual(await ask('tank_state'), { tank_temp_f: 145, observedAt: iso(observedAt), ageSeconds: 240 })
+
+      // A temperature correction is visible on the next poll, but is still
+      // the same observation. WAL also exercises a checkpoint and truncation.
+      write({ time: observedAt, tank: 146 }, writer)
+      if (journal === 'WAL') assert.equal(writer.prepare('PRAGMA wal_checkpoint(TRUNCATE)').get().busy, 0)
+      update = Promise.withResolvers()
+      t.mock.timers.tick(300_000)
+      assert.equal((await update.promise).observation.TankTemp.fahrenheit, 146)
+      assert.partialDeepStrictEqual(await ask('tank_state'), { tank_temp_f: 146, observedAt: iso(observedAt), ageSeconds: 540 })
+    })
+  }
 })
 
 test('shutdown during a refresh cancels future work', async (t) => {

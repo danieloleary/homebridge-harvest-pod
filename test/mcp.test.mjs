@@ -115,7 +115,7 @@ test('Harv is quietly proud when full and gentle when the reserve is all that is
   clock += 31 * minute
   const stale = await ask('tank_state')
   assertSpoken(stale, 'stale tank state')
-  assert.match(stale.sentence, /My last Thermal Battery reading is stale. I was at 9.1 percent, about 20 gallons of hot water at 110 degrees Fahrenheit, 31 minutes ago./)
+  assert.match(stale.sentence, /My last Thermal Battery reading is stale. I was at 9 percent, about 20 gallons of hot water at 110 degrees Fahrenheit, 31 minutes ago./)
   assert.partialDeepStrictEqual(stale, {
     status: 'stale', ageSeconds: 1860, observedAt: low.observedAt,
     percent: 9.1, equivalentGallons: 20, gallons_above_reserve: null,
@@ -154,7 +154,8 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   const schedule = await ask('schedule_read')
   assert.equal(schedule.availability, 'partial')
   assert.equal(schedule.ratePlan, 'Example TOU')
-  assert.equal(schedule.sentence, "I can see the Example TOU rate plan, but I can't read the schedule or reserve yet. I need at least 3 well-sampled days to learn the daily pattern. I have 0.")
+  assert.match(schedule.sentence, /^I can see the Example TOU rate plan, but I can't read the schedule or reserve yet\./)
+  assert.match(schedule.sentence, /tank and pump readings across 0 of the last 7 midnight-to-midnight Pacific days/)
   assert.equal((await ask('system_health')).sentence, 'I can reach the Pod, and my latest reading is fresh. My tank is at 22 percent.')
   assert.equal(schedule.reserve, null)
   assert.equal(schedule.intervals, null)
@@ -166,7 +167,7 @@ test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and
   assert.equal((await ask('tank_state')).status, 'stale')
   assert.partialDeepStrictEqual(await ask('flow_events', { from: iso(fixtureTime), to: iso(clock) }), {
     reason: 'logger_history_required', coveredSeconds: null, requestedSeconds: 1800.001,
-    sentence: 'I need saved flow readings to see when you used hot water.',
+    sentence: "I need saved flow readings to show when hot water flowed. I read water flow and can't tell who's using it.",
   })
   assert.equal((await ask('energy_report', { from: iso(fixtureTime), to: iso(clock) })).reason, 'vendor_report_contract_uncaptured')
   assert.match((await ask('heat_pump_state', { from: iso(fixtureTime), to: iso(clock) })).sentence, /don't have enough readings to estimate runtime for that period/)
@@ -187,7 +188,7 @@ test('logger Ask estimates draws and runtime and does not fill unobserved gaps',
   const ask = askTools(state, { now: () => clock })
   await state.refresh()
   const flow = await ask('flow_events', { from, to })
-  assert.equal(flow.sentence, 'I saw hot water flowing 2 times, but I missed part of one. My interval readings cover only part of that time, about 2 minutes out of 22 minutes.')
+  assert.equal(flow.sentence, "I saw hot water flowing 2 times, but I missed part of one. My interval readings cover only part of that time, about 2 minutes out of 22 minutes. I read water flow and can't tell who's using it.")
   assert.equal((await ask('heat_pump_state')).sentence, "My heat pump is resting, and I'm seeing 0 watts. I tracked it for 2 minutes since midnight Pacific. I estimate it ran for 2 minutes.")
   assert.equal(flow.coveredSeconds, 120)
   assert.equal(flow.requestedSeconds, 1320)
@@ -215,9 +216,9 @@ test('missing pump power keeps observed runtime separate from the current state'
   assert.equal(pump.pump_status, 'unavailable')
   assert.match((await ask('system_health')).sentence, /don't have a current power reading/)
   const from = iso(fixtureTime)
-  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see hot water flowing in those readings. My interval readings cover only part of that time, about 1 minute out of 2 minutes.")
+  assert.equal((await ask('flow_events', { from, to: iso(now()) })).sentence, "I didn't see hot water flowing in those readings. My interval readings cover only part of that time, about 1 minute out of 2 minutes. I read water flow and can't tell who's using it.")
   assert.equal((await ask('flow_events', { from: iso(fixtureTime - minute), to: from })).sentence,
-    "I don't have any flow readings for that stretch.")
+    "I don't have any flow readings for that stretch. I read water flow and can't tell who's using it.")
 })
 
 test('recovery and priced electricity use paired evidence with observation age and coverage', async (t) => {
@@ -323,6 +324,21 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.equal(forecast.lasts_to_next_charge, true)
   assert.equal(forecast.estimated_draw_gal, 40)
   assert.equal(forecast.cheap_window_starts_at, '2026-01-05T08:00:00.000Z')
+  // It is already January 5 in UTC while it is still January 4 Pacific.
+  const tonight = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-04' } })
+  assert.equal(tonight.isError, false)
+  assert.equal(tonight.structuredContent.sentence, forecast.sentence)
+  const tomorrow = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05' } })
+  assert.equal(tomorrow.isError, false)
+  assert.partialDeepStrictEqual(tomorrow.structuredContent, { availability: 'unavailable', reason: 'forecast_horizon',
+    lasts_to_next_charge: null, estimated_draw_gal: null })
+  assert.match(tomorrow.structuredContent.sentence, /^I can't estimate whether the hot water will last on Monday, January 5, 2026 in Pacific time\./)
+  assert.equal(tomorrow.structuredContent.cheap_window_starts_at, undefined)
+  assert.equal((await read('/sentence?question=will_it_last&date=2026-01-05')).sentence,
+    tomorrow.structuredContent.sentence)
+  const badDate = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-02-30' } })
+  assert.equal(badDate.isError, true)
+  assert.equal(badDate.structuredContent.reason, 'invalid_arguments')
 
   const bath = water.structuredContent.shower_in_progress
   assert.equal(bath.likely_bath, true)
@@ -332,6 +348,11 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     from: iso(familyTime - 15 * minute), to: iso(familyTime + minute),
   } })
   assert.equal(events.structuredContent.events[0].classification, 'likely_bath')
+  const identity = /I read water flow and can't tell who's using it\./
+  assert.match(events.structuredContent.sentence, identity)
+  assert.match(water.structuredContent.sentence, identity)
+  assert.match(bath.sentence, identity)
+  assert.match(snapshot.answers.hot_water_running.sentence, identity)
 
   for (const status of ['fresh', 'stale']) {
     const { meta, answers } = await read('/state.json')
@@ -383,7 +404,8 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(thin.complete_evenings, 2)
   assert.equal(thin.lasts_to_next_charge, null)
   assert.equal(thin.estimated_draw_gal, null)
-  assert.equal(thin.sentence, "I need more evening flow history to estimate whether the tank will last to midnight Pacific. I have 2 of the last 7 evenings with enough readings and need at least 3.")
+  assert.match(thin.sentence, /^I need at least 3 evenings with enough flow readings/)
+  assert.match(thin.sentence, /flow readings from 4 pm to midnight Pacific on 2 of the last 7 evenings/)
 
   for (const row of sampledEvening(3, 30)) write(row)
   clock += minute
@@ -472,7 +494,7 @@ test('refill needs no history at 98 percent but still expires after 30 minutes',
   const answer = await refill(full, FRESHNESS_MS)
   assert.equal(answer.minutes_to_full, 0)
   assertSpoken(answer, 'full tank')
-  assert.equal(answer.sentence, "I'm already comfortably full at 98.2 percent. I've got nothing to refill.")
+  assert.equal(answer.sentence, "I'm already comfortably full at 98 percent. I've got nothing to refill.")
   const stale = await refill(full, FRESHNESS_MS + 1)
   assert.equal(stale.reason, 'stale')
   assert.equal(stale.minutes_to_full, null)
@@ -577,7 +599,7 @@ test('a lost logger withholds current readings and reports their last source age
   assert.partialDeepStrictEqual(result.structuredContent, {
     ...range, status: 'unavailable', observedAt: range.from, ageSeconds: 60,
     availability: 'unavailable', reason: 'logger_history_unavailable',
-    sentence: "I can't read the logger's flow history for that stretch.", events: [], samples: 0,
+    sentence: "I can't read the logger's flow history for that stretch. I read water flow and can't tell who's using it.", events: [], samples: 0,
   })
   const invalid = await client.callTool({
     name: 'flow_events', arguments: { ...range, to: iso(fixtureTime + 32 * 24 * 60 * minute) },

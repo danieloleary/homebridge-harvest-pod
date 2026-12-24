@@ -208,7 +208,7 @@
     const gallons = ThermalBattery?.equivalentGallons
     const fill = inRange(percent, 0, 100) ? percent : 0
     gauge.style.setProperty('--fill', `${fill}%`)
-    setText(byId('charge'), inRange(percent, 0, 100) ? `${percent}%` : '—')
+    setText(byId('charge'), inRange(percent, 0, 100) ? `${Math.round(percent)}%` : '–')
     const source = { 'logger-db': 'Logger', native: 'Pod' }[meta?.source] ?? 'Source unavailable'
     const ageLabel = { stale: 'Stale · ', dead: 'Expired · ' }[status] ?? ''
     const sourceUnavailable = reading?.reachable === false ? source + ' telemetry unavailable' : unavailable

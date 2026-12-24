@@ -313,7 +313,7 @@ for (const source of ['native', 'logger-db']) {
         const reading = await observe(t, fixture)
         assert.equal(reading.state.meta.ageSeconds, minutes * 60)
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
-        if (minutes <= 30) {
+        if (minutes <= 15) {
           assert.equal(reading.state.meta.status, 'fresh')
           assert.deepEqual(reading.home.faults, [0, 1, 0, 0, 0])
           assert.equal(reading.home.values[0], 22)

@@ -1,5 +1,7 @@
 import { isDraw } from './flow.mjs'
 
+export const flowIdentitySentence = "I read water flow and can't tell who's using it."
+
 // Round only for speech. Decisions and reported measurements keep their precision.
 export function quantity(value, unit, places = 0) {
   const count = places ? Number(value.toFixed(places)) : Math.round(value)

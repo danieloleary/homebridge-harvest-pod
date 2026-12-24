@@ -1,4 +1,5 @@
 import { liters, celsius } from '../core/answers.mjs'
+import { eveningCoverageSentence, forecastHorizonSentence } from '../core/forecast.mjs'
 import { outputSchema, unitsFor } from './contracts.mjs'
 import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
 import { calendarDate, isoTimestamp } from '../core/logger-db.mjs'
@@ -8,7 +9,7 @@ import { costSentence, flowSentence, healthSentence, houseSentence, recoverySent
 import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
-import { duration } from '../core/speech.mjs'
+import { duration, flowIdentitySentence } from '../core/speech.mjs'
 import { agedReading } from '../core/model.mjs'
 
 const stamp = { type: 'string', format: 'date-time', pattern: isoTimestamp.source, description: 'ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive.' }
@@ -49,20 +50,22 @@ const tools = [
     ["Show me the Pod's energy report for last month."], [], range, ['from', 'to']),
   makeTool('cost_truth', 'Heating cost', 'Price measured heating electricity intervals from an optional owner-local meter and tariff export. Only fully contained intervals count; inspect coveredSeconds versus requestedSeconds.',
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
-  makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed; no person or fixture identification.',
-    ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range),
+  makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed. Flow cannot identify people or fixtures.',
+    ['When did we use hot water today?', 'How long was that shower?', 'Who used hot water today?'], ['WaterFlow'], range),
   makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
     ['Is everything ok with the system?']),
   makeTool('showers_available', 'Shower and bath capacity', 'Estimate separate full showers or shared baths and the showers left after one shared bath, with the reserve and gallons per use.',
     ['How many showers could I take?', 'Can we do a bath and showers tonight?', 'How many baths are left?'], ['ThermalBattery']),
-  makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower or an evening bath fill is likely. Include the first flowing sample, observed duration, and estimated gallons.',
-    ['Is someone in the shower?'], ['WaterFlow']),
-  makeTool('hot_water_running', 'Hot water running', 'Report any positive flow separately from inferred use at 0.3 gpm or more.',
-    ['Is the hot water running?'], ['WaterFlow']),
-  makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent observations. Requires three complete comparable evenings; actual charge timing and future use are unknown.',
-    ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
+  makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower or an evening bath fill is likely. Include the first flowing sample, observed duration, and estimated gallons. Flow cannot identify people.',
+    ['Is someone in the shower?', 'Who is in the shower?'], ['WaterFlow']),
+  makeTool('hot_water_running', 'Hot water running', 'Report any positive flow separately from inferred use at 0.3 gpm or more. Flow cannot identify people.',
+    ['Is the hot water running?', 'Who is using hot water right now?'], ['WaterFlow']),
+  makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening draw until the assumed EV2-A cheap-charge window. Requires three evenings with enough flow readings. For a question about a specific date, always pass its Pacific calendar date, including relative requests like tomorrow.',
+    ['Will it last until the next cheap charge?', 'Will the hot water last tomorrow night?'], ['ThermalBattery', 'WaterFlow'], {
+      date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Requested Pacific calendar date. A date outside today receives a limits answer. Omit for the regular next-window estimate.' },
+    }),
   makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent measurements and give the assumed EV2-A cheap window when idle. Requires fresh capacity and a measured charging rate unless already full.',
     ['How long is it going to take to refill the tank?'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
   makeTool('yesterday_summary', 'Yesterday', 'Estimate hot water use and heat pump runtime from covered intervals yesterday, Pacific time.',
@@ -122,10 +125,10 @@ function learnedSentence({ refill_window, daily_trough, peak_coast, covered_days
   const clock = hour => (hour % 12 || 12) + (hour % 24 < 12 ? ' am' : ' pm')
   const window = ({ hour }) => `between ${clock(hour)} and ${clock(hour + 1)}`
   const lines = []
-  if (refill_window) lines.push(`I saw the first refill start ${window(refill_window)} on ${refill_window.matches} of ${covered_days} days.`)
-  if (daily_trough) lines.push(`The tank reached its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} days.`)
-  if (peak_coast) lines.push(`The tank coasted with the pump off from 4 pm to 9 pm on ${peak_coast.matches} of ${covered_peaks} evenings.`)
-  lines.push('Times are Pacific.' + (plan ? ` The rate plan is ${plan}.` : '') +
+  if (refill_window) lines.push(`I saw the first refill start ${window(refill_window)} on ${refill_window.matches} of ${covered_days} full days with tank-volume readings.`)
+  if (daily_trough) lines.push(`I saw the tank reach its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} full days with tank-volume readings.`)
+  if (peak_coast) lines.push(`I saw the tank coast with the pump off from 4 pm to 9 pm on ${peak_coast.matches} of ${covered_peaks} evenings with tank and pump readings.`)
+  lines.push('I use Pacific time.' + (plan ? ` I see the ${plan} rate plan.` : '') +
     " I can't read the programmed schedule or reserve.")
   return lines.join(' ')
 }
@@ -182,14 +185,21 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'shower_in_progress':
     case 'hot_water_running':
     case 'comfort_ledger':
-    case 'will_it_last':
     case 'time_to_full':
       return { ...source, ...answers[name] }
+    case 'will_it_last': {
+      const sentence = args.date && forecastHorizonSentence(args.date, now())
+      if (sentence) {
+        return { ...source, ...unavailable('forecast_horizon', sentence), message: sentence,
+          lasts_to_next_charge: null, estimated_draw_gal: null }
+      }
+      return { ...source, ...answers[name] }
+    }
     case 'hot_water_now': {
       const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
       const safety = temperatureSafety(meta, null, temperatureF, args.temperatureUnit)
       const reading = waterSentence(meta, present, args.temperatureUnit)
-      const sentence = [reading, temperatureF !== null && safety.sentence, meta.thermalNotice].filter(Boolean).join(' ')
+      const sentence = [reading, temperatureF !== null && safety.sentence, meta.thermalNotice, flowIdentitySentence].filter(Boolean).join(' ')
       return { ...source, sentence, temperatureF, temperature_safety: safety,
         temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
@@ -243,17 +253,18 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const to = args.to ? new Date(args.to).toISOString() : new Date(now()).toISOString()
       const requestedSeconds = (Date.parse(to) - Date.parse(from)) / 1000
       if (!state.history) return { ...source, from, to, requestedSeconds, coveredSeconds: null,
-        ...unavailable('logger_history_required', "I need saved flow readings to see when you used hot water.") }
+        ...unavailable('logger_history_required', `I need saved flow readings to show when hot water flowed. ${flowIdentitySentence}`) }
       const summary = await queryHistory(state.flow ?? (async (...range) => flowSummary(await state.history(...range))), from, to)
       if (!summary) {
         const failure = meta.source === 'logger-db'
           ? unavailable('logger_history_unavailable', "I can't read the logger's flow history for that stretch.")
           : unavailable('history_unavailable', "I can't read my flow history for that stretch.")
-        return { ...source, from, to, requestedSeconds, coveredSeconds: null, events: [], samples: 0, ...failure }
+        return { ...source, from, to, requestedSeconds, coveredSeconds: null, events: [], samples: 0,
+          ...failure, sentence: `${failure.sentence} ${flowIdentitySentence}` }
       }
       const { events, samples, coveredSeconds } = summary
       return { ...source, from, to, events, samples, coveredSeconds, requestedSeconds, availability: samples ? 'available' : 'unavailable',
-        sentence: flowSentence(events, samples, coveredSeconds, requestedSeconds),
+        sentence: `${flowSentence(events, samples, coveredSeconds, requestedSeconds)} ${flowIdentitySentence}`,
         method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }
     }
     case 'schedule_read': {
@@ -284,7 +295,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         return fmt.format(then)
       }
       const lastChargeSentence = lastChargeStart
-        ? `The tank last started recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
+        ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
       const ledger = answers.comfort_ledger
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast
@@ -294,7 +305,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         learned_schedule: learned,
         availability: settings.ratePlan || learnedSchedule || hasPattern ? 'partial' : 'unavailable',
         sentence: [age, lastChargeSentence, learnedSchedule ? learnedSentence(learnedSchedule, settings.ratePlan) : sentence,
-          (hasPattern || !learnedSchedule) && ledger.schedule_sentence].filter(Boolean).join(' '),
+          ledger.schedule_sentence, present && eveningCoverageSentence(answers.will_it_last)].filter(Boolean).join(' '),
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health': {
