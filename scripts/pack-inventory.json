@@ -41,6 +41,7 @@
   "packages/core/state.mjs",
   "packages/core/storage.mjs",
   "packages/core/telemetry-worker.mjs",
+  "packages/core/temp-supplement.mjs",
   "packages/core/temperature-safety.mjs",
   "packages/core/transport.mjs",
   "packages/core/worker-transport.mjs",

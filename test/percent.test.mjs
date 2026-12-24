@@ -9,6 +9,7 @@ import { fixtureTime, iso } from './support.mjs'
 for (const [scenario, gallons, percent, usable, baths, showers] of [
   ['above capacity', 260, 100, 158.9, 5, 15],
   ['at capacity', 218.9, 100, 158.9, 5, 15],
+  ['one gallon over capacity', 219.9, 100, 158.9, 5, 15],
   ['below reserve', 44, 20.1, 0, 0, 0],
 ]) {
   test(`synthetic SOC ${scenario} shares one gauge and the capped gallon budget`, async () => {
@@ -23,6 +24,10 @@ for (const [scenario, gallons, percent, usable, baths, showers] of [
       const capped = Math.min(gallons, 218.9)
       assert.partialDeepStrictEqual(tank, { percent, exactPercent, equivalentGallons: capped,
         soc_gal: capped, gallons_above_reserve: usable })
+      if (gallons > capped) {
+        assert.equal(sample.thermalEvidence.socGallons, gallons)
+        assert.match(tank.thermalNotice, /exceeds nominal capacity/)
+      }
       assert.match(tank.sentence, new RegExp(`at ${percent} percent`))
       assert.equal((await ask('time_to_full')).charge_percent, percent)
       assert.partialDeepStrictEqual(await ask('showers_available'), { baths_available: baths, showers_available: showers })
