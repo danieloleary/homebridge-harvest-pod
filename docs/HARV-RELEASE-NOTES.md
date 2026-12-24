@@ -28,6 +28,10 @@ version, links and proof before requesting publication. Use the
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 
+## Payload fields are a contract (standing rule, Dec 23, 2026)
+
+Agent apps fetch the tool list once per session and validate answers against it. Adding a field to a tool's answer is a breaking change for any client still holding the previous list: the old schema forbids undeclared properties, so the client rejects good answers with a generic connector error (this happened to schedule_read in 1.8.0, live, on Dec 23, 2026). Before bumping a version, regenerate `test/fixtures/prev-release-schemas.json` from the outgoing release's tag and run the suite: the prev-schema compatibility test fails and names any field that would break a connected client. When a field addition is intended, the release notes must tell users to fully quit and reopen their agent apps after updating.
+
 ## Every release ships notes (standing rule, Dec 23, 2026)
 
 No release goes out without GitHub release notes. The Homebridge UI shows
