@@ -10,6 +10,7 @@ import { fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
 import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { previewHandler } from '../packages/homebridge/homebridge-ui/reads.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 test('polling schema keeps the accepted range and explains the freshness gap', () => {
   const schema = JSON.parse(readFileSync(new URL('../packages/homebridge/config.schema.json', import.meta.url), 'utf8'))
@@ -72,7 +73,7 @@ test('polling doubles after failures, caps at one hour and resets on success', a
   assert.equal(refresh.mock.callCount(), calls)
 })
 
-test('scheduled polls refresh the worker logger snapshot without restarting the bridge', { timeout: 10_000 }, async (t) => {
+test('scheduled polls refresh the worker logger snapshot without restarting the bridge', { timeout: testTimeout(10_000) }, async (t) => {
   for (const journal of ['DELETE', 'WAL']) {
     await t.test(journal, async (t) => {
       t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: fixtureTime })

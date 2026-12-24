@@ -16,6 +16,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { HomebridgeAPI } from '../node_modules/homebridge/dist/api.js'
 import { fake, repo, scratch } from './support.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 // Point at a disposable npm prefix to exercise the published package and its
 // consumer dependency graph. The default still checks the working tree.
@@ -27,7 +28,7 @@ const { HarvestPodPlatform } = await import(entry)
 const { nativeTransport } = await import(new URL('../core/native.mjs', entry))
 const uiEntry = fileURLToPath(new URL('homebridge-ui/server.js', entry))
 
-test('unconfigured startup stays idle and a denied Native read stops at the first GET', { timeout: 10000 }, async (t) => {
+test('unconfigured startup stays idle and a denied Native read stops at the first GET', { timeout: testTimeout(10000) }, async (t) => {
   const storage = scratch(t)
   const api = new HomebridgeAPI()
   // Homebridge shares its storage class across API instances in this process.
@@ -59,7 +60,7 @@ test('unconfigured startup stays idle and a denied Native read stops at the firs
   assert.deepEqual(requests, [{ method: 'GET', url: '/api/installer-data', credentialFree: true }])
 })
 
-test('trace polling, settings, REST and MCP', { timeout: 25000 }, async (t) => {
+test('trace polling, settings, REST and MCP', { timeout: testTimeout(25000) }, async (t) => {
   const storage = scratch(t)
   const { host, pod } = await fake(t)
   const routes = new Map()
