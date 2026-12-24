@@ -343,7 +343,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
     return result.structuredContent
   }
   const historyRange = () => ({
-    from: new Date(observation - 17 * 60_000).toISOString(),
+    from: new Date(observation - 35 * 60_000).toISOString(),
     to: new Date(Date.now() + 1).toISOString(),
   })
   rotatedConfig.platforms[0].agentToken = rotatedOwnerKey
@@ -363,7 +363,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   await stage('restarted bridge shutdown', restart.stop)
 
   // The child's disposable storage holds generated HAP pairing material.
-  const stale = loggerFixture(t, { rows: [{ time: observation - 16 * 60_000 }] })
+  const stale = loggerFixture(t, { rows: [{ time: observation - 31 * 60_000 }] })
   const pluginConfig = JSON.parse(readFileSync(configPath))
   pluginConfig.platforms[0].dbPath = stale.path
   writeFileSync(configPath, JSON.stringify(pluginConfig), { mode: 0o600 })

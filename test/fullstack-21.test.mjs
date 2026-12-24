@@ -55,7 +55,7 @@ for (const scenario of [
           assert.match((await ask(name, args)).sentence, /conflicts.*estimates are paused/, name)
         }
       } else assert.equal(tank.thermalNotice, undefined)
-      now += 901_000
+      now += 1_801_000
       assert.equal((await ask('tank_state')).status, 'stale')
       assert.equal((await ask('showers_available')).showers_available, null)
     }

@@ -140,8 +140,8 @@ field by field. Valid zeroes remain measurements.
 
 | Source age | Structured status | Current reading and presentation |
 | --- | --- | --- |
-| Up to 15 minutes, including 5 and exactly 15 minutes | `fresh` | Valid fields drive accessories and current answers. Derived answers still require their own evidence. |
-| Over 15 minutes and under 60 minutes | `stale` | The dashboard and tank summary label the last measurements as stale. Current judgments and HomeKit reads fault or report unavailable. |
+| Up to 30 minutes, including 5 and exactly 30 minutes | `fresh` | Valid fields drive accessories and current answers. Derived answers still require their own evidence. |
+| Over 30 minutes and under 60 minutes | `stale` | The dashboard and tank summary label the last measurements as stale. Current judgments and HomeKit reads fault or report unavailable. |
 | 60 minutes or more | `dead` | Current values are withdrawn and the dashboard shows Expired. Source, last observation time and age remain available. |
 | No usable observation from the latest read | `unavailable` | Current values are withdrawn. The last accepted timestamp and its age are retained when available. |
 
@@ -206,7 +206,7 @@ offending head is replaced or removed, or a valid observation overtakes it.
   power, real power, and report energy separate. (S1, S3.)
 - **Read timing.** Use the device's UTC snapshot time. S1 accepts a snapshot
   up to three minutes old and 15 seconds ahead. Phase 1 marks HomeKit
-  readings unavailable after 15 minutes of source age. S3 anticipates roughly 64 seconds
+  readings unavailable after 30 minutes of source age. S3 anticipates roughly 64 seconds
   between sensor snapshots and a further publication delay. A freshly fetched
   duplicate does not reset observation time. (S1, S3.)
 - **Optimization schedule and reserve.** Both features are **documented**

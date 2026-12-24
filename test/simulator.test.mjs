@@ -121,8 +121,8 @@ for (const source of ['native', 'logger-db']) {
       assert.equal(plan.enough_for_plan, paused ? null : above >= 50)
       if (source === 'logger-db') verifyReadOnly()
     }
-    // Fresh at the exact 15-minute limit, stale one millisecond later.
-    time += 15 * 60_000
+    // Fresh at the exact 30-minute limit, stale one millisecond later.
+    time += 30 * 60_000
     const lastFresh = await check({ percent: 100, gallons: capacity })
     assert.equal(lastFresh.showers_available.confidence, source === 'logger-db' ? 'unavailable' : 'low')
     // Successful duplicate polls cannot refresh source age. Queries never poll.
@@ -383,7 +383,7 @@ test('schedule_read learns Pacific hours across spring forward and expires with 
       peak_coast: { start_hour: 16, end_hour: 21, matches: 3 } },
   })
   assert.match(result.sentence, /first refill.*7 am.*low point.*coasted.*Pacific.*can't read/)
-  now += 16 * 60000
+  now += 31 * 60000
   assert.partialDeepStrictEqual(await ask('schedule_read'), { status: 'stale', learned: null, availability: 'unavailable' })
 })
 

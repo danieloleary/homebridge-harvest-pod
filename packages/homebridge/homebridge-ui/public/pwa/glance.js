@@ -6,7 +6,7 @@
   const storageKey = 'harv-glance-v1'
   const household = /^hp-tank\+[a-f0-9]{48}$/
   const interval = 300_000
-  const staleAfter = 900_000
+  const staleAfter = 1_800_000
   const expiresAfter = 3600_000
   let key = null
   let reading = null

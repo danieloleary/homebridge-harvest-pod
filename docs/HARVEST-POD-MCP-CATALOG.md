@@ -102,7 +102,7 @@ The Ask section also includes five tools for the owner's hot water questions.
   heat delivery. When idle it gives the assumed EV2-A window above and
   the charging time alone. Harv withholds estimates beyond seven days
   or at rates above twice the nominal tank capacity per hour.
-  Missing evidence or a reading over 15 minutes
+  Missing evidence or a reading over 30 minutes
   old withholds the estimate. Also available in `/state.json` and at
   `/sentence?question=time_to_full`.
 The current-reading tools share the source observation time, age, and

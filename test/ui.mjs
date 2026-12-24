@@ -140,7 +140,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   clock = fixtureTime + FRESHNESS_MS + 10_000
   await mobile.page.goto(base)
   await connectCompanion(mobile.page, key)
-  await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
+  await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
   await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
   assert.equal(await mobile.page.locator('#comfort-morning').textContent(), 'Unavailable')
   assert.match(await mobile.page.locator('#comfort-coast').textContent(), /need a fresh tank reading/)
@@ -148,7 +148,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
   await mobile.page.locator('#units').click()
   await mobile.page.getByText(/184 L at last read/).waitFor()
-  await mobile.page.getByText('Stale · Logger · 15 minutes ago', { exact: true }).waitFor()
+  await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
   const pumpRow = mobile.page.locator('[data-field="HeatPump"]')
   await pumpRow.getByText('Status stale').waitFor()
   assert.equal(await pumpRow.locator('.wattage').isHidden(), true)

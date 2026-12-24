@@ -41,7 +41,7 @@ test('first fresh proof and recent answer coverage follow distinct observations 
   const transport = transportFor({ dbPath: logger.path })
   const state = podState(transport, { now: () => now })
   assert.equal((await state.refresh()).firstFreshAt, null)
-  logger.write({ time: now - 901000 })
+  logger.write({ time: now - 1801000 })
   const stale = await state.refresh()
   assert.equal(stale.firstFreshAt, null)
   assert.equal(stale.recentQuality[0].available, 0)
