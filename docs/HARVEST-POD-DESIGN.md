@@ -78,7 +78,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
   Use the existing tokens and vessel; evidence screenshots carry a visible
   synthetic label.
 - In Advanced settings, recommend the five-minute polling default and explain
-  that HomeKit can show No Response at intervals of 15 minutes or longer. Show
+  that HomeKit can show No Response at intervals of 30 minutes or longer. Show
   when the displayed live or preview reading goes stale, in UTC from its source
   observation time. Use the existing settings text and status treatment.
 - Show a new household key once and list active keys by name. Use explicit

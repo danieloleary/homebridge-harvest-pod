@@ -56,8 +56,8 @@ test('preview and bridge race, reuse only fresh matching data and batch schedule
   assert.equal((await check({ time: input.time + 299999 })).failure.code, 'busy')
   assert.equal(pod.requests.length, 10)
   pod.drop(false)
-  input.time += 300000
-  assert.equal((await check({})).meta.ageSeconds, 900)
+  input.time += 1200000
+  assert.equal((await check({})).meta.ageSeconds, 1800)
   assert.equal((await check({ time: input.time + 1, role: 'preview' })).failure.code, 'busy')
   assert.equal(pod.requests.length, 14)
 })

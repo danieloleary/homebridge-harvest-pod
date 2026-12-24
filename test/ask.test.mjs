@@ -83,7 +83,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
   }
   for (const status of ['fresh', 'stale']) {
     const stale = status === 'stale'
-    const meta = { status, observedAt, ageSeconds: stale ? 960 : 0 }
+    const meta = { status, observedAt, ageSeconds: stale ? 1860 : 0 }
     const historicalPump = { heat_pump_state: { runtime: { runtimeSeconds: 1500, coveredSeconds: 2400 } } }
     const expectations = stale ? { ...readings, ...withdrawn, ...historicalPump } : { ...readings, ...live }
     for (const [name, fields] of Object.entries(expectations)) {
@@ -91,7 +91,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
       const availability = stale && name in withdrawn ? 'unavailable' : 'available'
       assert.partialDeepStrictEqual(answer, { ...meta, availability, ...fields }, name)
       if (stale) {
-        assert.match(answer.sentence, /16 minutes|over 15 minutes/, name)
+        assert.match(answer.sentence, /31 minutes|over 30 minutes/, name)
         if (name === 'hot_water_now') assert.equal(answer.gallonsPerMinute, undefined)
         if (name === 'heat_pump_state') {
           assert.equal(answer.running, undefined)
@@ -105,7 +105,7 @@ test('Ask ages the last measurements and draw history while withdrawing live jud
       ...meta, availability: 'unavailable', reason: 'vendor_report_contract_uncaptured',
       sentence: "I can't show the energy report because I don't have access to it on the Pod yet.",
     })
-    clock += 16 * minute
+    clock += 31 * minute
   }
 })
 
@@ -121,8 +121,8 @@ test('schedule_read can still read a native rate plan after telemetry expires', 
       status, observedAt, availability: 'partial', ratePlan: 'Example TOU', reserve: null, intervals: null,
       limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'],
     })
-    if (status === 'stale') assert.match((await ask('schedule_read')).sentence, /16 minutes old.*stale.*The last rate plan I saw was Example TOU/)
-    clock += 16 * minute
+    if (status === 'stale') assert.match((await ask('schedule_read')).sentence, /31 minutes old.*stale.*The last rate plan I saw was Example TOU/)
+    clock += 31 * minute
   }
 })
 
@@ -144,13 +144,13 @@ test('recovery and costs follow paired evidence independently of Pod freshness',
   const ask = askTools(state, { now, evidencePath })
   for (const status of ['unavailable', 'fresh', 'stale']) {
     if (status === 'fresh') await state.refresh()
-    if (status === 'stale') clock += 16 * minute
+    if (status === 'stale') clock += 31 * minute
     assert.equal(state.read().meta.status, status)
     const recovery = await ask('last_night_recovery')
     assert.equal(recovery.source, 'paired-thermostat-export')
     assert.equal(recovery.sentence, 'That morning, I saw 1 of 2 rooms at or above their target temperatures.')
     assert.deepEqual(recovery.rooms.map(({ room, differenceF, ageSeconds }) => [room, differenceF, ageSeconds]),
-      [['A', 0, status === 'stale' ? 960 : 0], ['B', -2, status === 'stale' ? 960 : 0]])
+      [['A', 0, status === 'stale' ? 1860 : 0], ['B', -2, status === 'stale' ? 1860 : 0]])
     assert.partialDeepStrictEqual(await ask('cost_truth', range), {
       source: 'paired-meter-and-tariff-export', cost: 0.5, coveredSeconds: 960,
       windows: [{ window: 'Peak', kwh: 2, cost: 0.5 }],

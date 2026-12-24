@@ -59,7 +59,7 @@ For a new installation, you’ll pair in Apple Home using the child bridge QR.
 Both sources wait at least five minutes (300 seconds) between scheduled reads and back
 off after failures. A successful repeat keeps the original observation time.
 [Read about polling and reading health](docs/ACCESSORY-PRESENTATION.md#polling-and-reading-health).
-Keep the default five-minute interval. At 15 minutes between checks, even a small delay can leave you with stale readings.
+Keep the default five-minute interval. At 30 minutes between checks, even a small delay can leave you with stale readings.
 
 ## Update or remove
 Back up Homebridge before updating in **Plugins**. Keep the Harvest Pod child
@@ -95,7 +95,7 @@ Harv calculates charge from stored heat (SOC), capped at nominal capacity. The r
 
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured
-state. When a source observation is more than 15 minutes old, HomeKit reports
+state. When a source observation is more than 30 minutes old, HomeKit reports
 a fault and the dashboard frosts the readings with their age. It hides
 expired readings at one hour. Keep the pairing while the source recovers.
 [Accessory and freshness behavior](docs/ACCESSORY-PRESENTATION.md)
@@ -212,7 +212,7 @@ Harv waits at least five minutes (300 seconds) between scheduled cycles and back
 
 ### How does Harv handle stale readings?
 
-When the source observation is more than 15 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings.
+When the source observation is more than 30 minutes old, HomeKit reports a fault and Harv marks the reading stale. Harv waits for fresh data before estimating capacity or refill time. At one hour the dashboard hides expired readings.
 
 ### Can Thermal Battery charge exceed 100%?
 

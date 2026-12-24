@@ -17,7 +17,7 @@ test('planned demand and complete uses share one budget at every source age', as
   })
   await state.refresh()
   const ask = askTools(state, { now })
-  for (const [elapsed, confidence] of [[0, 'moderate'], [5 * minute, 'low'], [15 * minute, 'low'], [15 * minute + 1, 'unavailable']]) {
+  for (const [elapsed, confidence] of [[0, 'moderate'], [5 * minute, 'low'], [15 * minute, 'low'], [30 * minute, 'low'], [30 * minute + 1, 'unavailable']]) {
     age = elapsed
     const tank = await ask('tank_state')
     const uses = await ask('showers_available')
@@ -25,7 +25,7 @@ test('planned demand and complete uses share one budget at every source age', as
       assert.equal(tank[key], uses[key], key)
     }
     assert.equal(tank.confidence, confidence)
-    const stale = elapsed > 15 * minute
+    const stale = elapsed > 30 * minute
     assert.equal(tank.enough_for_plan, stale ? null : false)
     assert.equal((await ask('tank_state', { plannedGallons: 50 })).enough_for_plan, stale ? null : true)
     assert.equal(uses.showers_available, stale ? null : 4)
@@ -92,7 +92,7 @@ test('fixture grades cover 25 catalog questions and eleven additions with valida
   const checks = toolDefinitions.map(tool => ({ ...tool, validate: validator.getValidator(tool.outputSchema) }))
   for (const status of ['unavailable', 'fresh', 'stale', 'dead']) {
     if (status === 'fresh') await state.refresh()
-    if (status === 'stale') clock += 16 * minute
+    if (status === 'stale') clock += 31 * minute
     if (status === 'dead') clock = familyTime + 60 * minute
     writeFileSync(evidencePath, JSON.stringify(status === 'unavailable' ? {} : {
       recovery: [{ date: '2026-01-05', room: 'A', observedAt: range.from, targetF: 68, actualF: 67 }],

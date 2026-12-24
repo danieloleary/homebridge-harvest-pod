@@ -128,7 +128,7 @@
     const present = sensors.filter(value => Number.isFinite(value) || typeof value === 'boolean').length
     setText(byId('sensors'), observation ? `${present} of 6 reporting · ${meta.status}` : absent)
     setText(byId('source'), (preview ? 'Preview · ' : '') + (logger ? 'Logger database' : meta?.source === 'native' ? 'Native Pod' : absent))
-    setText(byId('last-good'), meta?.observedAt ?? absent)
+    setText(byId('last-good'), meta?.observedAt ? meta.observedAt.replace('.000Z', 'Z').replace('T', ' ').replace('Z', ' UTC') : absent)
     setText(byId('elapsed'), ageWords(meta?.ageSeconds))
     const sum = key => recentQuality.reduce((total, sample) => total + sample[key], 0)
     const count = Array.isArray(recentQuality) && recentQuality.every(sample =>
@@ -172,7 +172,7 @@
     if (clock?.status === 'fresh' || clock?.status === 'stale') {
       const seconds = clock.ageSeconds
       const band = !whole(seconds, 8.64e12) ? 'unavailable' : seconds >= 3600 ? 'dead'
-        : seconds > 900 ? 'stale' : clock.status
+        : seconds * 1000 > freshnessMs ? 'stale' : clock.status
       if (band !== clock.status) {
         reading = { ...reading, meta: { ...clock, status: band }, siri: null,
           observation: band === 'stale' ? reading.observation : null }

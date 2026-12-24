@@ -68,9 +68,9 @@ for (const source of ['native', 'logger-db']) {
       samples.sort((a, b) => a - b)
       t.diagnostic(`${tool.name}: median ${((samples[1] + samples[2]) / 2).toFixed(2)} ms, max ${samples[3].toFixed(2)} ms`)
     }
-    for (const age of [16, 60]) {
+    for (const age of [31, 60]) {
       clock = familyTime + age * minute
-      assert.equal(state.read().meta.status, age === 16 ? 'stale' : 'dead')
+      assert.equal(state.read().meta.status, age === 31 ? 'stale' : 'dead')
       for (const tool of tools) await call(tool)
     }
     for (const tool of tools) {
