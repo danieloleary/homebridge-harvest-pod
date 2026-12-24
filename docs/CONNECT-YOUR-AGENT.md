@@ -63,7 +63,7 @@ Ask **“How much hot water is there?”** Look for a `tank_state` read and Harv
 
 ## Claude Desktop
 
-**Untested.** With Node.js and `npx` available to the app, open **Settings → Developer → Edit Config**. Merge this entry into `mcpServers` in your private `claude_desktop_config.json`. Replace the placeholder in `env` to set the bridge’s authorization environment variable. The private file then holds your key.
+**Verified against a live Pod on Dec 23, 2026 (Pacific).** Claude Desktop, connected through `mcp-remote` with the owner key, answered a multi-part hot water question from the live system. Its heat pump runtimes (8 hours 37 minutes yesterday, 8 hours 15 minutes so far today) matched an independent pull of the same tools minutes earlier, to the minute, and its reserve estimate agreed with the direct reading. One attempt at the schedule read returned a connector error while a direct call at the same time succeeded; treated as a transient, noted here so a repeat gets recognized. With Node.js and `npx` available to the app, open **Settings → Developer → Edit Config**. Merge this entry into `mcpServers` in your private `claude_desktop_config.json`. Replace the placeholder in `env` to set the bridge’s authorization environment variable. The private file then holds your key.
 
 ```json
 {
