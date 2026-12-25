@@ -6,7 +6,7 @@
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
-Harvest Pod for Homebridge v1.8.2 · 21 read-only MCP tools
+Harvest Pod for Homebridge v2.0.0 · 21 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -38,7 +38,7 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**. Use Homebridge 2.5.1 or later in the 2.x series and Node.js
 22.23.4 or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.8.2) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.0.0) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
 
 ## Setup
 
@@ -136,7 +136,7 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 [Check the names and rooms in your Home](docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 
 ## Home Assistant
-Keep Apple Home paired. [Home Assistant setup and evidence](docs/HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 1.8.2 remains unverified. Check source age before automating.
+Keep Apple Home paired. [Home Assistant setup and evidence](docs/HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.0.0 remains unverified. Check source age before automating.
 
 Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 

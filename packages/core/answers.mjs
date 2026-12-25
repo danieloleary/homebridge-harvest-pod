@@ -1,4 +1,4 @@
-import { duration, flowRate, quantity } from './speech.mjs'
+import { duration, flowIdentitySentence, flowRate, quantity } from './speech.mjs'
 import { temperatureSafety } from './temperature-safety.mjs'
 import { refillAnswer } from './refill.mjs'
 import { comfortLedger } from './comfort.mjs'
@@ -121,13 +121,13 @@ function drawAnswers(observation, meta, draw) {
     showerSentence = `${activity} ${firstSeen} ${estimate} ${cadence}`
   }
   return {
-    hot_water_running: { ...current, sentence: runningSentence },
+    hot_water_running: { ...current, sentence: `${runningSentence} ${flowIdentitySentence}` },
     shower_in_progress: {
       ...current, sustained, likely_shower: likelyShower, likely_bath: likelyBath,
       draw_started_at: run ? new Date(run.start).toISOString() : null,
       minutes_so_far: minutes === null ? null : round(minutes, 2), approximate_gallons: gallons,
       flow_samples: run?.sampleCount ?? 0, nominal_sample_minutes: loggerSampling ? LOGGER_SAMPLE_MINUTES : null,
-      sentence: showerSentence,
+      sentence: `${showerSentence} ${flowIdentitySentence}`,
     },
   }
 }

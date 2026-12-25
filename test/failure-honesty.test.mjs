@@ -18,6 +18,7 @@ import { fakePod } from '../packages/fake-pod/server.mjs'
 import { minute } from './fixtures/brain.mjs'
 import { pumpWording, safetyWording, scaldWording, temperatures } from './fixtures/safety-bounds.mjs'
 import { fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const restQuestions = ['tank_state', 'showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full']
 const liveQuestions = [...restQuestions, 'hot_water_now', 'heat_pump_state', 'house_calls', 'system_health']
@@ -142,7 +143,7 @@ function noCurrent({ home, rest, tank, health, state }) {
   faulted(home)
 }
 
-test('native refuses a connection and times out on a stalled response after a fresh poll', { timeout: 25_000 }, async (t) => {
+test('native refuses a connection and times out on a stalled response after a fresh poll', { timeout: testTimeout(25_000) }, async (t) => {
   const endpoint = await fakeEndpoint(t)
   let clock = fixtureTime
   const fixture = await bridge(t, { host: endpoint.host }, () => clock)
@@ -241,7 +242,7 @@ async function lockLogger(t, path) {
   return unlock
 }
 
-test('logger failures withhold a cached tank reading and historical verdicts', { timeout: 20_000 }, async (t) => {
+test('logger failures withhold a cached tank reading and historical verdicts', { timeout: testTimeout(20_000) }, async (t) => {
   const directory = scratch(t)
   const { path } = loggerFixture(t, { directory })
   const fixture = await bridge(t, { dbPath: path })
@@ -313,7 +314,7 @@ for (const source of ['native', 'logger-db']) {
         const reading = await observe(t, fixture)
         assert.equal(reading.state.meta.ageSeconds, minutes * 60)
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
-        if (minutes <= 30) {
+        if (minutes <= 15) {
           assert.equal(reading.state.meta.status, 'fresh')
           assert.deepEqual(reading.home.faults, [0, 1, 0, 0, 0])
           assert.equal(reading.home.values[0], 22)
@@ -470,7 +471,7 @@ test('real logger failures double the interval and a recovered reading resets it
   t.diagnostic('Observed 600 s, 1200 s and 2400 s retry delays, then 300 s after recovery.')
 })
 
-test('optional metadata timeout and per-route failures leave a good Pod sample on every surface', { timeout: 20_000 }, async (t) => {
+test('optional metadata timeout and per-route failures leave a good Pod sample on every surface', { timeout: testTimeout(20_000) }, async (t) => {
   const endpoint = await fakeEndpoint(t)
   let clock = fixtureTime
   const fixture = await bridge(t, { host: endpoint.host }, () => clock)

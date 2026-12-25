@@ -15,6 +15,6 @@ export const pumpWording = {
   loggerUnreadable: "I can't tell if the heat pump is running. I can't read the logger to check.",
   missing: "I can't tell if the heat pump is running. I don't have a current power reading.",
   zero: "My heat pump is resting, and I'm seeing 0 watts.",
-  stale: "My last heat pump reading is 31 minutes old, so it's stale. I can't tell if the heat pump is running now.",
+  stale: "My last heat pump reading is 16 minutes old, so it's stale. I can't tell if the heat pump is running now.",
   staleMissing: "My last Pod reading is 31 minutes old, so it's stale. I had no heat pump power reading then. I can't tell if the heat pump is running now.",
 }

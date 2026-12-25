@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { transportFor } from '../packages/core/index.mjs'
 import { fake, fixtureTime, iso, scratch } from './support.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 // Each call uses a new process. Synchronize startup so module loading can't
 // mask simultaneous claims. Only the five-minute clock is simulated.
@@ -78,7 +79,7 @@ test('killing a reader mid-cycle leaves the reservation intact', async t => {
 })
 
 
-test('a suspended Native cycle cannot continue or publish after another reader takes its lease', { timeout: 20_000 }, async t => {
+test('a suspended Native cycle cannot continue or publish after another reader takes its lease', { timeout: testTimeout(20_000) }, async t => {
   let time = fixtureTime
   const now = () => time
   const { host, pod } = await fake(t, { now })

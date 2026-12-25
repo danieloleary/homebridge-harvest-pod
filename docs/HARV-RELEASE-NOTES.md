@@ -32,6 +32,10 @@ Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 
 Agent apps fetch the tool list once per session and validate answers against it. Adding a field to a tool's answer is a breaking change for any client still holding the previous list: the old schema forbids undeclared properties, so the client rejects good answers with a generic connector error (this happened to schedule_read in 1.8.0, live, on Dec 23, 2026). Before bumping a version, regenerate `test/fixtures/prev-release-schemas.json` from the outgoing release's tag and run the suite: the prev-schema compatibility test fails and names any field that would break a connected client. When a field addition is intended, the release notes must tell users to fully quit and reopen their agent apps after updating.
 
+## Green on the first run (standing rule, Dec 24, 2026)
+
+A release run should pass the first time, so the failure mail never generates. The tests that wait on real time (native response deadlines, spawned bridges, HAP pairing) carry budgets tuned on a healthy machine, and a starved CI runner can spend a budget before the work starts. Before pushing a release branch, run : it runs the sensitive test files three times, then once with CI budgets, and a failure there means do not push. CI also scales those budgets (test/timeouts.mjs) so a slow runner fails nothing by itself. Assertions never change to make a run pass; only patience scales.
+
 ## Every release ships notes (standing rule, Dec 23, 2026)
 
 Before requesting release approval, grade the candidate against all seven

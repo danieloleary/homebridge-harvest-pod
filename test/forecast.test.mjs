@@ -35,6 +35,23 @@ test('a perfect evening counts without scaling', async (t) => {
   assert.doesNotMatch(result.sentence, /partial/)
 })
 
+test('schedule and forecast agree on evening flow coverage when whole days are missing', async (t) => {
+  const evenings = Array.from({ length: 7 }, (_, offset) => sampledEvening(7 - offset, 25)).flat()
+  const { path } = loggerFixture(t, { rows: [...evenings, { ...midCharge, time: familyTime }] })
+  const now = () => familyTime
+  const state = podState(transportFor({ dbPath: path }), { now })
+  await state.refresh()
+  const ask = askTools(state, { now })
+  const schedule = await ask('schedule_read')
+  const forecast = await ask('will_it_last')
+  assert.equal(schedule.learned_schedule.complete_days, 0)
+  assert.equal(forecast.complete_evenings, 7)
+  assert.match(schedule.sentence, /tank and pump readings across 0 of the last 7 midnight-to-midnight Pacific days/)
+  const eveningEvidence = /flow readings from 4 pm to midnight Pacific on 7 of the last 7 evenings/
+  assert.match(schedule.sentence, eveningEvidence)
+  assert.match(forecast.sentence, eveningEvidence)
+})
+
 test('90% coverage scales the remaining draw before comparing it with reserve', async (t) => {
   const result = await forecast(t, { gaps: [[0, 14], [200, 220], [466, 480]] })
   assert.equal(result.complete_evenings, 3)
@@ -42,7 +59,8 @@ test('90% coverage scales the remaining draw before comparing it with reserve', 
   assert.equal(result.evenings[0].estimated, true)
   assert.equal(result.estimated_draw_gal, 40)
   assert.equal(result.lasts_to_next_charge, false)
-  assert.match(result.sentence, /Based on 3 evenings, I'd expect up to 40 gallons/)
+  assert.match(result.sentence, /I'd expect up to 40 gallons/)
+  assert.match(result.sentence, /flow readings from 4 pm to midnight Pacific on 3 of the last 7 evenings/)
   assert.match(result.sentence, /estimate leans on partial evenings/)
 })
 
