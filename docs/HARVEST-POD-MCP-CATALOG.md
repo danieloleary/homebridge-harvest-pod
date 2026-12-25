@@ -170,11 +170,19 @@ observations provide context. Idle power cannot establish vacation or
 occupancy. Use the existing paired recovery and cost tools for independent
 room and priced meter evidence.
 
-Both the ledger and `schedule_read` expose `learned_schedule`. The last seven
-completed Pacific days are examined. Each hour needs 85 percent joint
-power, charging and tank coverage at logger cadence. DST transition days
-are skipped. At least three days and a majority must agree on a recurring
-refill window (net charge gain with charging at least half the covered hour)
+Both the ledger and `schedule_read` expose `learned_schedule`. Both schedule
+learners use the same complete days from the last seven midnight-to-midnight
+Pacific days. Each elapsed hour needs 85 percent joint power, charging and
+tank coverage at logger cadence. A spring day has 23 hours. A fall day has
+25 hours, with both occurrences of the repeated hour checked separately
+and combined for one vote. `learned.covered_days` and
+`learned_schedule.complete_days` report the same count when both are present.
+
+In `schedule_read`, `learned.refill_window` gives the first refill start
+hour and the number of complete days that matched it.
+`learned_schedule.refill_window` gives the sustained refill window.
+At least three days and a majority must agree on a recurring refill
+window (net charge gain with charging at least half the covered hour)
 or peak coast (positive charge, idle at least 90 percent of the covered hour, with no net gain
 during the assumed EV2-A 4–9 pm peak). Trough is the lowest median hourly
 charge where the daily median range is at least one percentage point.

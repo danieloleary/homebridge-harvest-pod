@@ -52,7 +52,7 @@ const tools = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed. Flow cannot identify people or fixtures.',
     ['When did we use hot water today?', 'How long was that shower?', 'Who used hot water today?'], ['WaterFlow'], range),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware, first refill start hour, sustained refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
     ['Is everything ok with the system?']),
@@ -125,8 +125,8 @@ function learnedSentence({ refill_window, daily_trough, peak_coast, covered_days
   const clock = hour => (hour % 12 || 12) + (hour % 24 < 12 ? ' am' : ' pm')
   const window = ({ hour }) => `between ${clock(hour)} and ${clock(hour + 1)}`
   const lines = []
-  if (refill_window) lines.push(`I saw the first refill start ${window(refill_window)} on ${refill_window.matches} of ${covered_days} full days with tank-volume readings.`)
-  if (daily_trough) lines.push(`I saw the tank reach its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} full days with tank-volume readings.`)
+  if (refill_window) lines.push(`My records show the first refill start hour was ${window(refill_window)} on ${refill_window.matches} of ${covered_days} full days with tank and pump readings.`)
+  if (daily_trough) lines.push(`I saw the tank reach its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} full days with tank and pump readings.`)
   if (peak_coast) lines.push(`I saw the tank coast with the pump off from 4 pm to 9 pm on ${peak_coast.matches} of ${covered_peaks} evenings with tank and pump readings.`)
   lines.push('I use Pacific time.' + (plan ? ` I see the ${plan} rate plan.` : '') +
     " I can't read the programmed schedule or reserve.")
