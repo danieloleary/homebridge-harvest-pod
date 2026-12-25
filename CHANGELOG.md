@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added `glance`, `selftest`, three MCP prompts and the current-state resource.
+- All 21 existing MCP tools now include a headline, structured caveats and
+  the Homebridge package version. Unavailable answers include a reason and
+  a fix. Fully quit and reopen your agent app after updating so it fetches
+  the new tool schemas.
+
 ## 2.0.0 - 2026-12-24
 
 - Schedule and hot water outlook answers name the history they use. The schedule counts complete Pacific days of tank and pump readings. The outlook counts usable evening flow from 4 p.m. to midnight Pacific.

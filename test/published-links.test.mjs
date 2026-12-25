@@ -4,7 +4,7 @@ import { verifyPublishedLinks } from '../scripts/verify-published-links.mjs'
 
 const version = '9.8.7'
 const release = 'https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v' + version
-const copy = `Harvest Pod for Homebridge v${version} · 21 read-only MCP tools`
+const copy = `Harvest Pod for Homebridge v${version} · 23 read-only MCP tools`
 const body = `${copy}\n[Release notes](${release})`
 const manifestUrl = 'https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/package.json'
 const published = content => url => url === manifestUrl ? Response.json({ version }) : new Response(content)

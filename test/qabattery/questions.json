@@ -250,5 +250,25 @@
     { "style": "plain", "question": "Can you check for a drip between seven and nine this morning?", "args": { "from": "2026-01-12T07:00:00-08:00", "to": "2026-01-12T09:00:00-08:00" } },
     { "style": "plain", "question": "How long was the longest stretch with flow on Sunday?", "args": { "from": "2026-01-11T00:00:00-08:00", "to": "2026-01-12T00:00:00-08:00" } },
     { "style": "plain", "question": "Show any unexpected flow since we left at three.", "args": { "from": "2026-01-12T15:00:00-08:00", "to": "2026-01-12T18:30:00-08:00" } }
+  ],
+  "glance": [
+    {"style": "casual", "question": "How are we doing on hot water and is the pump okay?", "args": {}},
+    {"style": "terse", "question": "Tank, outlook, pump, health?", "args": {}},
+    {"style": "formal", "question": "Please summarize charge, the reserve outlook, pump activity and any system warnings.", "args": {}},
+    {"style": "typo", "question": "how much hot wter lefft and is the pump ok", "args": {}},
+    {"style": "timed", "question": "Will the tank last tonight and is the pump running now?", "args": {}},
+    {"style": "plain", "question": "What's left, will it last and is anything wrong?", "args": {}},
+    {"style": "plain", "question": "Give me the whole hot water picture in one read.", "args": {}},
+    {"style": "plain", "question": "Can we coast until the lower rate and is the system responding?", "args": {}}
+  ],
+  "selftest": [
+    {"style": "casual", "question": "Can you check your own readings?", "args": {}},
+    {"style": "terse", "question": "Run diagnostics.", "args": {}},
+    {"style": "formal", "question": "Please verify the consistency of the current sensor readings and forecast.", "args": {}},
+    {"style": "typo", "question": "can you chek the senors for me", "args": {}},
+    {"style": "timed", "question": "Which checks pass on the latest sample?", "args": {}},
+    {"style": "plain", "question": "Can you tell me which inputs are missing?", "args": {}},
+    {"style": "plain", "question": "Check your evidence and tell me what to fix.", "args": {}},
+    {"style": "plain", "question": "Does the forecast agree with your tank reading?", "args": {}}
   ]
 }

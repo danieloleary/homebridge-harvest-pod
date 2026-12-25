@@ -17,10 +17,10 @@ import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime,
   minute, sampledEvening } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch, toolArguments } from './support.mjs'
 
-test('MCP lists the 10 original Ask tools and eleven additions with catalog utterances and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and thirteen additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 21)
-  assert.equal(expected.length, 21)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 23)
+  assert.equal(expected.length, 23)
   assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
     'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
     'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
@@ -279,7 +279,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   t.after(() => client.close())
   assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 21)
+  assert.equal(listing.tools.length, 23)
   const read = async (route) => {
     const response = await fetch(`${base}${route}`, { headers })
     assert.equal(response.status, 200)
@@ -360,7 +360,14 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     for (const [question, answer] of Object.entries(answers)) {
       const response = await client.callTool({ name: question })
       assert.equal(response.isError, false)
-      const { instruments: _instruments, units: _units, ...content } = response.structuredContent
+      const { instruments: _instruments, units: _units, serverVersion, headline, caveats, fix, ...content } = response.structuredContent
+      assert.equal(serverVersion, plugin.version)
+      assert.equal(headline.verdict, content.sentence)
+      assert.ok(Array.isArray(caveats))
+      if (content.availability === 'unavailable') {
+        assert.ok(fix)
+        if (!Object.hasOwn(answer, 'reason')) delete content.reason
+      }
       if (question === 'heat_pump_state') {
         // The current reading is shared. MCP adds a historical runtime window.
         const { pump_status, sentence } = content
@@ -610,6 +617,10 @@ test('a lost logger withholds current readings and reports their last source age
     units: { ageSeconds: 'Seconds', coveredSeconds: 'Seconds', requestedSeconds: 'Seconds' }, source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
     availability: 'unavailable', reason: 'history_limit', sentence: "I have too much history to read at once. I can check up to 31 days at a time.",
     message: 'Request up to 31 days at a time.',
+    serverVersion: plugin.version,
+    headline: { verdict: "I have too much history to read at once. I can check up to 31 days at a time.", percent: null, gallons: null },
+    fix: 'Request a shorter period or check the logger snapshot size.',
+    caveats: [{ field: 'answer', reason: 'history_limit', fix: 'Request a shorter period or check the logger snapshot size.' }],
   })
   const health = await client.callTool({ name: 'system_health' })
   assert.partialDeepStrictEqual(health.structuredContent, {

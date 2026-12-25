@@ -49,5 +49,5 @@ export async function surfaceReads(t, state, clock, { pairedDataPath } = {}) {
     return answer
   }
 
-  return { get, call, ask, dashboard: () => dashboard(config), glance: () => get('/pwa/glance.json', householdKey) }
+  return { client, get, call, ask, dashboard: () => dashboard(config), glance: () => get('/pwa/glance.json', householdKey) }
 }

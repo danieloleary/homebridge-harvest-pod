@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { familyTime, minute } from './fixtures/brain.mjs'
-import { loggerFixture } from './support.mjs'
+import { loggerFixture, toolArguments } from './support.mjs'
 
 // Dec 23, 2026: Claude Desktop connected to the 1.7.1 server and kept that
 // session's tool list through the live upgrade to 1.8.1. Version 1.8.0 had
@@ -15,18 +16,13 @@ import { loggerFixture } from './support.mjs'
 // fetched at connect time; a payload that gains a field is a breaking
 // change for that client until it reconnects.
 //
-// This test runs every tool and checks each payload against the PREVIOUS
-// release's output schemas (test/fixtures/prev-release-schemas.json): no
-// payload key the old schema does not declare, and no missing key the old
-// schema requires. When it fails on purpose, because a field addition is
-// intended, regenerate the fixture from the outgoing release's tag at
-// release time and put a "restart your agent app after updating" line in
-// that release's notes.
+// Check every outgoing contract, including its nested fields. Only the
+// explicitly approved common additions may be outside the old schema.
 const previous = JSON.parse(readFileSync(new URL('./fixtures/prev-release-schemas.json', import.meta.url), 'utf8'))
 
 const now = () => familyTime
 
-test(`payloads stay valid for clients holding the ${previous.release} tool list`, async t => {
+test(`all ${previous.release} fields survive the additive envelope and old clients must reconnect`, async t => {
   const { path } = loggerFixture(t, { rows: [
     { time: familyTime - 120 * minute, power: 0 },
     { time: familyTime - 110 * minute, power: 1500 },
@@ -37,20 +33,25 @@ test(`payloads stay valid for clients holding the ${previous.release} tool list`
   const state = podState(transportFor({ dbPath: path }), { now })
   await state.refresh()
   const ask = askTools(state, { now })
-  const problems = []
-  for (const { name } of toolDefinitions) {
+  const validator = new AjvJsonSchemaValidator()
+  const range = { from: new Date(familyTime - minute).toISOString(), to: new Date(familyTime).toISOString() }
+  const names = Object.keys(previous.schemas)
+  assert.equal(names.length, 21)
+  assert.deepEqual(toolDefinitions.map(tool => tool.name).filter(name => !names.includes(name)), ['glance', 'selftest'])
+  for (const name of names) {
+    const tool = toolDefinitions.find(tool => tool.name === name)
+    assert.ok(tool, name)
     const schema = previous.schemas[name]
-    assert.ok(schema, `prev-release fixture has no schema for ${name}; regenerate it from the outgoing tag`)
-    let payload
-    try { payload = await ask(name, {}) } catch { continue } // a tool that errors outright is covered by its own tests
-    if (!payload || typeof payload !== 'object') continue
-    const declared = new Set(Object.keys(schema.properties ?? {}))
-    for (const key of Object.keys(payload)) {
-      if (!declared.has(key)) problems.push(`${name}: payload key "${key}" is not in the ${previous.release} schema; a client holding the old tool list will reject this answer`)
+    for (const [key, property] of Object.entries(schema.properties)) {
+      assert.deepEqual(tool.outputSchema.properties[key], property, `${name}.${key}`)
     }
-    for (const key of schema.required ?? []) {
-      if (!(key in payload)) problems.push(`${name}: payload is missing "${key}", required by the ${previous.release} schema`)
-    }
+    const validate = validator.getValidator(schema)
+    const payload = JSON.parse(JSON.stringify(await ask(name, toolArguments(tool.inputSchema, range))))
+    const { serverVersion, headline, caveats, fix, ...original } = payload
+    assert.ok(serverVersion && headline.verdict && Array.isArray(caveats), name)
+    if (payload.availability === 'unavailable') assert.ok(fix, name)
+    const check = validate(original)
+    assert.ok(check.valid, `${name}: ${check.errorMessage}`)
+    assert.equal(validate(payload).valid, false, `${name} requires a fresh tool list`)
   }
-  assert.deepEqual(problems, [])
 })

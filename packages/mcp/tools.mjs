@@ -11,6 +11,7 @@ import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, p
 import { duration, quantity, flowIdentitySentence } from '../core/speech.mjs'
 import { agedReading } from '../core/model.mjs'
 
+import { envelope } from './envelope.mjs'
 import { checkInput, toolEntries } from './catalog.mjs'
 
 export { checkInput, toolDefinitions } from './catalog.mjs'
@@ -48,7 +49,7 @@ async function queryHistory(read, from, to) {
   }
 }
 
-function glanceAnswer({ meta, observation, answers, reachable, failure, metadata, software }) {
+function glanceAnswer({ meta, observation, answers, reachable, failure, software }) {
   const tank = answers.tank_state
   const forecast = answers.will_it_last
   const pump = answers.heat_pump_state
@@ -57,26 +58,25 @@ function glanceAnswer({ meta, observation, answers, reachable, failure, metadata
   const gallons = tank.equivalentGallons ?? null
   const firmwareKnown = observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null
   const safety = tank.temperature_safety
-  const warnings = [
-    meta.thermalNotice,
-    safety.tank_at_or_below_floor && "I see a low storage temperature.",
-    safety.mixed_above_ceiling && "I see a scald risk in the mixed water.",
-    firmwareKnown === false && "I don't recognize this firmware.",
-    software?.rebootPending && "I see a pending reboot.",
-    metadata && Object.values(metadata).some(entry => entry?.failure) && "I couldn't read some equipment details.",
-  ].filter(Boolean)
   const charge = [
     percent !== null && `${Math.round(percent)} percent`,
     gallons !== null && `about ${quantity(gallons, 'gallon')} at 110 degrees Fahrenheit`,
   ].filter(Boolean).join(', ')
   const stored = charge ? `My tank is at ${charge}.` : "I can't read the tank charge."
-  const outlook = forecast.lasts_to_next_charge === null ? forecast.sentence
-    : `I expect ${forecast.lasts_to_next_charge ? 'to keep' : 'to dip below'} my reserve by midnight Pacific, assuming EV2-A and usual hot water use.`
+  let outlook = forecast.sentence
+  if (forecast.reason === 'insufficient_evening_history') {
+    outlook = `I need ${forecast.minimum_evenings} evenings of flow readings to forecast tonight.`
+  } else if (forecast.reason === 'reading_disagreement') {
+    outlook = "I can't forecast tonight because my readings disagree."
+  } else if (forecast.lasts_to_next_charge !== null) {
+    outlook = `I expect ${forecast.lasts_to_next_charge ? 'to keep' : 'to dip below'} my reserve by midnight Pacific, assuming EV2-A and usual hot water use.`
+  }
   const health = healthSentence(meta, reachable, failure)
   const sentence = meta.status === 'fresh'
-    ? [stored, outlook, pump.sentence, health, ...warnings].join(' ')
+    ? [stored, outlook, pump.sentence, health].join(' ')
     : [health, charge && `I last saw ${charge}.`, "I can't tell if the pump is running or if the hot water will last."].filter(Boolean).join(' ')
-  const complete = percent !== null && gallons !== null && forecast.lasts_to_next_charge !== null && current?.running != null
+  const complete = percent !== null && gallons !== null && forecast.lasts_to_next_charge !== null &&
+    current?.running != null && reachable === true && !meta.estimatesPaused
   return {
     availability: complete ? 'available' : charge || current?.running != null ? 'partial' : 'unavailable',
     sentence, percent, equivalentGallons: gallons, reserve_gal: forecast.reserve_gal,
@@ -86,16 +86,54 @@ function glanceAnswer({ meta, observation, answers, reachable, failure, metadata
     pump_status: pump.pump_status, running: current?.running ?? null, watts: current?.watts ?? null,
     sourceReachable: reachable, failure, firmwareKnown, rebootPending: software?.rebootPending ?? null,
     temperature_safety: safety,
+    complete_evenings: forecast.complete_evenings, minimum_evenings: forecast.minimum_evenings,
+    lookback_evenings: forecast.lookback_evenings, reserve_source: forecast.reserve_source,
+  }
+}
+
+// Evaluate the cached snapshot only. A missing measurement cannot pass a check.
+function selftest({ meta, observation, answers, reachable, failure }) {
+  const { tank_state: tank, will_it_last: forecast, heat_pump_state: pump, hot_water_running: flow } = answers
+  const checks = []
+  const check = (name, passed, reason, fix) => {
+    checks.push({ name, passed, reason: passed ? null : reason, fix: passed ? null : fix })
+  }
+  const fresh = meta.status === 'fresh'
+  const battery = observation?.ThermalBattery
+  const power = observation?.HeatPump
+  check('source', reachable === true && !failure, failure?.code ?? 'source_unreachable', 'Check the source connection and retry.')
+  check('freshness', fresh, meta.status, 'Wait for a new observation and check its timestamp.')
+  check('charge', fresh && !meta.estimatesPaused && Number.isFinite(tank.percent) && tank.percent >= 0 && tank.percent <= 100 &&
+    Number.isFinite(tank.equivalentGallons) && tank.equivalentGallons >= 0 &&
+    tank.percent === battery?.percent && tank.equivalentGallons === battery?.equivalentGallons,
+    'charge_unverified', 'Check the tank readings and capacity.')
+  check('pump', fresh && power?.running != null && pump.pump_status === (power.running ? 'running' : 'idle'),
+    'pump_unverified', 'Check the heat pump power reading.')
+  check('flow', fresh && flow.hot_water_gpm != null && flow.hot_water_gpm >= 0 &&
+    flow.measured_flow === (flow.hot_water_gpm > 0), 'flow_unverified', 'Check the domestic flow sensor.')
+  check('forecast', fresh && forecast.lasts_to_next_charge != null && forecast.complete_evenings >= forecast.minimum_evenings &&
+    forecast.soc_gal === tank.equivalentGallons && forecast.gallons_above_reserve === tank.gallons_above_reserve,
+    forecast.reason ?? 'forecast_disagreement', 'Check the tank budget and evening flow coverage.')
+  const passed = checks.filter(check => check.passed).length
+  return {
+    availability: 'available', checks, passed, total: checks.length, ok: passed === checks.length,
+    sentence: `I passed ${passed} of ${checks.length} checks on my last reading.`,
   }
 }
 
 export function askTools(state, { evidencePath, plannedGallons, now = Date.now } = {}) {
   return async (name, args = {}) => {
     const tool = toolEntries.find(({ definition }) => definition.name === name)
-    if (!tool) return unknownTool()
+    if (!tool) return envelope(name, unknownTool())
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
-    const { observation, meta, reachable, failure, software, metadata, answers, learnedSchedule } = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
+    const snapshot = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
+    const data = await answerTool(name, args, tool, snapshot)
+    return envelope(name, data, snapshot.answers.tank_state, snapshot.metadata)
+  }
+
+  async function answerTool(name, args, tool, snapshot) {
+    const { observation, meta, reachable, failure, software, metadata, answers, learnedSchedule } = snapshot
     const present = meta.status === 'fresh' ? observation : null
     const units = unitsFor(name)
     const source = {
@@ -108,8 +146,10 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const pumpAnswer = answers.heat_pump_state
 
     switch (name) {
+    case 'selftest':
+      return { ...source, ...selftest(snapshot) }
     case 'glance':
-      return { ...source, ...glanceAnswer({ meta, observation, answers, reachable, failure, metadata, software }) }
+      return { ...source, ...glanceAnswer({ meta, observation, answers, reachable, failure, software }) }
     case 'guests_tonight':
     case 'laundry_ok':
       return { ...source, ...familyPlan(name, args, answers.showers_available, meta) }
@@ -147,7 +187,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
       const safety = temperatureSafety(meta, null, temperatureF, args.temperatureUnit)
       const reading = waterSentence(meta, present, args.temperatureUnit)
-      const sentence = [reading, temperatureF !== null && safety.sentence, meta.thermalNotice, flowIdentitySentence].filter(Boolean).join(' ')
+      const tap = temperatureF === null ? "I can't measure the temperature at your tap." : null
+      const sentence = [tap, reading, temperatureF !== null && safety.sentence, meta.thermalNotice, flowIdentitySentence].filter(Boolean).join(' ')
       return { ...source, sentence, temperatureF, temperature_safety: safety,
         temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
@@ -230,7 +271,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         const rows = await queryHistory(state.history,
           new Date(now() - 72 * 3_600_000).toISOString(), new Date(now()).toISOString())
         if (rows) for (let i = rows.length - 1; i > 0; i--) {
-          if (rows[i].HeatPump?.running === true && rows[i - 1].HeatPump?.running !== true) {
+          if (rows[i].HeatPump?.running === true && rows[i - 1].HeatPump?.running === false) {
             lastChargeStart = new Date(rows[i].time).toISOString(); break
           }
         }
@@ -244,6 +285,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       }
       const lastChargeSentence = lastChargeStart
         ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
+      const noStart = lastChargeStart ? null : "I don't know when the last recharge began."
       const ledger = answers.comfort_ledger
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast
@@ -253,7 +295,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         learned_schedule: learned,
         availability: settings.ratePlan || learnedSchedule || hasPattern ? 'partial' : 'unavailable',
         sentence: [age, lastChargeSentence, learnedSchedule ? learnedSentence(learnedSchedule, settings.ratePlan) : sentence,
-          ledger.schedule_sentence, present && eveningCoverageSentence(answers.will_it_last)].filter(Boolean).join(' '),
+          noStart, ledger.schedule_sentence, present && eveningCoverageSentence(answers.will_it_last)].filter(Boolean).join(' '),
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health': {
@@ -311,6 +353,6 @@ function errorSentence(code, name, message) {
 
 export function toolError(error, name) {
   const { code, message } = safeError(error)
-  return { units: unitsFor(name), source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
-    ...unavailable(code, errorSentence(code, name, message)), message }
+  return envelope(name, { units: unitsFor(name), source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
+    ...unavailable(code, errorSentence(code, name, message)), message })
 }

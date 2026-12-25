@@ -4,6 +4,7 @@ import { once } from 'node:events'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { serverVersion } from './envelope.mjs'
 import { readRequest } from './request.mjs'
 import {
   codeLifetime, tokenLifetime, jobLifetime, nonce, digest, pilotClock, remoteTool, scopes, signedJob,
@@ -124,7 +125,7 @@ export async function remoteRelay({ bridge, fingerprint, tls, signingKey, owner,
     res.once('close', () => { closed = true; if (!running) active-- })
     const body = await readRequest(req, res)
     if (!body || res.destroyed) return
-    const server = new Server({ name: 'synthetic-harv', version: '0' }, { capabilities: { tools: {} } })
+    const server = new Server({ name: 'synthetic-harv', version: serverVersion }, { capabilities: { tools: {} } })
     const transport = new StreamableHTTPServerTransport({ enableJsonResponse: true, sessionIdGenerator: undefined })
     res.once('close', () => { void server.close().catch(() => {}) })
     server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: valid() ? [remoteTool(grant.scope)] : [] }))
