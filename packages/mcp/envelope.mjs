@@ -25,7 +25,7 @@ const fixes = {
   insufficient_evening_history: 'Collect at least three evenings of flow readings from 4 pm to midnight Pacific.',
   insufficient_charging_history: 'Collect more complete charging runs before asking for refill time.',
   cheap_window_open: 'Ask again during the next evening wait or check the actual tariff.',
-  forecast_horizon: 'Use schedule_read for observed starts and schedule limits. Check tank charge, flow and pump activity overnight, then ask again with a fresh reading.',
+  forecast_horizon: 'Call schedule_read for past recharge starts and schedule limits. Check tank charge, flow and pump activity overnight, then ask again with a fresh reading.',
   reserve_unavailable: 'Check the reserve setting and tank capacity.',
   charging_unknown: 'Check pump power and collect another tank reading.',
   reading_disagreement: 'Compare the tank readings and capacity before using a budget.',

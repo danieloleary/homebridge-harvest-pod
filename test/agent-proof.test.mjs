@@ -16,6 +16,9 @@ test('both catalog entry points give a named companion and a limit for every too
     assert.match(description, /cannot|only|exclude|neither|assumed|no standing|not a verified/i, name)
     assert.match(description, /headline\.verdict.*caveats/, name)
   }
+  const schedule = catalog.find(tool => tool.name === 'schedule_read')
+  assert.match(schedule.description, /schedule_intervals_uncaptured.*reserve_read_contract_uncaptured/)
+  assert.match(schedule.description, /heat_pump_state for live pump status/)
   for (const [name, companion] of [['will_it_last', 'schedule_read'], ['schedule_read', 'will_it_last'],
     ['hot_water_now', 'hot_water_running'], ['shower_in_progress', 'hot_water_running']]) {
     assert.ok(catalog.find(tool => tool.name === name).description.includes(companion))
