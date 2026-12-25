@@ -1,111 +1,18 @@
 import { liters, celsius } from '../core/answers.mjs'
-import { outputSchema, unitsFor } from './contracts.mjs'
-import { timeRange, KNOWN_FIRMWARE, PodError, safeError } from '../core/index.mjs'
-import { calendarDate, isoTimestamp } from '../core/logger-db.mjs'
+import { unitsFor } from './contracts.mjs'
+import { KNOWN_FIRMWARE, safeError } from '../core/index.mjs'
 import { instruments } from '../core/presentation.mjs'
 import { temperatureSafety } from '../core/temperature-safety.mjs'
 import { costSentence, flowSentence, healthSentence, houseSentence, recoverySentence, waterSentence } from './sentences.mjs'
 import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
-import { duration } from '../core/speech.mjs'
+import { duration, quantity } from '../core/speech.mjs'
 import { agedReading } from '../core/model.mjs'
 
-const stamp = { type: 'string', format: 'date-time', pattern: isoTimestamp.source, description: 'ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive.' }
-const temperatureUnit = { type: 'string', enum: ['F', 'C'], default: 'F',
-  description: 'Temperature unit for spoken sentences only. Structured measurements retain their named units.' }
-const range = { from: stamp, to: stamp }
-const makeTool = (name, title, description, utterances, fields = [], properties = {}, required) => ({
-  definition: {
-    name, title,
-    description: `${description} People ask: ${utterances.map((phrase) => `"${phrase}"`).join(' / ')}`,
-    inputSchema: { type: 'object', properties, additionalProperties: false, ...(required && { required }),
-      ...(properties.from && !required && { dependencies: { from: ['to'], to: ['from'] } }) },
-    outputSchema: outputSchema(name),
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    _meta: { 'harvest/utterances': utterances },
-  },
-  fields,
-})
+import { checkInput, toolEntries } from './catalog.mjs'
 
-const tools = [
-  makeTool('tank_state', instruments[0].name, 'Read capped stored heat, calculated charge, tank-top temperature when present, separate pipe probes and verified delivery temperature. Stale charge is historical. Readiness requires agreeing fresh readings and a supplied plan.',
-    ["What's the hot water?", 'How much hot water is there?', 'Can we all shower tonight?'], ['ThermalBattery'], {
-      temperatureUnit,
-      plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
-    }),
-  makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read measured domestic flow and delivery temperature when a verified delivery probe is available.',
-    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
-  makeTool('heat_pump_state', instruments[5].name, 'Read fresh run state and watts when measured, plus estimated runtime and coverage. The default runtime window starts at midnight Pacific; supply both bounds to ask about a specific period. Compressor stage is unavailable.',
-    ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
-  makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
-    ["What's the house asking for, and how's the Pod handling it?"], ['HeatCall', 'HeatPump']),
-  makeTool('last_night_recovery', 'Morning recovery', 'Compare actual and target room temperatures from an optional owner-local paired export. Historical room observations, not a forecast.',
-    ['Was the house warm when we woke up?'], [], {
-      temperatureUnit,
-      date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Local morning date. Defaults to the most recent morning in the export.' },
-    }),
-  makeTool('energy_report', 'Energy Usage Reports', 'Vendor energy reports are currently unavailable. This tool explains that limitation for the requested period.',
-    ["Show me the Pod's energy report for last month."], [], range, ['from', 'to']),
-  makeTool('cost_truth', 'Heating cost', 'Price measured heating electricity intervals from an optional owner-local meter and tariff export. Only fully contained intervals count; inspect coveredSeconds versus requestedSeconds.',
-    ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
-  makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed; no person or fixture identification.',
-    ['When did we use hot water today?', 'How long was that shower?'], ['WaterFlow'], range),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
-    ["What schedule is it on, and how much hot water is it holding back?"]),
-  makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
-    ['Is everything ok with the system?']),
-  makeTool('showers_available', 'Shower and bath capacity', 'Estimate separate full showers or shared baths and the showers left after one shared bath, with the reserve and gallons per use.',
-    ['How many showers could I take?', 'Can we do a bath and showers tonight?', 'How many baths are left?'], ['ThermalBattery']),
-  makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower or an evening bath fill is likely. Include the first flowing sample, observed duration, and estimated gallons.',
-    ['Is someone in the shower?'], ['WaterFlow']),
-  makeTool('hot_water_running', 'Hot water running', 'Report any positive flow separately from inferred use at 0.3 gpm or more.',
-    ['Is the hot water running?'], ['WaterFlow']),
-  makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening hot water draw above reserve until the assumed EV2-A cheap-charge window, using recent observations. Requires three complete comparable evenings; actual charge timing and future use are unknown.',
-    ['Will it last until the next cheap charge?'], ['ThermalBattery', 'WaterFlow']),
-  makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent measurements and give the assumed EV2-A cheap window when idle. Requires fresh capacity and a measured charging rate unless already full.',
-    ['How long is it going to take to refill the tank?'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
-  makeTool('yesterday_summary', 'Yesterday', 'Estimate hot water use and heat pump runtime from covered intervals yesterday, Pacific time.',
-    ['How much hot water did we use yesterday?'], ['WaterFlow', 'HeatPump']),
-  makeTool('week_summary', 'Last week', 'Estimate hot water use and heat pump runtime for the last completed Monday to Sunday, Pacific time.',
-    ['How long did the pump run last week?'], ['WaterFlow', 'HeatPump']),
-  makeTool('guests_tonight', 'Hot water for guests', 'Check a combined plan against the current reserve budget without assuming refill. Requires shower count and uses configured per-use estimates.',
-    ['Can we fit two showers and a shared bath tonight?'], ['ThermalBattery'], {
-      showers: { type: 'integer', minimum: 1, maximum: 10000, description: 'Total planned showers. Optional: Harv assumes 2 and says so.' },
-      baths: { type: 'integer', minimum: 0, maximum: 10000, description: 'Shared bath fills, default zero.' },
-      extraGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Other 110 °F equivalent US gallons, default zero.' },
-    }),
-  makeTool('laundry_ok', 'Hot water for laundry', 'Check the supplied hot water estimate for a wash against the current reserve budget.',
-    ['Can I run a wash with this much hot water?'], ['ThermalBattery'], {
-      hotGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Owner estimate in 110 °F equivalent US gallons. Optional: Harv assumes a typical wash, about 7 gallons, and says so.' },
-    }),
-  makeTool('comfort_ledger', 'Comfort ledger', 'Summarize estimated morning heat pump energy, the evening hot water outlook above reserve, observed daily schedule patterns and vacation hold availability. Room comfort, actual cost and vacation settings are unavailable. Read-only.',
-    ['What warmth did we buy this morning?', 'Can we coast tonight?', 'Are we on vacation hold?', 'Give me the comfort ledger.'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
-  makeTool('leak_watch', 'Unexpected hot water flow', 'Check sampled positive flow once over a past interval, including trickles. Gaps can hide flow and the result cannot diagnose or rule out a leak. No standing watch.',
-    ['Did hot water keep flowing while we were out?'], ['WaterFlow'], range),
-]
-
-export const toolDefinitions = tools.map(({ definition }) => definition)
-
-export function checkInput(tool, args) {
-  const { properties, required = [] } = tool.inputSchema
-  if (!args || typeof args !== 'object' || Array.isArray(args) ||
-      ![Object.prototype, null].includes(Object.getPrototypeOf(args)) ||
-      required.some((key) => !Object.hasOwn(args, key)) ||
-      Object.keys(args).some((key) => !Object.hasOwn(properties, key))) {
-    throw new PodError('invalid_arguments', 'Use the input fields listed in the tool definition.')
-  }
-  for (const [key, value] of Object.entries(args)) {
-    const field = properties[key]
-    const validType = field.type === 'integer' ? Number.isInteger(value) : typeof value === field.type
-    if (!validType || (field.enum && !field.enum.includes(value)) ||
-        (field.minimum !== undefined && (!Number.isFinite(value) || value < field.minimum || value > field.maximum)) ||
-        (field.format === 'date' && (!new RegExp(field.pattern).test(value) || !calendarDate(value)))) {
-      throw new PodError('invalid_arguments', `Invalid ${key}.`)
-    }
-  }
-  if (Object.hasOwn(args, 'from') || Object.hasOwn(args, 'to')) timeRange(args.from, args.to)
-}
+export { checkInput, toolDefinitions } from './catalog.mjs'
 
 // Paired exports have no Pod clock. Room ages belong to individual samples,
 // and a billing interval end cannot tell us when the export was observed.
@@ -140,9 +47,50 @@ async function queryHistory(read, from, to) {
   }
 }
 
+function glanceAnswer({ meta, observation, answers, reachable, failure, metadata, software }) {
+  const tank = answers.tank_state
+  const forecast = answers.will_it_last
+  const pump = answers.heat_pump_state
+  const current = meta.status === 'fresh' ? observation?.HeatPump : null
+  const percent = tank.percent ?? null
+  const gallons = tank.equivalentGallons ?? null
+  const firmwareKnown = observation?.firmware ? KNOWN_FIRMWARE.includes(observation.firmware) : null
+  const safety = tank.temperature_safety
+  const warnings = [
+    meta.thermalNotice,
+    safety.tank_at_or_below_floor && "I see a low storage temperature.",
+    safety.mixed_above_ceiling && "I see a scald risk in the mixed water.",
+    firmwareKnown === false && "I don't recognize this firmware.",
+    software?.rebootPending && "I see a pending reboot.",
+    metadata && Object.values(metadata).some(entry => entry?.failure) && "I couldn't read some equipment details.",
+  ].filter(Boolean)
+  const charge = [
+    percent !== null && `${Math.round(percent)} percent`,
+    gallons !== null && `about ${quantity(gallons, 'gallon')} at 110 degrees Fahrenheit`,
+  ].filter(Boolean).join(', ')
+  const stored = charge ? `My tank is at ${charge}.` : "I can't read the tank charge."
+  const outlook = forecast.lasts_to_next_charge === null ? forecast.sentence
+    : `I expect ${forecast.lasts_to_next_charge ? 'to keep' : 'to dip below'} my reserve by midnight Pacific, assuming EV2-A and usual hot water use.`
+  const health = healthSentence(meta, reachable, failure)
+  const sentence = meta.status === 'fresh'
+    ? [stored, outlook, pump.sentence, health, ...warnings].join(' ')
+    : [health, charge && `I last saw ${charge}.`, "I can't tell if the pump is running or if the hot water will last."].filter(Boolean).join(' ')
+  const complete = percent !== null && gallons !== null && forecast.lasts_to_next_charge !== null && current?.running != null
+  return {
+    availability: complete ? 'available' : charge || current?.running != null ? 'partial' : 'unavailable',
+    sentence, percent, equivalentGallons: gallons, reserve_gal: forecast.reserve_gal,
+    gallons_above_reserve: forecast.gallons_above_reserve, lasts_to_next_charge: forecast.lasts_to_next_charge,
+    estimated_draw_gal: forecast.estimated_draw_gal, cheap_window_starts_at: forecast.cheap_window_starts_at,
+    assumed_rate_plan: forecast.assumed_rate_plan, forecast_reason: forecast.reason,
+    pump_status: pump.pump_status, running: current?.running ?? null, watts: current?.watts ?? null,
+    sourceReachable: reachable, failure, firmwareKnown, rebootPending: software?.rebootPending ?? null,
+    temperature_safety: safety,
+  }
+}
+
 export function askTools(state, { evidencePath, plannedGallons, now = Date.now } = {}) {
   return async (name, args = {}) => {
-    const tool = tools.find(({ definition }) => definition.name === name)
+    const tool = toolEntries.find(({ definition }) => definition.name === name)
     if (!tool) return unknownTool()
     checkInput(tool.definition, args)
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
@@ -159,6 +107,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const pumpAnswer = answers.heat_pump_state
 
     switch (name) {
+    case 'glance':
+      return { ...source, ...glanceAnswer({ meta, observation, answers, reachable, failure, metadata, software }) }
     case 'guests_tonight':
     case 'laundry_ok':
       return { ...source, ...familyPlan(name, args, answers.showers_available, meta) }

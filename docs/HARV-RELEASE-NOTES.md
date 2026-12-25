@@ -14,7 +14,7 @@ version, links and proof before requesting publication. Use the
 “I'm Harv. [One short first-person sentence about what I can tell you now.]”
 
 - **Try it.** Ask “[owner question]” or open [dashboard location].
-  **Synthetic example** — “[answer with units, age and uncertainty].”
+  **Synthetic example** “[answer with units, age and uncertainty].”
 - **What changed.** [Behavior before and after, affected connections,
   compatibility changes for existing tools and settings.]
 - **What I still can't tell you.** [Missing evidence and untested clients.]
@@ -33,6 +33,12 @@ Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Agent apps fetch the tool list once per session and validate answers against it. Adding a field to a tool's answer is a breaking change for any client still holding the previous list: the old schema forbids undeclared properties, so the client rejects good answers with a generic connector error (this happened to schedule_read in 1.8.0, live, on Dec 23, 2026). Before bumping a version, regenerate `test/fixtures/prev-release-schemas.json` from the outgoing release's tag and run the suite: the prev-schema compatibility test fails and names any field that would break a connected client. When a field addition is intended, the release notes must tell users to fully quit and reopen their agent apps after updating.
 
 ## Every release ships notes (standing rule, Dec 23, 2026)
+
+Before requesting release approval, grade the candidate against all seven
+[agent-proof tests](AGENT-PROOF.md) and attach the dated
+[Agent Test Pack](AGENT-TEST-PACK.md) results. Include the previous-schema
+check and name every affected tool. For intended field additions, tell users
+to fully quit and reopen their agent apps after updating.
 
 No release goes out without GitHub release notes. The Homebridge UI shows
 these notes to users when they update, and the Homebridge reviewer flagged

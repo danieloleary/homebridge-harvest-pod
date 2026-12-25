@@ -67,6 +67,13 @@ const learnedSchedule = record({
   trough: nullable(record({ hour, charge_percent: percent })), peak_coast: hourWindow,
 })
 const payloads = {
+  glance: {
+    percent, equivalentGallons: gallons, reserve_gal: gallons, gallons_above_reserve: gallons,
+    lasts_to_next_charge: flag, estimated_draw_gal: gallons, cheap_window_starts_at: timestamp,
+    assumed_rate_plan: string, forecast_reason: text, pump_status: pumpStatus, running: flag,
+    watts: quantity('Watts'), sourceReachable: flag, failure, firmwareKnown: flag,
+    rebootPending: flag, temperature_safety: temperatureSafety,
+  },
   comfort_ledger: {
     warmth_bought_morning: nullable(record({
       ...range, requested_minutes: minutes, covered_minutes: minutes, pump_kwh: kwh,
@@ -169,6 +176,7 @@ export function unitsFor(name) {
 export function outputSchema(name) {
   const common = {
     ...answer,
+    ...(name === 'glance' && { availability: { type: 'string', enum: ['available', 'partial', 'unavailable'] } }),
     ...(['schedule_read', 'comfort_ledger'].includes(name) && { availability: { type: 'string', enum: ['partial', 'unavailable'],
       description: 'Partial when supported historical patterns, current estimates or rate selector are available. Programmed schedule and vacation hold remain unavailable.' } }),
     source: { ...text, description: 'Source of the readings.' },
