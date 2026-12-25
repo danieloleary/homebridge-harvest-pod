@@ -176,7 +176,12 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'time_to_full':
       return { ...source, ...answers[name] }
     case 'will_it_last': {
-      const sentence = args.date && forecastHorizonSentence(args.date, now())
+      const time = now()
+      // Pacific calendar days are encoded as UTC midnights, independent of DST.
+      const date = args.horizon
+        ? new Date(pacificDate(time).date + 86_400_000).toISOString().slice(0, 10)
+        : args.date
+      const sentence = date && forecastHorizonSentence(date, time)
       if (sentence) {
         return { ...source, ...unavailable('forecast_horizon', sentence), message: sentence,
           lasts_to_next_charge: null, estimated_draw_gal: null }
@@ -323,6 +328,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
 // Never speak raw errors, paths, or caller-supplied values.
 function errorSentence(code, name, message) {
   if (code === 'invalid_arguments') {
+    if (name === 'will_it_last') return 'I can use a Pacific calendar date or a relative horizon, one at a time.'
     if (name === 'guests_tonight') return 'I need a whole number of showers from 1 to 10,000. I can also take a whole bath count and extra gallons, each from 0 to 10,000.'
     if (name === 'laundry_ok') return 'I need a hot water estimate between 0 and 10,000 gallons for that wash.'
     if (name === 'last_night_recovery') return 'I can use my latest paired morning. For a specific morning I need a valid calendar date in year-month-day format.'

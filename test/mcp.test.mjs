@@ -338,6 +338,13 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.equal(tomorrow.structuredContent.cheap_window_starts_at, undefined)
   assert.equal((await read('/sentence?question=will_it_last&date=2026-01-05')).sentence,
     tomorrow.structuredContent.sentence)
+  for (const horizon of ['tomorrow_morning', 'tomorrow_night']) {
+    const relative = await client.callTool({ name: 'will_it_last', arguments: { horizon } })
+    assert.deepEqual(relative.structuredContent, tomorrow.structuredContent)
+  }
+  const both = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05', horizon: 'tomorrow_morning' } })
+  assert.equal(both.isError, true)
+  assert.equal(both.structuredContent.reason, 'invalid_arguments')
   const badDate = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-02-30' } })
   assert.equal(badDate.isError, true)
   assert.equal(badDate.structuredContent.reason, 'invalid_arguments')

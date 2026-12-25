@@ -38,6 +38,7 @@ const makeTool = (name, title, description, utterances, fields = [], properties 
     name, title,
     description: `${description} ${companions[name]} Quote headline.verdict and include caveats. People ask: ${utterances.map((phrase) => `"${phrase}"`).join(' / ')}`,
     inputSchema: { type: 'object', properties, additionalProperties: false, ...(required && { required }),
+      ...(properties.horizon && { not: { required: ['horizon', 'date'] } }),
       ...(properties.from && !required && { dependencies: { from: ['to'], to: ['from'] } }) },
     outputSchema: outputSchema(name),
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -69,7 +70,7 @@ export const toolEntries = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed. Flow cannot identify people or fixtures.',
     ['When did we use hot water today?', 'How long was that shower?', 'Who used hot water today?'], ['WaterFlow'], range),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'Call this first for overnight hot water questions, then call will_it_last. Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
     ['Is everything ok with the system?']),
@@ -79,9 +80,10 @@ export const toolEntries = [
     ['Is someone in the shower?', 'Who is in the shower?', 'Is someone in the shower right now?'], ['WaterFlow']),
   makeTool('hot_water_running', 'Hot water running', 'Report any positive flow separately from inferred use at 0.3 gpm or more. Flow cannot identify people.',
     ['Is the hot water running?', 'Who is using hot water right now?'], ['WaterFlow']),
-  makeTool('will_it_last', 'Hot water through the next cheap window', 'For overnight or tomorrow questions, call schedule_read as well. Estimate whether the tank will cover the remaining evening draw until the assumed EV2-A cheap-charge window. Requires three evenings with enough flow readings. For a question about a specific date, always pass its Pacific calendar date, including relative requests like tomorrow.',
+  makeTool('will_it_last', 'Hot water through the next cheap window', 'For tomorrow morning, call schedule_read first, then call will_it_last with horizon set to tomorrow_morning. Never guess the calendar date. The regular estimate covers the evening until the assumed EV2-A window and requires three evenings of flow history.',
     ['Will it last until the next cheap charge?', 'Will the hot water last tomorrow night?', 'Will the hot water last through tomorrow morning, and what would you watch overnight?'], ['ThermalBattery', 'WaterFlow'], {
-      date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Requested Pacific calendar date. A date outside today receives a limits answer. Omit for the regular next-window estimate.' },
+      horizon: { type: 'string', enum: ['tomorrow_morning', 'tomorrow_night'], description: 'For tomorrow morning or tomorrow night, use this instead of date. Harv resolves the Pacific day and explains the forecast limit.' },
+      date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Only for an explicit calendar date. Omit for relative requests and the regular evening estimate.' },
     }),
   makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent measurements and give the assumed EV2-A cheap window when idle. Requires fresh capacity and a measured charging rate unless already full.',
     ['How long is it going to take to refill the tank?'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
@@ -129,5 +131,6 @@ export function checkInput(tool, args) {
       throw new PodError('invalid_arguments', `Invalid ${key}.`)
     }
   }
+  if (args.horizon && args.date) throw new PodError('invalid_arguments', 'Supply either a horizon or a date.')
   if (Object.hasOwn(args, 'from') || Object.hasOwn(args, 'to')) timeRange(args.from, args.to)
 }
