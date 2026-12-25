@@ -7,10 +7,36 @@ const stamp = { type: 'string', format: 'date-time', pattern: isoTimestamp.sourc
 const temperatureUnit = { type: 'string', enum: ['F', 'C'], default: 'F',
   description: 'Temperature unit for spoken sentences only. Structured measurements retain their named units.' }
 const range = { from: stamp, to: stamp }
+const companions = {
+  tank_state: 'Use showers_available for counts and will_it_last for the evening estimate. Neither promises a refill.',
+  hot_water_now: 'I cannot measure tap temperature from T1 or T10. Use hot_water_running for flow only. Neither identifies a person.',
+  heat_pump_state: 'Use time_to_full for a refill estimate. Running alone cannot prove tank charging.',
+  house_calls: 'Use heat_pump_state to check actual pump operation. A call alone cannot establish runtime.',
+  last_night_recovery: 'Use comfort_ledger for pump energy. Energy alone cannot establish room comfort.',
+  energy_report: 'Use cost_truth for priced intervals from a paired export. It cannot retrieve vendor reports.',
+  cost_truth: 'Use comfort_ledger for estimated morning pump energy. That estimate cannot establish a bill.',
+  flow_events: 'Use hot_water_running for current flow. The history cannot establish who used water.',
+  schedule_read: 'Use will_it_last for an evening estimate. Its assumed rate is not a verified tariff or schedule.',
+  system_health: 'Use selftest to check the current evidence. Neither can certify equipment safety.',
+  showers_available: 'Use guests_tonight for combined demand. Both estimates exclude future recharge.',
+  shower_in_progress: 'Use hot_water_running for measured flow. Neither tool can identify anyone.',
+  hot_water_running: 'Use shower_in_progress for a possible draw type. It cannot identify a person or fixture.',
+  will_it_last: 'Use schedule_read to check the rate and recharge evidence. I cannot predict tomorrow morning or guarantee charging.',
+  time_to_full: 'Use schedule_read for the last observed start. It cannot tell you when charging will begin next.',
+  yesterday_summary: 'Use flow_events for individual draws. Neither fills gaps in the history.',
+  week_summary: 'Use yesterday_summary for the last completed day. Both cover only sampled intervals.',
+  guests_tonight: 'Use showers_available for counts under the same reserve. Neither assumes a refill.',
+  laundry_ok: 'Use tank_state for current charge. Charge alone cannot tell you how much water a wash uses.',
+  comfort_ledger: 'Use schedule_read for the last observed recharge. Neither reveals vacation settings or occupancy.',
+  leak_watch: 'Use flow_events for estimated draw volumes. Neither can diagnose a leak or monitor continuously.',
+  glance: 'Use schedule_read for observed starts and will_it_last for evening coverage. Neither predicts tomorrow morning.',
+  selftest: 'Use system_health for transport details. These checks cannot certify equipment safety.',
+}
+
 const makeTool = (name, title, description, utterances, fields = [], properties = {}, required) => ({
   definition: {
     name, title,
-    description: `${description} People ask: ${utterances.map((phrase) => `"${phrase}"`).join(' / ')}`,
+    description: `${description} ${companions[name]} Quote headline.verdict and include caveats. People ask: ${utterances.map((phrase) => `"${phrase}"`).join(' / ')}`,
     inputSchema: { type: 'object', properties, additionalProperties: false, ...(required && { required }),
       ...(properties.from && !required && { dependencies: { from: ['to'], to: ['from'] } }) },
     outputSchema: outputSchema(name),
@@ -27,7 +53,7 @@ export const toolEntries = [
       plannedGallons: { type: 'number', minimum: 1, maximum: 10000, description: 'Planned demand in 110 °F equivalent US gallons.' },
     }),
   makeTool('hot_water_now', `${instruments[2].name} and ${instruments[3].name}`, 'Read measured domestic flow and delivery temperature when a verified delivery probe is available.',
-    ['Is the hot water hot right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
+    ['Is the hot water hot right now?', 'How hot is the water coming out of my tap right now?'], ['HotWaterTemp', 'WaterFlow'], { temperatureUnit }),
   makeTool('heat_pump_state', instruments[5].name, 'Read fresh run state and watts when measured, plus estimated runtime and coverage. The default runtime window starts at midnight Pacific; supply both bounds to ask about a specific period. Compressor stage is unavailable.',
     ['Is the heat pump running?', "What's it drawing?"], ['HeatPump'], range),
   makeTool('house_calls', `${instruments[4].name} and equipment`, 'Read thermostat demand and the observed equipment response.',
@@ -50,11 +76,11 @@ export const toolEntries = [
   makeTool('showers_available', 'Shower and bath capacity', 'Estimate separate full showers or shared baths and the showers left after one shared bath, with the reserve and gallons per use.',
     ['How many showers could I take?', 'Can we do a bath and showers tonight?', 'How many baths are left?'], ['ThermalBattery']),
   makeTool('shower_in_progress', 'Shower in progress', 'Use sustained hot water flow to estimate whether a shower or an evening bath fill is likely. Include the first flowing sample, observed duration, and estimated gallons. Flow cannot identify people.',
-    ['Is someone in the shower?', 'Who is in the shower?'], ['WaterFlow']),
+    ['Is someone in the shower?', 'Who is in the shower?', 'Is someone in the shower right now?'], ['WaterFlow']),
   makeTool('hot_water_running', 'Hot water running', 'Report any positive flow separately from inferred use at 0.3 gpm or more. Flow cannot identify people.',
     ['Is the hot water running?', 'Who is using hot water right now?'], ['WaterFlow']),
   makeTool('will_it_last', 'Hot water through the next cheap window', 'Estimate whether the tank will cover the remaining evening draw until the assumed EV2-A cheap-charge window. Requires three evenings with enough flow readings. For a question about a specific date, always pass its Pacific calendar date, including relative requests like tomorrow.',
-    ['Will it last until the next cheap charge?', 'Will the hot water last tomorrow night?'], ['ThermalBattery', 'WaterFlow'], {
+    ['Will it last until the next cheap charge?', 'Will the hot water last tomorrow night?', 'Will the hot water last through tomorrow morning, and what would you watch overnight?'], ['ThermalBattery', 'WaterFlow'], {
       date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Requested Pacific calendar date. A date outside today receives a limits answer. Omit for the regular next-window estimate.' },
     }),
   makeTool('time_to_full', 'Tank refill time', 'Estimate charging time from recent measurements and give the assumed EV2-A cheap window when idle. Requires fresh capacity and a measured charging rate unless already full.',
@@ -80,6 +106,8 @@ export const toolEntries = [
   makeTool('glance', 'Hot water at a glance', 'Answer all four questions from a single reading. Give stored charge and equivalent gallons, the outlook until the assumed cheap window, current pump state and any reported problems. I cannot guarantee hot water through morning or certify equipment safety.',
     ['How much hot water do we have, will it last, is the pump running, and is anything wrong?'],
     ['ThermalBattery', 'HeatPump']),
+  makeTool('selftest', 'Check my readings', 'Check source access, freshness, charge, pump state, flow and forecast agreement against one cached reading. I report each check and what to do if it fails. I never poll or change settings.',
+    ['Can you check your own readings?']),
 ]
 
 export const toolDefinitions = toolEntries.map(({ definition }) => definition)

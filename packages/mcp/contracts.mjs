@@ -67,7 +67,12 @@ const learnedSchedule = record({
   trough: nullable(record({ hour, charge_percent: percent })), peak_coast: hourWindow,
 })
 const payloads = {
+  selftest: {
+    checks: list(record({ name: string, passed: { type: 'boolean' }, reason: text, fix: text })),
+    passed: count, total: count, ok: { type: 'boolean' },
+  },
   glance: {
+    complete_evenings: count, minimum_evenings: count, lookback_evenings: count, reserve_source: budget.reserve_source,
     percent, equivalentGallons: gallons, reserve_gal: gallons, gallons_above_reserve: gallons,
     lasts_to_next_charge: flag, estimated_draw_gal: gallons, cheap_window_starts_at: timestamp,
     assumed_rate_plan: string, forecast_reason: text, pump_status: pumpStatus, running: flag,
@@ -176,6 +181,9 @@ export function unitsFor(name) {
 export function outputSchema(name) {
   const common = {
     ...answer,
+    serverVersion: { ...string, description: 'Homebridge plugin version from initialize.serverInfo.version.' },
+    headline: record({ verdict: string, percent, gallons }),
+    caveats: list(record({ field: string, reason: string, fix: string })),
     ...(name === 'glance' && { availability: { type: 'string', enum: ['available', 'partial', 'unavailable'] } }),
     ...(['schedule_read', 'comfort_ledger'].includes(name) && { availability: { type: 'string', enum: ['partial', 'unavailable'],
       description: 'Partial when supported historical patterns, current estimates or rate selector are available. Programmed schedule and vacation hold remain unavailable.' } }),
@@ -194,11 +202,15 @@ export function outputSchema(name) {
     type: 'object', additionalProperties: false,
     properties: {
       ...common, instruments: list(record({ name: string, icon: string })),
-      reason: string, message: string, tankGallonsAgreement: { enum: ['missing', 'single', 'agree', 'disagree', null] },
+      reason: string, fix: string, message: string, tankGallonsAgreement: { enum: ['missing', 'single', 'agree', 'disagree', null] },
       thermalNotice: string, estimatesPaused: flag,
       ...fields,
     },
     required: Object.keys(common),
+    allOf: [{
+      if: { properties: { availability: { const: 'unavailable' } } },
+      then: { required: ['reason', 'fix'], properties: { caveats: { minItems: 1 } } },
+    }],
     // The SDK validates structured errors even for calls rejected before a read.
     if: { required: ['message'] },
     then: { required: ['reason'], properties: { availability: { const: 'unavailable' } } },

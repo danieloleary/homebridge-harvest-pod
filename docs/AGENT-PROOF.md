@@ -1,3 +1,8 @@
+---
+title: "Agent-proof answers | Harv"
+description: "Check Harv’s MCP answers, evidence limits, schema compatibility and version handshake before certifying a candidate."
+---
+
 # Agent-proof answers
 
 An agent with only the MCP tool list should be able to answer a standard
@@ -21,7 +26,8 @@ a mid-tier agent and a fresh session.
    spans two tools. Give agents the scope and limits of each.
 5. **Schema is a contract.** Validate current answers against the advertised
    schemas. Run `test/prev-schema-compat.test.mjs` against the outgoing
-   release. Follow the [payload rule](HARV-RELEASE-NOTES.md) for changes.
+   release. Check the original payload against the old contract and verify
+   that the added fields require a fresh tool list. Follow the [payload rule](HARV-RELEASE-NOTES.md) for changes.
 6. **Version handshake.** Check that `initialize.serverInfo.version` and
    every payload's `serverVersion` match the Homebridge package version.
 7. **Dated certification.** Run the [Agent Test Pack](AGENT-TEST-PACK.md)

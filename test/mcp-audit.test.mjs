@@ -10,6 +10,7 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
+import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { toolError } from '../packages/mcp/tools.mjs'
 import { flowSentence } from '../packages/mcp/sentences.mjs'
 import { familyRows, familyTime, minute } from './fixtures/brain.mjs'
@@ -18,7 +19,7 @@ import { fake, iso, loggerFixture, scratch, toolArguments } from './support.mjs'
 // Real SDK discovery and calls on both disposable transports. Performance
 // diagnostics are observational, with no timing threshold on shared runners.
 for (const source of ['native', 'logger-db']) {
-  test(`MCP audit: all twenty-one wire contracts and latency (${source})`, async t => {
+  test(`MCP audit: all twenty-three wire contracts and latency (${source})`, async t => {
     let clock = familyTime
     const now = () => clock
     t.mock.method(Date, 'now', now)
@@ -43,11 +44,25 @@ for (const source of ['native', 'logger-db']) {
     }))
     t.after(() => client.close())
     const { tools } = await client.listTools()
-    assert.equal(tools.length, 21)
+    assert.equal(tools.length, 23)
+    const version = client.getServerVersion().version
+    assert.equal(version, plugin.version)
+    const validator = new AjvJsonSchemaValidator()
+    const schemas = new Map(tools.map(tool => [tool.name, validator.getValidator(tool.outputSchema)]))
+    function verify(name, result) {
+      const data = result.structuredContent
+      assert.equal(data.serverVersion, version, name)
+      assert.equal(data.headline.verdict, data.sentence, name)
+      assert.ok(data.caveats.every(c => c.field && c.reason && c.fix), name)
+      if (data.availability === 'unavailable') assert.ok(data.reason && data.fix, name)
+      const check = schemas.get(name)(data)
+      assert.ok(check.valid, `${name}: ${check.errorMessage}`)
+    }
     const call = async tool => {
       const start = performance.now()
       const result = await client.callTool({ name: tool.name, arguments: toolArguments(tool.inputSchema, range) })
       const elapsed = performance.now() - start
+      verify(tool.name, result)
       assert.equal(result.isError, false, tool.name)
       assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent, tool.name)
       assert.ok(result.structuredContent.sentence, tool.name)
@@ -75,6 +90,7 @@ for (const source of ['native', 'logger-db']) {
     }
     for (const tool of tools) {
       const result = await client.callTool({ name: tool.name, arguments: { fixtureUnknownField: 'canary-private-value' } })
+      verify(tool.name, result)
       assert.equal(result.isError, true, tool.name)
       assert.equal(result.structuredContent.reason, 'invalid_arguments', tool.name)
       assert.equal(result.structuredContent.status, 'unavailable', tool.name)

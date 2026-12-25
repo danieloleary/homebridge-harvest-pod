@@ -34,7 +34,7 @@ Agent apps fetch the tool list once per session and validate answers against it.
 
 ## Green on the first run (standing rule, Dec 24, 2026)
 
-A release run should pass the first time, so the failure mail never generates. The tests that wait on real time (native response deadlines, spawned bridges, HAP pairing) carry budgets tuned on a healthy machine, and a starved CI runner can spend a budget before the work starts. Before pushing a release branch, run : it runs the sensitive test files three times, then once with CI budgets, and a failure there means do not push. CI also scales those budgets (test/timeouts.mjs) so a slow runner fails nothing by itself. Assertions never change to make a run pass; only patience scales.
+A release run should pass the first time, so the failure mail never generates. The tests that wait on real time (native response deadlines, spawned bridges, HAP pairing) carry budgets tuned on a healthy machine, and a starved CI runner can spend a budget before the work starts. Before pushing a release branch, run `node scripts/check-deflake.mjs`. It runs the sensitive test files three times, then once with CI budgets, and a failure there means do not push. CI also scales those budgets (test/timeouts.mjs) so a slow runner fails nothing by itself. Assertions never change to make a run pass; only patience scales.
 
 ## Every release ships notes (standing rule, Dec 23, 2026)
 
