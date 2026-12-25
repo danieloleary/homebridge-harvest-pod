@@ -21,7 +21,7 @@ const companions = {
   showers_available: 'Use guests_tonight for combined demand. Both estimates exclude future recharge.',
   shower_in_progress: 'Use hot_water_running for measured flow. Neither tool can identify anyone.',
   hot_water_running: 'Use shower_in_progress for a possible draw type. It cannot identify a person or fixture.',
-  will_it_last: 'Use schedule_read to check the rate and recharge evidence. I cannot predict tomorrow morning or guarantee charging.',
+  will_it_last: 'For overnight questions, call both will_it_last and schedule_read. Check the observed recharge start and missing schedule or reserve. I cannot predict tomorrow morning or guarantee charging.',
   time_to_full: 'Use schedule_read for the last observed start. It cannot tell you when charging will begin next.',
   yesterday_summary: 'Use flow_events for individual draws. Neither fills gaps in the history.',
   week_summary: 'Use yesterday_summary for the last completed day. Both cover only sampled intervals.',
@@ -131,4 +131,3 @@ export function checkInput(tool, args) {
   }
   if (Object.hasOwn(args, 'from') || Object.hasOwn(args, 'to')) timeRange(args.from, args.to)
 }
-
