@@ -333,6 +333,8 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.partialDeepStrictEqual(tomorrow.structuredContent, { availability: 'unavailable', reason: 'forecast_horizon',
     lasts_to_next_charge: null, estimated_draw_gal: null })
   assert.match(tomorrow.structuredContent.sentence, /^I can't estimate whether the hot water will last on Monday, January 5, 2026 in Pacific time\./)
+  assert.match(tomorrow.structuredContent.headline.verdict, /watch tank charge, water flow.*pump starts overnight/)
+  assert.match(tomorrow.structuredContent.fix, /schedule_read.*schedule limits/)
   assert.equal(tomorrow.structuredContent.cheap_window_starts_at, undefined)
   assert.equal((await read('/sentence?question=will_it_last&date=2026-01-05')).sentence,
     tomorrow.structuredContent.sentence)
