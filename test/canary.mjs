@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test, { after, before } from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
+import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools } from '../packages/mcp/index.mjs'
 import { fixtureTime, loggerFixture, scratch } from './support.mjs'
 
@@ -80,10 +81,22 @@ test('canary capacity counts complete shared baths using the same usable gallons
   assert.equal(result.baths_available, Math.floor(usable / result.gal_per_shared_bath))
 })
 
+function checkSnapshot(name, payload) {
+  const { instruments, units, serverVersion, headline, caveats, fix, ...answer } = payload
+  const tank = replay.answers.tank_state
+  assert.equal(serverVersion, plugin.version)
+  assert.deepEqual(headline, { verdict: answer.sentence, percent: tank.percent, gallons: tank.equivalentGallons })
+  assert.ok(Array.isArray(caveats) && caveats.every(c => c.field && c.reason && c.fix))
+  if (answer.availability === 'unavailable') {
+    assert.ok(fix && caveats.some(c => c.reason === answer.reason && c.fix === fix))
+  }
+  assert.deepEqual(answer, { ...replay.meta, ...replay.answers[name] })
+  return answer
+}
+
 test('canary forecaster uses the current snapshot and withholds estimates when evidence is thin', async () => {
   const result = await ask('will_it_last')
-  const { instruments: _instruments, units: _units, ...answer } = result
-  assert.deepEqual(answer, { ...replay.meta, ...replay.answers.will_it_last })
+  checkSnapshot('will_it_last', result)
   assert.ok(Number.isFinite(Date.parse(result.cheap_window_starts_at)))
   if (result.availability === 'available') {
     assert.ok(result.complete_evenings >= result.minimum_evenings && Number.isFinite(result.estimated_draw_gal))
@@ -94,8 +107,7 @@ test('canary forecaster uses the current snapshot and withholds estimates when e
 })
 
 test('canary refill time requires a measured rate for a nonzero estimate', async () => {
-  const { instruments: _instruments, units: _units, ...answer } = await ask('time_to_full')
-  assert.deepEqual(answer, { ...replay.meta, ...replay.answers.time_to_full })
+  const answer = checkSnapshot('time_to_full', await ask('time_to_full'))
   if (replay.answers.tank_state.exactPercent >= 98 && !replay.meta.estimatesPaused) {
     assert.equal(answer.minutes_to_full, 0)
   } else if (answer.availability === 'available') {
