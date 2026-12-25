@@ -14,7 +14,7 @@ const prompts = [
   { name: 'glance', description: 'Summarize the tank, evening outlook, pump and health in one read.',
     text: 'Call glance once. Quote headline.verdict and include the caveats. Label stale charge as historical.' },
   { name: 'overnight', description: 'Explain the evening forecast and schedule limits.',
-    text: 'Use will_it_last for the next cheap window and schedule_read for observed recharge and limits. For a specific day pass its Pacific date. Explain what I cannot predict through morning.' },
+    text: 'Use will_it_last for the next cheap window and schedule_read for observed recharge and limits. Set horizon to tomorrow_morning for a question about tomorrow morning. Explain what I cannot predict through morning.' },
   { name: 'selftest', description: 'Check the evidence behind the current answers.',
     text: 'Run selftest and report each failed check with its reason and fix. Do not infer equipment safety.' },
 ]
