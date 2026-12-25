@@ -14,6 +14,7 @@ import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
 import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const require = createRequire(import.meta.url)
 const { chromium, webkit } = require(process.env.HARVEST_PLAYWRIGHT ?? 'playwright')
@@ -65,7 +66,7 @@ async function connectCompanion(page, key) {
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
 }
 
-test('the companion app and custom settings render at desktop and mobile widths', { timeout: 30_000 }, async (t) => {
+test('the companion app and custom settings render at desktop and mobile widths', { timeout: testTimeout(30_000) }, async (t) => {
   let clock = fixtureTime + 10_000
   const { path } = loggerFixture(t)
   const state = podState(transportFor({ dbPath: path }), { now: () => clock })
@@ -100,7 +101,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   }
   await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
   await desktop.page.getByText('Fresh', { exact: true }).waitFor()
-  assert.equal(await desktop.page.locator('#percent').textContent(), '22.2')
+  assert.equal(await desktop.page.locator('#percent').textContent(), '22')
   await desktop.page.getByRole('button', { name: 'Sign out' }).click()
   await desktop.page.getByLabel('Household key').waitFor()
   await desktop.page.goto(base)
@@ -108,7 +109,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await desktop.page.getByText('Enter the owner key from Harvest Pod settings.').waitFor()
   assert.equal(await desktop.page.locator('#unlock').isVisible(), true)
   await connectCompanion(desktop.page, key)
-  await desktop.page.getByText('22.2%', { exact: true }).waitFor()
+  await desktop.page.getByText('22%', { exact: true }).waitFor()
   await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
   assert.equal(await desktop.page.locator('#comfort').isVisible(), true)
   assert.match(await desktop.page.locator('#comfort-vacation').textContent(), /can't read a vacation hold/)
@@ -267,7 +268,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await perBath.fill('24')
   await settings.page.getByLabel('Hot water to keep in reserve (gal at 110 °F)').fill('0')
   await settings.page.getByRole('button', { name: 'Test Connection' }).click()
-  await settings.page.getByText('22.2%', { exact: true }).waitFor()
+  await settings.page.getByText('22%', { exact: true }).waitFor()
   // Loading an old config must preserve child settings without forwarding the retired field.
   assert.deepEqual(await settings.page.evaluate(() => ({
     forwarded: Boolean(window.forwardedLegacyField),
@@ -290,7 +291,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.getByText(/My preview went stale after .+ UTC/).waitFor()
   await settings.page.getByText(/scan its QR code/).waitFor()
   await settings.page.getByLabel('Connection type').selectOption('logger-db')
-  assert.equal(await settings.page.locator('#charge').textContent(), '—')
+  assert.equal(await settings.page.locator('#charge').textContent(), '–')
   assert.match(await settings.page.locator('#save-state').textContent(), /Unsaved/)
   const loggerPreview = loggerFixture(t, { rows: [{ time: Date.now() - FRESHNESS_MS - 60_000 }] })
   await settings.page.getByLabel('Logger database path').fill(loggerPreview.path)
@@ -308,7 +309,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.match(await settings.page.locator('#test-state').textContent(), /logger last wrote/)
   await settings.page.clock.fastForward(45 * 60_000)
   await settings.page.getByText(/Preview · Expired · Logger/).waitFor()
-  assert.equal(await settings.page.locator('#charge').textContent(), '—')
+  assert.equal(await settings.page.locator('#charge').textContent(), '–')
   await settings.page.evaluate(() => {
     const request = window.homebridge.request
     window.homebridge.request = async (route, data) => route === '/preview'
@@ -322,7 +323,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
     await settings.page.evaluate(value => { window.failure = value }, code)
     await settings.page.locator('#test-connection').click()
     assert.match(await settings.page.locator('#test-state').textContent(), action)
-    assert.equal(await settings.page.locator('#charge').textContent(), '—')
+    assert.equal(await settings.page.locator('#charge').textContent(), '–')
   }
   await settings.page.evaluate(() => {
     window.homebridge.request = () => new Promise(resolve => { window.finishTest = resolve })
@@ -331,7 +332,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.locator('#db-path').fill('/edited.db')
   await settings.page.evaluate(result => window.finishTest(result), preview)
   assert.match(await settings.page.locator('#test-state').textContent(), /Changed/)
-  assert.equal(await settings.page.locator('#charge').textContent(), '—')
+  assert.equal(await settings.page.locator('#charge').textContent(), '–')
   for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
   if (process.env.HARVEST_UI_HERO) {
     mkdirSync(join(repo, 'docs', 'images'), { recursive: true })
@@ -349,7 +350,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
 
 // Both layouts use the same synthetic charging run. The settings fixture
 // simulates Homebridge IPC. Dashboard reads go through HTTP.
-test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, async (t) => {
+test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30_000) }, async (t) => {
   const logger = loggerFixture(t, { rows: [] })
   let clock = fixtureTime
   const state = podState(transportFor({ dbPath: logger.path }), { now: () => clock })
@@ -391,7 +392,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
     if (surface === 'dashboard') {
       await connectCompanion(page, key)
     } else {
-      await page.getByText('71.3%', { exact: true }).waitFor()
+      await page.getByText('71%', { exact: true }).waitFor()
       await page.getByRole('link', { name: 'Open Harv' }).waitFor()
       assert.equal(await page.getByRole('link', { name: 'Open Harv' }).getAttribute('href'), base + '/')
       assert.equal(await page.locator('#pump-status').textContent(), 'Running')
@@ -468,7 +469,7 @@ test('first-run evidence at phone and desktop widths', { timeout: 30_000 }, asyn
       await page.locator('#setup [data-state=complete]').nth(4).waitFor()
       assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
     }
-    await page.getByText('71.3%', { exact: true }).waitFor()
+    await page.getByText('71%', { exact: true }).waitFor()
     assert.match(await page.locator('#quality').textContent(), /23 of 35/)
     assert.match(await page.locator('#refill').textContent(), /63 min/)
     assert.match(await page.locator('#sentence').textContent(), scaldWording)
@@ -615,7 +616,7 @@ test('synthetic malformed dashboard instruments stay unavailable in both unit sy
   for (const metric of [false, true]) {
     if (metric) await page.getByText('Show °C and liters').click()
     assert.match(await page.locator('#gallons').textContent(), /unavailable/)
-    assert.equal(await page.locator('#charge').textContent(), '—')
+    assert.equal(await page.locator('#charge').textContent(), '–')
     for (const field of ['TankTemp', 'HotWaterTemp', 'WaterFlow']) {
       assert.equal(await page.locator('[data-field="' + field + '"] dd').textContent(), 'Unavailable')
     }
@@ -647,7 +648,7 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   await page.goto(base)
   await connectCompanion(page, key)
   await page.locator('#unlock').waitFor({ state: 'hidden' })
-  assert.equal(await page.locator('#charge').textContent(), '—')
+  assert.equal(await page.locator('#charge').textContent(), '–')
   assert.equal(await page.locator('#quality').textContent(), 'Unavailable')
   assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
 
@@ -661,12 +662,12 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
   assert.deepEqual(await (await mockedResponse).json(), payload)
   await page.getByText('Fresh', { exact: true }).waitFor()
-  for (const id of ['percent', 'baths', 'showers', 'refill']) assert.equal(await page.locator('#' + id).textContent(), '—')
+  for (const id of ['percent', 'baths', 'showers', 'refill']) assert.equal(await page.locator('#' + id).textContent(), '–')
   assert.equal(await page.locator('#gallons').textContent(), 'Charge unavailable')
   Object.assign(payload, { ageSeconds: 'bad', percent: 55, gallons: 120 })
   await page.reload()
   await page.getByText('Unavailable', { exact: true }).waitFor()
-  assert.equal(await page.locator('#percent').textContent(), '—')
+  assert.equal(await page.locator('#percent').textContent(), '–')
   assert.match(await page.locator('#age').textContent(), /age unavailable/)
 })
 
@@ -710,9 +711,9 @@ test('a hot top with cool pipe probes stays coherent in the dashboard and househ
     await page.getByText('Fresh', { exact: true }).waitFor()
     assert.equal(await page.locator('#percent').textContent(), '96')
     assert.equal(await page.locator('#gallons').textContent(), '210.1 equivalent gal')
-    assert.equal(await page.locator('#temperatures').textContent(), 'Tank top 148 °F · Hot water —')
+    assert.equal(await page.locator('#temperatures').textContent(), 'Tank top 148 °F · Hot water –')
     assert.match(await page.locator('#reading-notice').textContent(), /conflicts.*estimates are paused/)
-    for (const field of ['refill', 'baths', 'showers']) assert.equal(await page.locator('#' + field).textContent(), '—')
+    for (const field of ['refill', 'baths', 'showers']) assert.equal(await page.locator('#' + field).textContent(), '–')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     if (process.env.HARVEST_FULLSTACK_SCREENSHOTS) await page.screenshot({ path: join(process.env.HARVEST_FULLSTACK_SCREENSHOTS, `glance-${device}.png`), fullPage: true })
     assert.deepEqual(errors, [])

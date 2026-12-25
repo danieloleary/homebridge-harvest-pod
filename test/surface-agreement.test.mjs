@@ -64,7 +64,7 @@ function siriValues(siri) {
 // must match the corresponding structured reading.
 function assertSpeech(tank, pump, expected, item, status) {
   const claims = pattern => [...tank.matchAll(pattern)].map(match => Number(match[1]))
-  assert.deepEqual(claims(/\b(\d+(?:\.\d+)?) percent\b/g), expected.percent === null ? [] : [expected.percent])
+  assert.deepEqual(claims(/\b(\d+(?:\.\d+)?) percent\b/g), expected.percent === null ? [] : [Math.round(expected.percent)])
   assert.deepEqual(claims(/\b(\d+(?:\.\d+)?) gallons? of hot water at 110 degrees Fahrenheit\b/g),
     expected.gallons === null ? [] : [expected.gallons])
   const spokenTop = claims(/\btank top (?:is|was) (-?\d+(?:\.\d+)?) degrees Fahrenheit\b/g)

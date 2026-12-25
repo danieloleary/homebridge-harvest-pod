@@ -1,4 +1,5 @@
 import { liters, celsius } from '../core/answers.mjs'
+import { eveningCoverageSentence, forecastHorizonSentence } from '../core/forecast.mjs'
 import { unitsFor } from './contracts.mjs'
 import { KNOWN_FIRMWARE, safeError } from '../core/index.mjs'
 import { instruments } from '../core/presentation.mjs'
@@ -7,7 +8,7 @@ import { costSentence, flowSentence, healthSentence, houseSentence, recoverySent
 import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
-import { duration, quantity } from '../core/speech.mjs'
+import { duration, quantity, flowIdentitySentence } from '../core/speech.mjs'
 import { agedReading } from '../core/model.mjs'
 
 import { checkInput, toolEntries } from './catalog.mjs'
@@ -29,10 +30,10 @@ function learnedSentence({ refill_window, daily_trough, peak_coast, covered_days
   const clock = hour => (hour % 12 || 12) + (hour % 24 < 12 ? ' am' : ' pm')
   const window = ({ hour }) => `between ${clock(hour)} and ${clock(hour + 1)}`
   const lines = []
-  if (refill_window) lines.push(`I saw the first refill start ${window(refill_window)} on ${refill_window.matches} of ${covered_days} days.`)
-  if (daily_trough) lines.push(`The tank reached its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} days.`)
-  if (peak_coast) lines.push(`The tank coasted with the pump off from 4 pm to 9 pm on ${peak_coast.matches} of ${covered_peaks} evenings.`)
-  lines.push('Times are Pacific.' + (plan ? ` The rate plan is ${plan}.` : '') +
+  if (refill_window) lines.push(`I saw the first refill start ${window(refill_window)} on ${refill_window.matches} of ${covered_days} full days with tank-volume readings.`)
+  if (daily_trough) lines.push(`I saw the tank reach its low point ${window(daily_trough)} on ${daily_trough.matches} of ${covered_days} full days with tank-volume readings.`)
+  if (peak_coast) lines.push(`I saw the tank coast with the pump off from 4 pm to 9 pm on ${peak_coast.matches} of ${covered_peaks} evenings with tank and pump readings.`)
+  lines.push('I use Pacific time.' + (plan ? ` I see the ${plan} rate plan.` : '') +
     " I can't read the programmed schedule or reserve.")
   return lines.join(' ')
 }
@@ -132,14 +133,21 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'shower_in_progress':
     case 'hot_water_running':
     case 'comfort_ledger':
-    case 'will_it_last':
     case 'time_to_full':
       return { ...source, ...answers[name] }
+    case 'will_it_last': {
+      const sentence = args.date && forecastHorizonSentence(args.date, now())
+      if (sentence) {
+        return { ...source, ...unavailable('forecast_horizon', sentence), message: sentence,
+          lasts_to_next_charge: null, estimated_draw_gal: null }
+      }
+      return { ...source, ...answers[name] }
+    }
     case 'hot_water_now': {
       const temperatureF = present?.HotWaterTemp.fahrenheit ?? null
       const safety = temperatureSafety(meta, null, temperatureF, args.temperatureUnit)
       const reading = waterSentence(meta, present, args.temperatureUnit)
-      const sentence = [reading, temperatureF !== null && safety.sentence, meta.thermalNotice].filter(Boolean).join(' ')
+      const sentence = [reading, temperatureF !== null && safety.sentence, meta.thermalNotice, flowIdentitySentence].filter(Boolean).join(' ')
       return { ...source, sentence, temperatureF, temperature_safety: safety,
         temperatureC: celsius(temperatureF), litersPerMinute: liters(present?.WaterFlow.gallonsPerMinute),
         ...present?.WaterFlow, shower_in_progress: answers.shower_in_progress,
@@ -193,17 +201,18 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       const to = args.to ? new Date(args.to).toISOString() : new Date(now()).toISOString()
       const requestedSeconds = (Date.parse(to) - Date.parse(from)) / 1000
       if (!state.history) return { ...source, from, to, requestedSeconds, coveredSeconds: null,
-        ...unavailable('logger_history_required', "I need saved flow readings to see when you used hot water.") }
+        ...unavailable('logger_history_required', `I need saved flow readings to show when hot water flowed. ${flowIdentitySentence}`) }
       const summary = await queryHistory(state.flow ?? (async (...range) => flowSummary(await state.history(...range))), from, to)
       if (!summary) {
         const failure = meta.source === 'logger-db'
           ? unavailable('logger_history_unavailable', "I can't read the logger's flow history for that stretch.")
           : unavailable('history_unavailable', "I can't read my flow history for that stretch.")
-        return { ...source, from, to, requestedSeconds, coveredSeconds: null, events: [], samples: 0, ...failure }
+        return { ...source, from, to, requestedSeconds, coveredSeconds: null, events: [], samples: 0,
+          ...failure, sentence: `${failure.sentence} ${flowIdentitySentence}` }
       }
       const { events, samples, coveredSeconds } = summary
       return { ...source, from, to, events, samples, coveredSeconds, requestedSeconds, availability: samples ? 'available' : 'unavailable',
-        sentence: flowSentence(events, samples, coveredSeconds, requestedSeconds),
+        sentence: `${flowSentence(events, samples, coveredSeconds, requestedSeconds)} ${flowIdentitySentence}`,
         method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }
     }
     case 'schedule_read': {
@@ -234,7 +243,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         return fmt.format(then)
       }
       const lastChargeSentence = lastChargeStart
-        ? `The tank last started recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
+        ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
       const ledger = answers.comfort_ledger
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast
@@ -244,7 +253,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         learned_schedule: learned,
         availability: settings.ratePlan || learnedSchedule || hasPattern ? 'partial' : 'unavailable',
         sentence: [age, lastChargeSentence, learnedSchedule ? learnedSentence(learnedSchedule, settings.ratePlan) : sentence,
-          (hasPattern || !learnedSchedule) && ledger.schedule_sentence].filter(Boolean).join(' '),
+          ledger.schedule_sentence, present && eveningCoverageSentence(answers.will_it_last)].filter(Boolean).join(' '),
         limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
     }
     case 'system_health': {

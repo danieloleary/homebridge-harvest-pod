@@ -14,6 +14,7 @@ import { lab, pilotCertificates } from './fixtures/remote-pilot.mjs'
 import { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
 import { remoteConnector } from '../packages/homebridge/remote-connector.mjs'
 import { signedJob, pilotClock, readBody } from '../packages/mcp/remote-contract.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const random = () => randomBytes(32).toString('base64url')
 
@@ -96,7 +97,7 @@ test('a withdrawn connector cannot activate a previously approved authorization 
   assert.equal((await fetch(new URL('/unavailable', pilot.resource))).status, 404)
 })
 
-test('synthetic Pod through outbound pull and MCP with independent owner grants', { timeout: 30000 }, async t => {
+test('synthetic Pod through outbound pull and MCP with independent owner grants', { timeout: testTimeout(30000) }, async t => {
   let clock = fixtureTime
   const now = () => clock
   t.after(() => pod.server.closeAllConnections())
@@ -233,7 +234,7 @@ async function tlsRequest(url, tls, path = '/pull') {
   })
 }
 
-test('device route verifies mTLS identity and the platform uses its shared state', { timeout: 20_000 }, async t => {
+test('device route verifies mTLS identity and the platform uses its shared state', { timeout: testTimeout(20_000) }, async t => {
   const { host, pod } = await fake(t)
   const storage = scratch(t)
   const pilot = await lab(t, Date.now, () => true)
@@ -348,7 +349,7 @@ test('connector rejects tampering, cross-bridge and cross-grant jobs, replay, an
   assert.throws(clock, /pilot_clock_invalid/)
 })
 
-test('relay enforces bridge and grant quotas, holds no backlog, and withholds late history', { timeout: 20_000 }, async t => {
+test('relay enforces bridge and grant quotas, holds no backlog, and withholds late history', { timeout: testTimeout(20_000) }, async t => {
   const state = podState({ source: 'native' }, { now: () => fixtureTime })
   const entered = Promise.withResolvers()
   const blocked = Promise.withResolvers()

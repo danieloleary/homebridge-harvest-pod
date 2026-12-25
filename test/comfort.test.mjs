@@ -8,6 +8,7 @@ import { loggerFixture } from './support.mjs'
 import { capacity, comfortRows, comfortTime, comfortMidnight } from './fixtures/comfort.mjs'
 
 const hour = 3_600_000
+const wordCount = sentence => sentence.trim().split(/\s+/).length
 const convert = row => normalizeObservation('logger-db', {
   time: row.time, gallons: row.gallons, charge: row.charge, capacity,
   watts: row.power, draw: row.draw, call: row.call, circulation: row.circulation,
@@ -39,8 +40,10 @@ test('ledger learns recurring observed times and shares the same partial answer 
     },
   })
   assert.equal(ledger.sentence, reading.answers.comfort_ledger.sentence)
-  assert.match(ledger.sentence, /^I think we should still have our reserve/)
-  assert.match(ledger.sentence, /I can't establish the cost or room comfort/)
+  assert.match(ledger.sentence, /^I expect to have enough hot water to stay at or above reserve at midnight Pacific\./)
+  assert.ok(wordCount(ledger.sentence) < 60)
+  assert.match(ledger.morning_sentence, /I can't establish the cost or room comfort/)
+  assert.match(ledger.schedule_sentence, /at 23 percent/)
   const schedule = await ask('schedule_read')
   assert.partialDeepStrictEqual(schedule, { availability: 'partial', ratePlan: null, intervals: null, reserve: null })
   assert.partialDeepStrictEqual(schedule.learned, {
@@ -67,7 +70,8 @@ test('ledger learns recurring observed times and shares the same partial answer 
     vacation_observations: { heat_pump_running: null, heat_requested: null, tank_delivering_heat: null },
     vacation_hold: null, learned_schedule: { complete_days: 0, refill_window: null, trough: null, peak_coast: null },
   })
-  assert.match(stale.sentence, /^My last Pod reading is 31 minutes old, so it's stale/)
+  assert.match(stale.sentence, /^I need a fresh tank reading to estimate tonight's hot water\. My last Pod reading is 31 minutes old, so it's stale/)
+  assert.ok(wordCount(stale.sentence) < 60)
   const staleSchedule = await ask('schedule_read')
   assert.partialDeepStrictEqual(staleSchedule, { availability: 'unavailable', learned: null })
   assert.deepEqual(staleSchedule.learned_schedule, stale.learned_schedule)
@@ -75,7 +79,9 @@ test('ledger learns recurring observed times and shares the same partial answer 
   await state.refresh()
   assert.equal((await ask('comfort_ledger')).coast_tonight.lasts_to_next_charge, false)
   assert.equal((await ask('comfort_ledger')).coast_tonight.observed_peak.net_charge_change_gal, null)
-  assert.match((await ask('comfort_ledger')).sentence, /^My estimate puts us below reserve/)
+  const short = (await ask('comfort_ledger')).sentence
+  assert.match(short, /^My estimate puts us below reserve at midnight Pacific\./)
+  assert.ok(wordCount(short) < 60)
 })
 
 test('sparse, unknown and zero power readings retain honest coverage and unavailable phases', async () => {
