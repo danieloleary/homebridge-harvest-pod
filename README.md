@@ -73,6 +73,8 @@ to set one up. Use the sticker password only in the Pod console.
    default password printed on the label underneath your Pod.
 3. When the console prompts you to set up an app password, follow the
    prompt. Save the app password in your password manager right away.
+   The console can't show it again after you set it, and you need the
+   current password to change it.
 4. In Homebridge, open **Plugins** and choose **Harvest Pod** settings.
    Under **Direct to Pod**, paste the app password into **Pod app password**
    and save. Restart the child bridge when prompted. Check the source time
@@ -81,9 +83,10 @@ to set one up. Use the sticker password only in the Pod console.
 If you use an IP address or the host name differs from the console username,
 enter the name shown on the console in **Pod username**. Otherwise Harv uses
 the first part of the host name. Harv uses the app password to read your Pod.
-The login exchange and individual reads on 2.5.24 still need an attended
-firmware check. If the Pod refuses the password, Harv reports unavailable
-readings and waits longer between attempts.
+On December 26, 2026, we verified this flow on a production Pod running
+firmware 2.5.24. Harv logged in, reused the session across polls, and backed
+off after two refusals. If the Pod refuses the password,
+Harv reports unavailable readings and waits longer between attempts.
 
 **Segmented network.** If your logger reads the app password from Homebridge,
 stay on **Segmented network**, keep the database path, paste the app password
