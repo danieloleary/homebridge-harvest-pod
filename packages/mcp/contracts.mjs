@@ -66,6 +66,10 @@ const learnedSchedule = record({
   from: nullable(timestamp), to: nullable(timestamp), refill_window: hourWindow,
   trough: nullable(record({ hour, charge_percent: percent })), peak_coast: hourWindow,
 })
+const scheduleEvidence = {
+  ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, limits: list(string),
+  last_charge_start: { type: ['string', 'null'], format: 'date-time', description: 'When the most recent observed recharge began, from history.' },
+}
 const payloads = {
   selftest: {
     checks: list(record({ name: string, passed: { type: 'boolean' }, reason: text, fix: text })),
@@ -136,7 +140,7 @@ const payloads = {
     events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
       samples: count, partial: flag, classification: text })),
   },
-  schedule_read: { learned, ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule, last_charge_start: { type: ['string', 'null'], format: 'date-time', description: 'When the most recent observed recharge began, from history.' } },
+  schedule_read: { ...scheduleEvidence, learned, firmware: text, learned_schedule: learnedSchedule },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
     failure, pump_status: pumpStatus,
@@ -153,7 +157,9 @@ const payloads = {
   hot_water_running: running,
   shower_in_progress: shower,
   will_it_last: {
-    ...budget, ...window, lasts_to_next_charge: flag, estimated_draw_gal: quantity('US gallons'),
+    ...budget, ...window, lasts_to_next_charge: flag,
+    schedule_read: { anyOf: [record({ ...scheduleEvidence, sentence: string }), record({ reason: string, fix: string })] },
+    estimated_draw_gal: quantity('US gallons'),
     complete_evenings: count, lookback_evenings: count, minimum_evenings: count,
     evenings: list(record({ ends_at: timestamp, coverage_percent: percent, estimated: flag })),
   },
@@ -164,6 +170,7 @@ const payloads = {
 }
 
 const optional = {
+  will_it_last: ['schedule_read'],
   tank_state: ['percent', 'exactPercent', 'equivalentGallons', 'capacityEquivalentGallons', 'capacitySource'],
   hot_water_now: ['active', 'gallonsPerMinute'],
   heat_pump_state: ['watts', 'running'],

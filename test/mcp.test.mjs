@@ -340,7 +340,15 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     tomorrow.structuredContent.sentence)
   for (const horizon of ['tomorrow_morning', 'tomorrow_night']) {
     const relative = await client.callTool({ name: 'will_it_last', arguments: { horizon } })
-    assert.deepEqual(relative.structuredContent, tomorrow.structuredContent)
+    const { schedule_read: schedule, ...answer } = relative.structuredContent
+    assert.partialDeepStrictEqual(schedule, { ratePlan: null, intervals: null, reserve: null,
+      limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] })
+    assert.equal(answer.message, tomorrow.structuredContent.message)
+    assert.equal(answer.headline.verdict, tomorrow.structuredContent.sentence + ' ' + schedule.sentence)
+    assert.match(answer.headline.verdict, /can't read the configured rate plan, schedule or reserve/)
+    assert.equal(answer.lasts_to_next_charge, null)
+    assert.equal(answer.estimated_draw_gal, null)
+    assert.ok(answer.caveats.some(c => c.field === 'schedule_read.intervals' && c.fix))
   }
   const both = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05', horizon: 'tomorrow_morning' } })
   assert.equal(both.isError, true)

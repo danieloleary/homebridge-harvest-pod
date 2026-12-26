@@ -132,6 +132,44 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     return envelope(name, data, snapshot.answers.tank_state, snapshot.metadata)
   }
 
+  async function readSchedule(meta, time) {
+    const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
+    const age = agedReading(meta, 'Pod reading')
+    const sentence = settings.ratePlan
+      ? age ? `The last rate plan I saw was ${settings.ratePlan}. I can't read the schedule or reserve yet.`
+        : `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
+      : "I can't read the configured rate plan, schedule or reserve."
+    // The most recent observed recharge start, from history: the latest
+    // sample where the pump was running and the one before it was not.
+    let lastChargeStart = null
+    if (state.history) {
+      const rows = await queryHistory(state.history,
+        new Date(time - 72 * 3_600_000).toISOString(), new Date(time).toISOString())
+      if (rows) for (let i = rows.length - 1; i > 0; i--) {
+        if (rows[i].HeatPump?.running === true && rows[i - 1].HeatPump?.running === false) {
+          lastChargeStart = new Date(rows[i].time).toISOString()
+          break
+        }
+      }
+    }
+    const pacificWhen = (isoTime) => {
+      const then = new Date(isoTime)
+      const sameDay = pacificDate(then).date === pacificDate(time).date
+      const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles',
+        hour: 'numeric', minute: '2-digit', ...(sameDay ? {} : { weekday: 'short' }) })
+      return fmt.format(then)
+    }
+    const lastChargeSentence = lastChargeStart
+      ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
+    const noStart = lastChargeStart ? null : "I don't know when the last recharge began."
+
+    return {
+      ratePlan: settings.ratePlan, intervals: null, reserve: null,
+      last_charge_start: lastChargeStart, limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'],
+      sentence: [age, lastChargeSentence, sentence, noStart].filter(Boolean).join(' '),
+    }
+  }
+
   async function answerTool(name, args, tool, snapshot) {
     const { observation, meta, reachable, failure, software, metadata, answers, learnedSchedule } = snapshot
     const present = meta.status === 'fresh' ? observation : null
@@ -183,8 +221,19 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         : args.date
       const sentence = date && forecastHorizonSentence(date, time)
       if (sentence) {
-        return { ...source, ...unavailable('forecast_horizon', sentence), message: sentence,
+        const result = { ...source, ...unavailable('forecast_horizon', sentence), message: sentence,
           lasts_to_next_charge: null, estimated_draw_gal: null }
+        if (!args.horizon) return result
+        // An overnight question needs the same schedule evidence as schedule_read.
+        // A settings or history failure must not erase the forecast limit.
+        try {
+          const schedule = await readSchedule(meta, time)
+          return { ...result, schedule_read: schedule, sentence: `${sentence} ${schedule.sentence}` }
+        } catch (error) {
+          const { code } = safeError(error)
+          return { ...result, schedule_read: { reason: code, fix: 'Check schedule_read and local history access.' },
+            sentence: sentence + " I couldn't read schedule or recharge history." }
+        }
       }
       return { ...source, ...answers[name] }
     }
@@ -262,46 +311,15 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }
     }
     case 'schedule_read': {
-      const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
-      const firmware = observation?.firmware ?? null
-      const age = agedReading(meta, 'Pod reading')
-      const sentence = settings.ratePlan
-        ? age ? `The last rate plan I saw was ${settings.ratePlan}. I can't read the schedule or reserve yet.`
-          : `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
-        : "I can't read the configured rate plan, schedule or reserve."
-      // The most recent observed recharge start, from history: the latest
-      // sample where the pump was running and the one before it was not.
-      let lastChargeStart = null
-      if (state.history) {
-        const rows = await queryHistory(state.history,
-          new Date(now() - 72 * 3_600_000).toISOString(), new Date(now()).toISOString())
-        if (rows) for (let i = rows.length - 1; i > 0; i--) {
-          if (rows[i].HeatPump?.running === true && rows[i - 1].HeatPump?.running === false) {
-            lastChargeStart = new Date(rows[i].time).toISOString(); break
-          }
-        }
-      }
-      const pacificWhen = (isoTime) => {
-        const then = new Date(isoTime)
-        const sameDay = pacificDate(then).date === pacificDate(now()).date
-        const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles',
-          hour: 'numeric', minute: '2-digit', ...(sameDay ? {} : { weekday: 'short' }) })
-        return fmt.format(then)
-      }
-      const lastChargeSentence = lastChargeStart
-        ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
-      const noStart = lastChargeStart ? null : "I don't know when the last recharge began."
+      const schedule = await readSchedule(meta, now())
       const ledger = answers.comfort_ledger
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast
-      return { ...source, ratePlan: settings.ratePlan, intervals: null, reserve: null, firmware,
-        last_charge_start: lastChargeStart,
-        learned: learnedSchedule ?? null,
-        learned_schedule: learned,
-        availability: settings.ratePlan || learnedSchedule || hasPattern ? 'partial' : 'unavailable',
-        sentence: [age, lastChargeSentence, learnedSchedule ? learnedSentence(learnedSchedule, settings.ratePlan) : sentence,
-          noStart, ledger.schedule_sentence, present && eveningCoverageSentence(answers.will_it_last)].filter(Boolean).join(' '),
-        limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] }
+      return { ...source, ...schedule, firmware: observation?.firmware ?? null,
+        learned: learnedSchedule ?? null, learned_schedule: learned,
+        availability: schedule.ratePlan || learnedSchedule || hasPattern ? 'partial' : 'unavailable',
+        sentence: [schedule.sentence, learnedSchedule && learnedSentence(learnedSchedule, schedule.ratePlan),
+          ledger.schedule_sentence, present && eveningCoverageSentence(answers.will_it_last)].filter(Boolean).join(' ') }
     }
     case 'system_health': {
       const optionalMissing = metadata && Object.values(metadata).some((entry) => entry?.failure)

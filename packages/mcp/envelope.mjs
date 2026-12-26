@@ -47,7 +47,16 @@ function caveatsFor(name, data, tank, metadata) {
   }
   const { status, availability, failure, temperature_safety: safety } = data
   if (data.message) {
-    add('answer', data.reason, fixes[data.reason] ?? fixes.read_failed)
+    const schedule = data.schedule_read
+    const fix = schedule ? 'Check tank charge, water flow and pump activity overnight. Verify the programmed settings in the vendor app.' : fixes[data.reason]
+    add('answer', data.reason, fix ?? fixes.read_failed)
+    if (schedule?.reason) add('schedule_read', schedule.reason, schedule.fix)
+    if (schedule?.limits) {
+      add('schedule_read.intervals', 'schedule_intervals_uncaptured', 'Check programmed intervals in the vendor app.')
+      add('schedule_read.reserve', 'reserve_read_contract_uncaptured', 'Check the configured reserve in the vendor app.')
+      if (schedule.ratePlan == null) add('schedule_read.ratePlan', 'rate_plan_unavailable', 'Verify the rate plan with your utility.')
+      if (schedule.last_charge_start == null) add('schedule_read.last_charge_start', 'no_observed_recharge', 'Look for an idle-to-running transition in the last 72 hours.')
+    }
     return caveats
   }
   if (['stale', 'dead', 'unavailable'].includes(status)) add('observation', status)

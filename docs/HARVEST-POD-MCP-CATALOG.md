@@ -110,8 +110,8 @@ The Ask section also includes five tools for the owner's hot water questions.
   losses. The tool reports when the cheap window is already open or when
   the reading or evening history is insufficient. For tomorrow morning or
   tomorrow night, use `horizon` with `tomorrow_morning` or `tomorrow_night`.
-  Harv resolves the next Pacific calendar day. Use `schedule_read` for
-  observed starts and the limits on programmed settings. Supply a Pacific calendar
+  Harv resolves the next Pacific calendar day and includes `schedule_read`
+  evidence for the last observed start and the limits on programmed settings. Supply a Pacific calendar
   `date` (`YYYY-MM-DD`) for a question about a specific day. Harv names dates
   outside today and withholds the forecast for them. The default estimate
   also appears in `/state.json` and at `/sentence?question=will_it_last`,
