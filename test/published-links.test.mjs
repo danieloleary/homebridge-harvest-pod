@@ -66,3 +66,34 @@ test('publication input is the vetted body without Pages metadata or empty secti
   writeFileSync(file, '---\ntitle: Fixture\n---\n' + notes + closing)
   assert.equal(releaseNotes(version, file), notes + closing)
 })
+
+test('the order link must point to the Harvest HTTPS homepage', t => {
+  const file = join(scratch(t), 'notes.md')
+  const order = 'https://www.harvest-thermal.com/'
+  const withOrder = markdown => {
+    const input = notes + '## New to Harvest?\n' + markdown + '\nHarvest Thermal does not sponsor or endorse it.\n'
+    writeFileSync(file, input)
+    return () => releaseNotes(version, file)
+  }
+
+  for (const markdown of [
+    `[Order](https://example.org/?next=${order})`,
+    `[${order}](https://example.org/)`,
+    `\`${order}\``,
+    `[Order](${order}other)`,
+    '[Order](http://www.harvest-thermal.com/)',
+    '[Order](https://www.harvest-thermal.com.example.org/)',
+  ]) {
+    assert.throws(withOrder(markdown), /order link/, markdown)
+  }
+
+  for (const markdown of [
+    order,
+    `[Order](${order})`,
+    `![Order](${order})`,
+    `[Order][site]\n\n[site]: ${order}\n`,
+    `[Other](../help) and [Order](${order})`,
+  ]) {
+    assert.doesNotThrow(withOrder(markdown), markdown)
+  }
+})
