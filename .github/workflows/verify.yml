@@ -55,7 +55,14 @@ jobs:
       - name: Run the fixture suite and enforce coverage
         run: |
           mkdir -p .local-build
-          HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log" npm run test:coverage
+          export HARVEST_LOG_SAMPLE="$PWD/.local-build/fixture.log"
+          # Keep the native response deadline and child bridge tests from
+          # competing with the full fixture suite on shared Intel runners.
+          if [ "${{ matrix.os }}" = "macos-26-intel" ]; then
+            npm run test:coverage -- --test-concurrency=2
+          else
+            npm run test:coverage
+          fi
       - name: Pack and install in a disposable prefix
         run: |
           npm run pack:local
