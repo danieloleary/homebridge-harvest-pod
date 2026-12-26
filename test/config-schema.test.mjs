@@ -10,10 +10,10 @@ const { customUi, schema, layout } = JSON.parse(readFileSync(
 test('settings schema keeps connection choices visible and every optional field grouped', () => {
   assert.equal(customUi, true)
   assert.deepEqual(layout.slice(0, 5).map(item => item.key ?? item), ['transport', 'host', 'podAppPassword', 'podUsername', 'dbPath'])
-  for (const [model, direct] of [[{}, true], [{ transport: 'native', dbPath: '/example.db' }, true],
+  for (const [model, direct] of [[{}, true], [{ transport: 'native' }, true], [{ transport: 'native', dbPath: '/example.db' }, true],
     [{ transport: 'logger-db' }, false], [{ dbPath: '/example.db' }, false]]) {
     const visible = layout.slice(1, 5).map(item => !item.condition || Function('model', item.condition.functionBody)(model))
-    assert.deepEqual(visible, [true, direct, direct, !direct])
+    assert.deepEqual(visible, [true, true, direct, !direct || Boolean(model.dbPath)])
   }
   assert.equal(schema.properties.podAppPassword.format, 'password')
   assert.equal(layout[2].type, 'password')
@@ -35,10 +35,10 @@ test('schema retains safe defaults and matching legacy transport and interval be
     .filter(([, property]) => Object.hasOwn(property, 'default'))
     .map(([key, property]) => [key, property.default]))
   assert.deepEqual(defaults, {
-    name: 'Harvest Pod', transport: 'native', pollIntervalSeconds: 300, listenerEnabled: false,
+    name: 'Harvest Pod', pollIntervalSeconds: 300, listenerEnabled: false,
     listenerAddress: '127.0.0.1', listenerPort: 8932, galPerShower: 10, galPerBath: 30,
   })
-  assert.equal(transportMode({}), defaults.transport)
+  assert.equal(transportMode({}), 'native')
   assert.equal(transportMode({ dbPath: '/example.db' }), 'logger-db')
   assert.equal(pollInterval(), defaults.pollIntervalSeconds)
   assert.equal(pollInterval(60), defaults.pollIntervalSeconds)

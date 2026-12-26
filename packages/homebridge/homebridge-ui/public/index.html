@@ -83,9 +83,11 @@
             <label for="pod-password">Pod app password</label>
             <input name="podAppPassword" id="pod-password" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="pod-password-hint">
             <p class="hint" id="pod-password-hint">New in Pod firmware 2.5.24: the Pod asks for an app password. See the setup steps in the README.</p>
-            <label for="pod-username">Pod username</label>
-            <input name="podUsername" id="pod-username" autocapitalize="none" spellcheck="false" autocomplete="off">
-            <p class="hint">Use the name shown on the Pod console if it differs from the local host name.</p>
+            <div id="pod-identity" class="fields">
+              <label for="pod-username">Pod username</label>
+              <input name="podUsername" id="pod-username" autocapitalize="none" spellcheck="false" autocomplete="off">
+              <p class="hint">Use the name shown on the Pod console if it differs from the local host name.</p>
+            </div>
           </div>
         </div>
       </details>

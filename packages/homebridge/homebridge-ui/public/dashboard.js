@@ -437,6 +437,7 @@
       return config
     }
     const podSettings = byId('pod-settings')
+    const passwordHint = byId('pod-password-hint').textContent
     const showFields = (initial = false) => {
       const native = form.elements.transport.value === 'native'
       if (initial || byId('pod-summary').hidden !== native) {
@@ -445,10 +446,14 @@
         if (native) byId('pod-slot').append(podSettings)
         else byId('local-app-settings').before(podSettings)
         byId('pod-slot').hidden = !native
+        if (native) byId('native-fields').append(byId('pod-login'))
+        else podSettings.before(byId('pod-login'))
+        byId('pod-identity').hidden = !native
+        setText(byId('pod-password-hint'), native ? passwordHint
+          : 'Use this field if your logger reads the app password from Homebridge. Otherwise, set it in the logger.')
       }
       setText(byId('host-hint'), native ? 'Enter your Pod’s address on your home network.'
         : 'Optional. If your logger lacks tank-top temperature, Harv can check a reachable Pod.')
-      byId('pod-login').hidden = !native
       byId('logger-fields').hidden = native
       for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
         input.setCustomValidity(input.value && !inRange(input.valueAsNumber, 1, 2000) ? 'Enter 1 to 2,000 gallons.' : '')
@@ -488,7 +493,6 @@
       setText(byId('connection-result'), 'Changed. Test the connection and save in Homebridge.')
       showFields()
     }
-    form.addEventListener('input', invalidate)
     form.addEventListener('invalid', (event) => {
       const details = event.target.closest('details')
       if (details) details.open = true
@@ -509,7 +513,14 @@
       return update
     }
     showFields(true)
-    form.addEventListener('change', stage)
+    // Homebridge Save is outside the iframe and can run before change on blur.
+    form.addEventListener('input', event => {
+      if (event.target === form.elements.podAppPassword) stage()
+      else invalidate()
+    })
+    form.addEventListener('change', event => {
+      if (event.target !== form.elements.podAppPassword) stage()
+    })
     form.addEventListener('submit', (event) => event.preventDefault())
     const ownerKey = byId('owner-key')
     const toggleKey = byId('toggle-key')
