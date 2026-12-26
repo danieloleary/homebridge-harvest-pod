@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.1 - 2026-12-26
 
 - Enter the Pod app password and save once in Segmented network settings
   when your logger reads it from Homebridge. The masked field keeps the
