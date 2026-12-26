@@ -77,3 +77,19 @@ test('a logger row with a tank top carries no missing-temperature notice', () =>
   assert.equal(obs.TankTemp.fahrenheit, 133.7)
   assert.doesNotMatch(obs.thermalNotice ?? '', /did not include the tank-top/)
 })
+
+test('pairing includes the exact ten-minute and five-point limits in either direction', () => {
+  for (const [offset, percent, accepted] of [
+    [0, 61, true], [600_000, 66, true], [-600_000, 56, true],
+    [600_001, 61, false], [-600_001, 61, false], [0, 66.1, false], [0, 55.9, false],
+  ]) {
+    const observedAt = new Date(T0 + offset).toISOString()
+    const direct = nativeObs({ time: T0 + offset, observedAt, ThermalBattery: { percent } })
+    const paired = supplementTankTemp(loggerObs(), direct)
+    assert.partialDeepStrictEqual(paired, loggerObs({ TankTemp: { fahrenheit: accepted ? 138.5 : null } }))
+    if (accepted) assert.deepEqual(paired.temperatureSupplement, {
+      source: 'native', observedAt, deltaSeconds: Math.abs(offset) / 1000,
+    })
+    else assert.equal(paired.temperatureSupplement, undefined)
+  }
+})

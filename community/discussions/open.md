@@ -19,7 +19,7 @@ Reply with what you know.
 Ordinary owner-mode viewing is enough. Keep Native polling at or above
 300 seconds with backoff, record denied reads as denied, and use no
 installer login. A field that is absent differs from a genuine zero.
-A reading over 15 minutes old is stale. No raw captures, addresses,
+A reading over 30 minutes old is stale. No raw captures, addresses,
 credentials, pairing details, household readings or real installation
 screenshots, please. Share response field names and units with synthetic
 values if useful.

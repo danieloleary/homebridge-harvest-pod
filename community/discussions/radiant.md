@@ -19,7 +19,7 @@ Reply with what you know.
 Use ordinary owner-mode reads, at least 300 seconds apart for Native
 polling, with backoff. Keep installer login and control operations out of
 the report. Record denied reads as denied. A field that is absent differs
-from a genuine zero. A reading over 15 minutes old is stale. Share field
+from a genuine zero. A reading over 30 minutes old is stale. Share field
 names and units using labeled synthetic values if useful. Keep real
 household readings, addresses, device IDs, credentials, pairing details,
 raw captures and real installation screenshots private.

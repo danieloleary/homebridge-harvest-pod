@@ -9,6 +9,7 @@ import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
 import { duration, quantity, flowIdentitySentence } from '../core/speech.mjs'
+import { measureCharging } from '../core/refill.mjs'
 import { agedReading } from '../core/model.mjs'
 
 import { envelope } from './envelope.mjs'
@@ -139,19 +140,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       ? age ? `The last rate plan I saw was ${settings.ratePlan}. I can't read the schedule or reserve yet.`
         : `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
       : "I can't read the configured rate plan, schedule or reserve."
-    // The most recent observed recharge start, from history: the latest
-    // sample where the pump was running and the one before it was not.
-    let lastChargeStart = null
+    // Use the same continuous, net-positive runs as the refill estimate.
+    let latestRun
     if (state.history) {
-      const rows = await queryHistory(state.history,
-        new Date(time - 72 * 3_600_000).toISOString(), new Date(time).toISOString())
-      if (rows) for (let i = rows.length - 1; i > 0; i--) {
-        if (rows[i].HeatPump?.running === true && rows[i - 1].HeatPump?.running === false) {
-          lastChargeStart = new Date(rows[i].time).toISOString()
-          break
-        }
-      }
+      const since = time - 72 * 3_600_000
+      const rows = await queryHistory(state.history, new Date(since).toISOString(), new Date(time + 1).toISOString())
+      if (rows) measureCharging(rows, since, (first, _last, idle) => { latestRun = { first, idle } })
     }
+    const lastChargeStart = latestRun?.idle ? latestRun.first.observedAt : null
     const pacificWhen = (isoTime) => {
       const then = new Date(isoTime)
       const sameDay = pacificDate(then).date === pacificDate(time).date
@@ -159,9 +155,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         hour: 'numeric', minute: '2-digit', ...(sameDay ? {} : { weekday: 'short' }) })
       return fmt.format(then)
     }
-    const lastChargeSentence = lastChargeStart
-      ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
-    const noStart = lastChargeStart ? null : "I don't know when the last recharge began."
+    let lastChargeSentence = null
+    if (latestRun) {
+      const seen = pacificWhen(latestRun.first.observedAt)
+      lastChargeSentence = lastChargeStart
+        ? `I last saw the tank start recharging at ${seen} Pacific. I saw it idle at ${pacificWhen(latestRun.idle.observedAt)} and charging at ${seen}.`
+        : `I first saw the tank recharging at ${seen} Pacific. The actual start is unknown.`
+    }
+    const noStart = latestRun ? null : "I don't know when the last recharge began."
 
     return {
       ratePlan: settings.ratePlan, intervals: null, reserve: null,
@@ -194,9 +195,10 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'yesterday_summary':
     case 'week_summary':
     case 'leak_watch': {
+      if (name === 'leak_watch' && !args.from) return { ...source,
+        ...unavailable('period_required', 'What period should I check for unexpected flow?') }
       const period = name === 'leak_watch'
-        ? { from: args.from ? new Date(args.from).toISOString() : new Date(now() - 86_400_000).toISOString(),
-            to: args.to ? new Date(args.to).toISOString() : new Date(now()).toISOString() }
+        ? { from: new Date(args.from).toISOString(), to: new Date(args.to).toISOString() }
         : completedPeriod(name, now())
       const rows = state.history && await queryHistory(state.history, period.from, period.to)
       const report = rows && (name === 'leak_watch' ? flowWatch(rows) : periodSummary(rows, name))
@@ -211,6 +213,12 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'shower_in_progress':
     case 'hot_water_running':
     case 'comfort_ledger':
+      if (args.focus === 'vacation') {
+        const age = agedReading(meta, 'Pod reading')
+        const ledger = answers.comfort_ledger
+        return { ...source, ...ledger, sentence: [ledger.vacation_sentence, age].filter(Boolean).join(' ') }
+      }
+      return { ...source, ...answers[name] }
     case 'time_to_full':
       return { ...source, ...answers[name] }
     case 'will_it_last': {
@@ -285,6 +293,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       return { ...source,
         ...unavailable('vendor_report_contract_uncaptured', "I can't show the energy report because I don't have access to it on the Pod yet.") }
     case 'cost_truth': {
+      if (!args.from) return { ...exportMeta('paired-meter-and-tariff-export', null), units,
+        ...unavailable('period_required', 'What period should I check for heating costs?') }
       const cost = costReport(await privateEvidence(evidencePath), args.from, args.to)
       const evidence = { ...exportMeta('paired-meter-and-tariff-export', cost), units }
       return cost ? { ...evidence, availability: 'available', ...cost, sentence: costSentence(cost) }
@@ -292,8 +302,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
           ...unavailable('no_priced_heating_intervals', "I don't have heating readings paired with rates for that stretch.") }
     }
     case 'flow_events': {
-      const from = args.from ? new Date(args.from).toISOString() : new Date(now() - 86_400_000).toISOString()
-      const to = args.to ? new Date(args.to).toISOString() : new Date(now()).toISOString()
+      if (!args.from) return { ...source, ...unavailable('period_required', 'What period should I check for hot water use?') }
+      const from = new Date(args.from).toISOString()
+      const to = new Date(args.to).toISOString()
       const requestedSeconds = (Date.parse(to) - Date.parse(from)) / 1000
       if (!state.history) return { ...source, from, to, requestedSeconds, coveredSeconds: null,
         ...unavailable('logger_history_required', `I need saved flow readings to show when hot water flowed. ${flowIdentitySentence}`) }

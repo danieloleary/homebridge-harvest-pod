@@ -23,7 +23,7 @@
           }
         ]
       },
-      "host": {"type": "string", "title": "Pod address", "description": "Your Pod’s local network name or address."},
+      "host": {"type": "string", "title": "Pod address", "description": "Your Pod’s local network name or address. Optional on a segmented network for missing tank-top readings."},
       "dbPath": {"type": "string", "title": "Logger database path", "description": "Full path to the Harvest logger database on Homebridge."},
       "pollIntervalSeconds": {
         "type": "integer",
@@ -47,10 +47,7 @@
   "layout": [
     "transport",
     {
-      "key": "host",
-      "condition": {
-        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'native';"
-      }
+      "key": "host"
     },
     {
       "key": "dbPath",

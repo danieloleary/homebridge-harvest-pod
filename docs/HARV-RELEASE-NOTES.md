@@ -34,7 +34,7 @@ Agent apps fetch the tool list once per session and validate answers against it.
 
 ## Green on the first run (standing rule, Dec 24, 2026)
 
-A release run should pass the first time, so the failure mail never generates. The tests that wait on real time (native response deadlines, spawned bridges, HAP pairing) carry budgets tuned on a healthy machine, and a starved CI runner can spend a budget before the work starts. Before pushing a release branch, run `node scripts/check-deflake.mjs`. It runs the sensitive test files three times, then once with CI budgets, and a failure there means do not push. CI also scales those budgets (test/timeouts.mjs) so a slow runner fails nothing by itself. Assertions never change to make a run pass; only patience scales.
+A release run should pass the first time, so the failure mail never generates. The tests that wait on real time (native response deadlines, spawned bridges, HAP pairing) carry budgets tuned on a healthy machine, and a starved CI runner can spend a budget before the work starts. Before pushing a release branch, run `npm run test:deflake`. It runs the sensitive test files three times, then once with CI budgets, and a failure there means do not push. CI also scales those budgets (test/timeouts.mjs) so a slow runner fails nothing by itself. Assertions never change to make a run pass; only patience scales.
 
 ## Every release ships notes (standing rule, Dec 23, 2026)
 
@@ -62,7 +62,10 @@ their absence during verification. The flow:
    stripped (the notes files carry Pages front matter; GitHub readers
    should never see it): sed the file from its first heading into a
    temp file, then gh release create vX.Y.Z --notes-file that file.
-   Repo text and public notes stay the same words.
+   Repo text and public notes stay the same words. Use the vetted output
+   from `releaseNotes(version)` in `scripts/check-release-notes.mjs` for the
+   publication file. The published-links check compares that body to the
+   GitHub release record and checks its tag, draft state and publication date.
 4. Read the release back on GitHub before calling it done.
 
 Voice: write to homeowners the way the owner talks. A thermal battery is

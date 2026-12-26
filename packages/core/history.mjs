@@ -2,7 +2,7 @@ import { classifyDraw, joinDraws, sampleDraw } from './flow.mjs'
 
 // reading current for 30 minutes must not pretend two samples half an hour
 // the age at which the latest observation stops being current.
-const SAMPLE_GAP_MS = 15 * 60_000
+export const SAMPLE_GAP_MS = 15 * 60_000
 
 const round = (number) => Math.round(number * 100) / 100
 

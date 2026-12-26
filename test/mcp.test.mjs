@@ -68,9 +68,8 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
       const args = toolArguments(inputSchema, range)
       const result = await ask(name, args)
       if (name === 'guests_tonight') assert.equal(result.showers, 2)
-      if (name === 'laundry_ok') assert.equal(result.planned_gal, 7)
-      if (name === 'leak_watch') assert.partialDeepStrictEqual(result,
-        { from: iso(clock - 86_400_000), to: iso(clock) })
+      if (name === 'laundry_ok') assert.equal(result.planned_gal, 5)
+      if (name === 'leak_watch') assert.partialDeepStrictEqual(result, range)
       const context = `${name} (${status})`
       assert.notEqual(result.reason, 'unknown_tool', context)
       assertSpoken(result, context)
@@ -105,7 +104,7 @@ test('Harv is quietly proud when full and gentle when the reserve is all that is
   await state.refresh()
   const full = await ask('tank_state')
   assertSpoken(full, 'full tank state')
-  assert.match(full.sentence, /^I'm comfortably full at 100 percent, about 218\.9 gallons of hot water at 110 degrees Fahrenheit/)
+  assert.match(full.sentence, /^I'm comfortably full at 100 percent, about 219 gallons of hot water at 110 degrees Fahrenheit/)
   assert.partialDeepStrictEqual(full, {
     status: 'fresh', observedAt: iso(clock), percent: 100, equivalentGallons: 218.9,
     reserve_gal: 60, gallons_above_reserve: 158.9,
@@ -247,7 +246,7 @@ test('recovery and priced electricity use paired evidence with observation age a
   const recovery = await ask('last_night_recovery', { date: '2026-01-01' })
   assert.equal(recovery.sentence, 'That morning, I saw 67 degrees Fahrenheit in the room with the thermostat set to 69 degrees Fahrenheit.')
   const metric = await ask('last_night_recovery', { date: '2026-01-01', temperatureUnit: 'C' })
-  assert.match(metric.sentence, /19.44 degrees Celsius.*20.56 degrees Celsius/)
+  assert.match(metric.sentence, /19\.4 degrees Celsius.*20\.6 degrees Celsius/)
   assert.deepEqual(metric.rooms, recovery.rooms)
   assert.equal(recovery.rooms[0].differenceF, -2)
   assert.equal(recovery.rooms[0].metTarget, false)
@@ -421,9 +420,32 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   assert.equal(listing.tools.some(({ name }) => name === 'guest_ready'), false)
   const guests = await client.callTool({ name: 'guest_ready' })
   assert.match(guests.structuredContent.sentence, /I don't know/)
-  const defaulted = await client.callTool({ name: 'flow_events', arguments: {} })
-  assert.equal(defaulted.isError, false)
-  assert.equal(defaulted.structuredContent.requestedSeconds, 86400)
+  for (const [name, prompt] of [
+    ['guests_tonight', /how many showers/i], ['laundry_ok', /how many gallons.*wash/i],
+    ['flow_events', /what period/i], ['cost_truth', /what period/i], ['leak_watch', /what period/i],
+    ['energy_report', /can't show the energy report.*don't have access/],
+  ]) {
+    const tool = listing.tools.find(tool => tool.name === name)
+    assert.ok(!tool.inputSchema.required?.length)
+    const result = await client.callTool({ name, arguments: {} })
+    assert.equal(result.isError, false, name)
+    const answer = result.structuredContent
+    assert.equal(answer.availability, 'unavailable')
+    assert.match(answer.sentence, prompt)
+    assert.equal((answer.sentence.match(/\?/g) ?? []).length, name === 'energy_report' ? 0 : 1)
+    assert.doesNotMatch(answer.sentence, /10,000|invalid|assuming|assumed|\bzero\b/i)
+    for (const field of ['planned_gal', 'enough_for_plan', 'showers', 'cost', 'from', 'to', 'events']) {
+      assert.ok(answer[field] == null, name + ' ' + field)
+    }
+    if (name === 'energy_report') assert.equal(answer.reason, 'vendor_report_contract_uncaptured')
+  }
+  for (const [name, args] of [['guests_tonight', { showers: 1.5 }], ['laundry_ok', { hotGallons: -1 }],
+    ...['flow_events', 'cost_truth', 'leak_watch', 'energy_report'].map(name => [name, { from: iso(familyTime) }])]) {
+    assert.equal((await client.callTool({ name, arguments: args })).isError, true, name)
+  }
+  const cost = await client.callTool({ name: 'cost_truth', arguments: { from: iso(familyTime - minute), to: iso(familyTime) } })
+  assert.equal(cost.structuredContent.availability, 'unavailable')
+  assert.equal(cost.structuredContent.cost, undefined)
   assert.equal(guests.isError, true)
   assert.partialDeepStrictEqual(guests.structuredContent, { reason: 'unknown_tool', status: 'unavailable',
     source: null, observedAt: null, ageSeconds: null, units: { ageSeconds: 'Seconds' } })
@@ -731,7 +753,7 @@ test('Harv rounds speech alone across a nearly complete day of fractional interv
 })
 
 test('synthetic temperature speech converts before rounding at the probe limits and freezing point', () => {
-  for (const [f, c] of [[-40, -40], [0, -17.78], [32, 0], [110, 43.33], [212, 100], [250, 121.11]]) {
+  for (const [f, c] of [[-40, -40], [0, -17.8], [32, 0], [110, 43.3], [212, 100], [250, 121.1]]) {
     assert.equal(spokenTemperature(f, 'C'), `${c} degrees Celsius`)
     assert.equal(spokenTemperature(f, 'F'), `${f} degrees Fahrenheit`)
   }
@@ -753,10 +775,89 @@ test('synthetic MCP temperatures use per-call units and preserve safety boundari
     assert.equal(metric.temperature_safety.mixed_above_ceiling, null)
     if (name === 'tank_state') {
       assert.equal(metric.temperature_safety.tank_at_or_below_floor, true)
-      assert.match(metric.sentence, /43.33 degrees Celsius/)
+      assert.match(metric.sentence, /43.3 degrees Celsius/)
       assert.equal(metric.tank_temp_f, 140)
     }
     assert.deepEqual(await ask(name), original)
     await assert.rejects(ask(name, { temperatureUnit: 'K' }), { code: 'invalid_arguments' })
+  }
+})
+
+test('daily and weekly totals cover only known endpoints within 15 minutes', async t => {
+  const now = () => Date.UTC(2026, 0, 12, 18)
+  const start = Date.UTC(2026, 0, 11, 19)
+  for (const [gap, gallons, seconds] of [[20 * minute, 15, 600], [15 * minute, 150, 1500], [15 * minute + 1, 15, 600]]) {
+    const rows = [0, 5 * minute, 5 * minute + gap, 10 * minute + gap].map((offset, i) => ({
+      time: start + offset, draw: [2, 9, 1, 0][i], power: 1500,
+    }))
+    const { path } = loggerFixture(t, { rows })
+    const ask = askTools(podState(transportFor({ dbPath: path }), { now }), { now })
+    for (const name of ['yesterday_summary', 'week_summary']) {
+      const summary = await ask(name)
+      assert.partialDeepStrictEqual(summary, { estimatedGallons: gallons, flowSeconds: seconds,
+        runtime: { coveredSeconds: seconds, runtimeSeconds: seconds } })
+      const flow = await ask('flow_events', { from: summary.from, to: summary.to })
+      assert.equal(flow.coveredSeconds, seconds)
+      assert.equal(flow.events.reduce((sum, event) => sum + event.gallons, 0), gallons)
+    }
+  }
+})
+
+test('schedule_read distinguishes the last sustained recharge from the usual window and later pump use', async t => {
+  const midnight = Date.UTC(2026, 0, 12, 8)
+  const start = midnight + 395 * minute
+  const now = () => midnight + 12 * 60 * minute
+  const rows = Array.from({ length: 7 * 288 }, (_, i) => {
+    const slot = i % 288
+    return { time: midnight - 7 * 86400000 + i * 5 * minute, power: slot < 12 ? 1500 : 0,
+      gallons: 90 + Math.min(slot, 12) }
+  })
+  for (const [offset, power, gallons, other] of [
+    [-5, 0, 90], [0, 1500, 90], [5, 1500, 95], [10, 1500, 100],
+    [15, 0, 100], [20, 1500, 100, { call: 'Heat' }], [25, 1500, 95, { draw: 1 }],
+    [30, 0, 90], [35, 1500, 90], [40, 1500, 85], [45, 1500, 80], [50, 0, 80],
+  ]) rows.push({ time: start + offset * minute, power, gallons, ...other })
+  rows.push({ time: now() })
+  for (const preceding of ['idle', 'missing', 'gap']) {
+    const { path } = loggerFixture(t, { rows: rows.filter(row => preceding === 'idle' ||
+      (row.time !== start - 5 * minute && (preceding !== 'gap' || row.time !== start - 10 * minute))) })
+    const state = podState(transportFor({ dbPath: path }), { now })
+    await state.refresh()
+    const answer = await askTools(state, { now })('schedule_read')
+    assert.match(answer.sentence, /6:35 AM Pacific/i)
+    assert.match(answer.sentence, /12 am.*1 am/i)
+    if (preceding === 'idle') {
+      assert.equal(answer.last_charge_start, iso(start))
+      assert.match(answer.sentence, /6:30 AM.*6:35 AM/i)
+    } else {
+      assert.equal(answer.last_charge_start, null)
+      assert.match(answer.sentence, /first saw.*start.*unknown/i)
+    }
+  }
+})
+
+test('first flowing sample speaks the Pacific day and distinguishes both fall hours', async t => {
+  for (const [stamp, spoken] of [
+    ['2026-01-05T02:15:00.000Z', /Jan 4.*6:15 PM PST/i],
+    ['2026-11-01T08:15:00.000Z', /Nov 1.*1:15 AM PDT/i],
+    ['2026-11-01T09:15:00.000Z', /Nov 1.*1:15 AM PST/i],
+  ]) {
+    const start = Date.parse(stamp)
+    let clock = start + 5 * minute
+    const { path } = loggerFixture(t, { rows: [{ time: start, draw: 2 }, { time: clock, draw: 2 }] })
+    const state = podState(transportFor({ dbPath: path }), { now: () => clock })
+    await state.refresh()
+    const ask = askTools(state)
+    for (const expired of [false, true]) {
+      if (expired) clock += 60 * minute
+      for (const answer of [await ask('shower_in_progress'), (await ask('hot_water_now')).shower_in_progress]) {
+        assert.equal(answer.draw_started_at, expired ? null : stamp)
+        if (expired) assert.doesNotMatch(answer.sentence, /first saw/)
+        else {
+          assert.match(answer.sentence, /first saw flow/)
+          assert.match(answer.sentence, spoken)
+        }
+      }
+    }
   }
 })

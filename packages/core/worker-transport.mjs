@@ -2,7 +2,7 @@ import { Worker } from 'node:worker_threads'
 import { PodError } from './model.mjs'
 import { removeSnapshot, snapshotName } from './storage.mjs'
 
-export function workerTransport(source, input, storagePath, onEvent = () => {}) {
+export function workerTransport(source, input, storagePath, onEvent = () => {}, host) {
   const owner = snapshotName()
   const logger = source === 'logger-db'
   let worker
@@ -14,7 +14,7 @@ export function workerTransport(source, input, storagePath, onEvent = () => {}) 
 
   function start() {
     const active = new Worker(new URL('./telemetry-worker.mjs', import.meta.url), {
-      workerData: { source, input, storagePath, owner },
+      workerData: { source, input, storagePath, owner, host },
     })
     active.on('message', ({ id, result, failure }) => {
       const { resolve, reject } = pending.get(id)

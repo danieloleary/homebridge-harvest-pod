@@ -14,7 +14,10 @@ const round = (value, places) => Number(value.toFixed(places))
 // Display equivalents only. Safety and budget comparisons use the original readings.
 export const liters = gallons => Number.isFinite(gallons) ? round(gallons * 3.785411784, 3) : null
 export const celsius = degreesF => Number.isFinite(degreesF) ? round((degreesF - 32) * 5 / 9, 3) : null
-const clock = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles', timeZoneName: 'short' })
+const clock = new Intl.DateTimeFormat('en-US', {
+  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit',
+  timeZone: 'America/Los_Angeles', timeZoneName: 'short',
+})
 const availability = (value) => value === null ? 'unavailable' : 'available'
 
 // A native run can only reach back to samples this process saw. The logger

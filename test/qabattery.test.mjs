@@ -27,12 +27,8 @@ test('the question corpus covers every MCP tool with distinct natural phrasings'
     const casual = cases.find(({ style }) => style === 'casual')
     assert.deepEqual(casual.args, {}, casual.question)
 
-    for (const { question, args, style } of cases) {
-      if (style === 'casual' && tool.inputSchema.required?.length) {
-        assert.throws(() => checkInput(tool, args), { code: 'invalid_arguments' }, question)
-      } else {
-        assert.doesNotThrow(() => checkInput(tool, args), question)
-      }
+    for (const { question, args } of cases) {
+      assert.doesNotThrow(() => checkInput(tool, args), question)
     }
   }
 })

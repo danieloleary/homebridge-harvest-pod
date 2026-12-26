@@ -39,7 +39,7 @@ and accessory UUIDs across restarts and reinstalls. Use separate storage for
 tests and lead onboarding with the child bridge QR.
 
 Age data from its source observation. A duplicate or a successful poll never
-refreshes that age. More than 15 minutes old is stale. Fault HomeKit reads,
+refreshes that age. More than 30 minutes old is stale. Fault HomeKit reads,
 frost the display while labeling age, and carry source and observation time to
 agents. Preserve unavailable fields and valid zeroes as distinct states.
 
