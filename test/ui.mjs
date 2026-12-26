@@ -378,9 +378,37 @@ test('the companion app and custom settings render at desktop and mobile widths'
     assert.equal(await page.getByLabel('Connection type').inputValue(), 'logger-db')
     assert.equal(await page.getByLabel('Logger database path').inputValue(), '/edited.db')
     assert.equal(await address.inputValue(), value)
-    assert.equal(await password.isVisible(), false)
+    assert.equal(await password.isVisible(), true)
     assert.equal(await password.inputValue() === secret, true)
   }
+  // A legacy logger block has no transport. Homebridge Save lives outside
+  // the iframe and can read the draft while the password still has focus.
+  const loggerBlock = {
+    platform: 'HarvestPod', name: 'Harvest Pod', dbPath: '/example.db', pollIntervalSeconds: 300,
+    listenerEnabled: true, agentToken: key, _bridge: { name: 'Scratch Child' },
+  }
+  await page.evaluate(block => sessionStorage.setItem('savedSettings', JSON.stringify(block)), loggerBlock)
+  await page.reload()
+  await page.getByLabel('Logger database path').waitFor()
+  assert.equal(await page.getByLabel('Connection type').inputValue(), 'logger-db')
+  assert.equal(await password.isVisible(), true)
+  assert.equal(await password.getAttribute('type'), 'password')
+  assert.equal(await page.getByLabel('Pod username').isVisible(), false)
+  assert.equal(await page.locator('#pod-settings').evaluate(el => el.open), false)
+  await password.fill(secret)
+  assert.equal(await password.evaluate(el => el === document.activeElement), true)
+  assert.equal(await page.evaluate(value => window.stagedConfig?.podAppPassword === value, secret), true)
+  const draft = await page.evaluate(() => {
+    sessionStorage.setItem('savedSettings', JSON.stringify(window.stagedConfig))
+    const { podAppPassword, ...rest } = window.stagedConfig
+    return rest
+  })
+  assert.deepEqual(draft, { ...loggerBlock, transport: 'logger-db' })
+  await page.reload()
+  await password.waitFor()
+  assert.equal(await password.inputValue() === secret, true)
+  assert.equal((await page.locator('body').innerText()).includes(secret), false)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
   for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
   if (process.env.HARVEST_UI_HERO) {
     mkdirSync(join(repo, 'docs', 'images'), { recursive: true })

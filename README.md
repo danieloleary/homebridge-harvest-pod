@@ -85,9 +85,11 @@ The login exchange and individual reads on 2.5.24 still need an attended
 firmware check. If the Pod refuses the password, Harv reports unavailable
 readings and waits longer between attempts.
 
-**Segmented network.** Enter the app password in the logger that talks to the
-Pod. Harv reads the database. A separately configured optional temperature
-check can still read a reachable Pod without a password.
+**Segmented network.** If your logger reads the app password from Homebridge,
+stay on **Segmented network**, keep the database path, paste the app password
+into **Pod app password** and choose **Save** once. Otherwise, enter it in the
+logger that talks to the Pod. Harv reads the database. The optional temperature
+check uses a reachable Pod without sending the password.
 
 **Keep it local.** Homebridge masks the field on screen and stores the
 value in plain text in its local `config.json`. Keep that file and its backups
