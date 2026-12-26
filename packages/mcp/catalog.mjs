@@ -70,7 +70,7 @@ export const toolEntries = [
     ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
   makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed. Flow cannot identify people or fixtures.',
     ['When did we use hot water today?', 'How long was that shower?', 'Who used hot water today?'], ['WaterFlow'], range),
-  makeTool('schedule_read', 'Optimization schedule and reserve', 'For an overnight question, will_it_last with a relative horizon includes these schedule limits. Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
+  makeTool('schedule_read', 'Optimization schedule and reserve', 'For an overnight question, will_it_last with a relative horizon includes these schedule limits. Read the rate selector, firmware, first refill start hour, sustained refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
     ["What schedule is it on, and how much hot water is it holding back?"]),
   makeTool('system_health', 'System health', 'Read transport reachability, firmware, software status, and observation freshness. Logger reachability does not establish Pod reachability or equipment safety.',
     ['Is everything ok with the system?']),

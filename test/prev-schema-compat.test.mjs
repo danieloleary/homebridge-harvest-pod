@@ -42,7 +42,20 @@ test(`all ${previous.release} fields survive the additive envelope and old clien
     const tool = toolDefinitions.find(tool => tool.name === name)
     assert.ok(tool, name)
     const schema = previous.schemas[name]
-    for (const [key, property] of Object.entries(schema.properties)) {
+    // The schedule repair adds descriptions to existing fields. Check them
+    // explicitly and keep the original schema intact for payload validation.
+    const expected = structuredClone(schema.properties)
+    if (name === 'schedule_read') {
+      const starts = expected.learned.anyOf[0].properties
+      starts.covered_days.description = 'Complete Pacific days with tank and pump readings. Same count as learned_schedule.complete_days.'
+      starts.refill_window.description = 'The first refill start hour in Pacific time and how many complete days matched it.'
+    }
+    if (name === 'schedule_read' || name === 'comfort_ledger') {
+      const windows = expected.learned_schedule.properties
+      windows.complete_days.description = 'Complete Pacific days with tank and pump readings. Same count as learned.covered_days when present.'
+      windows.refill_window.description = 'The sustained refill window in Pacific time, from the first qualifying hour to the end of the last.'
+    }
+    for (const [key, property] of Object.entries(expected)) {
       assert.deepEqual(tool.outputSchema.properties[key], property, `${name}.${key}`)
     }
     const validate = validator.getValidator(schema)

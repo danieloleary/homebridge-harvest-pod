@@ -1,4 +1,4 @@
-import { observeComfort } from './comfort.mjs'
+import { completeScheduleDays, observeComfort } from './comfort.mjs'
 import { quantity } from './speech.mjs'
 import { agedReading } from './model.mjs'
 import { measureCharging } from './refill.mjs'
@@ -37,8 +37,10 @@ function pacificMidnight(date) {
 
 export function forecastHorizonSentence(date, now) {
   const day = Date.parse(`${date}T00:00:00Z`)
-  if (day === pacificDate(now).date) return null
+  const today = pacificDate(now).date
+  if (day === today) return null
   const requested = forecastDate.format(day + 12 * HOUR_MS)
+  if (day < today) return `${requested} is in the past in Pacific time. I can only forecast through the next assumed low-rate window.`
   return `I can't estimate whether the hot water will last on ${requested} in Pacific time. My outlook only reaches the next assumed low-rate window. I would watch tank charge, water flow and whether the pump starts overnight. I can't promise a recharge from an assumed rate.`
 }
 
@@ -50,9 +52,8 @@ export function ev2aWindow(time) {
   return { start: pacificMidnight(open ? date : date + DAY_MS), open }
 }
 
-// One history read serves two clocks. Demand needs at least three of seven
-// completed Pacific evenings (4 pm to midnight) to avoid relying on one or
-// two nights. Refill uses a rolling seven days ending at the observation.
+// One history read serves completed Pacific days and evenings, plus the
+// rolling seven days ending at the observation for the refill rate.
 export async function recentHistory(history, observation, historyFloor = -Infinity) {
   const { date, hour } = pacificDate(observation.time)
   const ends = Array.from({ length: HISTORY_EVENINGS }, (_, index) => pacificMidnight(date - index * DAY_MS))
@@ -68,25 +69,26 @@ export async function recentHistory(history, observation, historyFloor = -Infini
   // Keep the forecast inside the verified clock span and the latest accepted sample.
   const rows = start < end ? await history(new Date(start).toISOString(), new Date(end).toISOString()) : []
   const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
+  const days = completeScheduleDays(rows, dayStarts, time => pacificDate(time).hour)
+  const charging = measureCharging(rows, weekStart)
   const starts = []
-  const charging = measureCharging(rows, weekStart, first => starts.push(first.time))
+  measureCharging(rows, dayStarts.at(-1), first => starts.push(first.time))
   // Today's peak can be complete before the full day is eligible.
   const peakEnds = hour >= 21 ? [pacificMidnight(date + DAY_MS), ...ends.slice(0, -1)] : ends
-  return { evenings, charging, learnedSchedule: learnSchedule(rows, ends, peakEnds, starts),
-    comfort: observeComfort(rows, { dayStarts, morningStart, morningEnd,
+  return { evenings, charging, learnedSchedule: learnSchedule(rows, days, peakEnds, starts),
+    comfort: observeComfort(rows, { days, morningStart, morningEnd,
       peakStart: noon + 4 * HOUR_MS, peakEnd: Math.min(noon + 9 * HOUR_MS, observation.time) }) }
 }
 
 // Each completed Pacific day votes at most once per pattern. Keep the
 // comparison window separate from any configured tariff or controller plan.
-function learnSchedule(rows, ends, peakEnds, starts) {
+function learnSchedule(rows, days, peakEnds, starts) {
   const refill = []
   const trough = []
   let coasts = 0
   let peaks = 0
-  let days = 0
   const gallons = row => row.estimatesPaused ? null : row.ThermalBattery.equivalentGallons
-  function covered(samples, start, end) {
+  function coveredPeak(samples, start, end) {
     return samples.length > 1 && samples[0].time - start < MAX_SAMPLE_GAP_MS &&
       end - samples.at(-1).time < MAX_SAMPLE_GAP_MS &&
       samples.every((row, i) => Number.isFinite(gallons(row)) &&
@@ -97,16 +99,13 @@ function learnSchedule(rows, ends, peakEnds, starts) {
     const peakStart = end - 8 * HOUR_MS
     const peakEnd = end - 3 * HOUR_MS
     const peak = rows.filter(row => row.time >= peakStart && row.time <= peakEnd)
-    if (covered(peak, peakStart, peakEnd) && peak.every(row => typeof row.HeatPump.running === 'boolean')) {
+    if (coveredPeak(peak, peakStart, peakEnd) && peak.every(row => typeof row.HeatPump.running === 'boolean')) {
       peaks++
       if (peak.every(row => !row.HeatPump.running) && gallons(peak[0]) > gallons(peak.at(-1))) coasts++
     }
   }
-  for (const end of ends) {
-    const start = pacificMidnight(pacificDate(end - 1).date)
-    const day = rows.filter(row => row.time >= start && row.time < end)
-    if (!covered(day, start, end)) continue
-    days++
+  for (const { start, end } of days) {
+    const day = rows.filter(row => row.time >= start && row.time < end && Number.isFinite(gallons(row)))
     const first = starts.find(time => time >= start && time < end)
     if (first !== undefined) refill.push(pacificDate(first).hour)
     const low = day.reduce((a, b) => gallons(a) <= gallons(b) ? a : b)
@@ -119,7 +118,7 @@ function learnSchedule(rows, ends, peakEnds, starts) {
   function recurring(hours) {
     for (const hour of hours) {
       const matches = hours.filter(value => value === hour).length
-      if (matches >= 3 && matches > days / 2) return { hour, matches }
+      if (matches >= 3 && matches > days.length / 2) return { hour, matches }
     }
     return null
   }
@@ -127,7 +126,7 @@ function learnSchedule(rows, ends, peakEnds, starts) {
   const daily_trough = recurring(trough)
   const peak_coast = coasts >= 3 && coasts > peaks / 2 ? { start_hour: 16, end_hour: 21, matches: coasts } : null
   if (!refill_window && !daily_trough && !peak_coast) return null
-  return { time_zone: 'America/Los_Angeles', covered_days: days, covered_peaks: peaks,
+  return { time_zone: 'America/Los_Angeles', covered_days: days.length, covered_peaks: peaks,
     refill_window, daily_trough, peak_coast }
 }
 

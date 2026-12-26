@@ -22,8 +22,11 @@ const percent = { ...quantity('Percent'), minimum: 0, maximum: 100 }
 const count = { type: ['integer', 'null'], minimum: 0 }
 const observedHour = nullable(record({ hour: { type: 'integer', minimum: 0, maximum: 23 }, matches: count }))
 const learned = nullable(record({
-  time_zone: { const: 'America/Los_Angeles' }, covered_days: count, covered_peaks: count,
-  refill_window: observedHour, daily_trough: observedHour,
+  time_zone: { const: 'America/Los_Angeles' },
+  covered_days: { ...count, description: 'Complete Pacific days with tank and pump readings. Same count as learned_schedule.complete_days.' },
+  covered_peaks: count,
+  refill_window: { ...observedHour, description: 'The first refill start hour in Pacific time and how many complete days matched it.' },
+  daily_trough: observedHour,
   peak_coast: nullable(record({ start_hour: { const: 16 }, end_hour: { const: 21 }, matches: count })),
 }))
 const answer = {
@@ -62,8 +65,10 @@ const plan = { ...budget, confidence, planned_gal: gallons, enough_for_plan: fla
 const hour = { type: 'integer', minimum: 0, maximum: 23 }
 const hourWindow = nullable(record({ start_hour: hour, end_hour: { ...hour, maximum: 24 } }))
 const learnedSchedule = record({
-  time_zone: string, lookback_days: count, minimum_days: count, complete_days: count,
-  from: nullable(timestamp), to: nullable(timestamp), refill_window: hourWindow,
+  time_zone: string, lookback_days: count, minimum_days: count,
+  complete_days: { ...count, description: 'Complete Pacific days with tank and pump readings. Same count as learned.covered_days when present.' },
+  from: nullable(timestamp), to: nullable(timestamp),
+  refill_window: { ...hourWindow, description: 'The sustained refill window in Pacific time, from the first qualifying hour to the end of the last.' },
   trough: nullable(record({ hour, charge_percent: percent })), peak_coast: hourWindow,
 })
 const scheduleEvidence = {
