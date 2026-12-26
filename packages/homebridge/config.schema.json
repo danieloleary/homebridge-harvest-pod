@@ -11,7 +11,7 @@
       "transport": {
         "type": "string",
         "title": "Connection",
-        "default": "native",
+        "description": "With no selection, Harv uses the logger if you have a database path and connects directly otherwise.",
         "oneOf": [
           {
             "const": "native",
@@ -28,10 +28,10 @@
         "type": "string",
         "format": "password",
         "title": "Pod app password",
-        "description": "New in Pod firmware 2.5.24: the Pod asks for an app password. See the setup steps in the README."
+        "description": "For Direct to Pod, enter the app password from the Pod console. On a segmented network, use this field only if your logger reads it from Homebridge. Otherwise, set the password in the logger."
       },
       "podUsername": {"type": "string", "title": "Pod username", "description": "Use the name shown on the Pod console if it differs from the local host name."},
-      "dbPath": {"type": "string", "title": "Logger database path", "description": "Full path to the Harvest logger database on Homebridge."},
+      "dbPath": {"type": "string", "title": "Logger database path", "description": "Full path to the Harvest logger database on Homebridge. Used for Segmented network."},
       "pollIntervalSeconds": {
         "type": "integer",
         "title": "Reading interval (seconds)",
@@ -58,10 +58,7 @@
     },
     {
       "key": "podAppPassword",
-      "type": "password",
-      "condition": {
-        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'native';"
-      }
+      "type": "password"
     },
     {
       "key": "podUsername",
@@ -72,7 +69,7 @@
     {
       "key": "dbPath",
       "condition": {
-        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'logger-db';"
+        "functionBody": "return Boolean(model.dbPath) || model.transport === 'logger-db';"
       }
     },
     {

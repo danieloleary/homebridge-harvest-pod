@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Enter the Pod app password and save once in Segmented network settings
+  when your logger reads it from Homebridge. The masked field keeps the
+  pasted value even if you choose Save while it still has focus.
+
 ## 2.2.0 - 2026-12-26
 
 - Added optional masked Pod app password and username settings for Direct to
