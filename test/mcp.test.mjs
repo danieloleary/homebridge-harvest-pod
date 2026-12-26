@@ -84,6 +84,16 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
   }
 })
 
+test('schedule_read describes both refill measures and their shared day count in the tool schema', () => {
+  const { properties } = toolDefinitions.find(tool => tool.name === 'schedule_read').outputSchema
+  const starts = properties.learned.anyOf[0].properties
+  const windows = properties.learned_schedule.properties
+  assert.match(starts.refill_window.description, /first refill start hour/)
+  assert.match(windows.refill_window.description, /sustained refill window/)
+  assert.match(starts.covered_days.description, /complete_days/)
+  assert.match(windows.complete_days.description, /covered_days/)
+})
+
 test('Harv is quietly proud when full and gentle when the reserve is all that is left', async (t) => {
   let clock = fixtureTime
   const now = () => clock
@@ -328,10 +338,19 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   const tonight = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-04' } })
   assert.equal(tonight.isError, false)
   assert.equal(tonight.structuredContent.sentence, forecast.sentence)
+  const yesterday = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-03' } })
+  assert.equal(yesterday.isError, false)
+  assert.partialDeepStrictEqual(yesterday.structuredContent, { availability: 'unavailable', reason: 'forecast_horizon',
+    lasts_to_next_charge: null, estimated_draw_gal: null })
+  assert.match(yesterday.structuredContent.sentence, /Saturday, January 3, 2026 is in the past in Pacific time\./)
+  assert.doesNotMatch(yesterday.structuredContent.sentence, /will last/)
+  assert.equal((await read('/sentence?question=will_it_last&date=2026-01-03')).sentence,
+    yesterday.structuredContent.sentence)
   const tomorrow = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05' } })
   assert.equal(tomorrow.isError, false)
   assert.partialDeepStrictEqual(tomorrow.structuredContent, { availability: 'unavailable', reason: 'forecast_horizon',
     lasts_to_next_charge: null, estimated_draw_gal: null })
+  assert.equal(tomorrow.structuredContent.sentence, "I can't estimate whether the hot water will last on Monday, January 5, 2026 in Pacific time. My outlook only reaches the next assumed low-rate window. I would watch tank charge, water flow and whether the pump starts overnight. I can't promise a recharge from an assumed rate.")
   assert.match(tomorrow.structuredContent.sentence, /^I can't estimate whether the hot water will last on Monday, January 5, 2026 in Pacific time\./)
   assert.match(tomorrow.structuredContent.headline.verdict, /watch tank charge, water flow.*pump starts overnight/)
   assert.match(tomorrow.structuredContent.fix, /schedule_read.*schedule limits/)

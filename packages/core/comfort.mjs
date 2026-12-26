@@ -69,10 +69,33 @@ export const emptySchedule = () => ({
   complete_days: 0, from: null, to: null, refill_window: null, trough: null, peak_coast: null,
 })
 
-// Use whole, comparable local days. A DST transition is not a 24-hour
-// pattern. Every hour must have at least 85% joint evidence before that
-// day can vote. A recurring run needs a majority and at least three days.
-export function observeComfort(rows, { dayStarts, morningStart, morningEnd, peakStart, peakEnd }) {
+// Both schedule learners use the same completed Pacific days. Check each
+// elapsed hour separately, then pool a repeated clock hour into one vote.
+// A skipped clock hour has no measurement and contributes no vote.
+export function completeScheduleDays(rows, dayStarts, hourAt) {
+  const days = []
+  day: for (let index = 1; index < dayStarts.length; index++) {
+    const start = dayStarts[index]
+    const end = dayStarts[index - 1]
+    const measurements = []
+    for (let from = start; from < end; from += HOUR) {
+      const value = intervals(rows, from, from + HOUR)
+      if (value.scheduleCovered < HOUR * MIN_COVERAGE) continue day
+      const hour = hourAt(from)
+      const earlier = measurements[hour]
+      if (earlier) {
+        for (const field of ['scheduleCovered', 'charging', 'idle', 'gain', 'charge']) {
+          value[field] += earlier[field]
+        }
+      }
+      measurements[hour] = value
+    }
+    days.push({ start, end, measurements })
+  }
+  return days
+}
+
+export function observeComfort(rows, { days, morningStart, morningEnd, peakStart, peakEnd }) {
   const morning = intervals(rows, morningStart, morningEnd)
   const morningReport = {
     from: new Date(morningStart).toISOString(), to: new Date(morningEnd).toISOString(),
@@ -89,14 +112,6 @@ export function observeComfort(rows, { dayStarts, morningStart, morningEnd, peak
   }
   const schedule = emptySchedule()
   const hours = Array.from({ length: 24 }, (_, hour) => hour)
-  const days = []
-  for (let index = 1; index < dayStarts.length; index++) {
-    const start = dayStarts[index]
-    const end = dayStarts[index - 1]
-    if (end - start !== 24 * HOUR) continue
-    const measurements = hours.map(hour => intervals(rows, start + hour * HOUR, start + (hour + 1) * HOUR))
-    if (measurements.every(value => value.scheduleCovered >= HOUR * MIN_COVERAGE)) days.push({ start, end, measurements })
-  }
   schedule.complete_days = days.length
   if (days.length) {
     schedule.from = new Date(days.at(-1).start).toISOString()
@@ -104,7 +119,7 @@ export function observeComfort(rows, { dayStarts, morningStart, morningEnd, peak
   }
   if (days.length < MIN_DAYS) return { morning: morningReport, peak: peakReport, schedule }
 
-  const votes = (hour, predicate) => days.filter(day => predicate(day.measurements[hour])).length
+  const votes = (hour, predicate) => days.filter(day => day.measurements[hour] && predicate(day.measurements[hour])).length
   const recurring = count => count >= MIN_DAYS && count > days.length / 2
   const refilling = hour => {
     const count = votes(hour, value => value.gain > 0 && value.charging >= value.scheduleCovered / 2)
@@ -118,10 +133,10 @@ export function observeComfort(rows, { dayStarts, morningStart, morningEnd, peak
   // EV2-A peak is an assumed price window. The idle/falling pattern inside
   // it is measured, and can be absent even when the tariff window exists.
   schedule.peak_coast = longestWindow(hours.slice(16, 21), coasting)
-  const typicalCharge = hours.map(hour => median(days.map(day => {
-    const value = day.measurements[hour]
-    return value.charge / value.scheduleCovered
-  })))
+  const typicalCharge = hours.map(hour => {
+    const readings = days.map(day => day.measurements[hour]).filter(Boolean)
+    return median(readings.map(value => value.charge / value.scheduleCovered))
+  })
   const low = Math.min(...typicalCharge)
   if (Math.max(...typicalCharge) - low >= 1) {
     schedule.trough = { hour: typicalCharge.indexOf(low), charge_percent: round(Math.max(0, Math.min(100, low))) }
@@ -137,9 +152,9 @@ export function learnedSentence(schedule) {
   if (schedule.complete_days < MIN_DAYS) {
     return `${coverage} I need at least ${MIN_DAYS} such days to learn the daily pattern.`
   }
-  const refill = schedule.refill_window ? `I usually see a refill window around ${windowLabel(schedule.refill_window)}.` : "I haven’t seen a recurring refill window yet."
+  const refill = schedule.refill_window ? `I usually see a sustained refill window around ${windowLabel(schedule.refill_window)}.` : "I haven’t seen a recurring sustained refill window yet."
   const trough = schedule.trough
-  const low = trough ? `I see a typical trough around ${hourLabel(trough.hour)} Pacific, at ${Math.round(trough.charge_percent)} percent.` : "I haven’t seen a distinct trough yet."
+  const low = trough ? `I see the lowest median hourly charge around ${hourLabel(trough.hour)} Pacific, at ${Math.round(trough.charge_percent)} percent.` : "I haven’t seen a distinct trough yet."
   const coast = schedule.peak_coast ? `I usually see a peak coast around ${windowLabel(schedule.peak_coast)} on assumed EV2-A.` : "I haven’t seen a recurring peak coast yet."
   return `${coverage} ${refill} ${low} ${coast}`
 }
