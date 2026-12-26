@@ -5,7 +5,7 @@ is for the original 15 tools on v1.4.0 (51 answered, 24 partial, 22 missing).
 **Answered** includes bounded estimates given the stated inputs. **Partial**
 means a useful proxy or personal calculation is available. **Missing** means
 the nearest tool lacks the necessary evidence or capability. The last
-column identifies what the 21-tool catalog adds. A sampled answer never
+column identifies what the 23-tool catalog adds. A sampled answer never
 guarantees future supply, continuous monitoring or equipment safety.
 
 ## Fixture key

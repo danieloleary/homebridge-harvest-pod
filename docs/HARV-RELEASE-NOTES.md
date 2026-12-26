@@ -14,7 +14,7 @@ version, links and proof before requesting publication. Use the
 “I'm Harv. [One short first-person sentence about what I can tell you now.]”
 
 - **Try it.** Ask “[owner question]” or open [dashboard location].
-  **Synthetic example** — “[answer with units, age and uncertainty].”
+  **Synthetic example** “[answer with units, age and uncertainty].”
 - **What changed.** [Behavior before and after, affected connections,
   compatibility changes for existing tools and settings.]
 - **What I still can't tell you.** [Missing evidence and untested clients.]
@@ -37,6 +37,12 @@ Agent apps fetch the tool list once per session and validate answers against it.
 A release run should pass the first time, so the failure mail never generates. The tests that wait on real time (native response deadlines, spawned bridges, HAP pairing) carry budgets tuned on a healthy machine, and a starved CI runner can spend a budget before the work starts. Before pushing a release branch, run `npm run test:deflake`. It runs the sensitive test files three times, then once with CI budgets, and a failure there means do not push. CI also scales those budgets (test/timeouts.mjs) so a slow runner fails nothing by itself. Assertions never change to make a run pass; only patience scales.
 
 ## Every release ships notes (standing rule, Dec 23, 2026)
+
+Before requesting release approval, grade the candidate against all seven
+[agent-proof tests](AGENT-PROOF.md) and attach the dated
+[Agent Test Pack](AGENT-TEST-PACK.md) results. Include the previous-schema
+check and name every affected tool. For intended field additions, tell users
+to fully quit and reopen their agent apps after updating.
 
 No release goes out without GitHub release notes. The Homebridge UI shows
 these notes to users when they update, and the Homebridge reviewer flagged

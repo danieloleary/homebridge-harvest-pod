@@ -73,6 +73,10 @@ export function checkAgreement(tool, answer, surfaces, add) {
   compareSpeech(tool, answer.sentence, answer, 'sentence', add)
   if (!surfaces || answer.source !== surfaces.rest.meta.source) return
   const { rest, dashboard, siri, glance, speech } = surfaces
+  if (answer.headline && ['glance', 'tank_state', 'selftest', 'system_health', 'will_it_last', 'time_to_full',
+    'comfort_ledger', 'showers_available', 'guests_tonight', 'laundry_ok'].includes(tool) && !answer.message) {
+    compareFigures(answer.headline, { percent: glance.percent, gallons: glance.gallons }, 'headline', add)
+  }
   const compared = [rest.meta, dashboard.meta, siri, glance, ...Object.values(speech)]
   if (compared.some(reading => reading.observedAt !== answer.observedAt || reading.ageSeconds !== answer.ageSeconds)) {
     add('observation time', 'The same-fixture surfaces report different timestamps or ages')

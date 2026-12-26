@@ -17,10 +17,10 @@ import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime,
   minute, sampledEvening } from './fixtures/brain.mjs'
 import { fake, fixtureTime, iso, loggerFixture, repo, scratch, toolArguments } from './support.mjs'
 
-test('MCP lists the 10 original Ask tools and eleven additions with catalog utterances and read-only hints', () => {
+test('MCP lists the 10 original Ask tools and thirteen additions with catalog utterances and read-only hints', () => {
   const catalog = readFileSync(join(repo, 'docs', 'HARVEST-POD-MCP-CATALOG.md'), 'utf8')
-  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 21)
-  assert.equal(expected.length, 21)
+  const expected = [...catalog.matchAll(/^\| (".*") \| (\w+) \|$/gm)].slice(0, 23)
+  assert.equal(expected.length, 23)
   assert.deepEqual(toolDefinitions.slice(0, 10).map(({ name }) => name), [
     'tank_state', 'hot_water_now', 'heat_pump_state', 'house_calls', 'last_night_recovery',
     'energy_report', 'cost_truth', 'flow_events', 'schedule_read', 'system_health',
@@ -81,6 +81,16 @@ test('every catalog tool gives Harv a top-level sentence with or without fresh r
     }
     if (status === 'fresh') assert.ok(openings.size >= 13, [...openings].join(' | '))
   }
+})
+
+test('schedule_read describes both refill measures and their shared day count in the tool schema', () => {
+  const { properties } = toolDefinitions.find(tool => tool.name === 'schedule_read').outputSchema
+  const starts = properties.learned.anyOf[0].properties
+  const windows = properties.learned_schedule.properties
+  assert.match(starts.refill_window.description, /first refill start hour/)
+  assert.match(windows.refill_window.description, /sustained refill window/)
+  assert.match(starts.covered_days.description, /complete_days/)
+  assert.match(windows.complete_days.description, /covered_days/)
 })
 
 test('Harv is quietly proud when full and gentle when the reserve is all that is left', async (t) => {
@@ -278,7 +288,7 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   t.after(() => client.close())
   assert.equal(client.getServerVersion()?.version, plugin.version)
   const listing = await client.listTools()
-  assert.equal(listing.tools.length, 21)
+  assert.equal(listing.tools.length, 23)
   const read = async (route) => {
     const response = await fetch(`${base}${route}`, { headers })
     assert.equal(response.status, 200)
@@ -327,14 +337,40 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   const tonight = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-04' } })
   assert.equal(tonight.isError, false)
   assert.equal(tonight.structuredContent.sentence, forecast.sentence)
+  const yesterday = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-03' } })
+  assert.equal(yesterday.isError, false)
+  assert.partialDeepStrictEqual(yesterday.structuredContent, { availability: 'unavailable', reason: 'forecast_horizon',
+    lasts_to_next_charge: null, estimated_draw_gal: null })
+  assert.match(yesterday.structuredContent.sentence, /Saturday, January 3, 2026 is in the past in Pacific time\./)
+  assert.doesNotMatch(yesterday.structuredContent.sentence, /will last/)
+  assert.equal((await read('/sentence?question=will_it_last&date=2026-01-03')).sentence,
+    yesterday.structuredContent.sentence)
   const tomorrow = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05' } })
   assert.equal(tomorrow.isError, false)
   assert.partialDeepStrictEqual(tomorrow.structuredContent, { availability: 'unavailable', reason: 'forecast_horizon',
     lasts_to_next_charge: null, estimated_draw_gal: null })
+  assert.equal(tomorrow.structuredContent.sentence, "I can't estimate whether the hot water will last on Monday, January 5, 2026 in Pacific time. My outlook only reaches the next assumed low-rate window. I would watch tank charge, water flow and whether the pump starts overnight. I can't promise a recharge from an assumed rate.")
   assert.match(tomorrow.structuredContent.sentence, /^I can't estimate whether the hot water will last on Monday, January 5, 2026 in Pacific time\./)
+  assert.match(tomorrow.structuredContent.headline.verdict, /watch tank charge, water flow.*pump starts overnight/)
+  assert.match(tomorrow.structuredContent.fix, /schedule_read.*schedule limits/)
   assert.equal(tomorrow.structuredContent.cheap_window_starts_at, undefined)
   assert.equal((await read('/sentence?question=will_it_last&date=2026-01-05')).sentence,
     tomorrow.structuredContent.sentence)
+  for (const horizon of ['tomorrow_morning', 'tomorrow_night']) {
+    const relative = await client.callTool({ name: 'will_it_last', arguments: { horizon } })
+    const { schedule_read: schedule, ...answer } = relative.structuredContent
+    assert.partialDeepStrictEqual(schedule, { ratePlan: null, intervals: null, reserve: null,
+      limits: ['schedule_intervals_uncaptured', 'reserve_read_contract_uncaptured'] })
+    assert.equal(answer.message, tomorrow.structuredContent.message)
+    assert.equal(answer.headline.verdict, tomorrow.structuredContent.sentence + ' ' + schedule.sentence)
+    assert.match(answer.headline.verdict, /can't read the configured rate plan, schedule or reserve/)
+    assert.equal(answer.lasts_to_next_charge, null)
+    assert.equal(answer.estimated_draw_gal, null)
+    assert.ok(answer.caveats.some(c => c.field === 'schedule_read.intervals' && c.fix))
+  }
+  const both = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05', horizon: 'tomorrow_morning' } })
+  assert.equal(both.isError, true)
+  assert.equal(both.structuredContent.reason, 'invalid_arguments')
   const badDate = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-02-30' } })
   assert.equal(badDate.isError, true)
   assert.equal(badDate.structuredContent.reason, 'invalid_arguments')
@@ -359,7 +395,14 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     for (const [question, answer] of Object.entries(answers)) {
       const response = await client.callTool({ name: question })
       assert.equal(response.isError, false)
-      const { instruments: _instruments, units: _units, ...content } = response.structuredContent
+      const { instruments: _instruments, units: _units, serverVersion, headline, caveats, fix, ...content } = response.structuredContent
+      assert.equal(serverVersion, plugin.version)
+      assert.equal(headline.verdict, content.sentence)
+      assert.ok(Array.isArray(caveats))
+      if (content.availability === 'unavailable') {
+        assert.ok(fix)
+        if (!Object.hasOwn(answer, 'reason')) delete content.reason
+      }
       if (question === 'heat_pump_state') {
         // The current reading is shared. MCP adds a historical runtime window.
         const { pump_status, sentence } = content
@@ -632,6 +675,10 @@ test('a lost logger withholds current readings and reports their last source age
     units: { ageSeconds: 'Seconds', coveredSeconds: 'Seconds', requestedSeconds: 'Seconds' }, source: null, status: 'unavailable', observedAt: null, ageSeconds: null,
     availability: 'unavailable', reason: 'history_limit', sentence: "I have too much history to read at once. I can check up to 31 days at a time.",
     message: 'Request up to 31 days at a time.',
+    serverVersion: plugin.version,
+    headline: { verdict: "I have too much history to read at once. I can check up to 31 days at a time.", percent: null, gallons: null },
+    fix: 'Request a shorter period or check the logger snapshot size.',
+    caveats: [{ field: 'answer', reason: 'history_limit', fix: 'Request a shorter period or check the logger snapshot size.' }],
   })
   const health = await client.callTool({ name: 'system_health' })
   assert.partialDeepStrictEqual(health.structuredContent, {
