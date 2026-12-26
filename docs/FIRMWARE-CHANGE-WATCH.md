@@ -38,13 +38,24 @@ withholding the affected interpretation until verified.
 
 On December 24, 2026, one owner reported an automatic update from 2.5.22
 to 2.5.24. Readings stopped. Two routes returned HTTP 401 with
-`X-Harvest-Login: required`. On December 26 the owner logged into the
-local console with the label password and followed its prompt to create an
-app password. The console walk established the owner steps.
+`X-Harvest-Login: required`.
+
+On December 26, 2026, we verified app password access during an attended
+check on a production Pod running firmware 2.5.24. The owner logged into
+the local console with the label password and followed the prompt to create
+an app password. Harv submitted the username and app password in the login
+form. The Pod returned a session that Harv reused across polls.
+
+Both [authenticated reads](API-CENSUS.md#firmware-2524-authentication),
+`GET /api/installer-data` and `GET /api/properties`, returned data. Harv
+decoded the tank state, including the tank-top temperature. The first
+authenticated reading came in at 1:50 p.m. Pacific time on December 26.
+Polling continued and Homebridge showed live tank readings with plugin 2.2.1.
+
+The Pod refused a wrong app password twice. Harv backed off as designed.
+We observed no lockout.
 
 Replay the challenge with the fake Pod. Check that a missing password
 withdraws coverage, a session can span polls and a second refusal triggers
-backoff. In the next authorized attended check, verify the authentication
-exchange and record each [read separately](API-CENSUS.md#firmware-2524-authentication).
-Keep 2.5.24 outside the known firmware list pending evidence. Record any
-gaps in scope, expiry and revocation without opening control pages.
+backoff. Record any gaps in scope, expiry and revocation without opening
+control pages.
