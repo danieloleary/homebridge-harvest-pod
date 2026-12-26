@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { costSentence } from '../packages/mcp/sentences.mjs'
 import { podState } from '../packages/core/index.mjs'
 import { mapLogger, mapNative } from '../packages/core/model.mjs'
 import { surfaceReads } from './fixtures/surface-reads.mjs'
@@ -66,7 +67,7 @@ function assertSpeech(tank, pump, expected, item, status) {
   const claims = pattern => [...tank.matchAll(pattern)].map(match => Number(match[1]))
   assert.deepEqual(claims(/\b(\d+(?:\.\d+)?) percent\b/g), expected.percent === null ? [] : [Math.round(expected.percent)])
   assert.deepEqual(claims(/\b(\d+(?:\.\d+)?) gallons? of hot water at 110 degrees Fahrenheit\b/g),
-    expected.gallons === null ? [] : [expected.gallons])
+    expected.gallons === null ? [] : [Math.round(expected.gallons)])
   const spokenTop = claims(/\btank top (?:is|was) (-?\d+(?:\.\d+)?) degrees Fahrenheit\b/g)
   if (expected.percent !== null || expected.gallons !== null || spokenTop.length) {
     assert.deepEqual(spokenTop, expected.top === null ? [] : [expected.top])
@@ -174,3 +175,37 @@ for (const [source, scenarios] of [['native', [...common, ...nativeOnly]], ['log
     })
   }
 }
+
+test('spoken rounding leaves the reserve decision, measured flow and currency intact', async t => {
+  const now = () => fixtureTime
+  for (const source of ['native', 'logger-db']) {
+    let observation = sample(source, { soc: 110.4, percent: 50.4, top: 142.34, watts: 1, draw: 0.004 })
+    const state = podState({ source, latest: async () => observation }, { now, reserveGallons: 100.5, plannedGallons: 10 })
+    const reads = await surfaceReads(t, state, now)
+    await state.refresh()
+    const tank = await reads.ask('tank_state')
+    assert.partialDeepStrictEqual(tank, { equivalentGallons: 110.4, percent: 50.4, tank_temp_f: 142.34,
+      gallons_above_reserve: 9.9, planned_gal: 10, enough_for_plan: false })
+    assert.match(tank.sentence, /50 percent, about 110 gallons.*142\.3 degrees.*short/)
+    const siri = await reads.get('/tank.json')
+    assert.partialDeepStrictEqual(siri, { tank_gal: 110.4, tank_charge_pct: 50.4, hot_water_gpm: 0.004,
+      tank_temp_f: 142.34, sentence: tank.sentence })
+    assert.equal((await reads.get('/sentence')).sentence, tank.sentence)
+    const water = await reads.ask('hot_water_now')
+    assert.partialDeepStrictEqual(water, { gallonsPerMinute: 0.004, active: true,
+      shower_in_progress: { hot_water_gpm: 0.004, measured_flow: true, in_use: false } })
+    assert.match(water.shower_in_progress.sentence, /trickle/)
+    assert.match(water.sentence, /less than 0\.3 gallons/)
+    for (const sentence of [tank.sentence, tank.temperature_safety.sentence, water.sentence,
+      water.shower_in_progress.sentence, (await reads.ask('hot_water_running')).sentence]) {
+      assert.doesNotMatch(sentence, /\d\.\d{2,}/)
+    }
+    observation = sample(source, { soc: 110, percent: 50.3, top: 142.34, watts: 1, draw: 1.246 })
+    await state.refresh()
+    const precise = await reads.ask('hot_water_now')
+    assert.equal(precise.gallonsPerMinute, 1.246)
+    assert.match(precise.sentence, /1\.2 gallons per minute/)
+    assert.equal((await reads.ask('tank_state')).percent, 50.3)
+  }
+  assert.match(costSentence({ cost: 1.23, currency: 'USD', coveredSeconds: 60, requestedSeconds: 60 }), /1\.23 US dollars/)
+})

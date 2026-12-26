@@ -56,16 +56,16 @@ goes to the Pod.
 
 ## When a reading stops changing
 
-![Synthetic stale display at 12:16 UTC showing the age and failed reads](images/paired-stale.svg)
+![Synthetic stale display at 12:31 UTC showing the age and failed reads](images/paired-stale.svg)
 
 - **12:00 UTC** · The logger observes the tank. A successful poll of the
-  same row leaves the clock at 12:00. At 12:15 the reading is still fresh.
-- **12:16 UTC** · It’s over 15 minutes old. I fault all six HomeKit
+  same row leaves the clock at 12:00. At 12:30 the reading is still fresh.
+- **12:31 UTC** · It’s over 30 minutes old. I fault all six HomeKit
   readings, including the extra copy of charge. Home may show **No
   Response** or keep an old value on screen. Check **Reading health**
   and the dashboard’s frosted **Stale** values before trusting a number.
   A fault doesn’t mean zero charge or an idle pump.
-- **12:20 UTC** · Suppose a new, fresh observation arrives with 44% charge.
+- **12:35 UTC** · Suppose a new, fresh observation arrives with 44% charge.
   After the next successful read, check the newer time and both copies of
   charge. The age fault clears automatically. If the time hasn’t advanced,
   check Pod reachability or whether the logger is writing new rows. Leave

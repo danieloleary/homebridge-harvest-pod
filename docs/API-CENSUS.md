@@ -141,13 +141,13 @@ field by field. Valid zeroes remain measurements.
 | Source age | Structured status | Current reading and presentation |
 | --- | --- | --- |
 | Up to 30 minutes, including 5 and exactly 30 minutes | `fresh` | Valid fields drive accessories and current answers. Derived answers still require their own evidence. |
-| Over 15 minutes and under 60 minutes | `stale` | The dashboard and tank summary label the last measurements as stale. Current judgments and HomeKit reads fault or report unavailable. |
+| Over 30 minutes and under 60 minutes | `stale` | The dashboard and tank summary label the last measurements as stale. Current judgments and HomeKit reads fault or report unavailable. |
 | 60 minutes or more | `dead` | Current values are withdrawn and the dashboard shows Expired. Source, last observation time and age remain available. |
 | No usable observation from the latest read | `unavailable` | Current values are withdrawn. The last accepted timestamp and its age are retained when available. |
 
 A duplicate or a correction at the same timestamp preserves observation
 age. HomeKit publishes a fault at the first millisecond past the inclusive
-15-minute window, even when the next poll is scheduled much later.
+30-minute window, even when the next poll is scheduled much later.
 Scheduled Native telemetry cycles stay at least five minutes apart and
 back off on unusable results. Segmented network polls read local SQLite.
 

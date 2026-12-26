@@ -14,7 +14,7 @@ scenario on its own ephemeral port.
 | Scenario | Snapshot |
 | --- | --- |
 | `normal` | Fresh, idle thermostat and heat pump, zero domestic and hydronic flow. |
-| `stale` | Idle snapshot observed 16 minutes before startup, beyond the 15-minute freshness contract. |
+| `stale` | Idle snapshot observed 31 minutes before startup, beyond the 30-minute freshness contract. |
 | `heat-call` | Thermostat requests heat, heat pump and hydronic circulation run, and domestic flow is zero. |
 | `shower-event` | Positive domestic flow with the thermostat, heat pump, and hydronic circulation idle. |
 

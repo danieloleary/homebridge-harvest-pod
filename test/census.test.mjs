@@ -32,12 +32,9 @@ test('family plans use the same reserve and configured estimates, expire and pre
   assert.equal(wash.planned_gal, 12.3456789)
   assert.match(wash.sentence, /need 12\.3 gallons/)
   assert.equal((await ask('guests_tonight', { showers: 6 })).planned_gal, 60)
-  const assumedGuests = await ask('guests_tonight', {})
-  assert.equal(assumedGuests.planned_gal, 20)
-  assert.match(assumedGuests.sentence, /assumed 2 showers/)
-  const assumedWash = await ask('laundry_ok', {})
-  assert.equal(assumedWash.planned_gal, 7)
-  assert.match(assumedWash.sentence, /assumed a typical wash/)
+  for (const name of ['guests_tonight', 'laundry_ok']) {
+    assert.partialDeepStrictEqual(await ask(name, {}), { planned_gal: null, enough_for_plan: null, availability: 'unavailable' })
+  }
   for (const hotGallons of [0, 50, 51]) {
     assert.equal((await ask('laundry_ok', { hotGallons })).enough_for_plan, hotGallons <= 50)
   }

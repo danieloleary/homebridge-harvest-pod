@@ -430,9 +430,18 @@
       }
       return config
     }
-    const showFields = () => {
+    const podSettings = byId('pod-settings')
+    const showFields = (initial = false) => {
       const native = form.elements.transport.value === 'native'
-      byId('native-fields').hidden = !native
+      if (initial || byId('pod-summary').hidden !== native) {
+        byId('pod-summary').hidden = native
+        podSettings.open = native || Boolean(form.elements.host.value)
+        if (native) byId('pod-slot').append(podSettings)
+        else byId('local-app-settings').before(podSettings)
+        byId('pod-slot').hidden = !native
+      }
+      setText(byId('host-hint'), native ? 'Enter your Pod’s address on your home network.'
+        : 'Optional. If your logger lacks tank-top temperature, Harv can check a reachable Pod.')
       byId('logger-fields').hidden = native
       for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
         input.setCustomValidity(input.value && !inRange(input.valueAsNumber, 1, 2000) ? 'Enter 1 to 2,000 gallons.' : '')
@@ -492,7 +501,7 @@
       })
       return update
     }
-    showFields()
+    showFields(true)
     form.addEventListener('change', stage)
     form.addEventListener('submit', (event) => event.preventDefault())
     const ownerKey = byId('owner-key')

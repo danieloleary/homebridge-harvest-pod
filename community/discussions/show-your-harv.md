@@ -12,7 +12,7 @@ Please label every example **Synthetic** and recreate screenshots with
 fixture data. Keep real household telemetry, installation photos, device
 IDs, addresses, local paths, pairing details, keys and session material
 private. Show the source and age of readings; frost and label a stale
-reading after 15 minutes, and make missing readings visibly unavailable.
+reading after 30 minutes, and make missing readings visibly unavailable.
 
 If Harv appears in your build, use the original little glass tank with
 blue water, rosy cheeks, orange heat core and wheat stalk from the

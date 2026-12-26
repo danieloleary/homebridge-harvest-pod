@@ -10,6 +10,7 @@ import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
 import { duration, flowIdentitySentence } from '../core/speech.mjs'
+import { measureCharging } from '../core/refill.mjs'
 import { agedReading } from '../core/model.mjs'
 
 const stamp = { type: 'string', format: 'date-time', pattern: isoTimestamp.source, description: 'ISO 8601 timestamp with seconds and a UTC offset (Z or ±HH:MM). Supply both bounds, end after start, up to 31 days; end is exclusive.' }
@@ -47,9 +48,9 @@ const tools = [
       date: { type: 'string', format: 'date', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: 'Local morning date. Defaults to the most recent morning in the export.' },
     }),
   makeTool('energy_report', 'Energy Usage Reports', 'Vendor energy reports are currently unavailable. This tool explains that limitation for the requested period.',
-    ["Show me the Pod's energy report for last month."], [], range, ['from', 'to']),
+    ["Show me the Pod's energy report for last month."], [], range),
   makeTool('cost_truth', 'Heating cost', 'Price measured heating electricity intervals from an optional owner-local meter and tariff export. Only fully contained intervals count; inspect coveredSeconds versus requestedSeconds.',
-    ['What did heating actually cost us in November?'], [], range, ['from', 'to']),
+    ['What did heating actually cost us in November?'], [], range),
   makeTool('flow_events', 'Water Flow history', 'Extract sampled hot water draws, likely showers and baths, and estimated volume, duration and interval coverage. Short draws may be missed. Flow cannot identify people or fixtures.',
     ['When did we use hot water today?', 'How long was that shower?', 'Who used hot water today?'], ['WaterFlow'], range),
   makeTool('schedule_read', 'Optimization schedule and reserve', 'Read the rate selector, firmware and observed refill window, daily trough and peak coast when available. Patterns are historical only. Configured intervals and reserve remain unknown.',
@@ -74,16 +75,18 @@ const tools = [
     ['How long did the pump run last week?'], ['WaterFlow', 'HeatPump']),
   makeTool('guests_tonight', 'Hot water for guests', 'Check a combined plan against the current reserve budget without assuming refill. Requires shower count and uses configured per-use estimates.',
     ['Can we fit two showers and a shared bath tonight?'], ['ThermalBattery'], {
-      showers: { type: 'integer', minimum: 1, maximum: 10000, description: 'Total planned showers. Optional: Harv assumes 2 and says so.' },
+      showers: { type: 'integer', minimum: 1, maximum: 10000, description: 'Total planned showers. Harv asks for the count if omitted.' },
       baths: { type: 'integer', minimum: 0, maximum: 10000, description: 'Shared bath fills, default zero.' },
       extraGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Other 110 °F equivalent US gallons, default zero.' },
     }),
   makeTool('laundry_ok', 'Hot water for laundry', 'Check the supplied hot water estimate for a wash against the current reserve budget.',
     ['Can I run a wash with this much hot water?'], ['ThermalBattery'], {
-      hotGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Owner estimate in 110 °F equivalent US gallons. Optional: Harv assumes a typical wash, about 7 gallons, and says so.' },
+      hotGallons: { type: 'number', minimum: 0, maximum: 10000, description: 'Owner estimate in 110 °F equivalent US gallons. Harv asks for the amount if omitted.' },
     }),
   makeTool('comfort_ledger', 'Comfort ledger', 'Summarize estimated morning heat pump energy, the evening hot water outlook above reserve, observed daily schedule patterns and vacation hold availability. Room comfort, actual cost and vacation settings are unavailable. Read-only.',
-    ['What warmth did we buy this morning?', 'Can we coast tonight?', 'Are we on vacation hold?', 'Give me the comfort ledger.'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall']),
+    ['What warmth did we buy this morning?', 'Can we coast tonight?', 'Are we on vacation hold?', 'Give me the comfort ledger.'], ['ThermalBattery', 'HeatPump', 'WaterFlow', 'HeatCall'], {
+      focus: { type: 'string', enum: ['vacation'], description: 'Use vacation for a direct vacation hold or occupancy question. Omit for the full ledger.' },
+    }),
   makeTool('leak_watch', 'Unexpected hot water flow', 'Check sampled positive flow once over a past interval, including trickles. Gaps can hide flow and the result cannot diagnose or rule out a leak. No standing watch.',
     ['Did hot water keep flowing while we were out?'], ['WaterFlow'], range),
 ]
@@ -168,9 +171,10 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'yesterday_summary':
     case 'week_summary':
     case 'leak_watch': {
+      if (name === 'leak_watch' && !args.from) return { ...source,
+        ...unavailable('period_required', 'What period should I check for unexpected flow?') }
       const period = name === 'leak_watch'
-        ? { from: args.from ? new Date(args.from).toISOString() : new Date(now() - 86_400_000).toISOString(),
-            to: args.to ? new Date(args.to).toISOString() : new Date(now()).toISOString() }
+        ? { from: new Date(args.from).toISOString(), to: new Date(args.to).toISOString() }
         : completedPeriod(name, now())
       const rows = state.history && await queryHistory(state.history, period.from, period.to)
       const report = rows && (name === 'leak_watch' ? flowWatch(rows) : periodSummary(rows, name))
@@ -185,6 +189,12 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     case 'shower_in_progress':
     case 'hot_water_running':
     case 'comfort_ledger':
+      if (args.focus === 'vacation') {
+        const age = agedReading(meta, 'Pod reading')
+        const ledger = answers.comfort_ledger
+        return { ...source, ...ledger, sentence: [ledger.vacation_sentence, age].filter(Boolean).join(' ') }
+      }
+      return { ...source, ...answers[name] }
     case 'time_to_full':
       return { ...source, ...answers[name] }
     case 'will_it_last': {
@@ -242,6 +252,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       return { ...source,
         ...unavailable('vendor_report_contract_uncaptured', "I can't show the energy report because I don't have access to it on the Pod yet.") }
     case 'cost_truth': {
+      if (!args.from) return { ...exportMeta('paired-meter-and-tariff-export', null), units,
+        ...unavailable('period_required', 'What period should I check for heating costs?') }
       const cost = costReport(await privateEvidence(evidencePath), args.from, args.to)
       const evidence = { ...exportMeta('paired-meter-and-tariff-export', cost), units }
       return cost ? { ...evidence, availability: 'available', ...cost, sentence: costSentence(cost) }
@@ -249,8 +261,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
           ...unavailable('no_priced_heating_intervals', "I don't have heating readings paired with rates for that stretch.") }
     }
     case 'flow_events': {
-      const from = args.from ? new Date(args.from).toISOString() : new Date(now() - 86_400_000).toISOString()
-      const to = args.to ? new Date(args.to).toISOString() : new Date(now()).toISOString()
+      if (!args.from) return { ...source, ...unavailable('period_required', 'What period should I check for hot water use?') }
+      const from = new Date(args.from).toISOString()
+      const to = new Date(args.to).toISOString()
       const requestedSeconds = (Date.parse(to) - Date.parse(from)) / 1000
       if (!state.history) return { ...source, from, to, requestedSeconds, coveredSeconds: null,
         ...unavailable('logger_history_required', `I need saved flow readings to show when hot water flowed. ${flowIdentitySentence}`) }
@@ -275,18 +288,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         ? age ? `The last rate plan I saw was ${settings.ratePlan}. I can't read the schedule or reserve yet.`
           : `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
         : "I can't read the configured rate plan, schedule or reserve."
-      // The most recent observed recharge start, from history: the latest
-      // sample where the pump was running and the one before it was not.
-      let lastChargeStart = null
+      // Use the same continuous, net-positive charging runs as the refill estimate.
+      let latestRun
       if (state.history) {
-        const rows = await queryHistory(state.history,
-          new Date(now() - 72 * 3_600_000).toISOString(), new Date(now()).toISOString())
-        if (rows) for (let i = rows.length - 1; i > 0; i--) {
-          if (rows[i].HeatPump?.running === true && rows[i - 1].HeatPump?.running !== true) {
-            lastChargeStart = new Date(rows[i].time).toISOString(); break
-          }
-        }
+        const since = now() - 72 * 3_600_000
+        const rows = await queryHistory(state.history, new Date(since).toISOString(), new Date(now() + 1).toISOString())
+        if (rows) measureCharging(rows, since, (first, _last, idle) => { latestRun = { first, idle } })
       }
+      const lastChargeStart = latestRun?.idle ? latestRun.first.observedAt : null
       const pacificWhen = (isoTime) => {
         const then = new Date(isoTime)
         const sameDay = pacificDate(then).date === pacificDate(now()).date
@@ -294,8 +303,13 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
           hour: 'numeric', minute: '2-digit', ...(sameDay ? {} : { weekday: 'short' }) })
         return fmt.format(then)
       }
-      const lastChargeSentence = lastChargeStart
-        ? `I last saw the tank start recharging at ${pacificWhen(lastChargeStart)} Pacific.` : null
+      let lastChargeSentence = null
+      if (latestRun) {
+        const seen = pacificWhen(latestRun.first.observedAt)
+        lastChargeSentence = lastChargeStart
+          ? `I last saw the tank start recharging at ${seen} Pacific. I saw it idle at ${pacificWhen(latestRun.idle.observedAt)} and charging at ${seen}.`
+          : `I first saw the tank recharging at ${seen} Pacific. The actual start is unknown.`
+      }
       const ledger = answers.comfort_ledger
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast

@@ -6,7 +6,7 @@ Harvest Pod for Homebridge v2.0.0 · 21 read-only MCP tools
 > primary product surface. The Homebridge package includes the shared core
 > and hosts MCP in the child bridge process for owner-local agents.
 
-Use synthetic examples and keep canary details private. Follow the 15-minute
+Use synthetic examples and keep canary details private. Follow the 30-minute
 freshness contract from source observation time. Start offline with the fake
 Pod and apply both Muse gates for live changes and public release.
 

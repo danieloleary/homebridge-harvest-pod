@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.olearygood.harvest.logger-fields</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/opt/homebrew/bin/node</string>
+		<string>/usr/local/libexec/harvest-pod/scripts/check-logger-fields.mjs</string>
+		<string>--input</string>
+		<string>/var/db/harvest-pod/monitoring/logger-fields.json</string>
+		<string>--db</string>
+		<string>/var/db/harvest-pod/monitoring/source.db</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/var/db/harvest-pod/monitoring/logger-fields.err</string>
+	<key>StandardOutPath</key>
+	<string>/var/db/harvest-pod/monitoring/logger-fields.log</string>
+	<key>StartInterval</key>
+	<integer>300</integer>
+	<key>Umask</key>
+	<integer>63</integer>
+	<key>WorkingDirectory</key>
+	<string>/usr/local/libexec/harvest-pod</string>
+</dict>
+</plist>

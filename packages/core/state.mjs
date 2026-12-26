@@ -70,9 +70,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   }
 
   const transition = (restored = false) => {
-    const next = readingMeta().status
+    const { status: next, ageSeconds } = readingMeta()
     if ((next === 'stale' || next === 'dead') && lastStatus !== 'stale' && lastStatus !== 'dead') {
-      onEvent('warn', 'stale_fault', { source: transport.source, status: next })
+      onEvent('warn', 'stale_fault', { source: transport.source, status: next, ageSeconds })
     }
     if (next === 'fresh' && (restored || lastStatus === 'stale' || lastStatus === 'dead')) {
       onEvent('info', 'recovery', { source: transport.source })
