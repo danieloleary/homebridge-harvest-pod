@@ -8,8 +8,7 @@ import { transportFor } from '../packages/core/index.mjs'
 import { fake, fixtureTime, iso, scratch } from './support.mjs'
 import { testTimeout } from './timeouts.mjs'
 
-// Each call uses a new process. Synchronize startup so module loading can't
-// mask simultaneous claims. Only the five-minute clock is simulated.
+// Each call uses a new process. Only the five-minute clock is simulated.
 async function reader(t) {
   const child = fork(new URL('./fixtures/pod-reader.mjs', import.meta.url))
   t.after(() => child.kill())
@@ -28,7 +27,19 @@ test('preview and bridge race, reuse only fresh matching data and batch schedule
   pod.server.on('request', () => arrivals.push(performance.now()))
   const input = { host, storagePath, time: fixtureTime }
   const [ui, bridge] = await Promise.all([reader(t), reader(t)])
-  const results = await Promise.all([ui.run({ ...input, role: 'preview' }), bridge.run(input)])
+
+  // The first request proves the reservation committed. Hold its response
+  // until the bridge checks the lease, before the preview can cache a sample.
+  const [serve] = pod.server.listeners('request')
+  pod.server.off('request', serve)
+  const firstRequest = once(pod.server, 'request')
+  const preview = ui.run({ ...input, role: 'preview' })
+  const first = await Promise.race([firstRequest, preview])
+  assert.ok(Array.isArray(first), 'Preview finished before reaching the Pod')
+  pod.server.on('request', serve)
+  const competing = await bridge.run(input)
+  serve(...first)
+  const results = [await preview, competing]
   assert.deepEqual(results.map(r => r.failure?.code ?? r.meta.status).sort(), ['busy', 'fresh'])
   assert.equal(pod.requests.length, 4)
   const check = async overrides => (await reader(t)).run({ ...input, ...overrides })
