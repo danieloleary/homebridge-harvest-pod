@@ -187,9 +187,8 @@ for (const injected of [true, false]) {
       const fixture = await bridge(t, { host: endpoint.host }, () => clock, injected ? { request } : {})
       assert.equal((await observe(t, fixture)).home.values[0], 22)
       endpoint.inject(response => {
-        // A broken abort must fail with a wrong result, not hang the test runner.
-        const fallback = setTimeout(() => response.end('{} }'), 12_000)
-        response.on('close', () => clearTimeout(fallback))
+        // Only the client deadline can end this read. If it fails, the test
+        // times out and fakeEndpoint closes the outstanding socket on teardown.
         response.writeHead(200, { 'Content-Type': 'application/json' })
         response.write('{"data":')
       })
