@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { fakePod } from '../server.mjs'
 
 const server = fileURLToPath(new URL('../server.mjs', import.meta.url))
-const freshnessMs = 15 * 60_000
+const freshnessMs = 30 * 60_000
 
 function fixture(name) {
   return JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))

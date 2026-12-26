@@ -17,7 +17,7 @@ export function duration(seconds) {
   return [hours && quantity(hours, 'hour'), rest && quantity(rest, 'minute')].filter(Boolean).join(' and ')
 }
 
-export const degrees = value => Number(value.toFixed(2))
+export const degrees = value => Number(value.toFixed(1))
 
 export function spokenTemperature(f, unit) {
   return unit === 'C' ? `${degrees((f - 32) * 5 / 9)} degrees Celsius` : `${degrees(f)} degrees Fahrenheit`
@@ -25,6 +25,6 @@ export function spokenTemperature(f, unit) {
 
 export function flowRate(value) {
   if (value > 0 && !isDraw(value)) return 'less than 0.3 gallons per minute'
-  const rate = Number(value.toFixed(2))
+  const rate = Number(value.toFixed(1))
   return `${rate} ${rate === 1 ? 'gallon' : 'gallons'} per minute`
 }

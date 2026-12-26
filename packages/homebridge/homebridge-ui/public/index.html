@@ -63,11 +63,7 @@
         <option value="native">Direct to Pod</option>
         <option value="logger-db">Segmented network</option>
       </select>
-      <div class="fields" id="native-fields">
-        <p class="hint">Enter your Pod’s address on your home network.</p>
-        <label for="pod-host">Pod address</label>
-        <input name="host" id="pod-host" placeholder="e.g. harvest-pod.local" autocapitalize="none" spellcheck="false">
-      </div>
+      <div id="pod-slot"></div>
       <div class="fields" id="logger-fields" hidden>
         <label for="db-path">Logger database path</label>
         <input name="dbPath" id="db-path" placeholder="/path/to/harvest.db" spellcheck="false">
@@ -77,6 +73,14 @@
         <button id="test-connection" type="button">Test Connection</button>
         <p id="connection-result" role="status"></p>
       </div>
+      <details id="pod-settings" open>
+        <summary id="pod-summary" hidden>Optional Pod address</summary>
+        <div class="fields" id="native-fields">
+          <p class="hint" id="host-hint">Enter your Pod’s address on your home network.</p>
+          <label for="pod-host">Pod address</label>
+          <input name="host" id="pod-host" placeholder="e.g. harvest-pod.local" autocapitalize="none" spellcheck="false">
+        </div>
+      </details>
       <details id="local-app-settings">
         <summary>Local app, agents, and Siri</summary>
         <div class="fields">

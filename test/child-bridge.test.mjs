@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, execFileSync } from 'node:child_process'
 import { randomBytes, randomInt } from 'node:crypto'
 import { EventEmitter, once } from 'node:events'
-import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { createConnection, createServer } from 'node:net'
 import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
 import { setImmediate as nextTurn, setTimeout as pause } from 'node:timers/promises'
 import test from 'node:test'
 import hapNodeJs from '@homebridge/hap-nodejs'
@@ -18,7 +19,7 @@ import { setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
-import { loggerFixture, repo, scratch } from './support.mjs'
+import { fake, iso, loggerFixture, repo, scratch } from './support.mjs'
 import { testTimeout } from './timeouts.mjs'
 
 const HttpClient = hap.default
@@ -56,13 +57,13 @@ async function stage(name, operation) {
   }
 }
 
-async function startBridge(t, storage, plugins, pairingPort, readyEvent) {
+async function startBridge(t, storage, plugins, pairingPort, readyEvent, env = {}) {
   const child = spawn(process.execPath, [
     join(repo, 'node_modules', 'homebridge', 'bin', 'homebridge.js'),
     '-U', storage, '-P', plugins, '--strict-plugin-resolution', '-T', '-D',
   ], {
     cwd: repo, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, DEBUG: process.env.HARVEST_HAP_DEBUG ? 'HAP-NodeJS:HAPServer,HAP-NodeJS:EventedHTTPServer' : '', HOMEBRIDGE_STORAGE_PATH: storage },
+    env: { ...process.env, ...env, DEBUG: process.env.HARVEST_HAP_DEBUG ? 'HAP-NodeJS:HAPServer,HAP-NodeJS:EventedHTTPServer' : '', HOMEBRIDGE_STORAGE_PATH: storage },
   })
   let logs = ''
   for (const stream of [child.stdout, child.stderr]) stream.setEncoding('utf8').on('data', (chunk) => { logs += chunk })
@@ -88,7 +89,7 @@ async function startBridge(t, storage, plugins, pairingPort, readyEvent) {
     }
     throw error
   }
-  return { stop, logs: () => logs }
+  return { stop, logs: () => logs, alive: () => child.exitCode === null }
 }
 
 function directoryMap(database) {
@@ -595,4 +596,146 @@ test('the registered platform restores its cached accessory and serves the same 
   assert.equal(response.status, 200)
   assert.partialDeepStrictEqual(await response.json(), { source: 'logger-db', status: 'fresh', tank_charge_pct: 41.1, tank_gal: 90 })
   assert.equal(await probe.getCharacteristic(api.hap.Characteristic.CurrentTemperature).handleGetRequest(), 59)
+})
+
+test('installed paired child follows WAL commits and recovers missing T4 without restarting', { timeout: testTimeout(55_000) }, async t => {
+  const base = scratch(t)
+  const storage = join(base, 'storage')
+  const plugins = join(base, 'plugins')
+  const staged = join(base, 'staged')
+  mkdirSync(storage)
+  stagePackage(staged)
+  const [receipt] = JSON.parse(execFileSync('npm', ['pack', staged, '--ignore-scripts', '--json',
+    '--pack-destination', base, '--cache', join(base, 'npm')], { encoding: 'utf8' }))
+  const installed = join(plugins, 'homebridge-harvest-pod')
+  mkdirSync(installed, { recursive: true })
+  execFileSync('tar', ['-xzf', join(base, receipt.filename), '--strip-components=1', '-C', installed])
+  const schema = JSON.parse(readFileSync(join(installed, 'config.schema.json')))
+  assert.ok(!schema.layout.find(item => item.key === 'host').condition)
+
+  // Drive only the installed poller's five-minute timer. Homebridge, HAP
+  // and HTTP retain their real timers. Each tick comes after the commit.
+  const clockFile = join(base, 'clock')
+  const preload = join(base, 'poll-clock.cjs')
+  const start = Date.UTC(2026, 0, 1, 12)
+  let clock = start
+  writeFileSync(clockFile, String(clock))
+  writeFileSync(preload, `
+    const fs = require('node:fs')
+    const file = process.env.HARVEST_TEST_CLOCK
+    const read = () => Number(fs.readFileSync(file, 'utf8'))
+    const timer = global.setTimeout
+    global.setTimeout = (callback, delay, ...args) => {
+      if (delay !== 300000 || callback.name !== 'poll') return timer(callback, delay, ...args)
+      const due = read() + delay
+      const handle = setInterval(() => {
+        if (read() >= due) {
+          clearInterval(handle)
+          callback()
+        }
+      }, 20)
+      return handle
+    }
+    Date.now = read
+  `)
+  const { pod, host } = await fake(t, { now: () => clock })
+  pod.observe({ TS: start - 20 * 60_000, SOC: 110, T4: 149, T1: 122, T10: 104 })
+  const logger = loggerFixture(t, { rows: [{ time: start, gallons: 90, tank: 140, supply: 122, mixed: 104 }] })
+  const writer = new DatabaseSync(logger.path)
+  t.after(() => writer.close())
+  writer.exec('PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0')
+  const username = mac()
+  const pairingPort = await port()
+  const listenerPort = await port()
+  const agentToken = randomBytes(24).toString('hex')
+  const pin = pinFormat(String(randomInt(10_000_000, 98_765_432)))
+  const loopback = Object.keys(networkInterfaces()).find(name => networkInterfaces()[name].some(a => a.address === '127.0.0.1'))
+  writeFileSync(join(storage, 'config.json'), JSON.stringify({
+    bridge: { name: 'Harvest Test Parent', username: mac(), port: await port(), pin, bind: [loopback] },
+    platforms: [{ platform: 'HarvestPod', name: 'Harvest Pod', transport: 'logger-db', dbPath: logger.path, host,
+      listenerEnabled: true, listenerPort, agentToken, _bridge: { username, port: pairingPort, pin, name: 'Harvest Test Child' } }],
+  }), { mode: 0o600 })
+  const child = await startBridge(t, storage, plugins, pairingPort, 'poll_success', {
+    NODE_OPTIONS: '--require=' + preload, HARVEST_TEST_CLOCK: clockFile,
+  })
+  const client = new HttpClient(username, '127.0.0.1', pairingPort)
+  t.after(() => client.close())
+  const challenge = await stage('installed child pairing', () => client.startPairing(0))
+  await stage('installed child confirmation', () => client.finishPairing(challenge, pin))
+  const initial = directoryMap(await client.getAccessories())
+  const headers = { Authorization: 'Bearer ' + agentToken }
+  const read = async (path, params) => {
+    const response = await fetch('http://127.0.0.1:' + listenerPort + path, params ? {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params }),
+    } : { headers })
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    return params ? body.result.structuredContent : body
+  }
+  const head = () => writer.prepare('SELECT timestamp, tank_gal FROM pod_status ORDER BY rowid DESC LIMIT 1').get()
+  const check = async (time, gallons, percent, fahrenheit, samples) => {
+    assert.partialDeepStrictEqual(head(), { timestamp: iso(time), tank_gal: gallons })
+    const state = await read('/state.json')
+    const siri = await read('/tank.json')
+    const tank = await read('/mcp', { name: 'tank_state', arguments: {} })
+    const sentence = await read('/sentence')
+    const lag = (time - Date.parse(state.meta.observedAt)) / 1000
+    assert.equal(lag, 0, `Committed logger head leads the paired child by ${lag} seconds`)
+    assert.partialDeepStrictEqual(tank, { source: 'logger-db', observedAt: iso(time), equivalentGallons: gallons,
+      percent, tank_temp_f: fahrenheit, ageSeconds: (clock - time) / 1000 })
+    assert.partialDeepStrictEqual(siri, { observed_at: iso(time), tank_gal: gallons, tank_charge_pct: percent,
+      tank_temp_f: fahrenheit, sentence: tank.sentence })
+    assert.equal(sentence.sentence, tank.sentence)
+    const history = await read('/mcp', { name: 'flow_events', arguments: { from: iso(start), to: iso(time + 1) } })
+    assert.equal(history.samples, samples)
+    const probe = initial['Tank Temp']
+    const readHap = async key => (await client.getCharacteristics([key])).characteristics[0]
+    const battery = await readHap(id(initial['Thermal Battery']))
+    const temperature = await readHap(id(probe))
+    const fault = await readHap(id({ aid: probe.aid, iid: probe.faultIid }))
+    assert.equal(battery.value, Math.round(percent))
+    if (fahrenheit === null) {
+      assert.equal(temperature.status, -70402)
+      assert.equal(fault.value, 1)
+      assert.match(tank.sentence, /did not include the tank-top temperature/)
+    } else {
+      assert.equal(temperature.value, (fahrenheit - 32) * 5 / 9)
+      assert.equal(fault.value, 0)
+      assert.match(tank.sentence, new RegExp('tank top is ' + fahrenheit + ' degrees Fahrenheit'))
+    }
+    return state
+  }
+  const tick = async () => {
+    const polls = () => child.logs().split('"event":"poll_success"').length
+    const prior = polls()
+    clock += 300_000
+    writeFileSync(clockFile + '.next', String(clock))
+    renameSync(clockFile + '.next', clockFile)
+    await waitUntil(() => polls() > prior, 'The installed child did not finish its scheduled poll.', child.alive)
+  }
+  await check(start, 90, 41.1, 140, 1)
+  // Advance the writer by two five-minute samples, then hold it fixed.
+  const first = clock + 300_000
+  logger.write({ time: first, gallons: 100, tank: 131, supply: 122, mixed: 104 }, writer)
+  await tick()
+  await check(first, 100, 45.7, 131, 2)
+  writer.exec('PRAGMA wal_checkpoint(TRUNCATE)')
+  logger.write({ time: first + 300_000, gallons: 110, tank: 149, supply: 122, mixed: 104 }, writer)
+  await tick()
+  await check(first + 300_000, 110, 50.3, 149, 3)
+  await tick()
+  await check(first + 300_000, 110, 50.3, 149, 3)
+  logger.write({ time: clock + 300_000, gallons: 110, tank: undefined, supply: 122, mixed: 104 }, writer)
+  await tick()
+  await check(clock, 110, 50.3, null, 4)
+  pod.observe({ TS: clock + 240_000, SOC: 110, T4: 149, T1: 122, T10: 104 })
+  logger.write({ time: clock + 300_000, gallons: 110, tank: undefined, supply: 122, mixed: 104 }, writer)
+  await tick()
+  const recovered = await check(clock, 110, 50.3, 149, 5)
+  assert.deepEqual(recovered.observation.temperatureSupplement, { source: 'native', observedAt: iso(clock - 60_000), deltaSeconds: 60 })
+  assert.match(recovered.answers.tank_state.sentence, /paired.*Pod/i)
+  assert.doesNotMatch(recovered.answers.tank_state.sentence, /did not include/)
+  assert.deepEqual(directoryMap(await client.getAccessories()), initial)
+  assert.equal(child.logs().split('"event":"startup"').length, 2)
 })

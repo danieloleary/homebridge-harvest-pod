@@ -26,7 +26,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
     { time: fixtureTime, gallons: 136, power: 1500 },
   ]
   let now = fixtureTime + 10_000
-  const { path } = loggerFixture(t, { rows })
+  const { path, write } = loggerFixture(t, { rows })
   const state = podState(transportFor({ dbPath: path }), { now: () => now })
   await state.refresh()
   const expected = state.read().answers
@@ -47,6 +47,13 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   const page = context.pages()[0]
   page.setDefaultTimeout(8_000)
   const errors = []
+  const network = []
+  page.on('response', response => {
+    if (response.url().endsWith('/pwa/glance.json')) network.push(response.status())
+  })
+  page.on('requestfailed', request => {
+    if (request.url().endsWith('/pwa/glance.json')) network.push(request.failure()?.errorText)
+  })
   page.on('pageerror', error => errors.push(error.message))
   await page.clock.install({ time: new Date(now) })
   // Screenshot and browser scheduling must not consume the five-minute interval.
@@ -139,6 +146,59 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   await page.clock.fastForward(13 * minute)
   await page.getByText(/18 minutes ago/).waitFor()
   await screenshot('pwa-15-offline')
+  await page.clock.fastForward(42 * minute)
+  await page.getByText('Offline · expired', { exact: true }).waitFor()
+  await page.waitForFunction(() => !document.querySelector('#login-form button').disabled, null, { polling: 50 })
+  now = await page.evaluate(() => Date.now())
+  // Separate the simulated expiry jump from the browser's network transition.
+  const dueNow = now + 301_000
+  await page.clock.setSystemTime(dueNow)
+  now = dueNow
+  write({ time: now, gallons: 0, power: 0 })
+  await state.refresh()
+  const reconnected = page.waitForResponse(response => response.url().endsWith('/pwa/glance.json') && response.ok())
+  await context.setOffline(false)
+  await page.waitForFunction(() => navigator.onLine, null, { polling: 50 })
+  await page.clock.runFor(1000)
+  try {
+    await reconnected
+    await page.getByText('Fresh', { exact: true }).waitFor()
+  } catch (error) {
+    t.diagnostic(JSON.stringify({ network, requests, online: await page.evaluate(() => navigator.onLine), status: await page.locator('#status').textContent(),
+      age: await page.locator('#age').textContent(), now, browser: await page.evaluate(() => Date.now()),
+      visible: await page.evaluate(() => document.visibilityState) }))
+    throw error
+  }
+  assert.equal(await page.locator('#percent').textContent(), '0')
+  assert.equal(await page.locator('#showers').textContent(), '0')
+  assert.equal(await page.locator('#baths').textContent(), '0')
+  assert.match(await page.locator('#age').textContent(), /less than a minute ago/)
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('harv-glance-v1')).past.observedAt),
+    new Date(now).toISOString())
+  assert.equal(network.filter(status => status === 200).length, 3)
+  const afterReconnect = requests
+  now += 5 * minute
+  write({ time: now, gallons: 110, power: 0 })
+  await state.refresh()
+  await page.clock.fastForward(5 * minute)
+  await page.getByText('50', { exact: true }).waitFor()
+  assert.equal(requests, afterReconnect + 1)
+  assert.equal(await page.evaluate(async () => Boolean(await caches.match('/pwa/glance.json'))), false)
+  // Keep the connected shell on the same observation across the source deadline.
+  const dueAt = now + 1_800_000
+  await page.clock.setSystemTime(dueAt)
+  const atBoundary = page.waitForResponse(response => response.url().endsWith('/pwa/glance.json') && response.ok())
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await atBoundary
+  await page.waitForFunction(() => !document.querySelector('#login-form button').disabled)
+  await page.getByText('Fresh', { exact: true }).waitFor()
+  assert.equal(await page.locator('#instruments').getAttribute('data-status'), 'fresh')
+  await page.clock.setSystemTime(dueAt + 1)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.getByText('Stale', { exact: true }).waitFor()
+  assert.equal(await page.locator('#instruments').evaluate(el => getComputedStyle(el).filter), 'saturate(0.2) opacity(0.55)')
+  await context.setOffline(true)
+  await page.getByText('Offline · stale', { exact: true }).waitFor()
   // Synthetic saved reading from an older client. Keep it stale and reject impossible cached values.
   await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('harv-glance-v1'))
@@ -151,11 +211,11 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(await page.locator('#percent').textContent(), '–')
   assert.equal(await page.locator('#arc').getAttribute('stroke-dasharray'), '0 100')
   assert.equal(await page.locator('#gallons').textContent(), 'Charge unavailable')
-  await page.clock.fastForward(42 * minute)
+  await page.clock.fastForward(60 * minute)
   await page.getByText('Offline · expired', { exact: true }).waitFor()
   assert.equal(await page.locator('#percent').textContent(), '–')
   assert.equal(await page.locator('#harv').getAttribute('data-level'), 'unknown')
-  assert.equal(requests, 2)
+  assert.equal(network.filter(status => status === 200).length, 5)
 
   keys.revoke(id)
   // Make the next read due without firing its request timeout. WebKit can

@@ -31,7 +31,7 @@ a qualified installer. [Temperature and sensor limits](SAFETY-AND-FAILURE-MODES.
 A failed poll withdraws current readings immediately. With no usable sample,
 report unavailable. Keep valid zeroes distinct from missing fields. A
 duplicate keeps its source timestamp. For a retained observation **over
-15 minutes** old, fault HomeKit reads, show the age with the frosted stale
+30 minutes** old, fault HomeKit reads, show the age with the frosted stale
 display and describe the reading in the past tense. At **60 minutes** hide
 expired values. Keep source and observation time when known. Withhold
 current estimates until fresh data returns.

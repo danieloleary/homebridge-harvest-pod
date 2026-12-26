@@ -39,7 +39,7 @@ persistence, and accessory UUIDs. Lead onboarding with the child bridge QR
 and use disposable storage for pairing and recovery tests.
 
 Require source observation time and age. A repeated fetch of an old sample
-keeps its original timestamp. More than 15 minutes old is stale. Require a
+keeps its original timestamp. More than 30 minutes old is stale. Require a
 HomeKit fault, visible age and frosted display, and explicit stale state in the
 MCP. A missing field is unavailable. A measured zero stays zero.
 

@@ -12,7 +12,7 @@ const scenarios = new Map([
   ['heat-call', { DF1: 0 }],
   ['shower-event', { ...idle, DF1: 1.7 }],
 ])
-const staleAgeMs = 16 * 60_000
+const staleAgeMs = 31 * 60_000
 const usage = 'Usage: node server.mjs [--scenario normal|stale|heat-call|shower-event] [--port 0-65535]'
 
 function fixture(name) {

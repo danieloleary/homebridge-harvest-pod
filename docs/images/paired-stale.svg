@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 416" role="img" aria-labelledby="title">
-  <title id="title">Synthetic Harvest room · Stale after 16 minutes</title>
+  <title id="title">Synthetic Harvest room · Stale after 31 minutes</title>
   <defs>
     <linearGradient id="water" x2="0" y2="1">
       <stop stop-color="#8ECDF5"/>
@@ -12,7 +12,7 @@
   <g font-family="Inter, SF Pro, sans-serif" fill="#F7F4EF">
     <text x="32" y="48" font-size="28" font-weight="600">Harvest</text>
     <text x="608" y="46" text-anchor="end" font-size="14" letter-spacing="1.2">SYNTHETIC · LOGGER-DB</text>
-    <text x="32" y="84" font-size="19">12:16 UTC · Stale · 16 minutes old</text>
+    <text x="32" y="84" font-size="19">12:31 UTC · Stale · 31 minutes old</text>
     <g opacity=".55" filter="url(#frost)" fill="#101418">
       <rect x="32" y="112" width="232" height="264" rx="24" fill="#F7F4EF"/>
       <rect x="56" y="136" width="48" height="216" rx="22" fill="#101418"/>

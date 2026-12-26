@@ -143,52 +143,81 @@ function noCurrent({ home, rest, tank, health, state }) {
   faulted(home)
 }
 
-test('native refuses a connection and times out on a stalled response after a fresh poll', { timeout: testTimeout(25_000) }, async (t) => {
+test('native withdraws a fresh reading after a refused connection', { timeout: testTimeout(15_000) }, async t => {
   const endpoint = await fakeEndpoint(t)
-  let clock = fixtureTime
-  const fixture = await bridge(t, { host: endpoint.host }, () => clock)
+  const fixture = await bridge(t, { host: endpoint.host })
   const fresh = await observe(t, fixture)
   assert.equal(fresh.state.meta.status, 'fresh')
   assert.equal(fresh.home.values[0], 22)
-
   await stop(endpoint.pod.server)
-  await t.test('closed loopback listener refuses a connection', async (t) => {
-    const reading = await observe(t, fixture)
-    assert.match(reading.state.failure.message, /ECONNREFUSED/)
-    assert.equal(reading.tank.observedAt, iso(fixtureTime))
-    assert.equal(reading.state.siri.heat_pump_status, 'unavailable')
-    assert.equal(reading.state.siri.heat_pump_sentence, pumpWording.offline)
-    assert.ok(reading.rest.sentence.includes(pumpWording.offline))
-    assert.equal((await fixture.ask('heat_pump_state')).sentence, pumpWording.offline)
-    noCurrent(reading)
-  })
-
-  let stalled = false
-  endpoint.inject((response) => {
-    stalled = true
-    response.writeHead(200, { 'Content-Type': 'application/json' })
-    response.write('{"data":')
-    // Leave the body open so the native response deadline must abort the read.
-  })
-  await listen(endpoint.pod.server, endpoint.port)
-  await t.test('connected server stalls the response body past the native deadline', async (t) => {
-    const reading = await observe(t, fixture)
-    assert.equal(stalled, true)
-    assert.match(reading.state.failure.message, /timed out/)
-    noCurrent(reading)
-  })
-
-  endpoint.inject(null)
-  clock += 1_000
-  endpoint.pod.observe({ TS: clock, SOC: 0, P1: 0 })
-  const recovered = await observe(t, fixture)
-  assert.equal(recovered.state.meta.status, 'fresh')
-  assert.equal(recovered.state.failure, null)
-  assert.equal(recovered.tank.observedAt, iso(clock))
-  assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
-  assert.equal(recovered.home.values[0], 0)
-  assert.equal(recovered.tank.percent, 0)
+  const reading = await observe(t, fixture)
+  assert.match(reading.state.failure.message, /ECONNREFUSED/)
+  assert.equal(reading.tank.observedAt, iso(fixtureTime))
+  assert.equal(reading.state.siri.heat_pump_status, 'unavailable')
+  assert.equal(reading.state.siri.heat_pump_sentence, pumpWording.offline)
+  assert.ok(reading.rest.sentence.includes(pumpWording.offline))
+  assert.equal((await fixture.ask('heat_pump_state')).sentence, pumpWording.offline)
+  noCurrent(reading)
 })
+
+for (const injected of [true, false]) {
+  test(`partial native body times out and recovers with ${injected ? 'an injected' : 'the real 8-second'} deadline`,
+    { timeout: testTimeout(25_000) }, async t => {
+      const endpoint = await fakeEndpoint(t)
+      let clock = fixtureTime
+      const deadline = new AbortController()
+      const received = Promise.withResolvers()
+      let stalled = false
+      const request = async (url, options) => {
+        if (!stalled || url.pathname !== '/api/installer-data') return fetch(url, options)
+        const response = await fetch(url, { ...options, signal: deadline.signal })
+        const reader = response.body.getReader()
+        const first = await reader.read()
+        assert.ok(first.value?.length)
+        received.resolve()
+        return new Response(new ReadableStream({
+          start(controller) { controller.enqueue(first.value) },
+          async pull(controller) {
+            const { done, value } = await reader.read()
+            if (done) controller.close()
+            else controller.enqueue(value)
+          },
+        }))
+      }
+      const fixture = await bridge(t, { host: endpoint.host }, () => clock, injected ? { request } : {})
+      assert.equal((await observe(t, fixture)).home.values[0], 22)
+      endpoint.inject(response => {
+        // A broken abort must fail with a wrong result, not hang the test runner.
+        const fallback = setTimeout(() => response.end('{} }'), 12_000)
+        response.on('close', () => clearTimeout(fallback))
+        response.writeHead(200, { 'Content-Type': 'application/json' })
+        response.write('{"data":')
+      })
+      stalled = true
+      const started = performance.now()
+      const pending = observe(t, fixture)
+      if (injected) {
+        await received.promise
+        deadline.abort(new DOMException('Deadline expired', 'TimeoutError'))
+      }
+      const reading = await pending
+      if (!injected) assert.ok(performance.now() - started >= 7900)
+      assert.deepEqual(reading.state.failure, { code: 'network_error', message: 'Pod request timed out.' })
+      assert.deepEqual(reading.health.failure, reading.state.failure)
+      noCurrent(reading)
+      stalled = false
+      endpoint.inject(null)
+      clock += 1000
+      endpoint.pod.observe({ TS: clock, SOC: 0, P1: 0 })
+      const recovered = await observe(t, fixture)
+      assert.equal(recovered.state.meta.status, 'fresh')
+      assert.equal(recovered.state.failure, null)
+      assert.equal(recovered.tank.observedAt, iso(clock))
+      assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
+      assert.equal(recovered.home.values[0], 0)
+      assert.equal(recovered.tank.percent, 0)
+    })
+}
 
 test('native rejects garbage data while preserving genuine zeroes in partial snapshots', async (t) => {
   const endpoint = await fakeEndpoint(t)
@@ -307,14 +336,14 @@ for (const source of ['native', 'logger-db']) {
     const fixture = await bridge(t, native ? { host: native.host } : { dbPath: logger.path }, () => clock)
     await fixture.refresh()
     assert.equal((await fixture.hap()).values[0], 22)
-    for (const [minutes, age] of [[5, '5 minutes'], [15, '15 minutes'], [31, '31 minutes'],
+    for (const [minutes, age] of [[5, '5 minutes'], [15, '15 minutes'], [30, '30 minutes'], [31, '31 minutes'],
       [60, '1 hour'], [120, '2 hours'], [1440, '1 day']]) {
       await t.test(age, async (t) => {
         clock = fixtureTime + minutes * minute
         const reading = await observe(t, fixture)
         assert.equal(reading.state.meta.ageSeconds, minutes * 60)
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
-        if (minutes <= 15) {
+        if (minutes <= 30) {
           assert.equal(reading.state.meta.status, 'fresh')
           assert.deepEqual(reading.home.faults, [0, 1, 0, 0, 0])
           assert.equal(reading.home.values[0], 22)
@@ -336,7 +365,7 @@ for (const source of ['native', 'logger-db']) {
         assert.equal(reading.state.siri.temperature_safety.tank_at_or_below_floor, null)
         assert.equal(reading.state.siri.temperature_safety.mixed_above_ceiling, null)
         assert.doesNotMatch(reading.rest.sentence, /My mixed-water reading is above/)
-        if (minutes === 16) {
+        if (minutes === 31) {
           assert.equal(reading.state.siri.heat_pump_sentence, pumpWording.stale)
           assert.equal((await fixture.get('/sentence?question=heat_pump_state')).sentence, pumpWording.stale)
           assert.equal((await fixture.ask('heat_pump_state')).sentence, pumpWording.stale)
@@ -583,10 +612,13 @@ test('a logger worker requires a distinct advancing observation after rollback a
   assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 2)
 })
 
-test('a Native stale fault survives a duplicate and clears on the next fresh poll', async (t) => {
-  const endpoint = await fakeEndpoint(t)
-  let clock = fixtureTime + FRESHNESS_MS - minute
-  const fixture = await bridge(t, { host: endpoint.host }, () => clock)
+for (const source of ['native', 'logger-db']) {
+test(`a ${source} stale fault survives a duplicate and clears on the next fresh poll`, async (t) => {
+  const endpoint = source === 'native' ? await fakeEndpoint(t) : null
+  const logger = endpoint ? null : loggerFixture(t)
+  let clock = fixtureTime + 1_800_000 - minute
+  const fixture = await bridge(t, endpoint ? { host: endpoint.host } : { dbPath: logger.path },
+    () => clock, endpoint ? {} : { retainSnapshot: true, storagePath: scratch(t) })
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const refresh = t.mock.fn(fixture.state.refresh)
   const updates = new EventEmitter()
@@ -602,13 +634,22 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   clock += minute
   t.mock.timers.tick(minute)
   assert.equal(fixture.state.read().meta.status, 'fresh')
+  assert.equal(fixture.state.read().meta.ageSeconds, 1800)
   assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
   clock++
   t.mock.timers.tick(1)
   assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
   assert.equal(refresh.mock.callCount(), 1)
-  assert.equal(endpoint.pod.requests.filter(({ path }) => path === '/api/installer-data').length, 1)
-  assert.ok(fixture.events.some(({ event }) => event === 'stale_fault'))
+  if (endpoint) assert.equal(endpoint.pod.requests.filter(({ path }) => path === '/api/installer-data').length, 1)
+  assert.deepEqual(fixture.events.filter(({ event }) => event === 'stale_fault'),
+    [{ level: 'warn', event: 'stale_fault', source, status: 'stale', ageSeconds: 1800 }])
+  faulted(await fixture.hap())
+  const tank = await fixture.ask('tank_state')
+  assert.partialDeepStrictEqual(tank, { source, observedAt: iso(fixtureTime), ageSeconds: 1800, status: 'stale',
+    enough_for_plan: null, gallons_above_reserve: null })
+  assert.match(tank.sentence, /stale.*was at/)
+  assert.equal((await fixture.ask('hot_water_running')).hot_water_gpm, null)
+  assert.equal((await fixture.get('/tank.json')).sanco2_w, null)
 
   // The scheduled poll succeeds, but the Pod still serves its original sample.
   const repeated = once(updates, 'updated')
@@ -627,7 +668,8 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
 
   const repolled = once(updates, 'updated')
   clock += 5 * minute
-  endpoint.pod.observe({ TS: clock })
+  if (endpoint) endpoint.pod.observe({ TS: clock })
+  else logger.write({ time: clock })
   t.mock.timers.tick(5 * minute)
   await repolled
   assert.equal(refresh.mock.callCount(), 3)
@@ -638,7 +680,8 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   assert.equal(fresh.status, 'fresh')
   assert.equal(fresh.observedAt, iso(clock))
   assert.equal(fresh.ageSeconds, 0)
-  assert.ok(fixture.events.some(({ event }) => event === 'recovery'))
+  assert.equal(fixture.events.filter(({ event }) => event === 'recovery').length, 1)
+  assert.equal(fixture.events.filter(({ event }) => event === 'stale_fault').length, 1)
 
   stopPolling()
   clock += FRESHNESS_MS + 1
@@ -646,6 +689,8 @@ test('a Native stale fault survives a duplicate and clears on the next fresh pol
   assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
   assert.equal(refresh.mock.callCount(), 3)
 })
+
+}
 
 async function checkCallbackFault(t, fixture, phase, privateText) {
   const [home, rest, tank, health, state] = await Promise.all([

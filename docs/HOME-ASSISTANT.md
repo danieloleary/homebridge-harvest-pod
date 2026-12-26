@@ -120,7 +120,7 @@ stayed **On**.
 Problem sensors raise a fault for the non-Battery services. Both Battery
 services rely on failed HomeKit reads. Neither has a Problem flag.
 Avoid automations based on charge alone. Require independent evidence
-that the source observation is at most 15 minutes old. The reload ended
+that the source observation is at most 30 minutes old. The reload ended
 the observation, so 12 seconds is no upper bound on stale display time.
 
 A newer source sample reached the bridge on its next scheduled poll.

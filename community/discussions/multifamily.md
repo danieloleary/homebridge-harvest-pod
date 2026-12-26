@@ -20,7 +20,7 @@ Reply with what you know.
 Report only what you are authorized to view through ordinary owner-mode
 reads. Keep Native polling at or above 300 seconds with backoff. Use no
 installer login and record denied reads as denied. A field that is absent
-differs from a genuine zero. A reading over 15 minutes old is stale.
+differs from a genuine zero. A reading over 30 minutes old is stale.
 Please keep building names, unit numbers, resident details, addresses,
 device IDs, credentials, pairing details, real readings, raw captures and
 real installation screenshots private. Use synthetic field examples.

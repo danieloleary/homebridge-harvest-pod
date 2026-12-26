@@ -26,6 +26,11 @@ test('ledger learns recurring observed times and shares the same partial answer 
   const reading = await state.refresh()
   const ask = askTools(state)
   const ledger = await ask('comfort_ledger')
+  const direct = await ask('comfort_ledger', { focus: 'vacation' })
+  assert.match(direct.sentence, /^I can't read a vacation hold or tell whether the house is occupied\./)
+  assert.ok(wordCount(direct.sentence) < 60)
+  assert.deepEqual(direct.warmth_bought_morning, ledger.warmth_bought_morning)
+  assert.deepEqual(direct.coast_tonight, ledger.coast_tonight)
   assert.partialDeepStrictEqual(ledger, {
     status: 'fresh', availability: 'partial', observedAt: new Date(clock).toISOString(), source: 'logger-db',
     warmth_bought_morning: { requested_minutes: 720, covered_minutes: 720, pump_kwh: 3.01 },
@@ -64,6 +69,11 @@ test('ledger learns recurring observed times and shares the same partial answer 
   await state.refresh()
   clock += 31 * 60_000
   const stale = await ask('comfort_ledger')
+  const staleDirect = await ask('comfort_ledger', { focus: 'vacation' })
+  assert.match(staleDirect.sentence, /^I can't read a vacation hold or tell whether the house is occupied\..*stale/)
+  assert.ok(wordCount(staleDirect.sentence) < 60)
+  assert.deepEqual(staleDirect.vacation_observations, stale.vacation_observations)
+  assert.equal(staleDirect.coast_tonight.lasts_to_next_charge, null)
   assert.partialDeepStrictEqual(stale, {
     status: 'stale', availability: 'unavailable', warmth_bought_morning: null,
     coast_tonight: { lasts_to_next_charge: null, estimated_draw_gal: null, gallons_above_reserve: null },

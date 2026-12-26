@@ -138,9 +138,13 @@ test('the companion app and custom settings render at desktop and mobile widths'
 
   const mobile = await localPage(t, browser, { width: 390, height: 844 })
   await mobile.page.clock.install()
-  clock = fixtureTime + FRESHNESS_MS + 10_000
+  clock = fixtureTime + 1_800_000
   await mobile.page.goto(base)
   await connectCompanion(mobile.page, key)
+  await mobile.page.getByText(/Logger · 30 minutes ago/).waitFor()
+  assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'fresh')
+  clock++
+  await mobile.page.clock.fastForward(15_000)
   await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
   await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
   assert.equal(await mobile.page.locator('#comfort-morning').textContent(), 'Unavailable')
@@ -204,7 +208,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
         if (payload && 'labelPassword' in payload) window.forwardedLegacyField = true
         return window.customUiRequest(path, payload)
       },
-      getPluginConfig: async () => [{
+      getPluginConfig: async () => [JSON.parse(sessionStorage.getItem('savedSettings')) ?? {
         platform: 'HarvestPod', name: 'Harvest Pod', labelPassword: crypto.randomUUID(),
         pollIntervalSeconds: 60, _bridge: { name: 'Scratch Child' },
       }],
@@ -333,6 +337,24 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.evaluate(result => window.finishTest(result), preview)
   assert.match(await settings.page.locator('#test-state').textContent(), /Changed/)
   assert.equal(await settings.page.locator('#charge').textContent(), '–')
+  // Simulate Homebridge Save and a new settings session, including logger-only use.
+  const page = settings.page
+  const address = page.getByLabel('Pod address')
+  if (!await address.isVisible()) await page.getByText('Optional Pod address').click()
+  assert.equal(await address.isVisible(), true)
+  for (const value of ['127.0.0.1:8934', '']) {
+    if (!await address.isVisible()) await page.getByText('Optional Pod address').click()
+    await address.fill(value)
+    await address.blur()
+    await page.waitForFunction(expected => window.stagedConfig?.dbPath === '/edited.db' &&
+      (window.stagedConfig.host ?? '') === expected, value)
+    await page.evaluate(() => sessionStorage.setItem('savedSettings', JSON.stringify(window.stagedConfig)))
+    await page.reload()
+    await page.getByLabel('Logger database path').waitFor()
+    assert.equal(await page.getByLabel('Connection type').inputValue(), 'logger-db')
+    assert.equal(await page.getByLabel('Logger database path').inputValue(), '/edited.db')
+    assert.equal(await address.inputValue(), value)
+  }
   for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
   if (process.env.HARVEST_UI_HERO) {
     mkdirSync(join(repo, 'docs', 'images'), { recursive: true })
@@ -401,6 +423,7 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
       for (const id of ['advanced-settings', 'local-app-settings', 'setup', 'reading-details', 'siri', 'sentence-panel']) {
         assert.equal(await page.locator('#' + id).evaluate(el => el.open), false, id)
       }
+      assert.equal(await page.locator('#pod-summary').isVisible(), true)
       assert.equal(await page.locator('#native-fields').isVisible(), false)
       assert.equal(await page.locator('#logger-fields').isVisible(), true)
       await page.emulateMedia({ reducedMotion: 'reduce' })
