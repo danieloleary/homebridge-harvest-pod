@@ -26,8 +26,8 @@ a mid-tier agent and a fresh session.
    spans two tools. Give agents the scope and limits of each.
 5. **Schema is a contract.** Validate current answers against the advertised
    schemas. Run `test/prev-schema-compat.test.mjs` against the outgoing
-   release. Check the original payload against the old contract and verify
-   that the added fields require a fresh tool list. Follow the [payload rule](HARV-RELEASE-NOTES.md) for changes.
+   release. Validate full answers against the old contract. For intended
+   additions, verify that the added fields require a fresh tool list. Follow the [payload rule](HARV-RELEASE-NOTES.md) for changes.
 6. **Version handshake.** Check that `initialize.serverInfo.version` and
    every payload's `serverVersion` match the Homebridge package version.
 7. **Dated certification.** Run the [Agent Test Pack](AGENT-TEST-PACK.md)

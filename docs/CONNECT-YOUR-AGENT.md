@@ -17,6 +17,8 @@ unavailable answers. Older lists reject the extra fields.
 [Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install) and follow the [setup steps](https://github.com/danieloleary/homebridge-harvest-pod#setup). Enable the child bridge,
 choose **Direct to Pod** (or **Segmented network** with an existing logger),
 choose **Test Connection**, save and restart. Wait for a first fresh reading.
+On firmware 2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password)
+for **Direct to Pod**. With **Segmented network**, set the password in the logger.
 The Pod address is for the plugin. Your apps use the Homebridge computer's
 local service address.
 
@@ -35,7 +37,7 @@ Choose the smallest key for the job:
 A household key only opens the tank and glance routes, and cannot connect to
 MCP. The full local dashboard takes the owner key. The home-screen glance
 requires a household key even when you're the owner. These are local bearer
-keys, separate from the Homebridge account, Pod password and Apple Home QR.
+keys, separate from the Homebridge account, Pod app password and Apple Home QR. Keep the Pod app password out of agent settings.
 
 **Local network only.** HTTP sends the owner key and answers in clear text. Keep the listener on your trusted LAN and off the public internet. Keep the owner key in the client’s local environment and out of Git, chat, and logs. Use a separate household key for each shared Siri Shortcut or Harv home-screen app.
 

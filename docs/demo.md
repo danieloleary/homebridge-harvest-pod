@@ -23,7 +23,7 @@ faq:
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
-Harvest Pod for Homebridge v2.1.0 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.2.0 · 23 read-only MCP tools
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -32,7 +32,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed.
+This open release starts with one user. You can install Harv locally without an invitation. Remote household enrollment remains closed.
 
 ## Try the glance
 

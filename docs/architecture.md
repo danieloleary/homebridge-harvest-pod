@@ -7,6 +7,10 @@ description: "Trace a reading from Native Pod or a local logger database through
 
 Every surface reads the same normalized observation. Native Pod is the default
 transport. Logger-db reads a local SQLite database for segmented networks.
+The native poller can use an app password for a local session. The session
+stays in memory. Login and retry requests share the same cooldown as reads.
+A logger can signal an auth fault using a newer failure row. Harv maps the
+reason code to fixed wording and keeps raw logger errors private.
 The child bridge owns the polling lifecycle and publishes HomeKit, MCP, REST,
 and dashboard views of that state.
 

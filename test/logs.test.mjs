@@ -36,6 +36,17 @@ test('structured startup, denied read, poll, drift, stale and recovery logs excl
   pod.observe({ TS: clock - 30_000 })
   await active.refresh()
 
+  const secured = await fake(t, { auth: true, now: () => clock })
+  const authState = podState(transportFor({
+    host: secured.host, podUsername: 'FixturePod', podAppPassword: 'test-app-password-fixture',
+  }, dependencies), { ...dependencies, now: () => clock })
+  await authState.refresh()
+  secured.pod.expire()
+  secured.pod.refuseLogin(true)
+  await authState.refresh()
+  secured.pod.refuseLogin(false)
+  await authState.refresh()
+
   const events = lines.map((line) => JSON.parse(line))
   for (const event of ['startup', 'poll_success', 'poll_failure', 'stale_fault', 'recovery', 'api_drift', 'metadata_failure', 'source_clock_reset']) {
     assert.ok(events.some((entry) => entry.event === event))
@@ -52,6 +63,9 @@ test('structured startup, denied read, poll, drift, stale and recovery logs excl
   assert.ok(events.every(entry => !('observedAt' in entry) && !('previousObservedAt' in entry)))
   const sample = `${lines.join('\n')}\n`
   assert.ok(!sample.includes(privateBody))
+  assert.ok(events.some(entry => entry.event === 'pod_login'))
+  assert.ok(events.some(entry => entry.code === 'pod_login_refused' && entry.action.includes('app password')))
+  assert.doesNotMatch(sample, /test-app-password-fixture|fixture-session-/)
   assert.doesNotMatch(sample, /Bearer\s|authorization|set-cookie/i)
   if (process.env.HARVEST_LOG_SAMPLE) writeFileSync(process.env.HARVEST_LOG_SAMPLE, sample, { mode: 0o600 })
 })

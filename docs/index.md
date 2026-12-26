@@ -7,8 +7,8 @@ faq:
     answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
-  - question: "Do I need an installer login to connect my Harvest Pod?"
-    answer: "No. Choose Direct to Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead."
+  - question: "Which password do I need to connect my Harvest Pod?"
+    answer: "Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, set up the app password in the logger that reads the Pod."
   - question: "How often does Harv check for new readings?"
     answer: "Harv waits at least five minutes (300 seconds) between scheduled cycles and backs off after failures. Reading the same observation again does not make it fresh."
   - question: "How does Harv handle stale readings?"
@@ -33,7 +33,7 @@ faq:
   </figure>
 </section>
 
-Harvest Pod for Homebridge v2.1.0 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.2.0 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -49,7 +49,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed.
+This open release starts with one user. You can install Harv locally without an invitation. Remote household enrollment remains closed.
 [Your household’s privacy](PRIVACY.md)
 
 ## See it at home
@@ -96,7 +96,7 @@ The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Sh
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
 - Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature answers now depend on verified probe availability. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
-- [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.1.0 remains unverified.
+- [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.2.0 remains unverified.
 - Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) and [optional paired exports](PAIRED-ANALYSIS.md).

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0 - 2026-12-26
+
+- Added optional masked Pod app password and username settings for Direct to
+  Pod, with a headless password override. A synthetic login fixture covers
+  session reuse, a single renewal and retry, and capped backoff.
+- A login challenge or refusal withdraws current readings. Harv gives a
+  reason and a next step. Logger databases can report the same auth faults.
+- The 2.1.0 tool schemas remain compatible. The 2.5.24 login exchange and
+  endpoint coverage await an attended check.
+
 ## 2.1.0 - 2026-12-25
 
 - Added `glance`, `selftest`, three MCP prompts and the current-state resource.
