@@ -34,7 +34,7 @@ export function transportFor(config, dependencies = {}) {
     return { ...transport, ...workerTransport(transport.source, config.host, storagePath, onEvent) }
   }
   if (mode === 'logger-db' && typeof config.dbPath === 'string' && isAbsolute(config.dbPath) && !config.dbPath.includes('\0')) {
-    return retainSnapshot ? workerTransport('logger-db', config.dbPath, storagePath, onEvent)
+    return retainSnapshot ? workerTransport('logger-db', config.dbPath, storagePath, onEvent, config.host)
       : loggerTransport(config.dbPath, dependencies)
   }
   throw new PodError('invalid_config', 'Select Direct to Pod or enter the full logger database path for Segmented network.')
@@ -123,9 +123,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   }
 
   const transition = (restored = false) => {
-    const next = getMeta().status
+    const { status: next, ageSeconds } = getMeta()
     if ((next === 'stale' || next === 'dead') && lastStatus !== 'stale' && lastStatus !== 'dead') {
-      onEvent('warn', 'stale_fault', { source: transport.source, status: next })
+      onEvent('warn', 'stale_fault', { source: transport.source, status: next, ageSeconds })
     }
     if (next === 'fresh' && (restored || lastStatus === 'stale' || lastStatus === 'dead')) {
       onEvent('info', 'recovery', { source: transport.source })

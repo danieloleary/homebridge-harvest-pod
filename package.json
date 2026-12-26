@@ -21,7 +21,20 @@
     "pack:local": "node scripts/pack-local.mjs",
     "release:verify": "node scripts/verify-release.mjs",
     "check:published-links": "node scripts/verify-published-links.mjs",
-    "test:deflake": "node scripts/check-deflake.mjs"
+    "test:deflake": "node scripts/check-deflake.mjs",
+    "check:logger-fields": "node scripts/check-logger-fields.mjs",
+    "check:snapshot-lag": "node scripts/check-snapshot-lag.mjs",
+    "check:polling-health": "node scripts/check-polling-health.mjs",
+    "check:answer-quality": "node scripts/check-answer-quality.mjs",
+    "check:release-drift": "node scripts/check-release-drift.mjs",
+    "check:ci-health": "node scripts/check-ci-health.mjs",
+    "check:client-expiry": "node scripts/check-client-expiry.mjs",
+    "check:native-shape": "node scripts/check-native-shape.mjs",
+    "check:surface-parity": "node scripts/check-surface-parity.mjs",
+    "check:storage-health": "node scripts/check-storage-health.mjs",
+    "check:forecast-calibration": "node scripts/check-forecast-calibration.mjs",
+    "check:unusual-flow": "node scripts/check-unusual-flow.mjs",
+    "check:child-stability": "node scripts/check-child-stability.mjs"
   },
   "devDependencies": {
     "github-slugger": "2.0.0",

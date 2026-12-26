@@ -12,9 +12,12 @@ test('settings schema keeps connection choices visible and every optional field 
   assert.deepEqual(layout.slice(0, 3).map(item => item.key ?? item), ['transport', 'host', 'dbPath'])
   for (const [model, direct] of [[{}, true], [{ transport: 'native', dbPath: '/example.db' }, true],
     [{ transport: 'logger-db' }, false], [{ dbPath: '/example.db' }, false]]) {
-    const visible = layout.slice(1, 3).map(item => Function('model', item.condition.functionBody)(model))
-    assert.deepEqual(visible, [direct, !direct])
+    const visible = layout.slice(1, 3).map(item => !item.condition || Function('model', item.condition.functionBody)(model))
+    assert.deepEqual(visible, [true, !direct])
   }
+  assert.equal(schema.properties.host.type, 'string')
+  assert.ok(!schema.required?.includes('host'))
+  assert.equal(schema.properties.host.minLength ?? 0, 0)
   const sections = layout.slice(3)
   assert.deepEqual(sections.map(section => section.title), ['Local app, agents, and Siri', 'Advanced'])
   assert.ok(sections.every(section => section.expandable && !section.expanded))

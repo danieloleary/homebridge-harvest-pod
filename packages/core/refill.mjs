@@ -7,6 +7,8 @@ import { agedReading, tankCharging } from './model.mjs'
 const MIN_RUN_MS = 10 * MINUTE_MS
 
 export function measureCharging(rows, since, onRun) {
+  let previous = null
+  let beforeRun = null
   let first = null
   let last = null
   let elapsed = 0
@@ -24,19 +26,25 @@ export function measureCharging(rows, since, onRun) {
       elapsed += duration
       gain += gallons
       episodes++
-      onRun?.(first, last)
+      onRun?.(first, last, beforeRun)
     }
     first = null
   }
 
   for (const row of rows) {
     if (row.time < since) continue
+    const prior = previous
+    previous = row
     if (row.estimatesPaused || !tankCharging(row) || row.ThermalBattery.equivalentGallons === null) {
       finishRun()
       continue
     }
     if (first && row.time - last.time >= MAX_SAMPLE_GAP_MS) finishRun()
-    first ??= row
+    if (!first) {
+      first = row
+      beforeRun = prior && row.time > prior.time && row.time - prior.time < MAX_SAMPLE_GAP_MS &&
+        prior.HeatPump.running === false ? prior : null
+    }
     last = row
   }
   finishRun()

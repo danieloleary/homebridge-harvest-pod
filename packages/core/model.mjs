@@ -102,13 +102,16 @@ export function supplementTankTemp(loggerObs, nativeObs, { windowMs = 600_000, m
   if (!loggerObs || Number.isFinite(loggerObs.TankTemp?.fahrenheit)) return loggerObs
   const top = nativeObs?.TankTemp?.fahrenheit
   if (!Number.isFinite(top)) return loggerObs
-  if (Math.abs(nativeObs.time - loggerObs.time) > windowMs) return loggerObs
+  if (!Number.isSafeInteger(nativeObs.time) || Math.abs(nativeObs.time - loggerObs.time) > windowMs) return loggerObs
   const lp = loggerObs.ThermalBattery?.percent
   const np = nativeObs.ThermalBattery?.percent
   if (Number.isFinite(lp) && Number.isFinite(np) && Math.abs(lp - np) > maxChargeDelta) return loggerObs
   return {
     ...loggerObs,
     TankTemp: { fahrenheit: top },
+    thermalNotice: ['I paired the tank-top temperature with a direct Pod reading.',
+      loggerObs.thermalNotice?.replace('The reading did not include the tank-top temperature.', '').trim()
+    ].filter(Boolean).join(' '),
     temperatureSupplement: {
       source: 'native', observedAt: nativeObs.observedAt,
       deltaSeconds: Math.round(Math.abs(nativeObs.time - loggerObs.time) / 1000),
@@ -322,7 +325,7 @@ export function describeTank(observation, meta, plan, unit) {
   }
   const measures = [
     percent === null ? null : `${Math.round(percent)} percent`,
-    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon', 1)} of hot water at ${spokenTemperature(110, unit)}`,
+    equivalentGallons === null ? null : `${equivalentGallons >= 1 ? 'about ' : ''}${quantity(equivalentGallons, 'gallon')} of hot water at ${spokenTemperature(110, unit)}`,
   ].filter(Boolean).join(', ')
   const verb = meta.status === 'stale' ? 'was' : 'is'
   const tankTemp = observation?.TankTemp?.fahrenheit

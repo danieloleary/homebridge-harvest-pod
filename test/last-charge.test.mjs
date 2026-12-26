@@ -11,9 +11,10 @@ test('schedule_read names the last observed recharge start from history', async 
   const { path } = loggerFixture(t, { rows: [
     { time: familyTime - 120 * minute, power: 0 },
     { time: familyTime - 115 * minute, power: 0 },
-    { time: familyTime - 110 * minute, power: 1500 },
-    { time: familyTime - 105 * minute, power: 1500 },
-    { time: familyTime - 100 * minute, power: 0 },
+    { time: familyTime - 110 * minute, power: 1500, gallons: 50 },
+    { time: familyTime - 105 * minute, power: 1500, gallons: 55 },
+    { time: familyTime - 100 * minute, power: 1500, gallons: 60 },
+    { time: familyTime - 95 * minute, power: 0 },
     { time: familyTime - 30 * minute, power: 0 },
     { time: familyTime, power: 0 },
   ] })

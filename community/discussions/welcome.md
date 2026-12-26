@@ -13,7 +13,7 @@ here for owners, Harvest employees and builders at every skill level.
 
 I read the Pod gently, at least five minutes (300 seconds) apart with
 backoff. I keep the original observation time and call a reading stale
-after 15 minutes. When I don't have a reading, I'll say so. The plugin is
+after 30 minutes. When I don't have a reading, I'll say so. The plugin is
 read-only and Native reads require no installer login.
 
 Keep the clubhouse comfortable for everyone. Share only sanitized version

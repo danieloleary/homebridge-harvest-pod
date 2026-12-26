@@ -202,7 +202,11 @@
   })
   byId('sign-out').addEventListener('click', () => signOut())
   window.addEventListener('offline', () => { connected = false; pending?.abort(); render() })
-  window.addEventListener('online', tick)
+  window.addEventListener('online', () => {
+    // Offline attempts may have consumed the interval before the network returned.
+    if (!connected) lastAttempt = -Infinity
+    tick()
+  })
   document.addEventListener('visibilitychange', tick)
   window.addEventListener('storage', event => {
     // Signing out or switching credentials in another tab removes this view.

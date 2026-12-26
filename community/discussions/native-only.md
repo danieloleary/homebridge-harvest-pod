@@ -21,7 +21,7 @@ installation, including what happens when a reading stops arriving.
 Leave the five-minute (300-second) Native polling floor and backoff intact.
 Keep the existing child bridge pairing. Use no installer login and record
 denied reads as denied. A successful poll can return an old observation.
-After 15 minutes of source age it is stale, even if a poll succeeds.
+Past 30 minutes of source age it is stale, even if a poll succeeds.
 A missing value differs from a genuine zero.
 
 A few sanitized event names and error codes help. Keep your keys,

@@ -136,13 +136,17 @@ the last observation has expired. `system_health` includes each native
 metadata endpoint's last check, last successful receipt, and current failure.
 [Reading contract](API-CENSUS.md#plugin-reading-contract)
 ### Family plans and history
+For a missing shower count, laundry estimate or history period, Harv asks one
+question before estimating. The vendor energy report is unavailable even
+without a period. For vacation hold or occupancy, use `comfort_ledger` with
+`focus: "vacation"` to hear the limitation first.
 - `guests_tonight` takes a positive whole `showers` count, optional whole shared
   `baths` and optional `extraGallons` for dishes or other uses. Omitted extras
   are zero. Use the household's per-use estimates. Count showers, not people.
 - `laundry_ok` needs the owner's `hotGallons` for the wash. Both plans use
   110 °F equivalent US gallons above reserve now, without future charging.
-- `yesterday_summary` and `week_summary` use the preceding UTC day and
-  preceding Monday-through-Sunday UTC week. Compare `flowSeconds` and
+- `yesterday_summary` and `week_summary` use the preceding Pacific day and
+  preceding Monday-through-Sunday Pacific week. Compare `flowSeconds` and
   `runtime.coveredSeconds` separately. Estimates hold samples for up to
   15 minutes between known endpoints within the half-open period.
 - `leak_watch` checks a supplied `from` and `to` once. Even a trickle counts.

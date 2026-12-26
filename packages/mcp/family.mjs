@@ -1,7 +1,7 @@
 import { duration, quantity } from '../core/speech.mjs'
-import { agedReading, budgetValue, FRESHNESS_MS } from '../core/model.mjs'
+import { agedReading, budgetValue } from '../core/model.mjs'
 import { MAX_SAMPLE_GAP_MS } from '../core/flow.mjs'
-import { heatRuntime } from '../core/history.mjs'
+import { heatRuntime, SAMPLE_GAP_MS } from '../core/history.mjs'
 
 const day = 86_400_000
 const HOUR_MS = 3_600_000
@@ -40,9 +40,13 @@ export function familyPlan(name, args, capacity, meta) {
   const { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence,
     gal_per_shower, gal_per_shared_bath } = capacity
   const guests = name === 'guests_tonight'
-  const assumedShowers = guests && args.showers == null
-  const assumedWash = !guests && args.hotGallons == null
-  const { showers = 2, baths = 0, extraGallons = 0 } = args
+  const { showers = null, baths = 0, extraGallons = 0 } = args
+  if (guests ? showers === null : args.hotGallons == null) {
+    return { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence,
+      ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
+      planned_gal: null, enough_for_plan: null, availability: 'unavailable',
+      sentence: guests ? 'How many showers should I plan for?' : 'How many gallons of hot water should I plan for that wash?' }
+  }
   if (guests && (gal_per_shower === null || (baths > 0 && gal_per_shared_bath === null))) {
     return { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence, showers, baths,
       extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath, planned_gal: null, enough_for_plan: null,
@@ -50,7 +54,7 @@ export function familyPlan(name, args, capacity, meta) {
   }
   const planned_gal = guests
     ? budgetValue(showers * gal_per_shower + baths * gal_per_shared_bath + extraGallons)
-    : (args.hotGallons ?? 7)
+    : args.hotGallons
   const enough_for_plan = gallons_above_reserve === null ? null : gallons_above_reserve >= planned_gal
   const plan = guests ? 'that guest plan' : 'that wash'
   const verdict = enough_for_plan ? "I've got enough" : "I'm short"
@@ -66,7 +70,7 @@ export function familyPlan(name, args, capacity, meta) {
     availability: enough_for_plan === null ? 'unavailable' : 'available',
     sentence: reserve_gal === null ? "I need a valid reserve to check that plan." : enough_for_plan === null
       ? agedReading(meta, 'tank reading') ?? (meta.estimatesPaused ? meta.thermalNotice : "I need a fresh tank reading in gallons to check that plan.")
-      : `${verdict} for ${plan} right now. ${estimate}${caution}${assumedShowers ? ' I assumed 2 showers; tell me if it is more.' : ''}${assumedWash ? ' I assumed a typical wash, about 7 gallons of hot water.' : ''}`,
+      : `${verdict} for ${plan} right now. ${estimate}${caution}`,
   }
 }
 
@@ -106,7 +110,7 @@ export function periodSummary(rows, name) {
     const before = rows[i - 1]
     const after = rows[i]
     const gap = after.time - before.time
-    if (gap <= 0 || gap > FRESHNESS_MS || before.WaterFlow.active === null || after.WaterFlow.active === null) continue
+    if (gap <= 0 || gap > SAMPLE_GAP_MS || before.WaterFlow.active === null || after.WaterFlow.active === null) continue
     flowSeconds += gap / 1000
     gallons += before.WaterFlow.gallonsPerMinute * gap / 60000
   }

@@ -243,6 +243,11 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
   return {
     source: 'logger-db',
     close,
+    // Local monitoring needs raw field presence before the decoder normalizes it.
+    inspect(read) {
+      if (keep) openLogger(path, scratch, retained)
+      return withDb(read)
+    },
     async latest() {
       try {
         if (keep) openLogger(path, scratch, retained)

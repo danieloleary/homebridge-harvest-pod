@@ -79,7 +79,10 @@ test('fixture grades cover 25 catalog questions and thirteen additions with vali
   const added = ['showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full',
     'yesterday_summary', 'week_summary', 'guests_tonight', 'laundry_ok', 'comfort_ledger', 'leak_watch', 'glance', 'selftest']
   assert.deepEqual(toolDefinitions.map(tool => tool.name), [...questions.slice(0, 10), ...added])
-  const rows = [100, 105, 110].map((gallons, i) => ({ time: familyTime - (40 - i * 5) * minute, gallons, power: 900 }))
+  const rows = [
+    { time: familyTime - 45 * minute, gallons: 100, power: 0 },
+    ...[100, 105, 110].map((gallons, i) => ({ time: familyTime - (40 - i * 5) * minute, gallons, power: 900 })),
+  ]
   const { path } = loggerFixture(t, { rows: [...rows, ...familyRows] })
   let clock = familyTime
   const now = () => clock
