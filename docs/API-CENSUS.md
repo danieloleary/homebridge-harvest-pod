@@ -41,22 +41,23 @@ static assets, and capabilities with no known path.
 ## Firmware 2.5.24 authentication
 
 The December 24, 2026 owner report recorded a local HTTP 401 challenge with
-`X-Harvest-Login: required`. The December 26 console walk established the
-prompted app password setup. For each operation below, anonymous access and
-app-password session access on 2.5.24 remain **unknown until tested**.
+`X-Harvest-Login: required`. On December 26, 2026, we verified app password
+access on a production Pod running firmware 2.5.24. The owner created an app
+password at the console prompt. A form POST to `/login` with the username
+and app password returned a session that Harv reused across polls.
+The table records session access. Anonymous access remains unknown.
 The earlier evidence grades apply to their original builds.
 
 | Local GET | Authentication on 2.5.24 |
 | --- | --- |
-| `/api/installer-data` | Unknown until tested |
-| `/api/properties` | Unknown until tested |
+| `/api/installer-data` | **Verified** December 26, 2026. The production Pod returned data with the session. Harv decoded tank state, including the tank-top temperature. |
+| `/api/properties` | **Verified** December 26, 2026. The production Pod returned properties with the session. |
 | `/get-system-profile` | Unknown until tested |
 | `/get-software-status` | Unknown until tested |
 | `/charging-evaluator?api_path=/api/v1/settings/tou-rate` | Unknown until tested |
 | `/system-timezone` | Unknown until tested |
 
-The fixture models a form POST to `/login` and a session cookie. The actual
-app-password exchange, scope, lifetime and revocation need separate evidence.
+The session's full scope, lifetime and revocation need separate evidence.
 See the [firmware watch](FIRMWARE-CHANGE-WATCH.md#firmware-2524).
 
 ## Data and diagnostics
