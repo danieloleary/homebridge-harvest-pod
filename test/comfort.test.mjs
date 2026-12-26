@@ -56,7 +56,7 @@ test('ledger learns recurring observed times and shares the same partial answer 
     daily_trough: null, peak_coast: { matches: 3 },
   })
   assert.deepEqual(schedule.learned_schedule, ledger.learned_schedule)
-  assert.match(schedule.sentence, /refill window around 6 am–9 am Pacific/)
+  assert.match(schedule.sentence, /sustained refill window around 6 am–9 am Pacific/)
   assert.match(schedule.sentence, /peak coast around 4 pm–9 pm Pacific/)
   await state.refresh()
   assert.deepEqual((await ask('comfort_ledger')).learned_schedule, ledger.learned_schedule)
@@ -120,7 +120,7 @@ test('sparse, unknown and zero power readings retain honest coverage and unavail
   assert.equal(morning.pump_kwh, 2.01)
 })
 
-test('early morning only covers elapsed time; history floor and DST remove unsupported days', async () => {
+test('early morning only covers elapsed time, history floor limits evidence and DST keeps complete days', async () => {
   const rows = comfortRows().filter(row => row.time <= comfortMidnight + 2 * hour)
   const { comfort } = await historyOf(rows)
   assert.equal(comfort.morning.requested_minutes, 120)
@@ -135,7 +135,7 @@ test('early morning only covers elapsed time; history floor and DST remove unsup
   assert.equal(dst.schedule.complete_days, 3)
   const crossed = comfortRows().map(row => ({ ...row, time: row.time + (Date.UTC(2026, 2, 10, 2) - comfortTime) }))
   const transition = (await historyOf(crossed)).comfort.schedule
-  assert.ok(transition.complete_days < 3, '23-hour day must not vote')
+  assert.equal(transition.complete_days, 3, 'a fully sampled 23-hour day counts once')
 })
 
 test('a still-fresh observation across Pacific midnight cannot describe yesterday as today', async () => {

@@ -101,7 +101,7 @@ test('settings issue a tank-only key and revoke it in a running listener', async
   const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
   const rpc = { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, body }
   assert.equal((await get('/mcp', key, rpc)).status, 401)
-  assert.equal((await (await get('/mcp', owner, rpc)).json()).result.tools.length, 21)
+  assert.equal((await (await get('/mcp', owner, rpc)).json()).result.tools.length, 23)
 
   assert.deepEqual((await request('/revoke-household-key', { id: metadata.id })).data, [])
   assert.deepEqual((await request('/revoke-household-key', { id: metadata.id })).data, [])

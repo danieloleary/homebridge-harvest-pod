@@ -359,6 +359,89 @@ test('synthetic logger-only display bounds do not create a gallon budget', async
   }
 })
 
+// Each boundary is a Pacific midnight. The pump runs from 1 am to 4 am
+// by the wall clock, including the missing or repeated hour on a clock change.
+async function dailyRefills(t, firstMidnight, dayLengths, dropout) {
+  const hour = 3_600_000
+  const rows = []
+  let start = firstMidnight
+  for (const length of dayLengths) {
+    const chargingHours = length - 21 // One hour before the refill and 20 after it.
+    const day = simulate({ start, gallons: 100, phases: [
+      { intervals: 12 },
+      { intervals: chargingHours * 12, power: 1200, chargePerHour: 60 / chargingHours },
+      { intervals: 20 * 12, lossPerHour: 3.6 },
+    ] })
+    rows.push(...day.slice(0, -1))
+    start += length * hour
+  }
+  rows.push(sample(start, 100), sample(start + 18 * hour, 100))
+  if (dropout) {
+    const [from, to] = dropout
+    for (const row of rows) {
+      if (row.time >= from && row.time < to) row.power = null
+    }
+  }
+  return replay(t, rows)
+}
+
+const springWeek = t => dailyRefills(t, Date.UTC(2026, 2, 3, 8), [24, 24, 24, 24, 24, 23, 24])
+
+test('#17: March 3–9 includes the 23-hour Pacific day in both schedule counts', async t => {
+  const { ask } = await springWeek(t)
+  const result = await ask('schedule_read')
+  assert.deepEqual([result.learned.covered_days, result.learned_schedule.complete_days], [7, 7], result.sentence)
+  assert.deepEqual(result.learned_schedule, (await ask('comfort_ledger')).learned_schedule)
+  assert.match(result.sentence, /across 7 of the last 7 midnight-to-midnight Pacific days/)
+  assert.match(result.sentence, /low point between 11 pm and 12 am on 7 of 7 full days/)
+})
+
+test('#17: a December 30 watts dropout excludes that day from both counts and votes', async t => {
+  const { ask } = await dailyRefills(t, Date.UTC(2025, 11, 29, 8), [24, 24, 24, 24, 24],
+    [Date.UTC(2025, 11, 30, 18), Date.UTC(2025, 11, 30, 21)]) // 10 am to 1 pm Pacific
+  const result = await ask('schedule_read')
+  assert.deepEqual([result.learned.covered_days, result.learned_schedule.complete_days], [4, 4], result.sentence)
+  assert.equal(result.learned.daily_trough.matches, 4)
+  assert.equal(result.learned.refill_window.matches, 4)
+  assert.match(result.sentence, /on 4 of 4 full days/)
+  assert.match(result.sentence, /across 4 of the last 7 midnight-to-midnight Pacific days/)
+})
+
+test('#17: the first refill start hour and the sustained refill window have distinct labels', async t => {
+  const { ask } = await springWeek(t)
+  const result = await ask('schedule_read')
+  assert.equal(result.learned.refill_window.hour, 1)
+  assert.deepEqual(result.learned_schedule.refill_window, { start_hour: 1, end_hour: 4 })
+  assert.match(result.sentence, /first refill start hour was between 1 am and 2 am/, result.sentence)
+  assert.match(result.sentence, /sustained refill window around 1 am–4 am Pacific/)
+})
+
+test('#18: the oldest 1 am start counts even at 6 pm Pacific on March 10', async t => {
+  const { ask } = await springWeek(t)
+  const result = await ask('schedule_read')
+  assert.deepEqual(result.learned.daily_trough, { hour: 23, matches: 7 })
+  assert.deepEqual(result.learned.refill_window, { hour: 1, matches: 7 }, result.sentence)
+  assert.match(result.sentence, /first refill start hour was between 1 am and 2 am on 7 of 7 full days/)
+  assert.equal((await ask('time_to_full')).charging_episodes, 6)
+})
+
+test('#17: the repeated hour on November 1 belongs to one Pacific day with one vote', async t => {
+  const { ask } = await dailyRefills(t, Date.UTC(2026, 9, 30, 7), [24, 24, 25])
+  const result = await ask('schedule_read')
+  assert.equal(result.learned.covered_days, 3)
+  assert.equal(result.learned_schedule.complete_days, 3)
+  assert.deepEqual(result.learned_schedule.refill_window, { start_hour: 1, end_hour: 4 })
+  assert.deepEqual(result.learned.refill_window, { hour: 1, matches: 3 })
+  // Losing only the second 1 am hour must disqualify November 1.
+  const missing = await dailyRefills(t, Date.UTC(2026, 9, 30, 7), [24, 24, 25],
+    [Date.UTC(2026, 10, 1, 9), Date.UTC(2026, 10, 1, 10)])
+  const incomplete = await missing.ask('schedule_read')
+  assert.equal(incomplete.learned.covered_days, 2)
+  assert.equal(incomplete.learned_schedule.complete_days, 2)
+  assert.equal(incomplete.learned.refill_window, null)
+  assert.equal(incomplete.learned_schedule.refill_window, null)
+})
+
 test('schedule_read learns Pacific hours across spring forward and expires with the source', async t => {
   // Three synthetic local days, March 7–9. The middle day has 23 hours.
   const midnight = Date.UTC(2026, 2, 7, 8)

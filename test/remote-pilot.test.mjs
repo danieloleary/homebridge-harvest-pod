@@ -134,7 +134,10 @@ test('synthetic Pod through outbound pull and MCP with independent owner grants'
     await Promise.race([relay.ready, serving])
     const result = await session.client.callTool({ name, arguments: args })
     assert.equal(await serving, !result.isError)
-    if (!result.isError) assert.equal(result._meta.synthetic, true)
+    if (!result.isError) {
+      assert.equal(result.structuredContent.serverVersion, session.client.getServerVersion().version)
+      assert.equal(result._meta.synthetic, true)
+    }
     return result
   }
   const tank = await connect('tank.read', 'tank_state')

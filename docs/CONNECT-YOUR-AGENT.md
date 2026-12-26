@@ -5,7 +5,12 @@ description: "Set up local MCP access to Harvest Pod readings, a household Siri 
 
 # Connect your agent to Harv
 
-Ask Harv about your hot water in the app where you already talk. Harv offers 21 read-only MCP tools. There’s no boost button.
+Ask Harv about your hot water in the app where you already talk. Harv offers 23 read-only MCP tools. There’s no boost button.
+
+**After updating, fully quit and reopen your agent app.** The new tool
+list includes `glance` and `selftest`. All 21 existing tools now return
+`headline`, `caveats` and `serverVersion`, with `reason` and `fix` for
+unavailable answers. Older lists reject the extra fields.
 
 ## Connect your own Pod
 

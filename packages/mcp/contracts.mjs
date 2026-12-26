@@ -22,8 +22,11 @@ const percent = { ...quantity('Percent'), minimum: 0, maximum: 100 }
 const count = { type: ['integer', 'null'], minimum: 0 }
 const observedHour = nullable(record({ hour: { type: 'integer', minimum: 0, maximum: 23 }, matches: count }))
 const learned = nullable(record({
-  time_zone: { const: 'America/Los_Angeles' }, covered_days: count, covered_peaks: count,
-  refill_window: observedHour, daily_trough: observedHour,
+  time_zone: { const: 'America/Los_Angeles' },
+  covered_days: { ...count, description: 'Complete Pacific days with tank and pump readings. Same count as learned_schedule.complete_days.' },
+  covered_peaks: count,
+  refill_window: { ...observedHour, description: 'The first refill start hour in Pacific time and how many complete days matched it.' },
+  daily_trough: observedHour,
   peak_coast: nullable(record({ start_hour: { const: 16 }, end_hour: { const: 21 }, matches: count })),
 }))
 const answer = {
@@ -62,11 +65,29 @@ const plan = { ...budget, confidence, planned_gal: gallons, enough_for_plan: fla
 const hour = { type: 'integer', minimum: 0, maximum: 23 }
 const hourWindow = nullable(record({ start_hour: hour, end_hour: { ...hour, maximum: 24 } }))
 const learnedSchedule = record({
-  time_zone: string, lookback_days: count, minimum_days: count, complete_days: count,
-  from: nullable(timestamp), to: nullable(timestamp), refill_window: hourWindow,
+  time_zone: string, lookback_days: count, minimum_days: count,
+  complete_days: { ...count, description: 'Complete Pacific days with tank and pump readings. Same count as learned.covered_days when present.' },
+  from: nullable(timestamp), to: nullable(timestamp),
+  refill_window: { ...hourWindow, description: 'The sustained refill window in Pacific time, from the first qualifying hour to the end of the last.' },
   trough: nullable(record({ hour, charge_percent: percent })), peak_coast: hourWindow,
 })
+const scheduleEvidence = {
+  ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, limits: list(string),
+  last_charge_start: { type: ['string', 'null'], format: 'date-time', description: 'When the most recent observed recharge began, from history.' },
+}
 const payloads = {
+  selftest: {
+    checks: list(record({ name: string, passed: { type: 'boolean' }, reason: text, fix: text })),
+    passed: count, total: count, ok: { type: 'boolean' },
+  },
+  glance: {
+    complete_evenings: count, minimum_evenings: count, lookback_evenings: count, reserve_source: budget.reserve_source,
+    percent, equivalentGallons: gallons, reserve_gal: gallons, gallons_above_reserve: gallons,
+    lasts_to_next_charge: flag, estimated_draw_gal: gallons, cheap_window_starts_at: timestamp,
+    assumed_rate_plan: string, forecast_reason: text, pump_status: pumpStatus, running: flag,
+    watts: quantity('Watts'), sourceReachable: flag, failure, firmwareKnown: flag,
+    rebootPending: flag, temperature_safety: temperatureSafety,
+  },
   comfort_ledger: {
     warmth_bought_morning: nullable(record({
       ...range, requested_minutes: minutes, covered_minutes: minutes, pump_kwh: kwh,
@@ -124,7 +145,7 @@ const payloads = {
     events: list(record({ startedAt: timestamp, lastPositiveAt: timestamp, seconds, gallons: quantity('US gallons'),
       samples: count, partial: flag, classification: text })),
   },
-  schedule_read: { learned, ratePlan: text, intervals: { type: 'null' }, reserve: { type: 'null' }, firmware: text, limits: list(string), learned_schedule: learnedSchedule, last_charge_start: { type: ['string', 'null'], format: 'date-time', description: 'When the most recent observed recharge began, from history.' } },
+  schedule_read: { ...scheduleEvidence, learned, firmware: text, learned_schedule: learnedSchedule },
   system_health: {
     sourceReachable: flag, podReachable: flag, loggerReadable: flag, firmware: text, firmwareKnown: flag,
     failure, pump_status: pumpStatus,
@@ -141,7 +162,9 @@ const payloads = {
   hot_water_running: running,
   shower_in_progress: shower,
   will_it_last: {
-    ...budget, ...window, lasts_to_next_charge: flag, estimated_draw_gal: quantity('US gallons'),
+    ...budget, ...window, lasts_to_next_charge: flag,
+    schedule_read: { anyOf: [record({ ...scheduleEvidence, sentence: string }), record({ reason: string, fix: string })] },
+    estimated_draw_gal: quantity('US gallons'),
     complete_evenings: count, lookback_evenings: count, minimum_evenings: count,
     evenings: list(record({ ends_at: timestamp, coverage_percent: percent, estimated: flag })),
   },
@@ -152,6 +175,7 @@ const payloads = {
 }
 
 const optional = {
+  will_it_last: ['schedule_read'],
   tank_state: ['percent', 'exactPercent', 'equivalentGallons', 'capacityEquivalentGallons', 'capacitySource'],
   hot_water_now: ['active', 'gallonsPerMinute'],
   heat_pump_state: ['watts', 'running'],
@@ -169,6 +193,10 @@ export function unitsFor(name) {
 export function outputSchema(name) {
   const common = {
     ...answer,
+    serverVersion: { ...string, description: 'Homebridge plugin version from initialize.serverInfo.version.' },
+    headline: record({ verdict: string, percent, gallons }),
+    caveats: list(record({ field: string, reason: string, fix: string })),
+    ...(name === 'glance' && { availability: { type: 'string', enum: ['available', 'partial', 'unavailable'] } }),
     ...(['schedule_read', 'comfort_ledger'].includes(name) && { availability: { type: 'string', enum: ['partial', 'unavailable'],
       description: 'Partial when supported historical patterns, current estimates or rate selector are available. Programmed schedule and vacation hold remain unavailable.' } }),
     source: { ...text, description: 'Source of the readings.' },
@@ -186,11 +214,15 @@ export function outputSchema(name) {
     type: 'object', additionalProperties: false,
     properties: {
       ...common, instruments: list(record({ name: string, icon: string })),
-      reason: string, message: string, tankGallonsAgreement: { enum: ['missing', 'single', 'agree', 'disagree', null] },
+      reason: string, fix: string, message: string, tankGallonsAgreement: { enum: ['missing', 'single', 'agree', 'disagree', null] },
       thermalNotice: string, estimatesPaused: flag,
       ...fields,
     },
     required: Object.keys(common),
+    allOf: [{
+      if: { properties: { availability: { const: 'unavailable' } } },
+      then: { required: ['reason', 'fix'], properties: { caveats: { minItems: 1 } } },
+    }],
     // The SDK validates structured errors even for calls rejected before a read.
     if: { required: ['message'] },
     then: { required: ['reason'], properties: { availability: { const: 'unavailable' } } },
