@@ -1,12 +1,19 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 - 2026-12-25
 
 - Added `glance`, `selftest`, three MCP prompts and the current-state resource.
 - All 21 existing MCP tools now include a headline, structured caveats and
   the Homebridge package version. Unavailable answers include a reason and
   a fix. Fully quit and reopen your agent app after updating so it fetches
   the new tool schemas.
+- Schedule and comfort answers share a complete Pacific day count, including
+  daylight saving changes and the oldest day. The first refill start hour
+  and sustained refill window have distinct labels.
+- Flow totals skip gaps. Recharge starts require sustained net gains. Spoken
+  answers round numbers and use past tense for past dates.
+- Setup keeps the entered Pod address. The Agent Test Pack and 13 maintenance
+  checks cover answer quality, readings, polling, storage and release drift.
 
 ## 2.0.0 - 2026-12-24
 
