@@ -64,7 +64,7 @@ export async function setupView(path, draft, read = dashboard) {
   const { platforms } = JSON.parse(await readFile(path, 'utf8'))
   const saved = platforms?.find(item => ['HarvestPod', 'homebridge-harvest-pod.HarvestPod'].includes(item.platform))
   if (!saved) return { saved: false }
-  const fields = ['host', 'dbPath', 'listenerAddress', 'listenerPort', 'agentToken', 'pairedDataPath',
+  const fields = ['host', 'podAppPassword', 'podUsername', 'dbPath', 'listenerAddress', 'listenerPort', 'agentToken', 'pairedDataPath',
     'plannedGallons', 'reserveGallons', 'galPerShower', 'galPerBath', 'pollIntervalSeconds']
   const matches = (saved.name ?? 'Harvest Pod') === (draft.name ?? 'Harvest Pod') &&
     fields.every(key => saved[key] === draft[key]) && transportMode(saved) === transportMode(draft) &&

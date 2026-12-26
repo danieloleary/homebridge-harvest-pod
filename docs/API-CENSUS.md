@@ -38,6 +38,27 @@ static assets, and capabilities with no known path.
 | S3 | Captured 2.5.22 app modules `lib-api.js`, `lib-configuration.js`, `lib-data.js`, `lib-helpers.js`, `lib-tabs.js`, `lib-ui.js`, plus selected Data-module lines and the captured HTML. These provide static call and response-use evidence. |
 | S4 | Historical logger evidence names the `/user/status` and `/user/data` browser routes. |
 
+## Firmware 2.5.24 authentication
+
+The December 24, 2026 owner report recorded a local HTTP 401 challenge with
+`X-Harvest-Login: required`. The December 26 console walk established the
+prompted app password setup. For each operation below, anonymous access and
+app-password session access on 2.5.24 remain **unknown until tested**.
+The earlier evidence grades apply to their original builds.
+
+| Local GET | Authentication on 2.5.24 |
+| --- | --- |
+| `/api/installer-data` | Unknown until tested |
+| `/api/properties` | Unknown until tested |
+| `/get-system-profile` | Unknown until tested |
+| `/get-software-status` | Unknown until tested |
+| `/charging-evaluator?api_path=/api/v1/settings/tou-rate` | Unknown until tested |
+| `/system-timezone` | Unknown until tested |
+
+The fixture models a form POST to `/login` and a session cookie. The actual
+app-password exchange, scope, lifetime and revocation need separate evidence.
+See the [firmware watch](FIRMWARE-CHANGE-WATCH.md#firmware-2524).
+
 ## Data and diagnostics
 
 | Operation | Tier | Evidence and read contract |

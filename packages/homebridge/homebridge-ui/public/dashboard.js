@@ -102,6 +102,12 @@
 
   function nextAction(reading, logger) {
     const code = reading?.failure?.code
+    if (code === 'pod_login_required' || code === 'pod_login_refused') {
+      if (logger) return 'Check the app password in the logger that reads the Pod.'
+      return code === 'pod_login_required'
+        ? "The Pod now asks for an app password. Create one in the Pod console and paste it in Harv's settings."
+        : "The Pod refused the app password. Check the app password in Harv's settings and try again."
+    }
     if (code === 'busy') return 'Wait five minutes before the next Pod check.'
     if (code === 'invalid_config') return logger ? 'Enter the full path to the logger database.' : 'Enter the local Pod address without a path.'
     if (code === 'network_error') return 'Check that Homebridge can reach the Pod address on your network.'
@@ -442,6 +448,7 @@
       }
       setText(byId('host-hint'), native ? 'Enter your Pod’s address on your home network.'
         : 'Optional. If your logger lacks tank-top temperature, Harv can check a reachable Pod.')
+      byId('pod-login').hidden = !native
       byId('logger-fields').hidden = native
       for (const input of [form.elements.galPerShower, form.elements.galPerBath]) {
         input.setCustomValidity(input.value && !inRange(input.valueAsNumber, 1, 2000) ? 'Enter 1 to 2,000 gallons.' : '')

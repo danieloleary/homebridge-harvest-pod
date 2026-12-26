@@ -16,6 +16,23 @@ const ageList = new Intl.ListFormat('en-US')
 const power = (value) => inRange(value, 0, 30_000)
 export const flowRate = (value) => inRange(value, 0, 64)
 
+export const podAuth = {
+  pod_login_required: {
+    message: 'The Pod now asks for an app password.',
+    fix: "Create one in the Pod console and paste it in Harv's settings.",
+  },
+  pod_login_refused: {
+    message: 'The Pod refused the app password.',
+    fix: "Check the app password in Harv's settings and try again.",
+  },
+}
+
+export function authFix(code, source) {
+  if (!Object.hasOwn(podAuth, code)) return
+  if (source === 'logger-db') return 'Check the app password in the logger that reads the Pod.'
+  return podAuth[code].fix
+}
+
 export class PodError extends Error {
   constructor(code, message, options) {
     super(message, options)
