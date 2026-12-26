@@ -24,8 +24,11 @@ only tank access can save repeated readings and learn a routine.
   This opens tank readings and the glance, including estimates. It can't
   open the full dashboard, agent tools or query log. Use a neutral key name.
 
-Remote enrollment is closed. Native reads the Pod over unencrypted HTTP
-without sending a password. The optional local listener also uses HTTP.
+Remote enrollment is closed. Native can use a Pod app password for local reads.
+Homebridge stores the masked field in plain text in `config.json`. Keep
+settings and backups owner-only. The headless environment override lets you
+leave the field blank. On HTTP the password and session are visible on the
+network. The optional local listener also uses HTTP.
 Someone on the network path could read or change traffic, steal a key or
 replace a sign-in page. Use a trusted network, restrict access to the
 devices that need it and never forward the port. Keep keys out of links,

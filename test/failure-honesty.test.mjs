@@ -95,6 +95,42 @@ async function bridge(t, settings, now = () => fixtureTime, transportOptions = {
   }
 }
 
+test('a refused Pod session faults HomeKit, REST, and MCP immediately and recovers', {
+  timeout: testTimeout(15_000),
+}, async t => {
+  const pod = fakePod({ auth: true, now: () => fixtureTime })
+  const port = await listen(pod.server)
+  t.after(() => stop(pod.server))
+  const fixture = await bridge(t, {
+    host: '127.0.0.1:' + port, podUsername: 'FixturePod', podAppPassword: 'test-app-password-fixture',
+  })
+  const fresh = await observe(t, fixture)
+  assert.equal(fresh.state.meta.status, 'fresh')
+  pod.expire()
+  pod.refuseLogin(true)
+  const failed = await observe(t, fixture)
+  assert.equal(failed.state.meta.status, 'unavailable')
+  assert.equal(failed.state.observation, null)
+  assert.equal(failed.tank.reason, 'pod_login_refused')
+  assert.match(failed.tank.fix, /app password/)
+  assert.match(failed.rest.sentence, /refused the app password/)
+  assert.ok(failed.home.values.every(value => value.status === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE))
+  assert.ok(failed.home.faults.every(value => value === 1))
+  const selftest = await fixture.ask('selftest')
+  assert.equal(selftest.checks[0].reason, 'pod_login_refused')
+  const tank = await fixture.get('/tank.json')
+  assert.equal(tank.tank_charge_pct, null)
+  pod.refuseLogin(false)
+  const recovered = await observe(t, fixture)
+  assert.equal(recovered.state.meta.status, 'fresh')
+  assert.equal(recovered.tank.percent, fresh.tank.percent)
+  assert.equal(fixture.events.filter(e => e.event === 'poll_failure').length, 1)
+  assert.equal(fixture.events.filter(e => e.event === 'recovery').length, 1)
+  assert.equal(/test-app-password-fixture|fixture-session-/.test(JSON.stringify({
+    fresh, failed, selftest, tank, recovered, events: fixture.events,
+  })), false)
+})
+
 async function fakeEndpoint(t, now = () => fixtureTime) {
   const pod = fakePod({ now })
   const [normal] = pod.server.listeners('request')

@@ -10,7 +10,7 @@ import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
 import { duration, quantity, flowIdentitySentence } from '../core/speech.mjs'
 import { measureCharging } from '../core/refill.mjs'
-import { agedReading } from '../core/model.mjs'
+import { agedReading, authFix, podAuth } from '../core/model.mjs'
 
 import { envelope } from './envelope.mjs'
 import { checkInput, toolEntries } from './catalog.mjs'
@@ -102,7 +102,8 @@ function selftest({ meta, observation, answers, reachable, failure }) {
   const fresh = meta.status === 'fresh'
   const battery = observation?.ThermalBattery
   const power = observation?.HeatPump
-  check('source', reachable === true && !failure, failure?.code ?? 'source_unreachable', 'Check the source connection and retry.')
+  check('source', reachable === true && !failure, failure?.code ?? 'source_unreachable',
+    authFix(failure?.code, meta.source) ?? 'Check the source connection and retry.')
   check('freshness', fresh, meta.status, 'Wait for a new observation and check its timestamp.')
   check('charge', fresh && !meta.estimatesPaused && Number.isFinite(tank.percent) && tank.percent >= 0 && tank.percent <= 100 &&
     Number.isFinite(tank.equivalentGallons) && tank.equivalentGallons >= 0 &&
@@ -130,6 +131,11 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const demand = name === 'tank_state' ? args.plannedGallons ?? plannedGallons : undefined
     const snapshot = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
     const data = await answerTool(name, args, tool, snapshot)
+    const failure = snapshot.failure
+    if (data.status === 'unavailable' && data.availability === 'unavailable' && Object.hasOwn(podAuth, failure?.code)) {
+      data.reason = failure.code
+      if (!data.sentence.includes(failure.message)) data.sentence = failure.message + ' ' + data.sentence
+    }
     return envelope(name, data, snapshot.answers.tank_state, snapshot.metadata)
   }
 
@@ -382,6 +388,7 @@ function errorSentence(code, name, message) {
     return "I couldn't read the file with the readings for that question."
   }
   if (code === 'sqlite_error') return "I couldn't read the logger's saved readings."
+  if (Object.hasOwn(podAuth, code)) return podAuth[code].message
   if (code === 'network_error') return "I couldn't reach the Pod to check."
   return "I couldn't read the data I need for that question."
 }

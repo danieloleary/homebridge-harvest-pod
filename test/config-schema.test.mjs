@@ -9,19 +9,22 @@ const { customUi, schema, layout } = JSON.parse(readFileSync(
 
 test('settings schema keeps connection choices visible and every optional field grouped', () => {
   assert.equal(customUi, true)
-  assert.deepEqual(layout.slice(0, 3).map(item => item.key ?? item), ['transport', 'host', 'dbPath'])
+  assert.deepEqual(layout.slice(0, 5).map(item => item.key ?? item), ['transport', 'host', 'podAppPassword', 'podUsername', 'dbPath'])
   for (const [model, direct] of [[{}, true], [{ transport: 'native', dbPath: '/example.db' }, true],
     [{ transport: 'logger-db' }, false], [{ dbPath: '/example.db' }, false]]) {
-    const visible = layout.slice(1, 3).map(item => !item.condition || Function('model', item.condition.functionBody)(model))
-    assert.deepEqual(visible, [true, !direct])
+    const visible = layout.slice(1, 5).map(item => !item.condition || Function('model', item.condition.functionBody)(model))
+    assert.deepEqual(visible, [true, direct, direct, !direct])
   }
+  assert.equal(schema.properties.podAppPassword.format, 'password')
+  assert.equal(layout[2].type, 'password')
+  assert.ok(!schema.required?.includes('podAppPassword'))
   assert.equal(schema.properties.host.type, 'string')
   assert.ok(!schema.required?.includes('host'))
   assert.equal(schema.properties.host.minLength ?? 0, 0)
-  const sections = layout.slice(3)
+  const sections = layout.slice(5)
   assert.deepEqual(sections.map(section => section.title), ['Local app, agents, and Siri', 'Advanced'])
   assert.ok(sections.every(section => section.expandable && !section.expanded))
-  const keys = [...layout.slice(0, 3), ...sections.flatMap(section => section.items)].map(item => item.key ?? item)
+  const keys = [...layout.slice(0, 5), ...sections.flatMap(section => section.items)].map(item => item.key ?? item)
   assert.deepEqual(keys.sort(), Object.keys(schema.properties).sort())
   const token = sections[0].items.find(item => item.key === 'agentToken')
   assert.equal(token.type, 'password')

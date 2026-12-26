@@ -3,7 +3,7 @@ import { temperatureSafety } from './temperature-safety.mjs'
 import { refillAnswer } from './refill.mjs'
 import { comfortLedger } from './comfort.mjs'
 import { forecastAnswer } from './forecast.mjs'
-import { agedReading, budgetValue, describeTank, readiness } from './model.mjs'
+import { agedReading, budgetValue, describeTank, podAuth, readiness } from './model.mjs'
 import { classifyDraw, GALLONS_PER_SHARED_BATH, isDraw, joinDraws, LOGGER_SAMPLE_MINUTES,
   MINUTE_MS, sampleDraw } from './flow.mjs'
 import { fullUses } from '../../docs/assets/thermal.mjs'
@@ -147,7 +147,8 @@ function heatPumpAnswer(observation, meta, failure) {
   if (pump?.running == null) {
     let why = "I don't have a current power reading."
     if (failure && failure.code !== 'poll_callback_failed') {
-      if (meta.source === 'logger-db') why = "I can't read the logger to check."
+      if (Object.hasOwn(podAuth, failure.code)) why = failure.message
+      else if (meta.source === 'logger-db') why = "I can't read the logger to check."
       else why = failure.code === 'network_error' ? "I can't reach the Pod to check." : "I can't get a usable reading from the Pod."
     }
     return { pump_status: 'unavailable', sentence: `I can't tell if the heat pump is running. ${why}` }

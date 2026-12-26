@@ -1,5 +1,5 @@
 import { spokenTemperature, duration, flowRate } from '../core/speech.mjs'
-import { agedReading, readingAge } from '../core/model.mjs'
+import { agedReading, podAuth, readingAge } from '../core/model.mjs'
 
 export function waterSentence(meta, observation, unit) {
   const age = agedReading(meta, 'hot water reading')
@@ -61,6 +61,7 @@ function observedFlowSentence(events, samples) {
 }
 
 export function healthSentence(meta, reachable, failure) {
+  if (Object.hasOwn(podAuth, failure?.code)) return failure.message
   if (failure?.code === 'poll_callback_failed') return "I can't confirm the latest reading because the update failed."
   const source = meta.source === 'native' ? 'the Pod' : 'the logger'
   if (reachable == null) return `I haven't checked ${source} yet.`

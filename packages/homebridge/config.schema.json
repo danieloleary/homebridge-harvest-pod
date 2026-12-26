@@ -24,6 +24,13 @@
         ]
       },
       "host": {"type": "string", "title": "Pod address", "description": "Your Pod’s local network name or address. Optional on a segmented network for missing tank-top readings."},
+      "podAppPassword": {
+        "type": "string",
+        "format": "password",
+        "title": "Pod app password",
+        "description": "New in Pod firmware 2.5.24: the Pod asks for an app password. See the setup steps in the README."
+      },
+      "podUsername": {"type": "string", "title": "Pod username", "description": "Use the name shown on the Pod console if it differs from the local host name."},
       "dbPath": {"type": "string", "title": "Logger database path", "description": "Full path to the Harvest logger database on Homebridge."},
       "pollIntervalSeconds": {
         "type": "integer",
@@ -48,6 +55,19 @@
     "transport",
     {
       "key": "host"
+    },
+    {
+      "key": "podAppPassword",
+      "type": "password",
+      "condition": {
+        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'native';"
+      }
+    },
+    {
+      "key": "podUsername",
+      "condition": {
+        "functionBody": "return (model.transport || (model.dbPath ? 'logger-db' : 'native')) === 'native';"
+      }
     },
     {
       "key": "dbPath",

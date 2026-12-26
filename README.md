@@ -6,7 +6,7 @@
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
-Harvest Pod for Homebridge v2.1.0 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.2.0 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -17,7 +17,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed.
+This open release starts with one user. You can install Harv locally without an invitation. Remote household enrollment remains closed.
 
 [Your household’s privacy](docs/PRIVACY.md) ·
 [Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/)
@@ -38,7 +38,7 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**. Use Homebridge 2.5.1 or later in the 2.x series and Node.js
 22.23.4 or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.1.0) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.2.0) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
 
 ## Setup
 
@@ -46,9 +46,10 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 For a new installation, you’ll pair in Apple Home using the child bridge QR.
 
 1. Enable **Child Bridge Config** for Harvest Pod in Homebridge.
-2. Select **Direct to Pod** and enter the local Pod address. For a segmented
-   network, select **Segmented network** and enter the full path to a local
-   logger database.
+2. Select **Direct to Pod** and enter the local Pod address. On firmware
+   2.5.24, follow the [app password steps](#set-up-a-pod-app-password).
+   For a segmented network, select **Segmented network** and enter the
+   full path to a local logger database. Set up the password in the logger.
 3. Choose **Test Connection**. Review the reading and source time, save,
    and restart the child bridge when prompted. **Setup progress** shows
    whether the child has received its first fresh reading.
@@ -60,6 +61,43 @@ Both sources wait at least five minutes (300 seconds) between scheduled reads an
 off after failures. A successful repeat keeps the original observation time.
 [Read about polling and reading health](docs/ACCESSORY-PRESENTATION.md#polling-and-reading-health).
 Keep the default five-minute interval. At 30 minutes between checks, even a small delay can leave you with stale readings.
+
+## Set up a Pod app password
+
+Pod firmware 2.5.24 asks for an app password. It takes about two minutes
+to set one up. Use the sticker password only in the Pod console.
+
+1. On a phone or computer connected to your home Wi-Fi, open a browser.
+   Enter the local address you use for **Pod address** in Homebridge.
+2. On the Pod console, leave the username as shown. Log in with the
+   default password printed on the label underneath your Pod.
+3. When the console prompts you to set up an app password, follow the
+   prompt. Save the app password in your password manager right away.
+4. In Homebridge, open **Plugins** and choose **Harvest Pod** settings.
+   Under **Direct to Pod**, paste the app password into **Pod app password**
+   and save. Restart the child bridge when prompted. Check the source time
+   in **Setup progress** after the next poll.
+
+If you use an IP address or the host name differs from the console username,
+enter the name shown on the console in **Pod username**. Otherwise Harv uses
+the first part of the host name. Harv uses the app password to read your Pod.
+The login exchange and individual reads on 2.5.24 still need an attended
+firmware check. If the Pod refuses the password, Harv reports unavailable
+readings and waits longer between attempts.
+
+**Segmented network.** Enter the app password in the logger that talks to the
+Pod. Harv reads the database. A separately configured optional temperature
+check can still read a reachable Pod without a password.
+
+**Keep it local.** Homebridge masks the field on screen and stores the
+value in plain text in its local `config.json`. Keep that file and its backups
+private. Use owner-only permissions such as `0600`. On HTTP the password
+and session travel in clear text to the Pod. Use a trusted home network.
+
+**Headless setup.** Set `HARVEST_POD_APP_PASSWORD` in the Homebridge process
+environment for **Direct to Pod**. A nonempty value overrides
+`podAppPassword` in the config. Leave the field blank to keep it out of the
+file. Keep the environment private and restart the child bridge after a change.
 
 ## Update or remove
 Back up Homebridge before updating in **Plugins**. Keep the Harvest Pod child
@@ -136,7 +174,7 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 [Check the names and rooms in your Home](docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 
 ## Home Assistant
-Keep Apple Home paired. [Home Assistant setup and evidence](docs/HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.1.0 remains unverified. Check source age before automating.
+Keep Apple Home paired. [Home Assistant setup and evidence](docs/HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.2.0 remains unverified. Check source age before automating.
 
 Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
 
@@ -202,9 +240,9 @@ Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brin
 
 Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow.
 
-### Do I need an installer login to connect my Harvest Pod?
+### Which password do I need to connect my Harvest Pod?
 
-No. Choose Direct to Pod in Homebridge and enter the local Pod address. On a segmented network, Harv can read a local logger database instead.
+Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, set up the app password in the logger that reads the Pod.
 
 ### How often does Harv check for new readings?
 

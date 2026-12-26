@@ -1,3 +1,4 @@
+import { authFix } from '../core/model.mjs'
 import plugin from '../homebridge/package.json' with { type: 'json' }
 
 export const serverVersion = plugin.version
@@ -41,11 +42,13 @@ const fixes = {
 
 function caveatsFor(name, data, tank, metadata) {
   const caveats = []
-  const add = (field, reason, fix = fixes[reason]) => caveats.push({ field, reason, fix })
+  const add = (field, reason, fix = fixes[reason] ?? authFix(reason, data.source)) => caveats.push({ field, reason, fix })
   const missing = (field, reason, fix) => {
     if (data[field] == null) add(field, reason, fix)
   }
   const { status, availability, failure, temperature_safety: safety } = data
+  const fix = authFix(data.reason, data.source)
+  if (fix) add('answer', data.reason, fix)
   if (data.message) {
     const schedule = data.schedule_read
     const fix = schedule ? 'Check tank charge, water flow and pump activity overnight. Verify the programmed settings in the vendor app.' : fixes[data.reason]
@@ -60,7 +63,7 @@ function caveatsFor(name, data, tank, metadata) {
     return caveats
   }
   if (['stale', 'dead', 'unavailable'].includes(status)) add('observation', status)
-  if (failure) add('sourceReachable', failure.code, fixes[failure.code] ?? fixes.read_failed)
+  if (failure && !fix) add('sourceReachable', failure.code, fixes[failure.code] ?? fixes.read_failed)
   if (data.thermalNotice && !data.estimatesPaused) add('thermalNotice', 'thermal_notice', 'Compare the tank and pipe readings and check the rated capacity.')
   if (data.estimatesPaused) add('estimates', 'reading_disagreement')
   if (chargeTools.has(name) && tank) {

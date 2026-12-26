@@ -1,6 +1,6 @@
 {
- "release": "2.0.0",
- "generatedFrom": "git tag v2.0.0",
+ "release": "2.1.0",
+ "generatedFrom": "git tag v2.1.0",
  "schemas": {
   "tank_state": {
    "type": "object",
@@ -16,6 +16,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -98,6 +155,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -330,11 +390,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -389,6 +474,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -457,6 +599,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -670,11 +815,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -715,6 +885,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -780,6 +1007,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -887,11 +1117,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -931,6 +1186,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -998,6 +1310,9 @@
     "reason": {
      "type": "string"
     },
+    "fix": {
+     "type": "string"
+    },
     "message": {
      "type": "string"
     },
@@ -1054,11 +1369,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -1099,6 +1439,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -1163,6 +1560,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -1253,11 +1653,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -1309,6 +1734,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -1375,6 +1857,9 @@
     "reason": {
      "type": "string"
     },
+    "fix": {
+     "type": "string"
+    },
     "message": {
      "type": "string"
     },
@@ -1400,11 +1885,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -1441,6 +1951,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -1508,6 +2075,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -1598,11 +2168,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -1659,6 +2254,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -1725,6 +2377,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -1843,11 +2498,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -1902,6 +2582,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -1968,6 +2705,9 @@
     "reason": {
      "type": "string"
     },
+    "fix": {
+     "type": "string"
+    },
     "message": {
      "type": "string"
     },
@@ -1989,6 +2729,32 @@
       "null"
      ]
     },
+    "ratePlan": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "intervals": {
+     "type": "null"
+    },
+    "reserve": {
+     "type": "null"
+    },
+    "limits": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "last_charge_start": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "format": "date-time",
+     "description": "When the most recent observed recharge began, from history."
+    },
     "learned": {
      "anyOf": [
       {
@@ -2002,7 +2768,8 @@
           "integer",
           "null"
          ],
-         "minimum": 0
+         "minimum": 0,
+         "description": "Complete Pacific days with tank and pump readings. Same count as learned_schedule.complete_days."
         },
         "covered_peaks": {
          "type": [
@@ -2038,7 +2805,8 @@
           {
            "type": "null"
           }
-         ]
+         ],
+         "description": "The first refill start hour in Pacific time and how many complete days matched it."
         },
         "daily_trough": {
          "anyOf": [
@@ -2116,29 +2884,11 @@
       }
      ]
     },
-    "ratePlan": {
-     "type": [
-      "string",
-      "null"
-     ]
-    },
-    "intervals": {
-     "type": "null"
-    },
-    "reserve": {
-     "type": "null"
-    },
     "firmware": {
      "type": [
       "string",
       "null"
      ]
-    },
-    "limits": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     }
     },
     "learned_schedule": {
      "type": "object",
@@ -2165,7 +2915,8 @@
         "integer",
         "null"
        ],
-       "minimum": 0
+       "minimum": 0,
+       "description": "Complete Pacific days with tank and pump readings. Same count as learned.covered_days when present."
       },
       "from": {
        "anyOf": [
@@ -2214,7 +2965,8 @@
         {
          "type": "null"
         }
-       ]
+       ],
+       "description": "The sustained refill window in Pacific time, from the first qualifying hour to the end of the last."
       },
       "trough": {
        "anyOf": [
@@ -2287,24 +3039,41 @@
       "trough",
       "peak_coast"
      ]
-    },
-    "last_charge_start": {
-     "type": [
-      "string",
-      "null"
-     ],
-     "format": "date-time",
-     "description": "When the most recent observed recharge began, from history."
     }
    },
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -2323,14 +3092,14 @@
    },
    "else": {
     "required": [
-     "learned",
      "ratePlan",
      "intervals",
      "reserve",
-     "firmware",
      "limits",
-     "learned_schedule",
-     "last_charge_start"
+     "last_charge_start",
+     "learned",
+     "firmware",
+     "learned_schedule"
     ]
    }
   },
@@ -2348,6 +3117,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -2412,6 +3238,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -2726,11 +3555,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -2775,6 +3629,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -2844,6 +3755,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -2942,11 +3856,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -2992,6 +3931,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -3060,6 +4056,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -3165,11 +4164,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -3216,6 +4240,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -3283,6 +4364,9 @@
     "reason": {
      "type": "string"
     },
+    "fix": {
+     "type": "string"
+    },
     "message": {
      "type": "string"
     },
@@ -3329,11 +4413,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -3372,6 +4481,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -3445,6 +4611,9 @@
       "null"
      ]
     },
+    "fix": {
+     "type": "string"
+    },
     "message": {
      "type": "string"
     },
@@ -3513,6 +4682,69 @@
       "null"
      ]
     },
+    "schedule_read": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "ratePlan": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "intervals": {
+         "type": "null"
+        },
+        "reserve": {
+         "type": "null"
+        },
+        "limits": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "last_charge_start": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time",
+         "description": "When the most recent observed recharge began, from history."
+        },
+        "sentence": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "ratePlan",
+        "intervals",
+        "reserve",
+        "limits",
+        "last_charge_start",
+        "sentence"
+       ]
+      },
+      {
+       "type": "object",
+       "properties": {
+        "reason": {
+         "type": "string"
+        },
+        "fix": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "reason",
+        "fix"
+       ]
+      }
+     ]
+    },
     "estimated_draw_gal": {
      "type": [
       "number",
@@ -3578,11 +4810,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -3632,6 +4889,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -3705,6 +5019,9 @@
       "string",
       "null"
      ]
+    },
+    "fix": {
+     "type": "string"
     },
     "message": {
      "type": "string"
@@ -3794,11 +5111,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -3845,6 +5187,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -3911,6 +5310,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -3991,11 +5393,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -4051,6 +5478,63 @@
     "sentence": {
      "type": "string"
     },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
+    },
     "source": {
      "type": [
       "string",
@@ -4116,6 +5600,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -4196,11 +5683,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -4255,6 +5767,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -4326,6 +5895,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -4437,11 +6009,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -4489,6 +6086,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -4557,6 +6211,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -4633,11 +6290,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -4680,6 +6362,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -4744,6 +6483,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -5015,7 +6757,8 @@
         "integer",
         "null"
        ],
-       "minimum": 0
+       "minimum": 0,
+       "description": "Complete Pacific days with tank and pump readings. Same count as learned.covered_days when present."
       },
       "from": {
        "anyOf": [
@@ -5064,7 +6807,8 @@
         {
          "type": "null"
         }
-       ]
+       ],
+       "description": "The sustained refill window in Pacific time, from the first qualifying hour to the end of the last."
       },
       "trough": {
        "anyOf": [
@@ -5151,11 +6895,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -5199,6 +6968,63 @@
     },
     "sentence": {
      "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
     },
     "source": {
      "type": [
@@ -5263,6 +7089,9 @@
      }
     },
     "reason": {
+     "type": "string"
+    },
+    "fix": {
      "type": "string"
     },
     "message": {
@@ -5345,11 +7174,36 @@
    "required": [
     "availability",
     "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
     "source",
     "observedAt",
     "ageSeconds",
     "status",
     "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
    ],
    "if": {
     "required": [
@@ -5388,6 +7242,707 @@
       "reason"
      ]
     }
+   }
+  },
+  "glance": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "partial",
+      "unavailable"
+     ]
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds",
+      "percent": "Percent",
+      "equivalentGallons": "US gallons equivalent at 110 °F",
+      "reserve_gal": "US gallons equivalent at 110 °F",
+      "gallons_above_reserve": "US gallons equivalent at 110 °F",
+      "estimated_draw_gal": "US gallons equivalent at 110 °F",
+      "watts": "Watts"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "fix": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "complete_evenings": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "minimum_evenings": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "lookback_evenings": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "reserve_source": {
+     "enum": [
+      "configured",
+      "pod_properties",
+      "default"
+     ]
+    },
+    "percent": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Percent",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "equivalentGallons": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "reserve_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "gallons_above_reserve": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "lasts_to_next_charge": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "estimated_draw_gal": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "US gallons equivalent at 110 °F"
+    },
+    "cheap_window_starts_at": {
+     "type": "string",
+     "format": "date-time"
+    },
+    "assumed_rate_plan": {
+     "type": "string"
+    },
+    "forecast_reason": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "pump_status": {
+     "enum": [
+      "running",
+      "idle",
+      "stale",
+      "unavailable"
+     ]
+    },
+    "running": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "watts": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Watts"
+    },
+    "sourceReachable": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "failure": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "code": {
+         "type": "string"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "code",
+        "message"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "firmwareKnown": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "rebootPending": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "temperature_safety": {
+     "type": "object",
+     "properties": {
+      "storage_floor_f": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees Fahrenheit"
+      },
+      "delivery_ceiling_f": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Degrees Fahrenheit"
+      },
+      "tank_at_or_below_floor": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "mixed_above_ceiling": {
+       "type": [
+        "boolean",
+        "null"
+       ]
+      },
+      "sentence": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "storage_floor_f",
+      "delivery_ceiling_f",
+      "tank_at_or_below_floor",
+      "mixed_above_ceiling",
+      "sentence"
+     ]
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "complete_evenings",
+     "minimum_evenings",
+     "lookback_evenings",
+     "reserve_source",
+     "percent",
+     "equivalentGallons",
+     "reserve_gal",
+     "gallons_above_reserve",
+     "lasts_to_next_charge",
+     "estimated_draw_gal",
+     "cheap_window_starts_at",
+     "assumed_rate_plan",
+     "forecast_reason",
+     "pump_status",
+     "running",
+     "watts",
+     "sourceReachable",
+     "failure",
+     "firmwareKnown",
+     "rebootPending",
+     "temperature_safety"
+    ]
+   }
+  },
+  "selftest": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "availability": {
+     "type": "string",
+     "enum": [
+      "available",
+      "unavailable"
+     ],
+     "description": "Whether the primary measurement or estimate is available. Available may be partial or historical. Inspect status, nulls, coverage and reason."
+    },
+    "sentence": {
+     "type": "string"
+    },
+    "serverVersion": {
+     "type": "string",
+     "description": "Homebridge plugin version from initialize.serverInfo.version."
+    },
+    "headline": {
+     "type": "object",
+     "properties": {
+      "verdict": {
+       "type": "string"
+      },
+      "percent": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "Percent",
+       "minimum": 0,
+       "maximum": 100
+      },
+      "gallons": {
+       "type": [
+        "number",
+        "null"
+       ],
+       "description": "US gallons equivalent at 110 °F"
+      }
+     },
+     "additionalProperties": false,
+     "required": [
+      "verdict",
+      "percent",
+      "gallons"
+     ]
+    },
+    "caveats": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "field": {
+        "type": "string"
+       },
+       "reason": {
+        "type": "string"
+       },
+       "fix": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "field",
+       "reason",
+       "fix"
+      ]
+     }
+    },
+    "source": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "Source of the readings."
+    },
+    "observedAt": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Source observation time, not the time of this call. Paired reports have individual evidence times."
+    },
+    "ageSeconds": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "description": "Seconds"
+    },
+    "status": {
+     "type": "string",
+     "description": "Source freshness: fresh up to 30 minutes, stale over 30 minutes, dead at one hour, unavailable after a failed or missing reading, historical for paired exports.",
+     "enum": [
+      "fresh",
+      "stale",
+      "dead",
+      "unavailable",
+      "historical"
+     ]
+    },
+    "units": {
+     "type": "object",
+     "const": {
+      "ageSeconds": "Seconds"
+     }
+    },
+    "instruments": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "icon": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "icon"
+      ]
+     }
+    },
+    "reason": {
+     "type": "string"
+    },
+    "fix": {
+     "type": "string"
+    },
+    "message": {
+     "type": "string"
+    },
+    "tankGallonsAgreement": {
+     "enum": [
+      "missing",
+      "single",
+      "agree",
+      "disagree",
+      null
+     ]
+    },
+    "thermalNotice": {
+     "type": "string"
+    },
+    "estimatesPaused": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "checks": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string"
+       },
+       "passed": {
+        "type": "boolean"
+       },
+       "reason": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "fix": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "name",
+       "passed",
+       "reason",
+       "fix"
+      ]
+     }
+    },
+    "passed": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "total": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "ok": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "availability",
+    "sentence",
+    "serverVersion",
+    "headline",
+    "caveats",
+    "source",
+    "observedAt",
+    "ageSeconds",
+    "status",
+    "units"
+   ],
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "availability": {
+        "const": "unavailable"
+       }
+      }
+     },
+     "then": {
+      "required": [
+       "reason",
+       "fix"
+      ],
+      "properties": {
+       "caveats": {
+        "minItems": 1
+       }
+      }
+     }
+    }
+   ],
+   "if": {
+    "required": [
+     "message"
+    ]
+   },
+   "then": {
+    "required": [
+     "reason"
+    ],
+    "properties": {
+     "availability": {
+      "const": "unavailable"
+     }
+    }
+   },
+   "else": {
+    "required": [
+     "checks",
+     "passed",
+     "total",
+     "ok"
+    ]
    }
   }
  }

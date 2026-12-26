@@ -1,3 +1,4 @@
+import { authFix } from '../core/model.mjs'
 import { podState, safeError, transportFor, transportMode } from '../core/index.mjs'
 import { configureAccessories } from './accessories.mjs'
 import { localEndpoint, localHttpServer } from './http.mjs'
@@ -9,6 +10,7 @@ const plugin = 'homebridge-harvest-pod'
 const platform = 'HarvestPod'
 
 const messages = {
+  pod_login: 'The Pod accepted the app login.',
   startup: 'Starting Harvest Pod.',
   poll_success: 'Finished checking for a tank reading.',
   stale_fault: 'The tank reading is stale. Apple Home readings are unavailable until a fresh observation arrives.',
@@ -23,6 +25,8 @@ const messages = {
 
 function ownerAction(event, fields) {
   if (event === 'poll_failure' || event === 'metadata_failure') {
+    const fix = authFix(fields.code, fields.source)
+    if (fix) return fix
     if (/HTTP (401|403)\./.test(fields.message ?? '')) return 'The Pod refused the read. Check access on the Pod network.'
     if (fields.code === 'network_error') return 'Check that Homebridge can reach the Pod.'
     if (fields.code?.startsWith('logger_') || fields.code === 'sqlite_error') return 'Check the logger database path and permissions in settings.'

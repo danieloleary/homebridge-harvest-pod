@@ -88,5 +88,11 @@ with `plutil -lint` and keep the metrics directory private. Use the host's
 local calendar for the weekly and morning jobs. The optional flow window
 defaults to disabled.
 
+For a Pod login fault, record the transport, reason code
+(`pod_login_required` or `pod_login_refused`), unavailable status and
+next poll delay. Match the failure to the latest logger observation.
+Keep the password, cookies and request body out of receipts. Check recovery
+against the source timestamp.
+
 The synthetic tests run with the regular suite. Adding score thresholds or
 house evidence to required CI or release decisions needs a separate review.
