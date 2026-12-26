@@ -51,11 +51,11 @@ async function fixture(t, rows) {
     if (data.availability === 'unavailable') assert.ok(data.reason && data.fix)
     return data
   }
-  return { call, client, read, age: minutes => { clock = familyTime + minutes * minute } }
+  return { call, client, read, state, age: minutes => { clock = familyTime + minutes * minute } }
 }
 
 test('glance, selftest and the current-state resource share one observation per SDK call', async t => {
-  const { call, client, read, age } = await fixture(t, familyRows)
+  const { call, client, read, age, state } = await fixture(t, familyRows)
   const { prompts, resources } = client.getServerCapabilities()
   assert.deepEqual(prompts, {})
   assert.deepEqual(resources, {})
@@ -85,6 +85,19 @@ test('glance, selftest and the current-state resource share one observation per 
   assert.equal(read.mock.callCount() - before, 1)
   assert.equal(contents[0].mimeType, 'application/json')
   assert.deepEqual(JSON.parse(contents[0].text), glance)
+  const overnight = await call('will_it_last', { horizon: 'tomorrow_morning' })
+  const schedule = await call('schedule_read')
+  for (const field of ['ratePlan', 'intervals', 'reserve', 'last_charge_start', 'limits']) {
+    assert.deepEqual(overnight.schedule_read[field], schedule[field])
+  }
+  assert.equal(overnight.reason, 'forecast_horizon')
+  assert.match(overnight.headline.verdict, /January 5, 2026.*schedule or reserve/)
+  state.settings = async () => { throw new Error('synthetic settings failure') }
+  const failed = await call('will_it_last', { horizon: 'tomorrow_night' })
+  assert.equal(failed.reason, 'forecast_horizon')
+  assert.equal(failed.schedule_read.reason, 'read_failed')
+  assert.ok(failed.schedule_read.fix)
+  assert.doesNotMatch(JSON.stringify(failed), /synthetic settings failure/)
   const diagnostic = await call('selftest')
   assert.equal(diagnostic.ok, true)
   assert.equal(diagnostic.passed, diagnostic.total)
