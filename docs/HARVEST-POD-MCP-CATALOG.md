@@ -7,6 +7,22 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 
 **Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
 ## Ask (state and history)
+
+Quote `headline.verdict` and include the structured `caveats`. Each caveat
+names the field, reason and next step in `fix`. For charge questions,
+`headline.percent` and `headline.gallons` use the same observation and
+110 °F equivalent US gallons as `tank_state`. Other questions return null
+for both. Check `serverVersion` against `initialize.serverInfo.version`.
+
+- `glance` uses one cached reading for charge, the evening forecast, pump
+  status and source health. Stale charge is historical. The forecast stops
+  at the assumed lower-rate window.
+- `selftest` checks source access, freshness, charge, pump, flow and forecast
+  agreement. Each check reports its result and any missing evidence.
+- The `glance`, `overnight` and `selftest` prompts guide these reads.
+  The `harvest://current-state` resource returns the same JSON as `glance`.
+
+Use the [Agent Test Pack](AGENT-TEST-PACK.md) to grade a fresh connection.
 1. **tank_state**: charge, equivalent gallons, temperatures and readiness for a supplied plan.
 2. **hot_water_now**: measured flow and delivery temperature when a verified probe is available.
 3. **heat_pump_state**: run state, power draw and observed runtime.
@@ -15,9 +31,9 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 6. **energy_report** returns `availability: unavailable` with reason `vendor_report_contract_uncaptured`. The Harvest Home App shows the report under Data.
 7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage. Intervals averaging over 30 kW exceed the supported heating power range.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read** returns `availability: partial` with a rate selector or recurring observations and `unavailable` without either. With fresh data, `learned` can show the first observed refill hour, daily low hour and pump-off tank drawdown during the 4–9 pm Pacific comparison window. Each requires at least three matches and a majority of covered days or peaks in the past week. Missing patterns stay null. The separate `learned_schedule` field mirrors the comfort ledger’s recurring hourly ranges and median charge trough. Either type of observation can support a partial answer. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
+9. **schedule_read** returns `availability: partial` with a rate selector or recurring observations and `unavailable` without either. A recent observed start can still appear in `last_charge_start`. With fresh data, `learned` can show the first observed refill hour, daily low hour and pump-off tank drawdown during the 4–9 pm Pacific comparison window. Each requires at least three matches and a majority of covered days or peaks in the past week. Missing patterns stay null. The separate `learned_schedule` field mirrors the comfort ledger’s recurring hourly ranges and median charge trough. Either type of observation can support a partial answer. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
-Each of the 21 read-only MCP tools publishes an `outputSchema`. Read `status`,
+Each of the 23 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
 for the primary measurement or estimate. Available answers can have partial
 coverage or missing fields. A stale tank can describe its last observation.
@@ -92,7 +108,10 @@ The Ask section also includes five tools for the owner's hot water questions.
   The estimate treats one logged hot-water gallon as one equivalent tank
   gallon and assumes similar hot water use with no space heating or standby
   losses. The tool reports when the cheap window is already open or when
-  the reading or evening history is insufficient. Supply a Pacific calendar
+  the reading or evening history is insufficient. For tomorrow morning or
+  tomorrow night, use `horizon` with `tomorrow_morning` or `tomorrow_night`.
+  Harv resolves the next Pacific calendar day and includes `schedule_read`
+  evidence for the last observed start and the limits on programmed settings. Supply a Pacific calendar
   `date` (`YYYY-MM-DD`) for a question about a specific day. Harv names dates
   outside today and withholds the forecast for them. The default estimate
   also appears in `/state.json` and at `/sentence?question=will_it_last`,
@@ -194,13 +213,13 @@ Actual programmed schedule intervals and reserve stay
 null. Stale readings withdraw the ledger and learned patterns.
 
 ## What humans actually say
-These are local agent questions for the 21 read-only MCP tools. Siri has no native bath-count question.
+These are local agent questions for the 23 read-only MCP tools. Siri has no native bath-count question.
 Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each original Ask case.
 
 | Human says | Tool |
 |---|---|
 | "What's the hot water?" / "How much hot water is there?" / "Can we all shower tonight?" | tank_state |
-| "Is the hot water hot right now?" | hot_water_now |
+| "Is the hot water hot right now?" / "How hot is the water coming out of my tap right now?" | hot_water_now |
 | "Is the heat pump running?" / "What's it drawing?" | heat_pump_state |
 | "What's the house asking for, and how's the Pod handling it?" | house_calls |
 | "Was the house warm when we woke up?" | last_night_recovery |
@@ -210,9 +229,9 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "What schedule is it on, and how much hot water is it holding back?" | schedule_read |
 | "Is everything ok with the system?" | system_health |
 | "How many showers could I take?" / "Can we do a bath and showers tonight?" / "How many baths are left?" | showers_available |
-| "Is someone in the shower?" / "Who is in the shower?" | shower_in_progress |
+| "Is someone in the shower?" / "Who is in the shower?" / "Is someone in the shower right now?" | shower_in_progress |
 | "Is the hot water running?" / "Who is using hot water right now?" | hot_water_running |
-| "Will it last until the next cheap charge?" / "Will the hot water last tomorrow night?" | will_it_last |
+| "Will it last until the next cheap charge?" / "Will the hot water last tomorrow night?" / "Will the hot water last through tomorrow morning, and what would you watch overnight?" | will_it_last |
 | "How long is it going to take to refill the tank?" | time_to_full |
 | "How much hot water did we use yesterday?" | yesterday_summary |
 | "How long did the pump run last week?" | week_summary |
@@ -220,6 +239,9 @@ Check the [fixture grades](HARVEST-POD-MCP-TEST-CASES.md) for limits on each ori
 | "Can I run a wash with this much hot water?" | laundry_ok |
 | "What warmth did we buy this morning?" / "Can we coast tonight?" / "Are we on vacation hold?" / "Give me the comfort ledger." | comfort_ledger |
 | "Did hot water keep flowing while we were out?" | leak_watch |
+| "How much hot water do we have, will it last, is the pump running, and is anything wrong?" | glance |
+| "Can you check your own readings?" | selftest |
+
 ### Proposed questions (unavailable)
 
 | Human says | Proposed capability |
