@@ -41,7 +41,7 @@ export function forecastHorizonSentence(date, now) {
   if (day === today) return null
   const requested = forecastDate.format(day + 12 * HOUR_MS)
   if (day < today) return `${requested} is in the past in Pacific time. I can only forecast through the next assumed low-rate window.`
-  return `I can't estimate whether the hot water will last on ${requested} in Pacific time. My outlook only reaches the next assumed low-rate window.`
+  return `I can't estimate whether the hot water will last on ${requested} in Pacific time. My outlook only reaches the next assumed low-rate window. I would watch tank charge, water flow and whether the pump starts overnight. I can't promise a recharge from an assumed rate.`
 }
 
 // Assume EV2-A off-peak from midnight to 3 pm Pacific. This is a price

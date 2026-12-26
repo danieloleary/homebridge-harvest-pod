@@ -69,6 +69,7 @@
   "packages/homebridge/query-access.mjs",
   "packages/mcp/catalog.mjs",
   "packages/mcp/contracts.mjs",
+  "packages/mcp/envelope.mjs",
   "packages/mcp/family.mjs",
   "packages/mcp/history.mjs",
   "packages/mcp/index.mjs",

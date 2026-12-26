@@ -1,5 +1,6 @@
 import {
   CallToolRequestSchema, CancelledNotificationSchema, InitializedNotificationSchema,
+  ListPromptsRequestSchema, GetPromptRequestSchema, ListResourcesRequestSchema, ReadResourceRequestSchema,
   InitializeRequestSchema, ListToolsRequestSchema, PingRequestSchema, SUPPORTED_PROTOCOL_VERSIONS,
 } from '@modelcontextprotocol/sdk/types.js'
 
@@ -7,6 +8,8 @@ const methods = new Map([
   ['initialize', InitializeRequestSchema], ['ping', PingRequestSchema],
   ['notifications/initialized', InitializedNotificationSchema],
   ['notifications/cancelled', CancelledNotificationSchema],
+  ['prompts/list', ListPromptsRequestSchema], ['prompts/get', GetPromptRequestSchema],
+  ['resources/list', ListResourcesRequestSchema], ['resources/read', ReadResourceRequestSchema],
   ['tools/list', ListToolsRequestSchema], ['tools/call', CallToolRequestSchema],
 ])
 const limit = 64 * 1024
@@ -58,6 +61,7 @@ export async function readRequest(request, response) {
   const schema = methods.get(method)
   if (!schema) return fail(200, -32601, 'Method not found.', id)
   if (!schema.safeParse(body).success || body.params?.task !== undefined ||
+      (method === 'prompts/get' && Object.keys(body.params.arguments ?? {}).length !== 0) ||
       (method === 'tools/call' && Object.keys(body.params).some((key) => !['name', 'arguments', '_meta'].includes(key)))) {
     return fail(400, -32602, 'Invalid parameters.', id)
   }
