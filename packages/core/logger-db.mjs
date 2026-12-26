@@ -2,7 +2,7 @@ import { closeSync, ftruncateSync, openSync, readSync,
   realpathSync, rmSync, statSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { flowRate, loggerTime, mapLogger, PodError, timestampMillis } from './model.mjs'
+import { flowRate, loggerTime, mapLogger, podAuth, PodError, timestampMillis } from './model.mjs'
 import { snapshotDirectory, snapshotName } from './storage.mjs'
 
 export { calendarDate, isoTimestamp, timestampMillis } from './model.mjs'
@@ -257,6 +257,20 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
           const query = select(db)
           const order = db.prepare("PRAGMA table_list('pod_status')").get().wr ? 'status.timestamp' : 'status.rowid'
           const row = db.prepare(`${query} ORDER BY ${order} DESC LIMIT 1`).get()
+          // Only recognize the logger's fixed auth markers. Never relay arbitrary
+          // failure text, and keep legacy databases without a failures table usable.
+          if (db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'failures'").get()) {
+            const columns = db.prepare("PRAGMA table_info('failures')").all().map(column => column.name)
+            if (columns.includes('timestamp') && columns.includes('error')) {
+              const fault = db.prepare(`SELECT timestamp, error FROM failures
+                WHERE error GLOB 'pod_login_required *' OR error GLOB 'pod_login_refused *'
+                ORDER BY timestamp DESC LIMIT 1`).get()
+              const code = fault?.error?.split?.(' ', 1)[0]
+              if (Object.hasOwn(podAuth, code) && (!row || Date.parse(fault.timestamp) >= Date.parse(row.timestamp))) {
+                throw new PodError(code, podAuth[code].message)
+              }
+            }
+          }
           return row ? mapLogger(row) : null
         })
       } catch (error) {

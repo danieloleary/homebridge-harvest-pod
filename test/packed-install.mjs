@@ -16,6 +16,7 @@ test('the installed tarball registers Homebridge and reads logger history using 
   const installed = join(prefix, 'node_modules', 'homebridge-harvest-pod')
   const schema = JSON.parse(readFileSync(join(installed, 'config.schema.json'), 'utf8'))
   assert.equal(schema.customUiPath, 'packages/homebridge/homebridge-ui')
+  assert.equal(schema.schema.properties.podAppPassword.format, 'password')
   for (const file of ['server.js', 'public/index.html']) {
     assert.ok(existsSync(join(installed, schema.customUiPath, file)))
   }

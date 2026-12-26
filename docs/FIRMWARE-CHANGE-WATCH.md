@@ -33,3 +33,18 @@ Synthetic example — a new version with advancing observations and missing
 software metadata warrants investigation. Keep usable tank readings and
 describe software status as unknown. A changed temperature scale requires
 withholding the affected interpretation until verified.
+
+## Firmware 2.5.24
+
+On December 24, 2026, one owner reported an automatic update from 2.5.22
+to 2.5.24. Readings stopped. Two routes returned HTTP 401 with
+`X-Harvest-Login: required`. On December 26 the owner logged into the
+local console with the label password and followed its prompt to create an
+app password. The console walk established the owner steps.
+
+Replay the challenge with the fake Pod. Check that a missing password
+withdraws coverage, a session can span polls and a second refusal triggers
+backoff. In the next authorized attended check, verify the authentication
+exchange and record each [read separately](API-CENSUS.md#firmware-2524-authentication).
+Keep 2.5.24 outside the known firmware list pending evidence. Record any
+gaps in scope, expiry and revocation without opening control pages.

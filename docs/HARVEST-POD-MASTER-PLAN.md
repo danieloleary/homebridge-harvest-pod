@@ -29,7 +29,7 @@ The end state those builders want is **a Palantir for the smart home.** One fusi
 
 - The Pod is the brain; SANCO2, tank, and air handler are instruments. Tank charge % is the headline number.
 - The Home App is the API. No public cloud API exists. Local-first is not a preference, it is the only route.
-- Use only reads available without credentials on the trusted local subnet.
+- Use read-only routes on the trusted local subnet. Firmware 2.5.24 adds a login challenge. Use a dedicated app password for reads and keep installer credentials in the console.
 - A Pod may be reachable only from its own subnet. The native API and a read-only logger database support both direct and segmented installations.
 - Firmware can update automatically. Check for version and route changes during maintenance.
 - Night Cooling is the ecobee's ventilator, not a Pod feature. Knowing where the system boundary is, is the credibility.

@@ -34,7 +34,11 @@ sparse snapshot is available as a standalone fixture for missing-sensor tests.
 | `/get-software-status` | Synthetic software status JSON. |
 | `/charging-evaluator?api_path=/api/v1/settings/tou-rate` | Synthetic rate selector. |
 
-Unknown paths return `404`. Methods other than GET return `405`. Use
+The test harness can enable `fakePod({ auth: true })` on loopback. It
+challenges each read and accepts a synthetic form at `POST /login`.
+Request logs contain method and path only. The default fixture stays open.
+
+Unknown paths return `404`. In the default fixture, methods other than GET return `405`. Use
 `drop(true)` to simulate an outage and `drop(false)` to restore reads.
 
 [Census](../../docs/API-CENSUS.md) · [OpenAPI draft](../../docs/openapi.yaml)

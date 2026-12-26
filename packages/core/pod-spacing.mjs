@@ -3,7 +3,7 @@ import { closeSync, constants, openSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
-import { freshness, PodError } from './model.mjs'
+import { freshness, podAuth, PodError } from './model.mjs'
 import { decodeNativeObservation } from './native-history.mjs'
 import { pluginStorage } from './storage.mjs'
 
@@ -79,7 +79,10 @@ export function sharedNative(transport, origin, storagePath, now) {
       }
       const observation = await transport.latest(beforeRead)
       const settings = claim.schedule && freshness(observation, now()).status === 'fresh'
-        ? await transport.settings(beforeRead).catch(() => null) : null
+        ? await transport.settings(beforeRead).catch(error => {
+          if (Object.hasOwn(podAuth, error.code)) throw error
+          return null
+        }) : null
       const result = { observation, metadata: transport.metadata(), software: transport.software(), settings }
       update((db, row) => {
         // The final response can arrive after another process has claimed the cycle.

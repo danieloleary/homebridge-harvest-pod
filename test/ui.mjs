@@ -173,7 +173,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
     await state.refresh()
   }
 
-  const { host } = await fake(t)
+  const { host } = await fake(t, { auth: true })
   const storage = scratch(t)
   const uiProcess = fork(join(publicRoot, '..', 'server.js'), {
     cwd: repo, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
@@ -199,7 +199,10 @@ test('the companion app and custom settings render at desktop and mobile widths'
     uiProcess.send({ action: 'request', requestId: id, path, body: payload })
     const { success, data } = await result
     if (!success) throw new Error(data.message)
-    if (path === '/preview') preview = data
+    if (path === '/preview') {
+      assert.doesNotMatch(JSON.stringify(data), /test-app-password-fixture|fixture-session-/)
+      preview = data
+    }
     return data
   })
   await settings.page.addInitScript(() => {
@@ -231,7 +234,27 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(await settings.page.locator('#setup').evaluate(el => el.open), false)
   assert.equal(await settings.page.locator('#reading-details').evaluate(el => el.open), false)
   assert.equal(await settings.page.locator('#glance-pump').isVisible(), true)
-  await settings.page.getByLabel('Pod address').fill(host)
+  const phone = settings.page
+  await phone.setViewportSize({ width: 375, height: 812 })
+  await phone.getByLabel('Pod address').fill(host)
+  await phone.getByLabel('Pod username').fill('FixturePod')
+  const password = phone.getByLabel('Pod app password')
+  const secret = 'test-app-password-fixture'
+  assert.equal(await password.isVisible(), true)
+  assert.equal(await password.getAttribute('type'), 'password')
+  await password.fill(secret)
+  await password.blur()
+  await phone.waitForFunction(value => window.stagedConfig?.podAppPassword === value, secret)
+  await phone.evaluate(() => sessionStorage.setItem('savedSettings', JSON.stringify(window.stagedConfig)))
+  await phone.reload()
+  await password.waitFor()
+  assert.equal(await password.inputValue() === secret, true)
+  assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  assert.equal((await phone.content()).includes(secret), false)
+  assert.equal((await phone.locator('body').innerText()).includes(secret), false)
+  const screenshot = await phone.screenshot()
+  assert.equal(screenshot.includes(secret) || screenshot.includes('fixture-session-'), false)
+  await phone.setViewportSize({ width: 720, height: 900 })
   await settings.page.getByRole('button', { name: /(?:Set up Harv|App settings)/ }).click()
   await settings.page.getByText(/LAN access uses unencrypted HTTP/).waitFor()
   assert.equal(await settings.page.locator('#dashboard-url').textContent(), 'http://127.0.0.1:8932/')
@@ -323,6 +346,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
     busy: /five minutes/, invalid_config: /full path/, network_error: /reach the Pod/,
     logger_unavailable: /database path/, logger_unreadable: /pod_status/, sqlite_error: /readable Harvest/,
     api_drift: /Pod observation time/, read_failed: /recent row/,
+    pod_login_required: /app password in the logger/, pod_login_refused: /app password in the logger/,
   })) {
     await settings.page.evaluate(value => { window.failure = value }, code)
     await settings.page.locator('#test-connection').click()
@@ -354,6 +378,8 @@ test('the companion app and custom settings render at desktop and mobile widths'
     assert.equal(await page.getByLabel('Connection type').inputValue(), 'logger-db')
     assert.equal(await page.getByLabel('Logger database path').inputValue(), '/edited.db')
     assert.equal(await address.inputValue(), value)
+    assert.equal(await password.isVisible(), false)
+    assert.equal(await password.inputValue() === secret, true)
   }
   for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
   if (process.env.HARVEST_UI_HERO) {

@@ -12,7 +12,10 @@ export function transportFor(config, dependencies = {}) {
   const mode = config.transport ?? (config.dbPath ? 'logger-db' : 'native')
   const { retainSnapshot, storagePath, onEvent } = dependencies
   if (mode === 'native') {
-    const client = nativeTransport({ host: config.host, ...dependencies })
+    const client = nativeTransport({
+      host: config.host, podUsername: config.podUsername,
+      podAppPassword: process.env.HARVEST_POD_APP_PASSWORD || config.podAppPassword, ...dependencies,
+    })
     // Settings and the child bridge must share the Pod cooldown, even when
     // storage is unavailable. Isolated decoder fixtures can omit storage.
     const transport = retainSnapshot || Object.hasOwn(dependencies, 'storagePath')

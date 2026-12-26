@@ -53,7 +53,7 @@ function log(level, event, fields) {
 
 export function fakePod({
   scenario = 'normal', now = Date.now,
-  properties = fixture('open-properties'),
+  properties = fixture('open-properties'), auth = false,
 } = {}) {
   const snapshot = fixture('open-snapshot')
   const observation = snapshot.data.snapshot
@@ -87,9 +87,33 @@ export function fakePod({
     ['/get-software-status', json(fixture('software-status'))],
   ])
 
-  const server = createServer( (request, response) => {
+  let session
+  let logins = 0
+  let refuse = false
+  const denied = new Set()
+  const server = createServer(async (request, response) => {
     const pathname = request.url.split('?', 1)[0]
     requests.push({ method: request.method, path: pathname })
+    if (auth) {
+      log('info', 'fake_pod_request', { method: request.method, path: pathname })
+      if (request.method === 'POST' && request.url === '/login') {
+        logins++
+        const chunks = []
+        for await (const chunk of request) chunks.push(chunk)
+        const form = new URLSearchParams(Buffer.concat(chunks).toString())
+        if (refuse || form.get('username') !== 'FixturePod' || form.get('password') !== 'test-app-password-fixture') {
+          send(response, 401, json({ error: 'Login refused' }))
+          return
+        }
+        session = 'fixture-session-' + logins
+        send(response, 200, json({ ok: true }), { 'Set-Cookie': 'session=' + session + '; Path=/; HttpOnly' })
+        return
+      }
+      if (request.method === 'GET' && (denied.has(pathname) || !session || request.headers.cookie !== 'session=' + session)) {
+        send(response, 401, json({ error: 'Read refused' }), { 'X-Harvest-Login': 'required' })
+        return
+      }
+    }
     if (request.method !== 'GET') {
       send(response, 405, json({ error: 'Method not allowed' }), { Allow: 'GET' })
       return
@@ -111,6 +135,9 @@ export function fakePod({
   return {
     server,
     requests,
+    expire() { session = undefined },
+    refuseLogin(value) { refuse = value },
+    deny(route) { denied.add(route) },
     observe(fields) { Object.assign(observation, fields) },
     firmware(version) { profile.version = version },
     drop(value) { dropped = value },

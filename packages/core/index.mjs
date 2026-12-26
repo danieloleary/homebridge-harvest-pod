@@ -24,7 +24,10 @@ export function transportFor(config, dependencies = {}) {
   const mode = transportMode(config)
   const { retainSnapshot, storagePath, onEvent } = dependencies
   if (mode === 'native') {
-    const client = nativeTransport({ host: config.host, ...dependencies })
+    const client = nativeTransport({
+      host: config.host, podUsername: config.podUsername,
+      podAppPassword: process.env.HARVEST_POD_APP_PASSWORD || config.podAppPassword, ...dependencies,
+    })
     // Both Homebridge entry points provide storage, even when unavailable.
     // Standalone decoder fixtures can still exercise an isolated transport.
     const transport = retainSnapshot || Object.hasOwn(dependencies, 'storagePath')

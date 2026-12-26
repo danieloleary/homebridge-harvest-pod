@@ -20,7 +20,7 @@ privately. If the form is unavailable, email the maintainer listed in the
 Include the plugin, Homebridge, and Node.js versions, the transport, a
 description of the impact, and a minimal reproduction using synthetic data.
 Keep vulnerability details out of public issues, discussions, and comments.
-Never send your owner access key, Pod label password, pairing details, session
+Never send your owner access key, Pod app or label password, pairing details, session
 material, or household telemetry. If a credential was exposed, revoke or
 rotate it through the appropriate owner or vendor controls and tell the
 maintainer privately which kind of credential was involved.
