@@ -7,6 +7,10 @@ placeholder. The first stable Harv release was 1.0.0.
 
 ## Unreleased
 
+- See your thermal battery in Home Assistant while keeping Apple Home paired.
+  The guide shows how to run a second child bridge, check for stale readings
+  and repeat the disposable test.
+
 - The guides explain how your thermal battery stores cheap energy overnight
   for heating and hot water. Homebridge settings explain how Harv reads the
   charge and estimates how much hot water is left.
