@@ -73,8 +73,17 @@ test('unreadable history keeps current flow but cannot establish a shower, trend
   assert.partialDeepStrictEqual(await ask('shower_in_progress'), {
     in_use: true, flow_samples: 1, sustained: false, approximate_gallons: null,
   })
-  assert.equal((await ask('will_it_last')).reason, 'insufficient_evening_history')
-  assert.equal((await ask('time_to_full')).reason, 'insufficient_charging_history')
+  // A failed read is different from a successful read with too few samples.
+  const forecast = await ask('will_it_last')
+  assert.equal(forecast.reason, 'history_unavailable')
+  assert.equal(forecast.estimated_draw_gal, null)
+  assert.equal(forecast.lasts_to_next_charge, null)
+  const refill = await ask('time_to_full')
+  assert.equal(refill.reason, 'history_unavailable')
+  assert.equal(refill.minutes_to_full, null)
+  const schedule = await ask('schedule_read')
+  assert.equal(schedule.last_charge_start, null)
+  assert.equal(schedule.caveats.find(c => c.field === 'last_charge_start')?.reason, 'history_unavailable')
 })
 
 test('history limits reject excessive spans and dense samples instead of returning truncated draws', async (t) => {
