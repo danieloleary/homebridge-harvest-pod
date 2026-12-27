@@ -122,8 +122,9 @@ function openReadOnly(path, exclusive = false) {
 }
 
 function openLogger(path, scratch, retained) {
+  let source = path
   try {
-    const source = realpathSync(path)
+    source = realpathSync(path)
     const version = sourceState(source)
     if (version[0] === null) throw new PodError('logger_unavailable', 'The logger database could not be found.')
     if (retained.db && retained.source === source && sameState(retained.version, version)) return retained.db
@@ -160,7 +161,10 @@ function openLogger(path, scratch, retained) {
     return retained.db
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
-    throw new PodError('logger_unavailable', 'The logger database could not be found.', { cause: error })
+    if (error.path === path || error.path === source) {
+      throw new PodError('logger_unavailable', 'The logger database could not be found.', { cause: error })
+    }
+    throw new PodError('storage_unavailable', 'The Homebridge storage directory for logger snapshots could not be found.', { cause: error })
   }
 }
 
