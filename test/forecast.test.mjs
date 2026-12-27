@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { DatabaseSync } from 'node:sqlite'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
-import { loggerFixture } from './support.mjs'
+import { loggerFixture, scratch } from './support.mjs'
 import { familyTime, midCharge, minute, sampledEvening } from './fixtures/brain.mjs'
 
 // Omit the interior of each gap, keeping samples at both boundaries.
@@ -125,4 +126,47 @@ test('a partial evening counts only the remaining fraction of a draw at observat
   assert.equal(answer.evenings[0].coverage_percent, 90)
   assert.equal(answer.estimated_draw_gal, 7)
   assert.equal(answer.lasts_to_next_charge, false)
+})
+
+test('a failed recent-history read retries on the next poll with an identical head', async t => {
+  const { path } = loggerFixture(t, { rows: [
+    ...sampledEvening(3, 20), ...sampledEvening(2, 25), ...sampledEvening(1, 36),
+    { ...midCharge, time: familyTime },
+  ] })
+  const transport = transportFor({ dbPath: path })
+  const history = transport.history
+  let attempts = 0
+  transport.history = async (from, to) => {
+    if (Date.parse(to) - Date.parse(from) > 86400000 && ++attempts === 1) throw new Error('fixture read failed')
+    return history(from, to)
+  }
+  const state = podState(transport, { now: () => familyTime })
+  const first = await state.refresh()
+  assert.equal(first.meta.status, 'fresh')
+  assert.equal(first.answers.will_it_last.estimated_draw_gal, null)
+  const second = await state.refresh()
+  assert.equal(attempts, 2)
+  assert.equal(second.meta.observedAt, first.meta.observedAt)
+  assert.equal(second.answers.will_it_last.estimated_draw_gal, 36)
+})
+
+test('a corrected evening changes the forecast even when the logger head is identical', async t => {
+  const evening = sampledEvening(1, 36)
+  const { path } = loggerFixture(t, { rows: [
+    ...sampledEvening(3, 20), ...sampledEvening(2, 25), ...evening,
+    { ...midCharge, time: familyTime },
+  ] })
+  const transport = transportFor({ dbPath: path }, { retainSnapshot: true, storagePath: scratch(t) })
+  t.after(() => transport.close())
+  const state = podState(transport, { now: () => familyTime })
+  const first = await state.refresh()
+  assert.equal(first.answers.will_it_last.estimated_draw_gal, 36)
+  // Correct in place to preserve the append order used to select the head.
+  const db = new DatabaseSync(path)
+  db.prepare('UPDATE pod_status SET hot_water_gpm = ? WHERE hot_water_gpm = ?').run(12, 36 / 5)
+  db.close()
+  const second = await state.refresh()
+  assert.deepEqual(second.observation, first.observation)
+  assert.equal(second.answers.will_it_last.estimated_draw_gal, 60)
+  assert.equal(second.answers.will_it_last.lasts_to_next_charge, false)
 })
