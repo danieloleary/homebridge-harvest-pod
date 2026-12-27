@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import fs, { existsSync, readdirSync, readFileSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import fs, { chmodSync, existsSync, readdirSync, readFileSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -98,8 +98,16 @@ test('native history merges pending corrections, flushes at an hour, and withhol
   assert.equal(historyFiles.length, 1)
   await transport.close()
 
+  // A restored backup can have broader permissions than the original.
+  const databases = ['spacing.db', ...historyFiles].map(name => join(pluginPath(storagePath), name))
+  for (const path of databases) {
+    assert.equal(statSync(path).mode & 0o777, 0o600)
+    chmodSync(path, 0o644)
+  }
   transport = transportFor({ host: 'pod.local' }, options)
+  await transport.latest()
   const rows = await transport.history(from, to)
+  for (const path of databases) assert.equal(statSync(path).mode & 0o777, 0o600)
   assert.deepEqual(rows.map((row) => row.WaterFlow.gallonsPerMinute), [null, 0])
   assert.equal(rows.at(-1).ThermalBattery.equivalentGallons, 0)
   assert.equal(rows.at(-1).HotWaterTemp.fahrenheit, null)

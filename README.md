@@ -44,6 +44,8 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 
 [Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.3.4) · [Changelog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CHANGELOG.md) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
 
+[Upgrade guide](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/UPGRADE.md) · [Fault reference](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FAULTS.md) · [Security and privacy](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md)
+
 ## Setup
 
 **Already paired?** Keep your child bridge identity and Homebridge storage.
@@ -52,11 +54,11 @@ For a new installation, you’ll pair in Apple Home using the child bridge QR.
 1. Enable **Child Bridge Config** for Harvest Pod in Homebridge.
 2. For **Direct to Pod**, enter the local Pod address. On firmware
    2.5.24, follow the [app password steps](#set-up-a-pod-app-password).
-   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
-   For **Segmented network**, keep or enter the full path to the local
-   logger database. If the logger reads its password from Homebridge,
-   paste it into **Pod app password** and choose **Save** once. If the
-   logger manages its own password, enter it there.
+   For **From a logger file**, keep or enter the full path to the local
+   logger database. If your logger reads its password from Homebridge,
+   open **My logger uses a password from Homebridge**, paste it into
+   **Pod app password** and choose **Save** once. Otherwise enter the
+   password in the logger.
 3. Choose **Check a reading** (formerly **Test Connection**), check the source time, save and restart the child bridge when prompted.
    Check **Latest bridge reading** under **Your reading** after the next poll.
 4. For a new pairing, open Apple Home and scan the child bridge QR in plugin settings.
@@ -98,7 +100,7 @@ The Pod refused a wrong password twice and Harv backed off. We observed
 no lockout. See the [API census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md#firmware-2524-authentication)
 for the reads still awaiting a check.
 
-**Segmented network.** Choose **From a logger file**. If your logger reads the app password from Homebridge,
+**From a logger file.** If your logger reads the app password from Homebridge,
 open **My logger uses a password from Homebridge**, keep the database path, paste the app password
 into **Pod app password** and choose **Save** once. Otherwise, enter it in the
 logger that talks to the Pod. Harv reads the database. The optional temperature
@@ -127,7 +129,7 @@ Revoke household keys in plugin settings before uninstalling. Choose
 For a later reinstall, keep your private backup, child bridge identity
 and storage. For permanent removal, remove the Harvest child bridge
 from Apple Home and delete its saved settings from Homebridge if present.
-Native history can remain under `homebridge-harvest-pod/`.
+Native history and the shared polling sample can remain under `homebridge-harvest-pod/`.
 Household key records are separate in `harvest-pod/access.sqlite`. Check
 both under Homebridge storage, along with backups and saved copies on
 devices. See [how to remove access and copies](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PRIVACY.md#remove-access-and-copies).
@@ -177,7 +179,7 @@ status and source age together. Current readings include source, UTC
 observation time and age. For historical reports, check the period and
 coverage. Estimates need fresh evidence.
 
-The [23 read-only tools](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-CATALOG.md) include
+The [23 read-only tools](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/MCP-TOOLS.md) include
 `selftest` for checking readings and forecasts. The [25 owner questions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-TEST-CASES.md)
 include proposals. Use the [Agent Test Pack](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/AGENT-TEST-PACK.md)
 to check each client separately.
@@ -199,7 +201,7 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 ## Home Assistant
 Keep Apple Home paired. To see your thermal battery in Home Assistant, pair a separate Homebridge child through HomeKit Device. On December 26, 2026, a private Harv 2.3.0 child reading the same logger as production matched all 19 entities. After the 30-minute fault, Home Assistant marked stale readings unavailable without a reload and recovered when updates resumed. Check source age before automating. [Home Assistant setup and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
 
-Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.4 ships HAP only.
 
 Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
@@ -222,6 +224,9 @@ For Celsius in MCP sentences, pass `{"temperatureUnit":"C"}` to `tank_state`,
 applies to one request and leaves structured measurement units unchanged.
 
 ## Troubleshooting
+
+[Look up the message and next step](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FAULTS.md).
+
 - If the Pod asks for a password or refuses it, check the [app password steps](#set-up-a-pod-app-password). On a segmented network, check the logger’s login and last write time.
 - If **Check a reading** fails, check the local Pod address or the logger
   database path and last write time. For firmware changes, follow the
@@ -266,7 +271,7 @@ Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermo
 
 ### Which password do I need to connect my Harvest Pod?
 
-Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, your logger handles login. If it reads the password from Homebridge, use Pod app password in Segmented network settings and save once. Otherwise, set it in the logger.
+Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, your logger handles login. If it reads the password from Homebridge, open My logger uses a password from Homebridge under From a logger file, enter the Pod app password and save once. Otherwise, set it in the logger.
 
 ### How often does Harv check for new readings?
 
@@ -282,7 +287,7 @@ Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and cal
 
 ### Does Harv support HomeKit and Matter?
 
-Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.4 ships HAP only.
 
 ### Can Siri tell me how much hot water is left?
 

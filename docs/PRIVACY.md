@@ -24,7 +24,7 @@ someone with only tank access can save repeated readings and learn a routine.
   This opens tank readings and the glance, including estimates. It can't
   open the full dashboard, agent tools or query log. Use a neutral key name.
 
-Remote enrollment is closed. Homebridge stores a saved Pod app password in plain text in `config.json` in either connection mode. For Direct to Pod, the environment override lets you leave the field blank. For Segmented network, use the field only if your logger reads it from Homebridge.
+Remote enrollment is closed. Homebridge stores a saved Pod app password in plain text in `config.json` in either connection mode. For Direct to Pod, the environment override lets you leave the field blank. For **From a logger file**, use the field only if your logger reads it from Homebridge.
 Keep settings and backups owner-only. On HTTP the password and session are visible on the network. The optional local listener also uses HTTP.
 Someone on the network path could read or change traffic, steal a key or
 replace a sign-in page. Use a trusted network, restrict access to the
@@ -47,10 +47,14 @@ chat, screenshots and support requests.
    readings finish saving. In Homebridge storage, remove the relevant
    `homebridge-harvest-pod/native-*.db` file and its matching SQLite
    sidecars. Each Pod address has its own file, including past addresses.
+   The shared `homebridge-harvest-pod/spacing.db` can also hold the last
+   normalized sample and polling deadline. Keep it for an active install.
+   For permanent removal, include it and its sidecars in your cleanup.
    Leave Homebridge pairing and persistence files alone. Restarting Native
    starts collecting again.
 4. With a separate logger, manage history on that logger. The plugin
-   reads a local snapshot. After all bridges are stopped, leftover
+   reads a local snapshot of the database and its active sidecars. Keep
+   passwords out of the logger database and its failures table. After all bridges are stopped, leftover
    `snapshot-*` folders inside `homebridge-harvest-pod` can be removed.
    Check backups, Homebridge logs, exports, paired evidence files and
    connected apps separately. Removing the plugin alone won't erase them.

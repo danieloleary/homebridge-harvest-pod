@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto'
-import { closeSync, constants, existsSync, openSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { isDeepStrictEqual } from 'node:util'
 import { normalizeObservation, PodError } from './model.mjs'
 import { volume } from '../../docs/assets/thermal.mjs'
 import { MAX_HISTORY_DAYS, timeRange } from './history-range.mjs'
-import { pluginStorage } from './storage.mjs'
+import { pluginStorage, preparePrivateDatabase } from './storage.mjs'
 
 const SAMPLE_BYTES = 4096
 const RETENTION_MS = MAX_HISTORY_DAYS * 86_400_000
@@ -66,9 +66,7 @@ export function nativeHistory(storagePath, host) {
     if (db) return db
     const path = file()
     const initialize = !existsSync(path)
-    // Create mode 0600 and refuse symlinks before SQLite opens the file.
-    const fd = openSync(path, constants.O_NOFOLLOW | constants.O_CREAT | constants.O_RDWR, 0o600)
-    closeSync(fd)
+    preparePrivateDatabase(path)
     const connection = new DatabaseSync(path, { allowExtension: false })
     try {
       connection.exec('PRAGMA busy_timeout = 1500; PRAGMA trusted_schema = OFF; PRAGMA secure_delete = ON; PRAGMA temp_store = MEMORY;')

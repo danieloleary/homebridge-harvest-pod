@@ -5,7 +5,7 @@ description: "Find owner questions and shipped read-only Model Context Protocol 
 
 # Harvest Pod MCP tool catalog
 
-**Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. Read tools are v1. Watch entries describe proposed standing jobs. Act tools are gated: opt-in per install, safety review first, per the master plan.
+**Architecture (Owner, Dec 14, 2026): the MCP is the front end.** The agent layer is the product; HomeKit tiles are one view of it. The MCP server runs on Homebridge, hosted by the plugin process on the always-on home server the owner already runs, reachable by the owner's agents (Muse, Codex, Lovable-built apps) on the local network. The [tool reference](MCP-TOOLS.md) covers the shipped inputs, units and missing values. The proposed questions below have no implementation.
 ## Ask (state and history)
 
 Quote `headline.verdict` and include the structured `caveats`. Each caveat
@@ -172,7 +172,7 @@ The remaining numbered cases are roadmap questions. They are absent from `tools/
 23. **guest_ready**: can the tank cover N guests tonight and tomorrow morning, and when should it charge to be sure.
 ## Proposed controls (unavailable)
 
-Harv has no boost button or reserve control. Both proposals require opt-in and a separate safety review.
+Harv has no boost button or reserve control. These historical questions are outside the read-only product.
 
 24. **boost_hot_water**: request a charge cycle ahead of demand (guests arriving, early morning).
 25. **set_reserve**: adjust the hot water reserve within owner-set bounds.

@@ -7,8 +7,8 @@ description: "Set up local MCP access to Harvest Pod readings, a household Siri 
 
 Ask Harv how much heat is left in your thermal battery or how many showers you can take above your reserve. Harv offers 23 read-only MCP tools. There’s no boost button.
 
-**After updating, fully quit and reopen your agent app.** The new tool
-list includes `glance` and `selftest`. All 21 existing tools now return
+**After updating, fully quit and reopen your agent app.** The [tool reference](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/MCP-TOOLS.md) covers all inputs and units. Since 2.1.0,
+Harv includes `glance` and `selftest`. All tools return
 `headline`, `caveats` and `serverVersion`, with `reason` and `fix` for
 unavailable answers. Older lists reject the extra fields.
 
@@ -18,11 +18,11 @@ unavailable answers. Older lists reject the extra fields.
 
 For **Direct to Pod**, enter the local Pod address. On firmware
    2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password).
-   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
-   For **Segmented network**, keep or enter the full path to the local
-   logger database. If the logger reads its password from Homebridge,
-   paste it into **Pod app password** and choose **Save** once. If the
-   logger manages its own password, enter it there.
+   For **From a logger file**, keep or enter the full path to the local
+   logger database. If your logger reads its password from Homebridge,
+   open **My logger uses a password from Homebridge**, paste it into
+   **Pod app password** and choose **Save** once. Otherwise enter the
+   password in the logger.
 Choose **Check a reading** (formerly **Test Connection**), check the source time, save and restart the child bridge when prompted. Check **Latest bridge reading** after the next poll.
 The Pod address is for the plugin. Your apps use the Homebridge computer's
 local service address.
@@ -212,10 +212,10 @@ key. **Revoke** in settings takes effect on the next request.
    computer), use **Add to Home Screen**. In Safari, use Share → Add to Home
    Screen. On compatible Chromium browsers, use Install app.
 
-The brain's numeric LAN listener serves HTTP. Browsers require a secure
+The numeric LAN listener serves HTTP. Browsers require a secure
 context for service workers and offline installation. A plain LAN HTTP
-address can display the connected glance but cannot provide the offline
-cache. If you already use a trusted local HTTPS reverse proxy, serve the
+address can display Glance and store the key and last reading locally.
+Offline app loading requires a service worker. If you already use a trusted local HTTPS reverse proxy, serve the
 same `/pwa/` paths from it and forward to the listener with its expected
 numeric Host. Enforce the local proxy's own matching Host/Origin checks
 and forward a matching listener Origin if the browser supplied one.
@@ -245,8 +245,7 @@ stale observation.
 | Household key | `GET /tank.json` for Siri and other tank-only clients, and `GET /pwa/glance.json` for Harv. |
 | Owner key | Tank data, dashboard readings, `GET /sentence`, MCP, and `GET /audit.json`. The glance requires a household key. |
 
-The listener starts disabled. It uses a numeric address and port you enter
-on each client. Apple Home discovers the child bridge separately. HTTP
+The listener starts disabled. Its default address is `127.0.0.1:8932`. Enter the saved numeric address and port on each client. Apple Home discovers the child bridge separately. HTTP
 requires a matching `Host` and, when the browser sends one, `Origin`.
 
 The owner can make 120 protected requests per minute. Each household key

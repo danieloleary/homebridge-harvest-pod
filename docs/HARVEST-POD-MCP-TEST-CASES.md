@@ -5,14 +5,14 @@ description: "Review the 25 Harvest Pod owner questions, dated test evidence, re
 
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
-Harv 2.2.1 registers 23 read-only tools. The 25 questions below include proposals. Cases 11–25 return `unknown_tool` under those names. Case 6 is unavailable and case 9 is partial. The historical grades describe earlier evidence. Use the Agent Test Pack to check a specific client. [Tool catalog](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say).
+Harv 2.3.4 registers 23 read-only tools. The 25 questions below include proposals. Cases 11–25 return `unknown_tool` under those names. Case 6 is unavailable. Case 9 can be partial with rate or pattern evidence. The historical grades describe earlier evidence. Use the Agent Test Pack to check a specific client. [Tool catalog](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say).
 
 ## Agent-Proof fixture grades
 
 The [contract tests](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/reserve.test.mjs)
-exercise all 25 cases and the 13 additional tools. Cases 1–5, 7–8 and 10
+exercise all 25 cases and the 13 additional registered entries. Cases 1–5, 7–8 and 10
 have fixture answers with the evidence requirements below. Case 6 reports
-unavailability and case 9 reports a partial schedule. Cases 11–25 return
+unavailability and case 9 reports a partial schedule in the fixture. Cases 11–25 return
 `unknown_tool`. The `glance` and `selftest` tools have separate SDK checks for a single
 observation, missing inputs and structured errors. Use the
 [Agent Test Pack](AGENT-TEST-PACK.md) for client grading.

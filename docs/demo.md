@@ -109,7 +109,7 @@ The forecast needs fresh charge and usable flow history from at least three of t
 
 ## Get your own
 
-Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.4 ships HAP only.
 
 [Install the Harvest Pod Homebridge plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
 · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/) · [Connect your local agent](CONNECT-YOUR-AGENT.md)

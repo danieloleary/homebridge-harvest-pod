@@ -1,11 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { closeSync, constants, openSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setTimeout as wait } from 'node:timers/promises'
 import { freshness, podAuth, PodError } from './model.mjs'
 import { decodeNativeObservation } from './native-history.mjs'
-import { pluginStorage } from './storage.mjs'
+import { pluginStorage, preparePrivateDatabase } from './storage.mjs'
 
 const floor = 300_000
 const busy = () => new PodError('busy', "I'm waiting for the next Pod check.")
@@ -16,7 +15,7 @@ function transaction(storagePath, change) {
   let db
   try {
     const path = join(pluginStorage(storagePath), 'spacing.db')
-    closeSync(openSync(path, constants.O_NOFOLLOW | constants.O_CREAT | constants.O_RDWR, 0o600))
+    preparePrivateDatabase(path)
     db = new DatabaseSync(path, { allowExtension: false })
     db.exec(`PRAGMA busy_timeout = 250;
       PRAGMA trusted_schema = OFF;

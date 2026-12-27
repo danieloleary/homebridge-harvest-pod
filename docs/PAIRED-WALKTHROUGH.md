@@ -21,11 +21,11 @@ for pairing and entity readback.
    it again.
 2. For **Direct to Pod**, enter the local Pod address. On firmware
    2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password).
-   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
-   For **Segmented network**, keep or enter the full path to the local
-   logger database. If the logger reads its password from Homebridge,
-   paste it into **Pod app password** and choose **Save** once. If the
-   logger manages its own password, enter it there.
+   For **From a logger file**, keep or enter the full path to the local
+   logger database. If your logger reads its password from Homebridge,
+   open **My logger uses a password from Homebridge**, paste it into
+   **Pod app password** and choose **Save** once. Otherwise enter the
+   password in the logger.
 3. Choose **Check a reading** (formerly **Test Connection**), check the source time, save and restart the child bridge when prompted.
    Check **Latest bridge reading** for the source time after the next poll.
    Native waits at least 300 seconds between cycles. Repeating the test
