@@ -561,6 +561,43 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
     .filter((line) => line.includes('"event":')).some((line) => line.includes(pin))))
 })
 
+test('a missing Homebridge snapshot directory faults the tank and identifies the storage problem', {
+  timeout: testTimeout(10_000),
+}, async (t) => {
+  const { path } = loggerFixture(t, { rows: [{ time: Date.now() }] })
+  const direct = await transportFor({ dbPath: path }).latest()
+  assert.equal(direct.TankTemp.fahrenheit, 138.2)
+
+  const missing = join(scratch(t), 'missing')
+  const api = new HomebridgeAPI()
+  t.mock.method(api.user, 'storagePath', () => missing)
+  const created = once(api, 'registerPlatformAccessories')
+  const log = { warn(line) {
+    const event = JSON.parse(line)
+    api.emit(event.event, event)
+  } }
+  const platform = new HarvestPodPlatform(log, { dbPath: path }, api)
+  t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
+  const cleanup = once(api, 'snapshot_cleanup_failed')
+  const poll = once(api, 'poll_failure')
+  api.emit('didFinishLaunching')
+
+  assert.deepEqual((await cleanup)[0], {
+    level: 'warn', event: 'snapshot_cleanup_failed', code: 'read_failed', message: 'The telemetry read failed.',
+  })
+  const [failure] = await poll
+  assert.partialDeepStrictEqual(failure, { source: 'logger-db', status: 'unavailable' })
+  assert.ok(!JSON.stringify(failure).includes(missing))
+  const [accessories] = await created
+  const { Characteristic, Service, HAPStatus } = api.hap
+  const tank = accessories.find(item => item.displayName === 'Tank Temp').getService(Service.TemperatureSensor)
+  assert.equal(await tank.getCharacteristic(Characteristic.StatusFault).handleGetRequest(), 1)
+  await assert.rejects(tank.getCharacteristic(Characteristic.CurrentTemperature).handleGetRequest(),
+    status => status === HAPStatus.SERVICE_COMMUNICATION_FAILURE)
+  assert.equal(failure.message, 'The Homebridge storage directory for logger snapshots could not be found.')
+  assert.equal(failure.code, 'storage_unavailable')
+})
+
 test('a logger outage faults HomeKit reads and writes, then measured values return without restarting', async (t) => {
   const { Accessory, Characteristic, Service, HAPStatus } = hapNodeJs
   const directory = scratch(t)
@@ -583,10 +620,12 @@ test('a logger outage faults HomeKit reads and writes, then measured values retu
   t.after(async () => { api.emit('shutdown'); await platform.storageShutdown })
   const failed = once(api, 'poll_failure')
   api.emit('didFinishLaunching')
-  await failed
+  const [failure] = await failed
   await nextTurn()
   assert.ok(events.some(entry => entry.event === 'local_server_setup_required'))
-  assert.ok(events.some(entry => entry.event === 'poll_failure' && entry.code === 'logger_unavailable'))
+  assert.partialDeepStrictEqual(failure, {
+    code: 'logger_unavailable', message: 'The logger database could not be found.',
+  })
   const service = (name, type) => accessories.find(item => item.displayName === name).getService(type)
   const pump = service('Heat Pump', Service.Switch)
   const on = pump.getCharacteristic(Characteristic.On)
