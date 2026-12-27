@@ -44,9 +44,7 @@ measurements. Nested measurements have units in their property descriptions.
 `flow_events` reports `coveredSeconds` and `requestedSeconds` for the queried
 interval. Zero coverage means no bounded intervals, while null means the
 history could not be read. Even covered intervals are sampled estimates.
-`heat_pump_state` speaks the observed runtime and its coverage when available,
-with UTC midnight as the default start. Supply both timestamps for a custom
-period. Native metadata receipts are null until the endpoint has been checked.
+By default, `heat_pump_state` estimates runtime since midnight Pacific. Supply both timestamps for another period. The structured window uses UTC timestamps. Native metadata receipts are null until the endpoint has been checked.
 For Celsius in the sentence and any safety guidance, pass
 `"temperatureUnit": "C"` to `tank_state`, `hot_water_now` or
 `last_night_recovery`. The default is `"F"` on every call. The choice leaves
@@ -178,7 +176,7 @@ Harv has no boost button or reserve control. Both proposals require opt-in and a
 25. **set_reserve**: adjust the hot water reserve within owner-set bounds.
 ## Comfort ledger
 
-The staged `comfort_ledger` tool shares the dashboard's read-only answers.
+The read-only `comfort_ledger` tool shares the dashboard’s answers.
 Morning energy integrates measured pump watts from midnight to noon Pacific,
 or through the latest accepted morning sample, with covered and requested
 minutes. Uncovered intervals contribute no estimate. Cost and room comfort

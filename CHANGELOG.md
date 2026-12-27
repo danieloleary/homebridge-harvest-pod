@@ -1,10 +1,40 @@
 # Changelog
 
+Dates use UTC. Published versions use their npm publication date.
+
+npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
+placeholder. The first stable Harv release was 1.0.0.
+
+## 2.3.0 - 2026-12-27
+
+- Settings now start with **Connect to your Pod**. Choose **Direct to Pod**
+  or **From a logger file**. If your logger uses a password from Homebridge,
+  open its password section before choosing **Check a reading**.
+- **Your reading** shows the source, age, value and next step in one place.
+  **Latest bridge reading** reflects the current state. A later outage
+  clears the value even after a successful check.
+- Pair or check the child bridge under **Apple Home**. Find local access,
+  connection help and reading options under **Advanced**. Existing settings
+  and pairing carry over.
+- Added firmware 2.5.24 to the known list. Updated the setup, privacy and
+  recovery guides, including the December 26 app password check.
+
 ## 2.2.1 - 2026-12-26
 
 - Enter the Pod app password and save once in Segmented network settings
   when your logger reads it from Homebridge. The masked field keeps the
   pasted value even if you choose Save while it still has focus.
+- Keep your database path. If your logger manages its own password,
+  enter it there. Harv reads the database and your logger handles the
+  Pod login. The settings tests used a synthetic password and database.
+- On December 26, we verified Direct to Pod on a production Pod running
+  firmware 2.5.24. Harv logged in with the app password and reused the
+  session across polls. Both `GET /api/installer-data` and
+  `GET /api/properties` returned data. Harv decoded tank-top
+  temperature and Homebridge showed live tank readings.
+- The Pod refused a wrong password twice. Harv backed off. We observed
+  no lockout. The profile, software status, rate selector and time zone
+  reads still need their own checks on 2.5.24.
 
 ## 2.2.0 - 2026-12-26
 
@@ -13,10 +43,10 @@
   session reuse, a single renewal and retry, and capped backoff.
 - A login challenge or refusal withdraws current readings. Harv gives a
   reason and a next step. Logger databases can report the same auth faults.
-- The 2.1.0 tool schemas remain compatible. The 2.5.24 login exchange and
-  endpoint coverage await an attended check.
+- The 2.1.0 tool schemas remain compatible. The login and recovery tests
+  used a fake Pod. See 2.2.1 for the December 26 production check.
 
-## 2.1.0 - 2026-12-25
+## 2.1.0 - 2026-12-26
 
 - Added `glance`, `selftest`, three MCP prompts and the current-state resource.
 - All 21 existing MCP tools now include a headline, structured caveats and
@@ -39,18 +69,19 @@
 - Harv uses whole percentages in its sentences and on the dashboard and Glance readouts. Structured readings keep their measurement precision.
 - Logger fixtures verify that the scheduled poll reads new temperatures and same-timestamp corrections on a running bridge with rollback or WAL journaling.
 
-## 1.8.2 - 2026-12-23
+## 1.8.2 - 2026-12-24
 
 - Compatibility guard: a new test checks every tool answer against the previous release's tool list. Adding an answer field is a breaking change for agent apps still holding the old list (the 1.8.0 schedule_read field made Claude Desktop reject good answers with a generic connector error on Dec 23, 2026). The connection guide now records the mechanism and the fix: fully quit and reopen agent apps after a plugin update.
 
 
-## 1.8.1 - 2026-12-23
+## 1.8.1 - 2026-12-24
 
 - Packaging fix: the 1.8.0 npm archive was assembled from the wrong directory and missed the shared core package, so the plugin could not start. 1.8.1 is the same code, packed through the project's staging script. The 1.8.0 release is deprecated on npm.
 
 
-## 1.8.0 - 2026-12-23
+## 1.8.0 - 2026-12-24
 
+- The 1.8.0 npm package cannot start. Install the latest stable version. Version 1.8.1 corrected the packaging error.
 - Yesterday and week summaries computed on Pacific calendar boundaries (they were UTC, which returned the wrong day's totals for Pacific households); no UTC left in spoken answers, including the pump runtime window and shower start times.
 - Casual questions get stated defaults instead of argument errors: guests (2 showers), laundry (a typical wash, about 7 gallons), flow history and leak watch (the last 24 hours).
 - schedule_read reports the last observed recharge start from history, in Pacific time.
@@ -58,77 +89,73 @@
 - The 210-question answer battery joined the test suite as a standing regression gate.
 
 
-## 1.7.1 - 2026-12-23
+## 1.7.1 - 2026-12-24
 
 - Logger installs: the tank-top temperature can be paired in from the Pod's direct feed when the logger feed lacks it (host opt-in, labeled, withheld on disagreement).
 - A reading that arrives without the tank-top temperature now says so in its notice instead of leaving the tile silently blank.
 
 
-## 1.7.0 - 2026-12-23
+## 1.7.0 - 2026-12-24
 
 One thermal brain everywhere, truthful tank labels (tank top from the real probe), readings current for 30 minutes with the last reading time in the details, release notes enforced by the build. Gate 275 tests.
 
 ## 1.6.5 - 2026-12-19
 
-Harv icon everywhere, config status up front, essentials visible, logs quiet. Gate 268 tests.
+Harv appears in plugin settings, the dashboard, the Pages site and the home-screen app. The Homebridge plugin list uses its own icon catalog. Settings put the essentials and connection status first. Homebridge logs are quieter. Gate 268 tests.
 
 ## 1.6.4 - 2026-12-19
 
 Comfort ledger, schedule learned, supports HAP keyword, version sync, site sync. Gate 263 tests.
 
-## 1.6.3 - 2026-12-18
+## 1.6.3 - 2026-12-19
 
 Forecaster leads with good news and showers. F/C toggle, F default. Home Assistant native scaffold, sandbox only. Gate 254 tests.
 
-## 1.6.2 - 2026-12-18
+## 1.6.2 - 2026-12-19
 
 Adversarial fuzz: every displayed number attacked past the datasheet, sane range or honest unavailable. Gate 252 tests.
 
-## 1.6.1 - 2026-12-18
+## 1.6.1 - 2026-12-19
 
 Percent can never print above 100 again: one clamped definition everywhere, raw equivalent gallons uncapped, simulation suite with the 113 percent regression. Backlog audit, docs misses, SEO/AEO, spell and file organization. Gate green: 239 tests.
 
 ## 1.6.0 - 2026-12-18
 
-Harv got a big night: polish, privacy, MCP level-up, SEO/AEO, docs review, plugin UX, coverage, NUX, GitHub max, verification refresh, sweep and rank. Gate green: 220 tests, zero consistency diagnostics.
-
-
-Dates use UTC. Published versions use their npm publication date.
-
-## Unreleased
+Harv got a big night: polish, privacy, MCP level-up, SEO/AEO, docs review,
+plugin UX, coverage, NUX, GitHub max, verification refresh, sweep and rank.
+Gate green: 220 tests, zero consistency diagnostics.
 
 - Start with a shorter owner setup guide, clearer documentation navigation,
   synthetic fresh and stale app examples, and an interactive Thermal Battery
   demo. The local integration retains its read-only behavior.
-
-## 1.5.6 (December 17, 2026)
+## 1.5.6 (December 18, 2026)
 
 Red-team survivors: release integrity, claim accuracy, telemetry continuity.
 
-## 1.5.5 (December 17, 2026)
+## 1.5.5 (December 18, 2026)
 
 Added a [Siri family test](docs/SIRI-FAMILY-TEST.md). In Garage, native Siri
 missed all three questions about quantity, outlet temperature and overall
 status. No native phrase or spoken Shortcut delivery is verified.
 The remote pilot used local synthetic data. Poller cutover remains a plan.
 
-## 1.5.4 (December 17, 2026)
+## 1.5.4 (December 18, 2026)
 
 Harv personality in every sentence, facts exact. Hardening: MCP attack-surface docs, docs index, synthetic-label audit, firmware breakage playbook.
 
-## 1.5.3 (December 17, 2026)
+## 1.5.3 (December 18, 2026)
 
 Natural language everywhere: human units, rounded numbers, plain reasons when unavailable, spoken-aloud fixtures on all twenty tools.
 
-## 1.5.2 (December 17, 2026)
+## 1.5.2 (December 18, 2026)
 
 Pack list complete: remote pilot privacy doc staged. Gate green before ship.
 
-## 1.5.1 (December 17, 2026)
+## 1.5.1 (December 18, 2026)
 
 Pack list fix: remote pilot doc staged and expected.
 
-## 1.5.0 (December 17, 2026)
+## 1.5.0 (December 18, 2026)
 
 Reachable Harv: PWA home-screen surface, community clubhouse, remote MCP pilot design with privacy terms, consistency sweep with CI drift check, demo sites woven through the docs.
 

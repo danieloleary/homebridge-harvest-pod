@@ -14,15 +14,20 @@ unavailable answers. Older lists reject the extra fields.
 
 ## Connect your own Pod
 
-[Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install) and follow the [setup steps](https://github.com/danieloleary/homebridge-harvest-pod#setup). Enable the child bridge,
-choose **Direct to Pod** (or **Segmented network** with an existing logger),
-choose **Test Connection**, save and restart. Wait for a first fresh reading.
-On firmware 2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password)
-for **Direct to Pod**. With **Segmented network**, set the password in the logger.
+[Install the plugin](https://github.com/danieloleary/homebridge-harvest-pod#install) and follow the [setup steps](https://github.com/danieloleary/homebridge-harvest-pod#setup). Enable the child bridge.
+
+For **Direct to Pod**, enter the local Pod address. On firmware
+   2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password).
+   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
+   For **Segmented network**, keep or enter the full path to the local
+   logger database. If the logger reads its password from Homebridge,
+   paste it into **Pod app password** and choose **Save** once. If the
+   logger manages its own password, enter it there.
+Choose **Check a reading** (formerly **Test Connection**), check the source time, save and restart the child bridge when prompted. Check **Latest bridge reading** after the next poll.
 The Pod address is for the plugin. Your apps use the Homebridge computer's
 local service address.
 
-In Homebridge → Harvest Pod → **Local app, agents, and Siri**, turn on **Enable Harv and local agents** and choose **Generate owner key**. Use **Show key** to copy it, save, and restart the child bridge. The examples use `http://127.0.0.1:8932` on the Homebridge computer. For another device on your trusted home network, open **Advanced** and set **Homebridge network address** to the Homebridge computer’s private IPv4 address and use that address and **Local app port** in every URL below.
+In Homebridge → Harvest Pod → **Advanced** → **Harv and local access**, turn on **Allow local access** and choose **Generate owner key**. Use **Show key** to copy it, save, and restart the child bridge. The examples use `http://127.0.0.1:8932` on the Homebridge computer. For another device on your trusted home network, open **Advanced** and set **Homebridge computer’s IP address** to the Homebridge computer’s private IPv4 address and use that address and **Local app port** in every URL below.
 
 Choose the smallest key for the job:
 
@@ -53,7 +58,11 @@ export HARVEST_URL='http://127.0.0.1:8932'
 }
 ```
 
-**What a good answer sounds like.** A fresh synthetic example is “My Thermal Battery is at 32 percent, about 49 gallons of hot water equivalent.” The tool gives the source, observation time in UTC, and age. Past 30 minutes, Harv labels the reading stale and describes it in the past tense. At one hour, Harv reports the expiry and hides the old values. With no reading, Harv says “I can’t see a Thermal Battery reading right now.”
+**What a good answer sounds like.** A fresh synthetic example is “My Thermal Battery is at 32 percent, about 70 equivalent gallons on the 218.9-gallon reference tank.” The tool gives the source, observation time in UTC, and age. Past 30 minutes, Harv labels the reading stale and describes it in the past tense. At one hour, Harv reports the expiry and hides the old values. With no reading, Harv says “I can’t see a Thermal Battery reading right now.”
+
+## Client evidence
+
+A fresh SDK session checked all 23 tools on 2.1.0. Claude Desktop answered live questions on December 23 with 1.7.1 and 1.8.1. Reopening the app resolved a cached tool list. Dan reported Muse and Codex connections on December 17. MCP Inspector used a simulated Pod. Claude Code and spoken Shortcut delivery remain unverified. Check your own client with the Agent Test Pack.
 
 ## Muse
 
@@ -164,7 +173,7 @@ curl -fsS --header @- "$HARVEST_URL/tank.json" <<< "Authorization: Bearer $HARVE
 
 ## ChatGPT Sites and Muse Spaces
 
-Use synthetic data only in hosted demos. This open release starts with one user. You can install Harv locally without an invitation or installer login. Remote household enrollment remains closed. Never forward a port or publish a tunnel to your home.
+Use synthetic data only in hosted demos. Local installation needs no invitation. On 2.5.24, set up the Pod app password first. Remote household enrollment remains closed. Never forward a port or publish a tunnel to your home.
 
 [Build a synthetic demo](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md#make-your-own-synthetic-demo) · [Remote pilot](REMOTE-PILOT-15.md) · [Privacy review](REMOTE-PILOT-PRIVACY.md)
 
@@ -246,4 +255,4 @@ It omits keys, IP addresses, request contents, and rate-limited attempts.
 To replace the owner key, choose **Generate owner key**, copy it with **Show
 key**, save, and restart the child bridge. Update every owner client after
 restart. Household keys and Apple Home pairing continue to work. To shut off
-HTTP access, clear **Enable Harv and local agents**, save, and restart the child bridge.
+HTTP access, clear **Allow local access**, save, and restart the child bridge.

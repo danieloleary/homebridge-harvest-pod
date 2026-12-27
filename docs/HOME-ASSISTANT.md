@@ -5,15 +5,11 @@ description: "Review a disposable synthetic Home Assistant pairing test, its sta
 
 # See your Thermal Battery in Home Assistant
 
-The [disposable test](#disposable-home-assistant-proof) used Home Assistant
-Core 2026.12.1 and Harvest Pod **1.4.1** with synthetic readings. Stale
-values lingered. The test did not measure automatic expiry or cover the current 1.6.5 candidate.
+Keep Apple Home paired. For Home Assistant, use a separate, unpaired Homebridge child bridge with HomeKit Device. A synthetic test on plugin 1.4.1 found all six accessories. Stale values lingered until the test reloaded the integration. Check source age before automating. Home Assistant behavior on 2.2.1 remains unverified. The native component is a synthetic sandbox outside the npm package.
 
-The native Home Assistant scaffold in 1.6.5 uses synthetic sandbox data only.
-The supported route is Homebridge via HomeKit Device using HAP.
-[Native scaffold sandbox evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HA-NATIVE-17-REPORT.md).
-Matter is on the v2 roadmap, with native Matter via matter.js as a goal.
-Matter routes still need end-to-end proof.
+[Disposable proof](#disposable-home-assistant-proof) · [Native scaffold sandbox evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HA-NATIVE-17-REPORT.md).
+
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only.
 
 **Keep any existing Apple Home pairing.** HomeKit Device discovery needs
 an unpaired bridge. Removing a bridge from Apple Home can disrupt rooms
@@ -25,11 +21,15 @@ and automations. Leave its identity and saved data intact.
 
 1. Use a separate unpaired Harvest Pod child bridge. Leave its QR unscanned
    in Apple Home. Use the code beside the QR for Home Assistant.
-2. In Homebridge, enable **Child Bridge Config** for Harvest Pod. Choose
-   **Direct to Pod**, enter the local Pod address, and run **Test Connection**.
-   Check the preview and save. Native polling cycles start at least 300 seconds apart.
-   For a separate network segment, use **Segmented network** with a local
-   logger database. Both paths offer the same six accessories.
+2. In Homebridge, enable **Child Bridge Config** for Harvest Pod.
+   For **Direct to Pod**, enter the local Pod address. On firmware
+   2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password).
+   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
+   For **Segmented network**, keep or enter the full path to the local
+   logger database. If the logger reads its password from Homebridge,
+   paste it into **Pod app password** and choose **Save** once. If the
+   logger manages its own password, enter it there.
+   Choose **Check a reading** (formerly **Test Connection**), check the source time and save. Both paths offer the same six accessories.
 3. Restart the child bridge when prompted. Reopen plugin settings and find
    the child bridge QR and code. Wait for startup if pairing is pending.
    Keep that code private. The main Homebridge QR belongs to another bridge.
@@ -47,11 +47,11 @@ Put Home Assistant and Homebridge on the same local network, check that
 Zeroconf is enabled and that multicast DNS and the child bridge port can
 pass between them. The Pod itself can stay on the logger side.
 
-## What Home Assistant shows
+## What the 1.4.1 test showed
 
-These are the entity IDs, values, and classes from the earlier 1.4.1 metric disposable instance. That earlier temperature mapping used pipe readings. The corrected candidate uses T4 for Tank Temp when present and faults Hot Water Temp without verified delivery evidence. Disputed charge faults the battery. Verify the current client behavior on a disposable bridge. Your IDs can differ.
+In 2.2.1, Tank Temp uses T4. Hot Water Temp needs a verified delivery probe. The old test used a 15-minute cutoff. Harv 2.2.1 faults readings over 30 minutes old. Disputed charge faults the battery. Your entity IDs can differ.
 
-| Harvest accessory | Entity ID from the proof | Fresh reading | Device class |
+| Harvest accessory | Entity ID from the proof | 1.4.1 fixture reading | Device class |
 | --- | --- | --- | --- |
 | Thermal Battery | `sensor.thermal_battery` | 25% | `battery` |
 | Tank Temp | `sensor.tank_temp_tank_temperature` | 59 °C | `temperature` |

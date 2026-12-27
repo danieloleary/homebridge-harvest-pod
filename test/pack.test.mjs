@@ -89,7 +89,10 @@ test('the pack includes the Harv verification, settings and install icons at the
     return png
   }
   const verification = 'assets/homebridge-harvest-pod.png'
-  assert.ok(readFileSync(join(root, 'README.md'), 'utf8').includes(`src="${verification}"`))
+  const readme = readFileSync(join(root, 'README.md'), 'utf8')
+  const raw = 'https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main'
+  assert.ok(readme.includes(`src="${raw}/${verification}"`))
+  assert.ok(readme.includes(`](${raw}/docs/images/harv/harv.png)`))
   assert.deepEqual(icon(verification, 100), icon(`${ui}/homebridge-harvest-pod.png`, 100))
   for (const size of [192, 512]) icon(`${ui}/pwa/icon-${size}.png`, size)
 })

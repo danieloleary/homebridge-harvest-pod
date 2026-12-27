@@ -5,7 +5,7 @@ export const FRESHNESS_MS = 30 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
-export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22']
+export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22', '2.5.24']
 const DEFAULT_SOC_MULTIPLIER = 1.84
 // Logger rows omit Pod properties. Match the decoder's assumed tank size.
 const LOGGER_CAPACITY = REFERENCE_CAPACITY
