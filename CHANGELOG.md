@@ -5,6 +5,15 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## 2.3.3 - 2026-12-27
+
+- Harv now tells you when the Homebridge directory it uses for logger
+  snapshots is missing. It reports a missing logger database when the
+  database itself is missing.
+- Added 17 tests in PR #34
+  and a regression test that checks the storage warning and the tank sensor
+  fault. The logger outage test now checks the exact message.
+
 ## 2.3.2 - 2026-12-27
 
 - Settings, the dashboard and Glance now show charge in a battery outline.
