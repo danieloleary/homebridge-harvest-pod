@@ -113,3 +113,27 @@ test('native software and metadata stay with the published sample until the next
   }
   assert.equal(state.read().software.rebootPending, true)
 })
+
+test('first sighting without a transition leaves the start unknown in both schedule answers', async t => {
+  const first = Date.UTC(2026, 0, 4, 21, 50)
+  const { path } = loggerFixture(t, { rows: [
+    { time: first, power: 1500, gallons: 50 },
+    { time: first + 5 * minute, power: 1500, gallons: 55 },
+    { time: first + 10 * minute, power: 1500, gallons: 60 },
+    { time: familyTime, power: 0 },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now })
+  await state.refresh()
+  const ask = askTools(state, { now })
+  const schedule = await ask('schedule_read')
+  const overnight = await ask('will_it_last', { horizon: 'tomorrow_morning' })
+  for (const [answer, evidence, field] of [
+    [schedule, schedule, 'last_charge_start'],
+    [overnight, overnight.schedule_read, 'schedule_read.last_charge_start'],
+  ]) {
+    assert.match(answer.sentence, /first saw the tank recharging at 1:50 PM Pacific.*actual start is unknown/)
+    assert.equal(evidence.last_charge_start, null)
+    assert.equal(answer.caveats.find(c => c.field === field)?.reason, 'recharge_start_unknown')
+    assert.ok(!answer.caveats.some(c => c.reason === 'no_observed_recharge'))
+  }
+})
