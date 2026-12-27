@@ -1,0 +1,38 @@
+.gauge {
+  position: relative;
+  width: var(--battery-width);
+  height: var(--battery-height);
+  margin-top: var(--grid);
+  border: 3px solid var(--battery-outline);
+  border-radius: 12px;
+  color: var(--battery-outline);
+}
+.gauge::before {
+  content: "";
+  position: absolute;
+  left: 32%;
+  right: 32%;
+  bottom: 100%;
+  height: calc(var(--grid) + 3px);
+  border-radius: 4px 4px 0 0;
+  background: currentColor;
+}
+.battery {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.battery-fill {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--fill, 0%);
+}
+.gauge[data-level="green"] .battery-fill { background: var(--charge-green); }
+.gauge[data-level="amber"] .battery-fill { background: var(--charge-amber); }
+.gauge[data-level="red"] .battery-fill { background: var(--charge-red); }
+.gauge[data-status="stale"] .battery-fill { background: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .gauge[data-status="fresh"] .battery-fill { transition: height var(--battery-motion); }
+}

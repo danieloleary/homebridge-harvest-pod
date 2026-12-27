@@ -1,5 +1,6 @@
 (() => {
   const byId = id => document.getElementById(id)
+  const gauge = document.querySelector('.gauge')
   const text = (id, value) => {
     if (byId(id).textContent !== String(value)) byId(id).textContent = value
   }
@@ -95,7 +96,8 @@
       : { fresh: 'Fresh', stale: 'Stale', dead: 'Expired', unavailable: 'Unavailable' }[status]
     text('status', reading ? badge : navigator.onLine ? 'Connecting' : 'Offline')
     byId('status').dataset.status = status
-    text('age', reading ? [source, ageWords(age)].filter(Boolean).join(' · ') : '')
+    const previous = status === 'stale' && percent !== null ? 'At last reading' : ''
+    text('age', reading ? [source, ageWords(age), previous].filter(Boolean).join(' · ') : '')
     byId('instruments').dataset.status = status
     byId('instruments').dataset.charging = String(fresh && reading.charging === true)
     text('temperatures', measured
@@ -106,7 +108,9 @@
     text('reading-notice', measured && typeof reading.notice === 'string' ? reading.notice : '')
     text('percent', percent === null ? '–' : Math.round(percent))
     text('gallons', gallons !== null ? Number(gallons.toFixed(1)) + ' equivalent gal' : 'Charge unavailable')
-    byId('harv').dataset.level = percent === null ? 'unknown' : percent < 25 ? 'low' : percent < 65 ? 'half' : percent < 95 ? 'mostly' : 'full'
+    document.querySelector('.unit').hidden = percent === null
+    drawBattery(gauge, percent, status)
+    document.querySelector('.arc').toggleAttribute('hidden', percent === null)
     byId('arc').setAttribute('stroke-dasharray', (percent ?? 0) + ' 100')
 
     text('baths', fresh && whole(reading.baths, 2000) ? reading.baths : '–')

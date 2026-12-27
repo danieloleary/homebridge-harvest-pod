@@ -2,6 +2,10 @@
 [hidden] { display: none !important; }
 :root {
   color-scheme: light;
+  --battery-outline: color-mix(in srgb, var(--ink) 70%, var(--muted));
+  --battery-width: 72px;
+  --battery-height: 104px;
+  --battery-motion: var(--transition);
   font-family: var(--family);
   font-variant-numeric: tabular-nums;
   background: var(--paper);
@@ -50,33 +54,25 @@ p, h1 { margin: 0; }
 .primary { background: var(--water-deep); color: white; font-size: 16px; }
 .freshness { justify-content: center; margin: calc(var(--grid) * 2) 0 var(--grid); font-size: 13px; flex-wrap: wrap; }
 .status { border-radius: var(--chip); padding: 4px var(--grid); background: color-mix(in srgb, var(--water-light) 35%, var(--paper)); font-weight: 600; }
-.status[data-status="stale"], .status[data-status="dead"], .status[data-status="unavailable"] { background: color-mix(in srgb, var(--muted) 22%, var(--paper)); }
+.status[data-status="stale"], .status[data-status="dead"] { background: color-mix(in srgb, var(--muted) 22%, var(--paper)); }
+.status[data-status="unavailable"] { background: color-mix(in srgb, var(--charge-red) 12%, var(--paper)); }
 .label { font-size: var(--label-size); letter-spacing: var(--tracking); font-variant: small-caps; font-weight: 600; }
 #glance > h1 { text-align: center; }
-.hero { position: relative; width: min(100%, 264px); aspect-ratio: 1; margin: var(--grid) auto 0; }
+.hero {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: min(100%, 184px);
+  aspect-ratio: 1;
+  margin: var(--grid) auto 0;
+}
+.hero .gauge { margin-top: 0; }
 .arc { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-width: 8; }
 .track { stroke: color-mix(in srgb, var(--muted) 24%, var(--paper)); }
 #arc { stroke: var(--water-mid); transition: stroke-dasharray var(--transition); }
+#arc[stroke-dasharray="0 100"] { visibility: hidden; }
 #instruments[data-charging="true"] #arc { stroke: var(--heat-high); }
-.harv {
-  position: absolute;
-  width: 77%;
-  aspect-ratio: 220 / 246;
-  top: 4%;
-  left: 11.5%;
-  background-image: url('/pwa/harv.png');
-  background-size: 727.2727% auto;
-  background-position: 58.41% 2.58%;
-  background-repeat: no-repeat;
-  mix-blend-mode: multiply;
-  mask-image: radial-gradient(ellipse at center, black 68%, transparent 91%);
-}
-.harv[data-level="low"] { background-position-x: 74.64%; }
-.harv[data-level="half"] { background-position-x: 58.41%; }
-.harv[data-level="mostly"] { background-position-x: 41.88%; }
-.harv[data-level="full"] { background-position-x: 25.29%; }
-.harv[data-level="unknown"] { visibility: hidden; }
-.readout { margin-top: -32px; text-align: center; font-size: var(--hero-size); font-weight: var(--hero-weight); line-height: 1; position: relative; }
+.readout { margin-top: -16px; text-align: center; font-size: var(--hero-size); font-weight: var(--hero-weight); line-height: 1; position: relative; }
 .unit { font-size: .5em; margin-left: 2px; }
 .temperatures { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; font-size: 14px; }
 .gallons { text-align: center; font-size: 15px; margin: var(--grid) 0 0; }
@@ -91,6 +87,7 @@ p, h1 { margin: 0; }
 #refill { font-size: 20px; font-weight: var(--hero-weight); margin-top: 4px; }
 #refill-detail { font-size: 12px; max-width: 45%; text-align: right; }
 #instruments[data-status="stale"], #instruments[data-status="dead"], #instruments[data-status="unavailable"] { filter: var(--frost); }
+#instruments[data-status="stale"] .hero { filter: grayscale(1); }
 .message { margin: calc(var(--grid) * 2) 0 var(--grid); font-size: 14px; line-height: 1.4; text-align: center; }
 #reading-notice:empty, #probes:empty { display: none; }
 #reading-notice { border-inline-start: 3px solid var(--water-deep); padding: var(--grid); text-align: start; font-weight: 600; }
@@ -104,7 +101,8 @@ p, h1 { margin: 0; }
   .actions button { padding-inline: calc(var(--grid) / 2); white-space: nowrap; }
 }
 @media (max-height: 740px) {
-  .hero { width: min(100%, 216px); }
+  .hero { width: min(100%, 160px); }
+  .hero .gauge { --battery-height: 88px; --battery-width: 64px; }
   .freshness { margin-top: var(--grid); }
   .refill { margin-top: var(--grid); }
 }

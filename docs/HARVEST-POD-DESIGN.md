@@ -1,6 +1,6 @@
 ---
 title: "Harvest Pod design language | Harv"
-description: "The design authority for the Harvest Pod vessel, read-only readings, owner language and stale presentation across Harv surfaces."
+description: "The design authority for the Harvest Pod battery gauge, read-only readings, owner language and stale presentation across Harv surfaces."
 ---
 
 # Harvest Pod by O'Leary Good: Design Language
@@ -14,7 +14,7 @@ description: "The design authority for the Harvest Pod vessel, read-only reading
 The Harvest system is a thermal battery. The heat pump stores cheap energy
 overnight as heat in the tank. The house runs on that stored energy for
 heating and hot water. Harv makes the charge visible with a single gauge.
-**One vessel, one number, warmth you can watch.**
+**One battery, one number, warmth you can watch.**
 
 The references are Apple's materials and restraint, the instrument clarity of Teenage Engineering, the warmth of a well-lit room at night, and the engineered softness of a Duffy bear. Avoid rainbow dashboards, blinking alerts, and smart-home clip art.
 
@@ -23,7 +23,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 1. **One hero.** Tank charge is the headline on every surface. Everything else is supporting instrumentation, visibly quieter.
 2. **Water and heat have distinct colors.** The app uses blue for water and amber-to-coral for heat. Cooling and free cooling use slate blue. Neutrals carry the rest. [Companion app design](app-design.md)
 3. **Honesty is a visual state.** Fresh data glows at full strength. Aging data dims. Stale data frosts over (desaturated, reduced opacity, age labeled in plain words). The freshness contract from the engineering plan is rendered, not just implemented.
-4. **Slow motion.** Charge moves like liquid settling. Ease transitions over 600–900 ms. A chip settling or a highlight catching the meniscus can have a hint of spring. Keep the liquid itself steady.
+4. **Slow motion.** Ease changes between fresh readings over 600–900 ms. Show stale and unavailable states immediately. Respect reduced motion.
 5. **Instruments, not decorations.** Tabular numerals, real units, small-caps labels with letterspacing. No emoji in product UI. No exclamation marks. Confidence is quiet.
 6. **Apple materials, and cute is a requirement.** Use frosted glass with depth, vibrancy for text over color, soft layered shadows, continuous corners, and SF type. Show the heat through the glass. Generous radii, pill states, a soft meniscus, a glossy highlight, and candy saturation give the vessel crafted warmth. Keep it free of emoji, clip art, and mascot faces. Apply the smile test. Would a tired parent glance at the vessel at 22:00 and smile before reading the number? The data rules and the smile test both apply.
 
@@ -32,22 +32,23 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - **Ink:** #101418 (primary text on light, primary background on dark)
 - **Paper:** #F7F4EF (warm off-white, light surfaces)
 - **Heat gradient:** #FFB03A (charged low) to #FF6B35 (charged high), reserved for heat
-- **Water gradient:** #8ECDF5 at the surface, #3E9BE0 in the middle, and #1668B4 at the bottom. Use the same water stops in the dashboard vessel and synthetic readings. The wheat stalk is Ink.
+- **Water gradient:** #8ECDF5 at the surface, #3E9BE0 in the middle, and #1668B4 at the bottom. Use these stops in the Harv artwork and the Pages demo. The wheat stalk is Ink.
+- **Battery charge:** Use a compact vertical battery with a terminal, a neutral outline and a flat fill. Fill from the bottom to the measured percentage. Show the rounded percentage in large type beside or below it. Use green #239B63 above 50%, amber #E49A20 from 20% through 50%, and red #D94740 below 20%. These colors describe charge only. Keep the outline steady as the level changes.
 - **Cool:** #5B8DEF slate blue, reserved for cooling and free-cooling states only
 - **Muted:** #8A9199 (secondary text, aged data)
 - **Frost:** stale state = saturate(0.2) opacity(0.55) on the element, plus its age in words
 - **Type:** SF Pro on Apple surfaces, Inter elsewhere. Hero numeral: 56-72 pt, tabular, weight 600. Labels: 11 pt small caps, 0.08em tracking.
-- **Radius:** vessel 22 px, cards 24 px, chips 999 px. Keep card corners at 16 px or more. Space elements on an 8 pt grid.
+- **Radius:** battery 12 px, demo vessel 22 px, cards 24 px, chips 999 px. Keep card corners at 16 px or more. Space elements on an 8 pt grid.
 - **Material:** Use Paper at 72% over a backdrop with saturation 1.6 and blur 18 px. Use a 1 px white hairline at 50% and an Ink shadow at 10% with offset 0 8 px and blur 28 px. Use Ink at 78% for dark surfaces with the same backdrop. Soften the liquid's white top highlight at 35% with blur.
 - **Dashboard units.** Use a quiet text button beside the instruments to switch between °F with US gallons and °C with liters. Keep the observation age visible and the original safety guidance intact. Use the existing text-button style.
-- **The vessel:** a vertical rounded vessel, fill height = charge %, blue water gradient, a thin meniscus line at the surface, gallons and % beneath. Use it for the widget and loading state.
+- **Missing charge:** Hide the battery when charge is missing, invalid or expired. Keep the reason visible. A measured zero has an empty outline and a 0% label. For stale charge, use grey with the Stale badge, age and “At last reading”.
 - **Harv icon:** Use square exports of the [original portrait](images/harv/harv.png) for the settings header, README, Pages, verification and home screen. Keep the wheat, glass tank, smile and orange heat core visible.
 
 ## Surfaces
 
 ### Apple Home (we advise, Apple renders)
 - Tank charge on the Battery service so the tile reads as a gauge.
-- Keep the readings from one source observation together. Tank Temp comes from the tank top, T4 when present. T1 and T10 remain named pipe probes. Hot Water Temp requires a verified delivery probe. Show the same capped SOC, calculated charge and disagreement notice across the vessel, app and agents. Keep the canonical Harv artwork and wheat sprout.
+- Keep the readings from one source observation together. Tank Temp comes from the tank top, T4 when present. T1 and T10 remain named pipe probes. Hot Water Temp requires a verified delivery probe. Show the same capped SOC, calculated charge and disagreement notice across the dashboard, app and agents. Keep the canonical Harv artwork and wheat sprout.
 - Naming: owner language, no room prefixes (Apple adds the room), no jargon, no state suffixes (the state carries it). Final set (Owner, Dec 14, 2026, superseding the first pass): Thermal Battery, Tank Temp, Hot Water Temp, Water Flow, Heat Call, Heat Pump.
 - Service identity must tell the truth (Owner, Dec 14, 2026: the binary signals "aren't motion sensors"). Canonical mapping: tank charge = Battery; temperatures = Temperature Sensor; hot water flow = Valve (In Use); heat call = Contact Sensor (it is a signal); SANCO2 run state = read-only Status Switch, renamed Heat Pump (it is a machine; contact identifies nothing, owner ruling Dec 14, 2026). Rule: signals get sensors, machines get switches. The public build's endgame for the heat pump is a HeaterCooler service (Heating / Cooling / Idle). A service that misidentifies its signal is a design defect, not a shortcut.
 - The README guides the owner through pairing, grouping the accessories in a room such as Garage, and placing Thermal Battery first in favorites. The favorite is the widget strategy for the Home tab, Control Center, and Lock Screen.
@@ -56,7 +57,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Start with **Connect to your Pod**. Offer Direct to Pod or From a logger file.
   Keep the password before **Check a reading**. Keep a saved connection compact
   until the owner edits it or a check fails.
-- **Your reading** holds the only vessel. Show the source, age, measured values,
+- **Your reading** holds the only battery gauge. Show the source, age, measured values,
   temperature warnings and next action together. Distinguish a test from the
   latest bridge reading. Use badges only for Stale, Expired and Unavailable.
   Frost past values, hide forecasts after freshness ends and clear expired values.
@@ -69,7 +70,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
   Show the freshness deadline in local time with UTC available.
 - Keep the five-minute polling default. Explain how source lag and retry delays
   can leave gaps in Apple Home. Show the estimated age at the next check when
-  a test provides timing. Use the existing tokens and vessel. Mark evidence
+  a test provides timing. Use the shared battery gauge. Mark evidence
   screenshots as synthetic.
 - Show the local service addresses only after a saved listener responds.
   Put the HTTP cleartext warning beside the network address. Give each device
@@ -78,14 +79,18 @@ The references are Apple's materials and restraint, the instrument clarity of Te
   the owner a next action beside the form. Household enrollment for hosted
   apps remains closed.
 
+### Standalone dashboard
+
+- Use the same battery gauge as settings. Keep the title small and the charge
+  prominent. Keep the source, age and any warnings beside the reading.
+
 ### Home-screen glance (PWA)
 
 - On phone widths, keep the masthead compact with a 24 px Harv icon and
   space for the two 44 px-high actions on one line.
-- The household glance opens directly to the Thermal Battery. Use Harv's
-  existing model sheet for the four illustrative water levels, with the exact
-  charge percentage and a refill arc carrying the reading. Keep the
-  illustrations quiet and frost them with the instruments when stale.
+- The household glance opens directly to the Thermal Battery. Center the
+  battery inside the refill arc. Keep the percentage and equivalent gallons
+  below it. Frost the gauge with the instruments when stale.
 - Shower and shared bath pictograms show alternative estimated counts above
   the reserve. The refill arc shows charge toward full, with the brain's
   estimated active charging time when available. Do not imply a scheduled

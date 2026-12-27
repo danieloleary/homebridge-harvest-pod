@@ -2,6 +2,8 @@ import { designTokens as tokens } from '../core/presentation.mjs'
 
 export const pwaAssets = {
   '/pwa/': ['pwa/glance.html', 'text/html; charset=utf-8'],
+  '/pwa/battery.css': ['pwa/battery.css', 'text/css; charset=utf-8'],
+  '/pwa/battery.js': ['pwa/battery.js', 'text/javascript; charset=utf-8'],
   '/pwa/glance.css': ['pwa/glance.css', 'text/css; charset=utf-8'],
   '/pwa/glance.js': ['pwa/glance.js', 'text/javascript; charset=utf-8'],
   '/pwa/sw.js': ['pwa/sw.js', 'text/javascript; charset=utf-8'],
@@ -18,6 +20,7 @@ const variables = {
   'water-light': color.waterGradient.surface, 'water-mid': color.waterGradient.middle,
   'water-deep': color.waterGradient.deep, 'heat-low': color.heatGradient.lowCharge,
   'heat-high': color.heatGradient.highCharge,
+  'charge-green': color.charge.green, 'charge-amber': color.charge.amber, 'charge-red': color.charge.red,
   family: `-apple-system, "${type.appleFamily}", "${type.otherFamily}", system-ui, sans-serif`,
   'hero-size': `${type.hero.sizePt.max}px`, 'hero-weight': type.hero.weight,
   'label-size': `${type.label.sizePt}pt`, tracking: `${type.label.trackingEm}em`,
