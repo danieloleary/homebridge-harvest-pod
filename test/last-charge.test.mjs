@@ -24,6 +24,7 @@ test('schedule_read names the last observed recharge start from history', async 
   const schedule = await ask('schedule_read')
   assert.equal(schedule.last_charge_start, new Date(familyTime - 110 * minute).toISOString())
   assert.match(schedule.sentence, /I last saw the tank start recharging at .* Pacific/)
+  assert.ok(!schedule.caveats.some(c => c.field === 'last_charge_start'))
 })
 
 test('schedule_read stays silent about a recharge it never saw', async t => {
@@ -37,6 +38,7 @@ test('schedule_read stays silent about a recharge it never saw', async t => {
   const schedule = await ask('schedule_read')
   assert.equal(schedule.last_charge_start, null)
   assert.doesNotMatch(schedule.sentence, /start recharging/)
+  assert.equal(schedule.caveats.find(c => c.field === 'last_charge_start')?.reason, 'no_observed_recharge')
 })
 
 test('a poll in flight cannot put a later recharge in the previous observation', async t => {

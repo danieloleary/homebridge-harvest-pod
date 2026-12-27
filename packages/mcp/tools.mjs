@@ -135,7 +135,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
       data.reason = failure.code
       if (!data.sentence.includes(failure.message)) data.sentence = failure.message + ' ' + data.sentence
     }
-    return envelope(name, data, snapshot.answers.tank_state, snapshot.metadata)
+    return envelope(name, data, snapshot)
   }
 
   async function readSchedule({ meta, latestRun }, time) {
@@ -160,7 +160,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         ? `I last saw the tank start recharging at ${seen} Pacific. I saw it idle at ${pacificWhen(latestRun.idle)} and charging at ${seen}.`
         : `I first saw the tank recharging at ${seen} Pacific. The actual start is unknown.`
     }
-    const noStart = latestRun ? null : "I don't know when the last recharge began."
+    const noStart = latestRun === undefined ? "I don't have recharge history for this reading."
+      : latestRun ? null : "I didn't see a sustained recharge in the last 72 hours of readings."
 
     return {
       ratePlan: settings.ratePlan, intervals: null, reserve: null,
