@@ -191,3 +191,18 @@ test('a 3:20 pm Pacific forecast includes the 40 minutes before 4 pm', async t =
   assert.equal(glance.estimated_draw_gal, 52)
   assert.equal(glance.lasts_to_next_charge, false)
 })
+
+test('a gap in the remaining hours scales only the matching part of each evening', async t => {
+  const result = await forecast(t, { gaps: [[330, 360]] })
+  assert.equal(result.estimated_draw_gal, 40) // 36 gallons in 330 of the remaining 360 minutes.
+})
+
+test('evenings with no coverage left before midnight cannot support a reserve verdict', async t => {
+  const time = Date.UTC(2026, 0, 5, 7, 40)
+  const rows = [3, 2, 1].flatMap(days => sampledEvening(days, 0).slice(0, -6))
+  const { path } = loggerFixture(t, { rows: [...rows, { time, gallons: 110 }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => time })
+  const { answers } = await state.refresh()
+  assert.equal(answers.will_it_last.lasts_to_next_charge, null)
+  assert.equal(answers.will_it_last.estimated_draw_gal, null)
+})
