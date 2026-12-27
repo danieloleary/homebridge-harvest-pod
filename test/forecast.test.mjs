@@ -143,6 +143,7 @@ test('a failed recent-history read retries on the next poll with an identical he
   const state = podState(transport, { now: () => familyTime })
   const first = await state.refresh()
   assert.equal(first.meta.status, 'fresh')
+  assert.equal(first.answers.will_it_last.reason, 'history_unavailable')
   assert.equal(first.answers.will_it_last.estimated_draw_gal, null)
   const second = await state.refresh()
   assert.equal(attempts, 2)

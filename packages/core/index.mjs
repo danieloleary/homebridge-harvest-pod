@@ -1,5 +1,4 @@
 import { isAbsolute } from 'node:path'
-import { isDeepStrictEqual } from 'node:util'
 import { currentDraw, ownerAnswers } from './answers.mjs'
 import { ev2aWindow, recentHistory } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
@@ -163,19 +162,15 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     return after > before ? 'rising' : after < before ? 'falling' : 'steady'
   }
 
-  async function forecastHistory(latest, status, advanced) {
+  async function forecastHistory(latest, status) {
     if (status !== 'fresh' || !analysisHistory) return emptyHistory
-    if (!advanced) return historySummary
     try {
       return await (transport.recent ? transport.recent(latest, historyFloor)
         : recentHistory(transport.history, latest, historyFloor))
     } catch {
       // A history failure should withhold the forecast without faulting the current tank reading.
-      if (transport.source === 'native') {
-        onEvent('warn', 'history_read_failed', { source: 'native', code: 'history_unavailable' })
-        return { ...emptyHistory, historyUnavailable: true }
-      }
-      return emptyHistory
+      onEvent('warn', 'history_read_failed', { source: transport.source, code: 'history_unavailable' })
+      return { ...emptyHistory, historyUnavailable: true }
     }
   }
 
@@ -232,10 +227,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         const nextDraw = status !== 'fresh' ? null : transport.draw
           ? await transport.draw(latest, earlierDraw, historyFloor).catch(() => currentDraw(latest, earlierDraw))
           : currentDraw(latest, earlierDraw, transport.flowBefore, historyFloor)
-        // A correction can change the last charging interval without
-        // advancing the clock. Recompute against the latest replacement.
-        const corrected = !advanced && !isDeepStrictEqual(current, latest)
-        const nextHistory = await forecastHistory(latest, status, advanced || !covered || corrected)
+        // An unchanged head says nothing about earlier corrections or a
+        // failed history read. Recheck history without advancing the sample.
+        const nextHistory = await forecastHistory(latest, status)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
           previous = earlier
