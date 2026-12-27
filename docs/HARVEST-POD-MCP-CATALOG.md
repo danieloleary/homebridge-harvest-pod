@@ -31,7 +31,7 @@ Use the [Agent Test Pack](AGENT-TEST-PACK.md) to grade a fresh connection.
 6. **energy_report** returns `availability: unavailable` with reason `vendor_report_contract_uncaptured`. The Harvest Home App shows the report under Data.
 7. **cost_truth** requires a paired meter and tariff export with priced heating intervals. A rate name alone cannot price usage. Intervals averaging over 30 kW exceed the supported heating power range.
 8. **flow_events**: observed hot-water draws: when, how long, estimated gallons. Sustained draws can indicate likely showers or evening bath fills.
-9. **schedule_read** returns `availability: partial` with a rate selector or recurring observations and `unavailable` without either. A recent observed start can still appear in `last_charge_start`. With fresh data, `learned` can show the first observed refill hour, daily low hour and pump-off tank drawdown during the 4–9 pm Pacific comparison window. Each requires at least three matches and a majority of covered days or peaks in the past week. Missing patterns stay null. The separate `learned_schedule` field mirrors the comfort ledger’s recurring hourly ranges and median charge trough. Either type of observation can support a partial answer. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
+9. **schedule_read** returns `availability: partial` with a rate selector or recurring observations and `unavailable` without either. A recent observed start can still appear in `last_charge_start`. Harv looks for a sustained recharge in the 72 hours ending at the published reading. An idle sample just before the run lets Harv report the first charging sample as the observed start. If Harv first saw the run in progress, the start stays null and the caveat says `recharge_start_unknown`. With history but no qualifying run, the caveat says `no_observed_recharge`. With fresh data, `learned` can show the first observed refill hour, daily low hour and pump-off tank drawdown during the 4–9 pm Pacific comparison window. Each requires at least three matches and a majority of covered days or peaks in the past week. Missing patterns stay null. The separate `learned_schedule` field mirrors the comfort ledger’s recurring hourly ranges and median charge trough. Either type of observation can support a partial answer. Firmware can be present either way. `intervals` and `reserve` stay null. Never infer them from tariff names, forecast windows or budget reserves.
 10. **system_health**: transport reachability, data age, firmware and software status.
 Each of the 23 read-only MCP tools publishes an `outputSchema`. Read `status`,
 `source`, `observedAt`, and `ageSeconds` for source freshness and `availability`
@@ -99,10 +99,12 @@ The Ask section also includes five tools for the owner's hot water questions.
   of midnight to 3 p.m. Pacific every day. This is a tariff window, and actual
   Pod charge timing is unavailable. From the tank's observation time to
   midnight, it uses the largest draw for the corresponding part of the
-  evening among the last seven completed evenings (4 p.m. to midnight),
+  evening among the last seven completed evenings (3 p.m. to midnight),
   rounded up to whole gallons. At least three evenings need 85 percent flow
   coverage, including zero readings. Intervals at least 7.5 minutes long do
   not count as covered, and no uncovered stretch may exceed 45 minutes.
+  Harv scales for missing time in the remaining hours. At least three
+  evenings must have readings in that part of the night.
   The estimate treats one logged hot-water gallon as one equivalent tank
   gallon and assumes similar hot water use with no space heating or standby
   losses. The tool reports when the cheap window is already open or when
@@ -209,7 +211,7 @@ during the assumed EV2-A 4–9 pm peak). Trough is the lowest median hourly
 charge where the daily median range is at least one percentage point.
 The learned hour ranges are approximate and carry the completed-day count
 and evidence bounds. These full days use tank and pump measurements. The
-evening forecast counts flow coverage from 4 p.m. to midnight Pacific. The
+evening forecast counts flow coverage from 3 p.m. to midnight Pacific. The
 schedule answer names both windows so you can compare their counts.
 Actual programmed schedule intervals and reserve stay
 null. Stale readings withdraw the ledger and learned patterns.

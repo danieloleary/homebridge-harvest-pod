@@ -10,6 +10,7 @@ description: "Find the changes, setup steps and evidence for each Harv release."
 For firmware 2.5.24, see the [December 26 app password check](../FIRMWARE-CHANGE-WATCH.md#firmware-2524).
 For a segmented network, see [one-save setup in 2.2.1](v2.2.1.md).
 
+- [2.3.1](v2.3.1.md) · Evening forecasts and clearer recharge evidence.
 - [2.3.0](v2.3.0.md) · Check a reading from the new settings page.
 - [2.2.1](v2.2.1.md) · Save the app password once on a segmented network.
 - [2.2.0](v2.2.0.md) · Direct Pod login and recovery.

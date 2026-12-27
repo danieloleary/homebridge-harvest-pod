@@ -6,7 +6,7 @@ import { MAX_SAMPLE_GAP_MS, MINUTE_MS } from './flow.mjs'
 
 const HOUR_MS = 60 * MINUTE_MS
 const DAY_MS = 24 * HOUR_MS
-const EVENING_MS = 8 * HOUR_MS
+const EVENING_MS = 9 * HOUR_MS
 const HISTORY_EVENINGS = 7
 const MIN_EVENINGS = 3
 // Allow routine logger misses (up to 15% of the evening), but a single
@@ -70,12 +70,18 @@ export async function recentHistory(history, observation, historyFloor = -Infini
   const rows = start < end ? await history(new Date(start).toISOString(), new Date(end).toISOString()) : []
   const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
   const days = completeScheduleDays(rows, dayStarts, time => pacificDate(time).hour)
+  // Publish the last 72 hours of recharge evidence with the same head as
+  // the forecast. A worker may already be reading a newer logger snapshot.
+  let latestRun = null
+  measureCharging(rows, observation.time - 72 * HOUR_MS, (first, _last, idle) => {
+    latestRun = { first: first.observedAt, idle: idle?.observedAt ?? null }
+  })
   const charging = measureCharging(rows, weekStart)
   const starts = []
   measureCharging(rows, dayStarts.at(-1), first => starts.push(first.time))
   // Today's peak can be complete before the full day is eligible.
   const peakEnds = hour >= 21 ? [pacificMidnight(date + DAY_MS), ...ends.slice(0, -1)] : ends
-  return { evenings, charging, learnedSchedule: learnSchedule(rows, days, peakEnds, starts),
+  return { evenings, charging, latestRun, learnedSchedule: learnSchedule(rows, days, peakEnds, starts),
     comfort: observeComfort(rows, { days, morningStart, morningEnd,
       peakStart: noon + 4 * HOUR_MS, peakEnd: Math.min(noon + 9 * HOUR_MS, observation.time) }) }
 }
@@ -157,7 +163,7 @@ function eveningIntervals(rows, end) {
 }
 
 export function eveningCoverageSentence({ complete_evenings, lookback_evenings }) {
-  return `I have enough flow readings from 4 pm to midnight Pacific on ${complete_evenings} of the last ${lookback_evenings} evenings for my hot water forecast.`
+  return `I have enough flow readings from 3 pm to midnight Pacific on ${complete_evenings} of the last ${lookback_evenings} evenings for my hot water forecast.`
 }
 
 export function forecastAnswer({ capacity, reserveLabel, meta, window, observation, evenings, historyUnavailable }) {
@@ -201,17 +207,30 @@ export function forecastAnswer({ capacity, reserveLabel, meta, window, observati
       sentence: `I need at least ${MIN_EVENINGS} evenings with enough flow readings to estimate whether the tank will last tonight. ${eveningCoverageSentence(result)}` }
   }
 
-  // Align nights by time before midnight. Start at the charge sample, not
-  // the time of the question, to include use since the sample. Between 3 and
-  // 4 pm the history still starts at 4 pm, leaving that first hour unmodeled.
+  // Align nights by time before midnight. Start at the charge sample
+  // so the estimate also accounts for use since that sample.
   const from = observation.time - window.start
-  const totals = evenings.map(({ intervals, coverage }) => {
-    const observed = intervals.reduce((sum, interval) =>
-      sum + Math.max(0, interval.to - Math.max(from, interval.from)) / MINUTE_MS * interval.rate, 0)
-    // Scale by whole-evening coverage, assuming missed time had similar use.
-    // Treating gaps as zero would make the remaining budget look safer.
-    return observed / coverage
-  })
+  if (from < -EVENING_MS) {
+    return { ...result, reason: 'insufficient_evening_history',
+      sentence: "I need a tank reading at or after 3 pm Pacific to estimate how much hot water will last until midnight." }
+  }
+  const totals = []
+  for (const { intervals } of evenings) {
+    let covered = 0
+    let gallons = 0
+    for (const interval of intervals) {
+      const duration = Math.max(0, interval.to - Math.max(from, interval.from))
+      covered += duration
+      gallons += duration / MINUTE_MS * interval.rate
+    }
+    // Scale only for gaps in the matching hours. Earlier readings can't
+    // establish zero use during an entirely unobserved stretch.
+    if (covered) totals.push(gallons * -from / covered)
+  }
+  if (totals.length < MIN_EVENINGS) {
+    return { ...result, reason: 'insufficient_evening_history',
+      sentence: "I need flow readings for the remaining time before midnight on at least three evenings to estimate whether the tank will last." }
+  }
   const caveat = result.evenings.some((evening) => evening.estimated)
     ? ' My estimate leans on partial evenings.' : ''
   // Use the largest adjusted draw and round up to whole gallons for a cautious estimate.

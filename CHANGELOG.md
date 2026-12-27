@@ -5,6 +5,18 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## 2.3.1 - 2026-12-27
+
+- Keep recharge history, tank readings and native software details together
+  while a poll is in progress.
+- Retry failed history reads and pick up corrections on the next fresh poll,
+  even when the latest reading has the same timestamp.
+- Count hot water use from 3 pm to midnight Pacific. Scale for gaps in the
+  hours that remain and withhold the verdict when coverage is missing.
+- Use synthetic pump runtimes in the agent connection guide.
+- Report `recharge_start_unknown` when the first reading shows a recharge
+  already underway. The start stays null in schedule and overnight answers.
+
 ## 2.3.0 - 2026-12-27
 
 - Settings now start with **Connect to your Pod**. Choose **Direct to Pod**

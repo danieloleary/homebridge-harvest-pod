@@ -229,8 +229,8 @@ test('synthetic 15–21 Pacific coast excludes charging and measures six hours o
   })
 
   // Three completed comparable evenings include a later 20-gallon draw.
-  const evenings = [3, 4, 5].flatMap(day => simulate({ start: Date.UTC(2026, 0, day), gallons: 150,
-    phases: [{ intervals: 72 }, { intervals: 2, draw: 2 }, { intervals: 22 }] }))
+  const evenings = [3, 4, 5].flatMap(day => simulate({ start: Date.UTC(2026, 0, day - 1, 23), gallons: 150,
+    phases: [{ intervals: 84 }, { intervals: 2, draw: 2 }, { intervals: 22 }] }))
   const enough = await replay(t, [...evenings, ...rows])
   assert.partialDeepStrictEqual(await enough.ask('will_it_last'), {
     complete_evenings: 3, estimated_draw_gal: 20, lasts_to_next_charge: true,

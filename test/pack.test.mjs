@@ -96,3 +96,15 @@ test('the pack includes the Harv verification, settings and install icons at the
   assert.deepEqual(icon(verification, 100), icon(`${ui}/homebridge-harvest-pod.png`, 100))
   for (const size of [192, 512]) icon(`${ui}/pwa/icon-${size}.png`, size)
 })
+
+test('the packed Claude Desktop guide uses synthetic runtimes and a generic reconnect example', t => {
+  const root = scratch(t)
+  stagePackage(root)
+  const guide = readFileSync(join(root, 'docs/CONNECT-YOUR-AGENT.md'), 'utf8')
+  const desktop = guide.split('## Claude Desktop\n')[1].split('## ')[0]
+  assert.ok(!/live Pod|live system|upgraded live|the house still ran/i.test(desktop),
+    'The packed guide must omit household observations and live upgrade details.')
+  assert.match(desktop, /synthetic example/i)
+  assert.match(desktop, /fully quit and reopen your agent app/)
+  assert.match(desktop, /last_charge_start/)
+})

@@ -23,7 +23,7 @@ const fixes = {
   logger_history_unavailable: 'Check that the logger database is readable and covers this period.',
   history_unavailable: 'Check local history access and retry for a covered period.',
   insufficient_samples: 'Choose a period with more samples or wait for more readings.',
-  insufficient_evening_history: 'Collect at least three evenings of flow readings from 4 pm to midnight Pacific.',
+  insufficient_evening_history: 'Collect at least three evenings of flow readings from 3 pm to midnight Pacific.',
   insufficient_charging_history: 'Collect more complete charging runs before asking for refill time.',
   cheap_window_open: 'Ask again during the next evening wait or check the actual tariff.',
   forecast_horizon: 'Call schedule_read for past recharge starts and schedule limits. Check tank charge, flow and pump activity overnight, then ask again with a fresh reading.',
@@ -40,11 +40,17 @@ const fixes = {
   read_failed: 'Check the source and retry the read.',
 }
 
-function caveatsFor(name, data, tank, metadata) {
+function caveatsFor(name, data, tank, { metadata, latestRun }) {
   const caveats = []
   const add = (field, reason, fix = fixes[reason] ?? authFix(reason, data.source)) => caveats.push({ field, reason, fix })
   const missing = (field, reason, fix) => {
     if (data[field] == null) add(field, reason, fix)
+  }
+  function rechargeCaveat(field) {
+    if (latestRun === undefined) add(field, 'history_unavailable')
+    else if (latestRun) add(field, 'recharge_start_unknown',
+      'I saw a recharge in progress. Look for an idle reading just before it to identify the start.')
+    else add(field, 'no_observed_recharge', 'Look for a sustained recharge in the last 72 hours.')
   }
   const { status, availability, failure, temperature_safety: safety } = data
   const fix = authFix(data.reason, data.source)
@@ -58,7 +64,7 @@ function caveatsFor(name, data, tank, metadata) {
       add('schedule_read.intervals', 'schedule_intervals_uncaptured', 'Check programmed intervals in the vendor app.')
       add('schedule_read.reserve', 'reserve_read_contract_uncaptured', 'Check the configured reserve in the vendor app.')
       if (schedule.ratePlan == null) add('schedule_read.ratePlan', 'rate_plan_unavailable', 'Verify the rate plan with your utility.')
-      if (schedule.last_charge_start == null) add('schedule_read.last_charge_start', 'no_observed_recharge', 'Look for an idle-to-running transition in the last 72 hours.')
+      if (schedule.last_charge_start == null) rechargeCaveat('schedule_read.last_charge_start')
     }
     return caveats
   }
@@ -133,7 +139,7 @@ function caveatsFor(name, data, tank, metadata) {
     add('reserve', 'reserve_read_contract_uncaptured', 'Check the configured reserve in the vendor app.')
     missing('ratePlan', 'rate_plan_unavailable', 'Verify the rate plan with your utility.')
     missing('firmware', 'firmware_unavailable', 'Check the firmware on the Pod.')
-    missing('last_charge_start', 'no_observed_recharge', 'Look for an idle-to-running transition in the last 72 hours.')
+    if (data.last_charge_start == null) rechargeCaveat('last_charge_start')
     missing('learned', 'pattern_unavailable', 'Collect more complete days of tank and pump readings.')
   }
   if (name === 'comfort_ledger') {
@@ -176,14 +182,14 @@ function caveatsFor(name, data, tank, metadata) {
   return caveats
 }
 
-export function envelope(name, data, tank, metadata) {
-  const charge = chargeTools.has(name) ? tank : null
+export function envelope(name, data, snapshot = {}) {
+  const charge = chargeTools.has(name) ? snapshot.answers?.tank_state : null
   const headline = {
     verdict: data.sentence,
     percent: charge?.percent ?? null,
     gallons: charge?.equivalentGallons ?? null,
   }
-  const caveats = caveatsFor(name, data, charge, metadata)
+  const caveats = caveatsFor(name, data, charge, snapshot)
   const result = { ...data, serverVersion, headline, caveats }
   if (data.availability === 'unavailable') {
     const primary = caveats.find(c => c.reason === data.reason) ?? caveats[0]

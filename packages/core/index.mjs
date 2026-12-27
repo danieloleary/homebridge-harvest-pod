@@ -1,5 +1,4 @@
 import { isAbsolute } from 'node:path'
-import { isDeepStrictEqual } from 'node:util'
 import { currentDraw, ownerAnswers } from './answers.mjs'
 import { ev2aWindow, recentHistory } from './forecast.mjs'
 import { FRESHNESS_MS, freshness, hasTelemetry, PodError } from './model.mjs'
@@ -78,6 +77,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let covered = false
   let lastStatus = 'unavailable'
   let settings
+  let readSettings
+  let software = null
+  let metadata = null
   let pending
   let failure = null
   let resetCandidate = null
@@ -118,8 +120,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       firstFreshAt,
       recentQuality,
       failure,
-      software: transport.software?.() ?? null,
-      metadata: transport.metadata?.() ?? null,
+      software,
+      metadata,
+      latestRun: observation ? historySummary.latestRun : undefined,
       learnedSchedule: meta.status === 'fresh' ? historySummary.learnedSchedule ?? null : null,
       answers: answerSnapshot.answers,
     }
@@ -159,19 +162,15 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     return after > before ? 'rising' : after < before ? 'falling' : 'steady'
   }
 
-  async function forecastHistory(latest, status, advanced) {
+  async function forecastHistory(latest, status) {
     if (status !== 'fresh' || !analysisHistory) return emptyHistory
-    if (!advanced) return historySummary
     try {
       return await (transport.recent ? transport.recent(latest, historyFloor)
         : recentHistory(transport.history, latest, historyFloor))
     } catch {
       // A history failure should withhold the forecast without faulting the current tank reading.
-      if (transport.source === 'native') {
-        onEvent('warn', 'history_read_failed', { source: 'native', code: 'history_unavailable' })
-        return { ...emptyHistory, historyUnavailable: true }
-      }
-      return emptyHistory
+      onEvent('warn', 'history_read_failed', { source: transport.source, code: 'history_unavailable' })
+      return { ...emptyHistory, historyUnavailable: true }
     }
   }
 
@@ -228,10 +227,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         const nextDraw = status !== 'fresh' ? null : transport.draw
           ? await transport.draw(latest, earlierDraw, historyFloor).catch(() => currentDraw(latest, earlierDraw))
           : currentDraw(latest, earlierDraw, transport.flowBefore, historyFloor)
-        // A correction can change the last charging interval without
-        // advancing the clock. Recompute against the latest replacement.
-        const corrected = !advanced && !isDeepStrictEqual(current, latest)
-        const nextHistory = await forecastHistory(latest, status, advanced || !covered || corrected)
+        // An unchanged head says nothing about earlier corrections or a
+        // failed history read. Recheck history without advancing the sample.
+        const nextHistory = await forecastHistory(latest, status)
         // Publish the charge and history together so HTTP and MCP see the same forecast.
         if (advanced) {
           previous = earlier
@@ -244,12 +242,19 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         covered = true
         answerSnapshot = undefined
       }
+      // The transport can change its metadata before the poll's history
+      // reads finish. Only expose details from the published cycle.
+      software = transport.software?.() ?? null
+      metadata = transport.metadata?.() ?? null
+      readSettings = transport.settingsForCycle?.() ?? transport.settings
       settings = undefined
       reachable = true
       failure = null
       onEvent('info', 'poll_success', { source: transport.source, status: transition(restored), sample: latest !== null })
     } catch (error) {
       covered = false
+      software = null
+      metadata = null
       failure = safeError(error)
       reachable = reached
       if (failure.code === 'api_drift') onEvent('warn', 'api_drift', { ...failure, scope: 'poll' })
@@ -295,7 +300,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     // Share even a failed request until the next successful poll.
     settings: transport.settings && (() => {
       if (!reachable || (transport.sharedCycle && getMeta().status !== 'fresh')) return { ratePlan: null, intervals: null, reserve: null }
-      return settings ??= transport.settings()
+      return settings ??= readSettings()
     }),
   }
 }
