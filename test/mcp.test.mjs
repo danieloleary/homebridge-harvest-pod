@@ -11,6 +11,7 @@ import { localHttpServer } from '../packages/homebridge/http.mjs'
 import plugin from '../packages/homebridge/package.json' with { type: 'json' }
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { toolError } from '../packages/mcp/tools.mjs'
+import { normalizeObservation } from '../packages/core/model.mjs'
 import { spokenTemperature } from '../packages/core/speech.mjs'
 import { costSentence } from '../packages/mcp/sentences.mjs'
 import { familyCapacitySentence, familyForecastSentence, familyRows, familyTime, midCharge,
@@ -129,6 +130,53 @@ test('Harv is quietly proud when full and gentle when the reserve is all that is
     status: 'stale', ageSeconds: 1860, observedAt: low.observedAt,
     percent: 9.1, equivalentGallons: 20, gallons_above_reserve: null,
   })
+})
+
+test('hot_water_now distinguishes a delivery measurement without flow from an entirely unknown reading', async () => {
+  let clock = fixtureTime
+  const now = () => clock
+  let hotWaterTemp = 121
+  let draw = null
+  // Supply a measured delivery temperature at the shared model boundary.
+  // Neither T1 nor T10 establishes a fixture temperature.
+  const state = podState({
+    source: 'native',
+    latest: async () => normalizeObservation('native', { time: clock, hotWaterTemp, draw, watts: 0,
+      gallons: 100, capacity: 200, capacitySource: 'pod_properties' }),
+  }, { now })
+  const ask = askTools(state, { now })
+  await state.refresh()
+  const measured = await ask('hot_water_now')
+  assert.partialDeepStrictEqual(measured, {
+    availability: 'available', temperatureF: 121, gallonsPerMinute: null, litersPerMinute: null,
+    active: null, temperature_safety: { mixed_above_ceiling: true },
+  })
+  assert.match(measured.sentence, /hot water at 121 degrees Fahrenheit. I don't have a flow reading/)
+  assert.match(measured.sentence, /mixed-water reading is above 120 degrees Fahrenheit/)
+  assert.ok(measured.caveats.some(item => item.reason === 'delivery_above_ceiling'))
+  assert.ok(measured.caveats.some(item => item.reason === 'flow_unavailable'))
+  assert.match((await ask('tank_state')).sentence, /hot water is 121 degrees Fahrenheit/)
+
+  clock += minute
+  draw = 0
+  await state.refresh()
+  const idle = await ask('hot_water_now')
+  assert.partialDeepStrictEqual(idle, { temperatureF: 121, gallonsPerMinute: 0, active: false })
+  assert.match(idle.sentence, /121 degrees Fahrenheit and a flow of 0 gallons per minute/)
+  assert.ok(!idle.caveats.some(item => item.reason === 'flow_unavailable'))
+
+  clock += minute
+  draw = null
+  hotWaterTemp = null
+  await state.refresh()
+  const missing = await ask('hot_water_now')
+  assert.partialDeepStrictEqual(missing, {
+    availability: 'unavailable', temperatureF: null, gallonsPerMinute: null, active: null,
+    temperature_safety: { mixed_above_ceiling: null },
+  })
+  assert.match(missing.sentence, /can't read the hot water temperature or flow right now/)
+  assert.ok(missing.caveats.some(item => item.reason === 'delivery_probe_unverified'))
+  assert.ok(!missing.caveats.some(item => item.reason === 'delivery_above_ceiling'))
 })
 
 test('native Ask cases cover tank, water, heat pump, calls, schedule limits, and health', async (t) => {

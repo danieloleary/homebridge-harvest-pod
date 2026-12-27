@@ -136,6 +136,7 @@ test('a newer logger auth failure suppresses old readings and never echoes the d
 })
 
 test('login stays on the Pod origin and reflected secrets never become rate plans', async () => {
+  const replies = [password, 'fixture-session-1', 'Example TOU']
   const request = async (url, options) => {
     if (url.pathname === '/login') {
       assert.equal(options.redirect, 'manual')
@@ -143,10 +144,12 @@ test('login stays on the Pod origin and reflected secrets never become rate plan
     }
     assert.equal(options.redirect, 'error')
     assert.equal(options.headers.Cookie === 'session=fixture-session-1', true)
-    return Response.json({ value: password })
+    return Response.json({ value: replies.shift() })
   }
   const client = transportFor({ host: 'pod.local', ...settings }, { request })
   assert.equal((await client.settings()).ratePlan, null)
+  assert.equal((await client.settings()).ratePlan, null)
+  assert.equal((await client.settings()).ratePlan, 'Example TOU')
 })
 
 test('login failures distinguish timeout, refusal and drift without disclosing request data', async () => {

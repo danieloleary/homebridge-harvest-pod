@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { podState, transportFor } from '../packages/core/index.mjs'
 import { mapLogger, supplementTankTemp } from '../packages/core/model.mjs'
 import { withTemperatureSupplement } from '../packages/core/temp-supplement.mjs'
+import { fake, loggerFixture, scratch } from './support.mjs'
+import { testTimeout } from './timeouts.mjs'
 
 const T0 = Date.parse('2026-12-23T12:00:00.000Z')
 const loggerObs = (over = {}) => ({
@@ -11,6 +14,39 @@ const loggerObs = (over = {}) => ({
 const nativeObs = (over = {}) => ({
   source: 'native', time: T0 + 60_000, observedAt: new Date(T0 + 60_000).toISOString(),
   ThermalBattery: { percent: 60.4 }, TankTemp: { fahrenheit: 138.5 }, ...over,
+})
+
+test('the logger worker consults the optional Pod only for a missing top and rejects conflicting charge', {
+  timeout: testTimeout(15_000),
+}, async t => {
+  const time = Date.now()
+  const { pod, host } = await fake(t, { now: () => time })
+  const { path, write } = loggerFixture(t, { rows: [] })
+  const storagePath = scratch(t)
+  const transport = transportFor({ dbPath: path, host }, { retainSnapshot: true, storagePath })
+  t.after(() => transport.close())
+  const state = podState(transport, { now: () => time })
+  assert.equal((await state.refresh()).meta.status, 'unavailable')
+  write({ time, tank: 142 })
+  assert.equal((await state.refresh()).answers.tank_state.tank_temp_f, 142)
+  assert.deepEqual(pod.requests, [])
+
+  write({ time, tank: null, supply: 135 })
+  const paired = await state.refresh()
+  assert.equal(paired.answers.tank_state.tank_temp_f, 138.2)
+  assert.equal(paired.observation.source, 'logger-db')
+  assert.deepEqual(paired.observation.temperatureSupplement, {
+    source: 'native', observedAt: new Date(time).toISOString(), deltaSeconds: 0,
+  })
+  const requests = pod.requests.length
+  assert.ok(requests > 0)
+
+  write({ time: time + 60_000, tank: null, supply: 135, gallons: 100 })
+  const conflicting = await transport.latest()
+  assert.equal(conflicting.TankTemp.fahrenheit, null)
+  assert.equal(conflicting.temperatureSupplement, undefined)
+  assert.equal(conflicting.ThermalBattery.equivalentGallons, 100)
+  assert.equal(pod.requests.length, requests)
 })
 
 test('logger gap pairs in the direct tank top, labeled', () => {

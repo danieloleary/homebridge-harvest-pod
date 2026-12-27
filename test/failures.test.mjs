@@ -58,6 +58,26 @@ test('bad logger timestamps keep the prior source age and malformed optional JSO
   assert.equal(recovered.answers.hot_water_running.in_use, false)
 })
 
+test('a failed worker draw falls back to distinct observed samples without extending a duplicate', async t => {
+  const { path, write } = loggerFixture(t, { rows: [{ time: familyTime - minute, draw: 2 }] })
+  const transport = transportFor({ dbPath: path }, { storagePath: scratch(t), retainSnapshot: true })
+  t.after(() => transport.close())
+  const state = podState({ ...transport, draw: async () => { throw new Error('worker unavailable') } }, { now })
+  const first = await state.refresh()
+  assert.partialDeepStrictEqual(first.answers.shower_in_progress, {
+    in_use: true, flow_samples: 1, sustained: false, approximate_gallons: null,
+  })
+  write({ time: familyTime, draw: 1 })
+  for (let poll = 0; poll < 2; poll++) {
+    const settled = await state.refresh()
+    assert.equal(settled.meta.status, 'fresh')
+    assert.partialDeepStrictEqual(settled.answers.shower_in_progress, {
+      in_use: true, flow_samples: 2, sustained: true, draw_started_at: iso(familyTime - minute),
+      minutes_so_far: 1, approximate_gallons: 2, likely_shower: false, likely_bath: false,
+    })
+  }
+})
+
 test('unreadable history keeps current flow but cannot establish a shower, trend or forecast', async (t) => {
   const { path } = loggerFixture(t, { rows: [{ time: familyTime, draw: 2 }] })
   const transport = transportFor({ dbPath: path })

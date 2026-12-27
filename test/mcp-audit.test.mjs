@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { truncateSync, writeFileSync } from 'node:fs'
+import { appendFileSync, truncateSync, writeFileSync } from 'node:fs'
+import fs from 'node:fs/promises'
+import { syncBuiltinESMExports } from 'node:module'
 import { join } from 'node:path'
 import test from 'node:test'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
@@ -108,6 +110,38 @@ test('agent input schema requires both optional runtime bounds and rejects undec
   const to = iso(familyTime)
   for (const args of [{}, { from, to }]) assert.equal(validate(args).valid, true)
   for (const args of [{ from }, { to }, { from, to, path: 'fixture' }, { from: '2026-01-05T02:00Z', to }]) assert.equal(validate(args).valid, false)
+})
+
+test('an analysis export that grows during a read cannot supply a partial recovery answer', async t => {
+  const evidencePath = join(scratch(t), 'analysis.json')
+  const state = podState({ source: 'native' }, { now: () => familyTime })
+  const ask = askTools(state, { evidencePath, now: () => familyTime })
+  writeFileSync(evidencePath, JSON.stringify({ recovery: [{
+    room: 'Room A', date: '2026-01-05', observedAt: iso(familyTime), actualF: 68, targetF: 70,
+  }] }))
+  const { open } = fs
+  t.mock.method(fs, 'open', async (...args) => {
+    const file = await open(...args)
+    const stat = file.stat.bind(file)
+    file.stat = async () => {
+      const before = await stat()
+      appendFileSync(evidencePath, ' ')
+      return before
+    }
+    return file
+  }, { times: 1 })
+  syncBuiltinESMExports()
+  try {
+    await assert.rejects(ask('last_night_recovery'), {
+      code: 'evidence_unavailable', message: 'The paired analysis export changed during the read.',
+    })
+  } finally {
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+  }
+  const recovered = await ask('last_night_recovery')
+  assert.equal(recovered.availability, 'available')
+  assert.partialDeepStrictEqual(recovered.rooms, [{ actualF: 68, targetF: 70, metTarget: false }])
 })
 
 test('paired evidence gives bounded errors and rejects impossible dates and unsafe aggregates', async t => {
