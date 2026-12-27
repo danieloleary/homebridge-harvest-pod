@@ -10,6 +10,11 @@ Harvest Pod for Homebridge v2.3.1 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
+Your Harvest system is a thermal battery. It stores cheap energy overnight
+as heat in a water tank. Your house runs on that stored energy for heating
+and hot water. The Harvest Pod manages charging. Harv shows you how much
+heat is left.
+
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
 
@@ -142,7 +147,7 @@ Favorites**, put Thermal Battery first. Home chooses which services appear.
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state on a status switch. |
 
-Harv calculates charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. HomeKit, the dashboard, Glance and spoken answers use whole percentages. Structured charge readings keep one decimal place. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. When logger volumes disagree by more than 0.1 gallon, Harv withholds charge and gallons. A reported percentage more than one point from the calculated value or cool probes with near-full charge pause use and refill estimates and fault HomeKit charge. Independent measurements can still update. T1 and T10 remain pipe probes. The tank-top accessory requires T4, and Hot Water Temp requires verified delivery evidence.
+Harv calculates your thermal battery’s charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. HomeKit, the dashboard, Glance and spoken answers use whole percentages. Structured charge readings keep one decimal place. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. When logger volumes disagree by more than 0.1 gallon, Harv withholds charge and gallons. A reported percentage more than one point from the calculated value or cool probes with near-full charge pause use and refill estimates and fault HomeKit charge. Independent measurements can still update. T1 and T10 remain pipe probes. The tank-top accessory requires T4, and Hot Water Temp requires verified delivery evidence.
 
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured
@@ -241,7 +246,7 @@ override, Harv uses a reserve value from Native Pod properties if available,
 otherwise it assumes 60 equivalent gallons.
 Harv's evening and refill estimates assume the PG&E EV2-A lower rate
 from midnight to 3 p.m. Pacific every day, even if Harv can read a different
-plan name. The pump can run at peak prices to keep up with demand.
+plan name. The heat pump can still run at peak prices to keep up with demand.
 For the [Energy Usage Report](https://docs.harvest-thermal.com/sanco2-legacy/classic/user/user-manual/understanding-energy-usage-reports/),
 open **Data** in the Harvest Home App.
 A stale reading tells you how old Harv's data is. If the SANCO2 display
@@ -253,7 +258,7 @@ for filter and service intervals.
 ## Frequently asked questions
 ### What is Harv for Harvest Pod?
 
-Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP).
+Harv is an unofficial, read-only Harvest Pod integration for Homebridge. Check your thermal battery’s charge, temperatures and equipment status in Apple Home or on the local dashboard. You can also ask a local agent using the Model Context Protocol (MCP).
 
 ### Can Harv control the Harvest Pod or thermostat?
 

@@ -11,7 +11,10 @@ description: "The design authority for the Harvest Pod vessel, read-only reading
 
 ## The idea
 
-The Harvest system stores heat the way a battery stores charge, in a tall steel vessel in the garage. Nobody sees it. Our design makes the invisible vessel the hero of every screen: **one vessel, one number, warmth you can watch.**
+The Harvest system is a thermal battery. The heat pump stores cheap energy
+overnight as heat in the tank. The house runs on that stored energy for
+heating and hot water. Harv makes the charge visible with a single gauge.
+**One vessel, one number, warmth you can watch.**
 
 The references are Apple's materials and restraint, the instrument clarity of Teenage Engineering, the warmth of a well-lit room at night, and the engineered softness of a Duffy bear. Avoid rainbow dashboards, blinking alerts, and smart-home clip art.
 

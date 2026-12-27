@@ -5,7 +5,8 @@ description: "Walk through the Homebridge child bridge QR, Harvest room accessor
 
 # From setup to the Harvest room
 
-I’m Harv. I can tell you how much heat is stored and what’s running.
+I’m Harv. I can tell you how much heat your thermal battery has stored
+and what’s running.
 I can’t start the pump or turn off the water.
 
 Both screenshots are synthetic illustrations using logger fixtures and
@@ -44,7 +45,7 @@ needed. Repeat for all six, then reopen **Harvest**. If available, add
 
 | Accessory | Example | What I’m measuring |
 | --- | --- | --- |
-| Thermal Battery | 25% | Stored heat. If the Battery tile is missing or says **Not Supported**, open **Tank Temp** details for the same percentage. The dashboard also shows equivalent gallons. |
+| Thermal Battery | 25% | The tank holds a quarter of its full charge. If the Battery tile is missing or says **Not Supported**, open **Tank Temp** details for the same percentage. The dashboard also shows equivalent gallons. |
 | Tank Temp | 140 °F | Tank top (T4). The second battery reading counts the same stored heat once. |
 | Hot Water Temp | Fault | A verified delivery probe is unavailable. T1 and T10 are separate pipe readings. |
 | Water Flow | In use | The valve’s InUse signal means water is moving. It doesn’t tell you how much is left. |

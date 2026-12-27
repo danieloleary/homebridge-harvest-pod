@@ -51,11 +51,12 @@ MCP carries the name and icon key for clients with a display.
 
 ## Hot-water estimates
 
-Harv starts with measured hot-water equivalent gallons and sets aside the
-reserve. It uses your **Water to leave in reserve** if set,
-including zero. Otherwise it uses the Pod's reserve when available, or an
-assumption of 60 gallons. The estimate uses 10 gallons per shower and 30
-per shared bath until you set your household's amounts. Each amount is
+Your house draws on the same thermal battery for heating and hot water.
+Harv expresses the stored heat in equivalent gallons and sets aside the
+reserve before estimating showers or baths. You can set **Water to leave in
+reserve** to zero. If you leave it blank, Harv uses the Pod’s reserve when
+available and otherwise assumes 60 gallons. The estimate uses 10 gallons
+per shower and 30 per shared bath until you set your household's amounts. Each amount is
 expressed in equivalent US gallons at 110 °F.
 
 Harv labels estimates less certain with an assumed reserve or an observation
