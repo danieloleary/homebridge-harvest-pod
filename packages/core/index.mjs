@@ -78,6 +78,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
   let covered = false
   let lastStatus = 'unavailable'
   let settings
+  let readSettings
+  let software = null
+  let metadata = null
   let pending
   let failure = null
   let resetCandidate = null
@@ -118,8 +121,9 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
       firstFreshAt,
       recentQuality,
       failure,
-      software: transport.software?.() ?? null,
-      metadata: transport.metadata?.() ?? null,
+      software,
+      metadata,
+      latestRun: observation ? historySummary.latestRun : undefined,
       learnedSchedule: meta.status === 'fresh' ? historySummary.learnedSchedule ?? null : null,
       answers: answerSnapshot.answers,
     }
@@ -244,12 +248,19 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
         covered = true
         answerSnapshot = undefined
       }
+      // The transport can change its metadata before the poll's history
+      // reads finish. Only expose details from the published cycle.
+      software = transport.software?.() ?? null
+      metadata = transport.metadata?.() ?? null
+      readSettings = transport.settingsForCycle?.() ?? transport.settings
       settings = undefined
       reachable = true
       failure = null
       onEvent('info', 'poll_success', { source: transport.source, status: transition(restored), sample: latest !== null })
     } catch (error) {
       covered = false
+      software = null
+      metadata = null
       failure = safeError(error)
       reachable = reached
       if (failure.code === 'api_drift') onEvent('warn', 'api_drift', { ...failure, scope: 'poll' })
@@ -295,7 +306,7 @@ export function podState(transport, { now = Date.now, onEvent = () => {}, planne
     // Share even a failed request until the next successful poll.
     settings: transport.settings && (() => {
       if (!reachable || (transport.sharedCycle && getMeta().status !== 'fresh')) return { ratePlan: null, intervals: null, reserve: null }
-      return settings ??= transport.settings()
+      return settings ??= readSettings()
     }),
   }
 }

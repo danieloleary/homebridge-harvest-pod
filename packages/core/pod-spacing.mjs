@@ -39,6 +39,14 @@ export function sharedNative(transport, origin, storagePath, now) {
   const source = createHash('sha256').update(origin).digest('hex')
   const update = change => transaction(storagePath, change)
   let sample
+  // A question records demand for the next cycle. It cannot open a socket.
+  async function settingsFor(cycle) {
+    if (cycle && freshness(cycle.observation, now()).status === 'fresh') {
+      update(db => db.prepare('UPDATE cycle SET requested = 1 WHERE source = ?').run(source))
+      if (cycle.settings) return cycle.settings
+    }
+    return { ratePlan: null, intervals: null, reserve: null }
+  }
   return {
     source: 'native',
     sharedCycle: true,
@@ -95,13 +103,7 @@ export function sharedNative(transport, origin, storagePath, now) {
       sample = result
       return observation
     },
-    // A question records demand for the next cycle. It cannot open a socket.
-    async settings() {
-      if (sample && freshness(sample.observation, now()).status === 'fresh') {
-        update(db => db.prepare('UPDATE cycle SET requested = 1 WHERE source = ?').run(source))
-        if (sample.settings) return sample.settings
-      }
-      return { ratePlan: null, intervals: null, reserve: null }
-    },
+    settings: () => settingsFor(sample),
+    settingsForCycle: () => settingsFor.bind(null, sample),
   }
 }

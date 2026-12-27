@@ -9,7 +9,6 @@ import { flowSummary, heatRuntime } from '../core/history.mjs'
 import { costReport, privateEvidence, recoveryReport } from './history.mjs'
 import { completedPeriod, familyPlan, flowWatch, pacificDate, pacificMidnight, periodSummary } from './family.mjs'
 import { duration, quantity, flowIdentitySentence } from '../core/speech.mjs'
-import { measureCharging } from '../core/refill.mjs'
 import { agedReading, authFix, podAuth } from '../core/model.mjs'
 
 import { envelope } from './envelope.mjs'
@@ -139,21 +138,14 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     return envelope(name, data, snapshot.answers.tank_state, snapshot.metadata)
   }
 
-  async function readSchedule(meta, time) {
+  async function readSchedule({ meta, latestRun }, time) {
     const settings = state.settings ? await state.settings() : { ratePlan: null, intervals: null, reserve: null }
     const age = agedReading(meta, 'Pod reading')
     const sentence = settings.ratePlan
       ? age ? `The last rate plan I saw was ${settings.ratePlan}. I can't read the schedule or reserve yet.`
         : `I can see the ${settings.ratePlan} rate plan, but I can't read the schedule or reserve yet.`
       : "I can't read the configured rate plan, schedule or reserve."
-    // Use the same continuous, net-positive runs as the refill estimate.
-    let latestRun
-    if (state.history) {
-      const since = time - 72 * 3_600_000
-      const rows = await queryHistory(state.history, new Date(since).toISOString(), new Date(time + 1).toISOString())
-      if (rows) measureCharging(rows, since, (first, _last, idle) => { latestRun = { first, idle } })
-    }
-    const lastChargeStart = latestRun?.idle ? latestRun.first.observedAt : null
+    const lastChargeStart = latestRun?.idle ? latestRun.first : null
     const pacificWhen = (isoTime) => {
       const then = new Date(isoTime)
       const sameDay = pacificDate(then).date === pacificDate(time).date
@@ -163,9 +155,9 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     }
     let lastChargeSentence = null
     if (latestRun) {
-      const seen = pacificWhen(latestRun.first.observedAt)
+      const seen = pacificWhen(latestRun.first)
       lastChargeSentence = lastChargeStart
-        ? `I last saw the tank start recharging at ${seen} Pacific. I saw it idle at ${pacificWhen(latestRun.idle.observedAt)} and charging at ${seen}.`
+        ? `I last saw the tank start recharging at ${seen} Pacific. I saw it idle at ${pacificWhen(latestRun.idle)} and charging at ${seen}.`
         : `I first saw the tank recharging at ${seen} Pacific. The actual start is unknown.`
     }
     const noStart = latestRun ? null : "I don't know when the last recharge began."
@@ -241,7 +233,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         // An overnight question needs the same schedule evidence as schedule_read.
         // A settings or history failure must not erase the forecast limit.
         try {
-          const schedule = await readSchedule(meta, time)
+          const schedule = await readSchedule(snapshot, time)
           return { ...result, schedule_read: schedule, sentence: `${sentence} ${schedule.sentence}` }
         } catch (error) {
           const { code } = safeError(error)
@@ -328,7 +320,7 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
         method: 'Volume and duration are sample-and-hold estimates across measurements at most 15 minutes apart. Likely shower and bath labels use uninterrupted flowing samples at the usual 5-minute cadence.' }
     }
     case 'schedule_read': {
-      const schedule = await readSchedule(meta, now())
+      const schedule = await readSchedule(snapshot, now())
       const ledger = answers.comfort_ledger
       const learned = ledger.learned_schedule
       const hasPattern = learned.refill_window || learned.trough || learned.peak_coast

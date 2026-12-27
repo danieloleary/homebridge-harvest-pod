@@ -70,12 +70,18 @@ export async function recentHistory(history, observation, historyFloor = -Infini
   const rows = start < end ? await history(new Date(start).toISOString(), new Date(end).toISOString()) : []
   const evenings = ends.map((end) => eveningIntervals(rows, end)).filter(Boolean)
   const days = completeScheduleDays(rows, dayStarts, time => pacificDate(time).hour)
+  // Publish the last 72 hours of recharge evidence with the same head as
+  // the forecast. A worker may already be reading a newer logger snapshot.
+  let latestRun = null
+  measureCharging(rows, observation.time - 72 * HOUR_MS, (first, _last, idle) => {
+    latestRun = { first: first.observedAt, idle: idle?.observedAt ?? null }
+  })
   const charging = measureCharging(rows, weekStart)
   const starts = []
   measureCharging(rows, dayStarts.at(-1), first => starts.push(first.time))
   // Today's peak can be complete before the full day is eligible.
   const peakEnds = hour >= 21 ? [pacificMidnight(date + DAY_MS), ...ends.slice(0, -1)] : ends
-  return { evenings, charging, learnedSchedule: learnSchedule(rows, days, peakEnds, starts),
+  return { evenings, charging, latestRun, learnedSchedule: learnSchedule(rows, days, peakEnds, starts),
     comfort: observeComfort(rows, { days, morningStart, morningEnd,
       peakStart: noon + 4 * HOUR_MS, peakEnd: Math.min(noon + 9 * HOUR_MS, observation.time) }) }
 }
