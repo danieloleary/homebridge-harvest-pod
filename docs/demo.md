@@ -23,7 +23,7 @@ faq:
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
 
-Harvest Pod for Homebridge v2.2.1 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.0 · 23 read-only MCP tools
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -105,10 +105,10 @@ The forecast needs fresh charge and usable flow history from at least three of t
 
 ## Get your own
 
-Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
 
 [Install the Harvest Pod Homebridge plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
 · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/) · [Connect your local agent](CONNECT-YOUR-AGENT.md)
-· [Meet Harv](meet-harv.html) · [Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases)
+· [Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases)
 
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)

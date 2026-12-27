@@ -50,43 +50,28 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - The README guides the owner through pairing, grouping the accessories in a room such as Garage, and placing Thermal Battery first in favorites. The favorite is the widget strategy for the Home tab, Control Center, and Lock Screen.
 
 ### Homebridge settings UI (ours, make it beautiful)
-- First screen is the vessel, live, with the Pod's state in one line ("Charging from the heat pump, ready for the evening peak").
-- The dashboard labels stale readings with their age and uses the existing frost
-  treatment. The Heat Pump row shows a stale or unavailable status when its
-  current power can't be read. The vessel sentence names a failed source.
-- Put the storage floor and mixed-water scald ceiling together in temperature
-  guidance. Use the existing vessel sentence for this guidance and for fresh
-  readings outside those bounds. [Safety and failure modes](SAFETY-AND-FAILURE-MODES.md)
-- Place the Comfort ledger below the vessel and its quiet instruments. Lead
-  its sentence with supported good news about tonight's hot water when the
-  forecast permits. Label warmth bought in the morning, coast tonight,
-  vacation hold, and learned schedule in owner language. Keep uncertainty and
-  coverage in the text. Apply the existing material, spacing and stale
-  treatment. Learned time ranges are observations, and programmed settings
-  remain unavailable.
-- Native setup asks for the local Pod address. Test Connection fills the vessel when a reading is available.
-- Logger mode presented as "Segmented network" with equal dignity, not as a fallback apology.
-- Settings are few, grouped, and written in owner language. No raw JSON required for the happy path.
-- The settings glance puts charge, estimated shared baths, heat pump status and
-  reading age together, with a clear route to Harv immediately below. Show
-  the active connection and Test Connection next. On settings, show a short
-  reading summary with any current temperature warnings and disclose the full
-  vessel sentence and safety guidance on demand. Keep the app setup, extra
-  readings, setup progress, household keys and advanced options closed until
-  needed. Surface the Apple Home QR during pairing. A confirmed local app
-  address may be opened directly when reachable from the owner's device.
-  Use the existing tokens and vessel; evidence screenshots carry a visible
-  synthetic label.
-- In Advanced settings, recommend the five-minute polling default and explain
-  that HomeKit can show No Response at intervals of 30 minutes or longer. Show
-  when the displayed live or preview reading goes stale, in UTC from its source
-  observation time. Use the existing settings text and status treatment.
-- Show a new household key once and list active keys by name. Use explicit
-  Generate, Revoke, and Show key actions. Put the HTTP cleartext warning next
-  to the local access switch.
-- Show the local service addresses for the dashboard, household glance, and
-  owner MCP in settings. Explain the different key scopes and distinguish
-  the Pod address from the Homebridge address. A failed local sign-in gives
+- Start with **Connect to your Pod**. Offer Direct to Pod or From a logger file.
+  Keep the password before **Check a reading**. Keep a saved connection compact
+  until the owner edits it or a check fails.
+- **Your reading** holds the only vessel. Show the source, age, measured values,
+  temperature warnings and next action together. Distinguish a test from the
+  latest bridge reading. Use badges only for Stale, Expired and Unavailable.
+  Frost past values, hide forecasts after freshness ends and clear expired values.
+- **Apple Home** shows the child bridge QR for pairing and the recorded result
+  after pairing. Ask the owner to compare the reading in Apple Home.
+- **Advanced** starts closed. Group Connection help, Reading details, Harv and
+  local access, Household keys, Siri Shortcuts, Reading schedule, Hot water
+  estimates and History for local agents in that order. Show the reading's
+  explanation, instruments, heating outlook and source time in Reading details.
+  Show the freshness deadline in local time with UTC available.
+- Keep the five-minute polling default. Explain how source lag and retry delays
+  can leave gaps in Apple Home. Show the estimated age at the next check when
+  a test provides timing. Use the existing tokens and vessel. Mark evidence
+  screenshots as synthetic.
+- Show the local service addresses only after a saved listener responds.
+  Put the HTTP cleartext warning beside the network address. Give each device
+  or Shortcut its own household key. Show it once and allow immediate revocation.
+  Keep the owner key masked outside its section. A failed local sign-in gives
   the owner a next action beside the form. Household enrollment for hosted
   apps remains closed.
 

@@ -20,7 +20,7 @@ The end state those builders want is **a Palantir for the smart home.** One fusi
 ## 1. The product family
 
 - **homebridge-harvest-pod** (the wedge): HomeKit integration, dual transport, read-only v1.
-- **harvest-mcp** (the moat): the same core as an MCP server. Any agent can query tank state, flows, energy reports, and history.
+- Harv’s Homebridge child bridge hosts local MCP tools for charge, flow and history. The vendor energy report remains unavailable. Home Assistant uses a separate HomeKit Device bridge. The native component remains a synthetic sandbox.
 - **The Census** (the knowledge asset): API-CENSUS.md plus an OpenAPI 3 spec of the Pod's local API, graded by evidence tier, versioned against Pod firmware.
 - **Home Palantir by O'Leary Good** (the flagship): the fusion dashboard, Section 7. The plan calls for an open core and a Lovable reference app owners can rebuild for their own installations.
 - **Sibling modules** (the ecosystem): QuietCool (Jan 2027), INKBIRD, ecobee analytics, water (EBMUD first), utility usage (PG&E first). Each inherits the brand, the freshness contract, and the maintenance system.
@@ -82,7 +82,7 @@ One board, every system, nothing pretending to be fresher than it is.
 - **Layers:** thermal (Pod, tank, scorecard), rooms (ecobee sensors per room against setpoints), air (multi-voice humidity, CO2, attic once QuietCool pairs), water (EBMUD actuals, Pod hot-water leak signal), weather and microclimate (site profile, PWS, reference station), energy (PG&E intervals priced by TOU window), household (presence, away watch state).
 - **The map is the interface:** tiles live on the home's own floor plan and site map.
 - **Read-only v1.** Acting stays in native apps and behind the owner's word. The Palantir's job is to see clearly, which is the job every one of these systems currently fails at separately.
-- **Build route:** Home Assistant or Homebridge-fed state layer underneath (owner's choice, we support both), the dashboard built with Lovable as the reference app, prompts published so owners rebuild it their way.
+- **Proposed build route:** A Home Assistant or Homebridge-fed state layer, a Lovable reference app and prompts owners can use to rebuild the dashboard.
 
 ## 8. Release train and maintenance system
 
@@ -92,6 +92,7 @@ One board, every system, nothing pretending to be fresher than it is.
 - Repo docs are deliverables (Owner, Dec 14, 2026): AGENTS.md (the constitution for Codex and any agent: design authority, service identity rules, freshness contract, status words, gates), CLAUDE.md (the same, Claude-facing, with the gate protocol), and a README built to the design language (vessel hero, final names with service mapping, auth onboarding, segmented-network mode). A release missing them is not a release.
 - Onboarding is QR-first (Owner, Dec 14, 2026): the pairing section leads with scanning the child bridge QR; the numeric code is the fallback. Nobody types digits if a camera can read them.
 - Compatibility is checked, not assumed: the child bridge is tested into Home Assistant via HomeKit Device, with a requirement to verify all six accessories there, results documented in the README. Homebridge is the supported route for HA users unless the check proves otherwise.
+- Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only.
 - Matter compatibility is a stated goal (Owner, Dec 14, 2026): near-term via Home Assistant's Matter bridge (requires end-to-end testing), Homebridge's own Matter support watched by the maintenance lane, native Matter via matter.js as the v2 goal. The README says what works today versus what is a goal, in those words.
 - The owner's own use cases are the acceptance tests (Owner, Dec 14, 2026): away-watch leak signal, morning recovery grading, evening coast visibility, warm evenings as a deliberate priced choice, one-glance tank state. Agent integration is a headline feature: the MCP markets on the README's first screen, and success means an owner's agent answers "tank state, heat pump running, hot water events while we were away" without the owner opening an app.
 - Child bridge test suite is a release gate: pairing, identity persistence across restarts and reinstalls (no forced re-pair), stale faulting, restart recovery.

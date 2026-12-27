@@ -25,6 +25,7 @@ a qualified installer. [Temperature and sensor limits](SAFETY-AND-FAILURE-MODES.
    check logger writes, the read-only database path and schema. If only
    MCP fails with HTTP 401, check the [owner key](CONNECT-YOUR-AGENT.md)
    before blaming firmware. Never try installer credentials or write routes.
+   For a Pod login challenge on 2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password). For MCP alone, check the owner key.
 
 ## What owners should see
 
@@ -38,9 +39,7 @@ current estimates until fresh data returns.
 
 Suggested owner message for a stale reading (synthetic example)
 
-> I last heard from the Pod 18 minutes ago. I can’t tell how much hot water
-> is available now. Leave the bridge paired while I check again. If this
-> continues, check the Pod connection in Homebridge.
+> My last tank reading is 34 minutes old, so it’s stale. I need a fresh reading to estimate how much hot water is left. Leave the bridge paired while I check again.
 
 If no timestamp is available, say “I can’t see a usable reading yet.”
 Share only sanitized error codes, software versions and the affected field.

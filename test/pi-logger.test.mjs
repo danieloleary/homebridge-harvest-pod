@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setImmediate as turn } from 'node:timers/promises'
 import test from 'node:test'
+import { Worker } from 'node:worker_threads'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { loggerTransport } from '../packages/core/logger-db.mjs'
 import { mapNative } from '../packages/core/model.mjs'
@@ -276,18 +277,32 @@ test('large logger copy and query let the Homebridge event loop turn', async (t)
   const from = iso(fixtureTime)
   const to = iso(fixtureTime + day)
   const timings = []
-  for (const [label, operation] of [
+  // A fast worker can reply before setImmediate runs, especially when the
+  // bridge thread is descheduled. Hold the actual request at the worker
+  // boundary until the bridge has taken a turn, then run the full operation.
+  const postMessage = Worker.prototype.postMessage
+  let request
+  t.mock.method(Worker.prototype, 'postMessage', function (message) {
+    assert.equal(request, undefined)
+    request = { worker: this, message }
+  })
+  for (const [label, operation, method] of [
     ['inline copy and latest', () => direct.latest()],
     ['inline 50,000-row query', () => direct.history(from, to)],
-    ['worker copy and latest', () => worker.latest()],
-    ['worker 50,000-row query and aggregation', () => worker.flow(from, to)],
+    ['worker copy and latest', () => worker.latest(), 'latest'],
+    ['worker 50,000-row query and aggregation', () => worker.flow(from, to), 'flow'],
   ]) {
     const start = performance.now()
     let done = false
     const result = operation().then((value) => { done = true; return value })
     const dispatch = performance.now() - start
     await turn()
-    if (label.startsWith('worker')) assert.equal(done, false)
+    if (method) {
+      assert.equal(request?.message.method, method)
+      assert.equal(done, false)
+      postMessage.call(request.worker, request.message)
+      request = undefined
+    }
     const value = await result
     if (label.includes('query')) assert.equal(value.samples ?? value.length, 50_000)
     timings.push({ label, dispatchMs: Number(dispatch.toFixed(2)), wallMs: Number((performance.now() - start).toFixed(2)) })

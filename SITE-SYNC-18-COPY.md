@@ -1,5 +1,7 @@
 # SITE-SYNC-18 · Muse copy handoff
 
+Historical draft for 1.6.5. For current owner copy, use README.md and docs/index.md.
+
 **Staged for Muse review.** Updated source baseline is the 1.6.5 full-stack candidate. Apply these copy replacements to the existing ChatGPT Sites Harv demo and the Muse Space when Muse is ready. Match by the placement and topic below. The hosted surfaces were outside this lane, so their current text and layout have not been read back. All quoted blocks are ready to paste.
 
 ## Both surfaces

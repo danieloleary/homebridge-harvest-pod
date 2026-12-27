@@ -57,7 +57,4 @@ and restart the child bridge. HomeKit pairing is independent.
 
 ### Read-only to the Pod
 
-Native Pod uses local GET requests to read
-telemetry. Segmented network reads a local SQLite logger snapshot in
-read-only mode. HomeKit controls reflect measured state and writes snap
-back to that state. Neither transport can send control commands to the Pod.
+Direct to Pod uses local GET requests for telemetry. With an app password, Harv sends a form POST to `/login` to obtain a read session. On HTTP, credentials and session data travel in clear text. Use a trusted local network. Segmented network reads a local SQLite snapshot. Neither route sends control commands to the Pod. HomeKit controls reflect measured state and writes snap back to that state.

@@ -8,7 +8,7 @@ faq:
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
   - question: "Which password do I need to connect my Harvest Pod?"
-    answer: "Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, set up the app password in the logger that reads the Pod."
+    answer: "Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, your logger handles login. If it reads the password from Homebridge, use Pod app password in Segmented network settings and save once. Otherwise, set it in the logger."
   - question: "How often does Harv check for new readings?"
     answer: "Harv waits at least five minutes (300 seconds) between scheduled cycles and backs off after failures. Reading the same observation again does not make it fresh."
   - question: "How does Harv handle stale readings?"
@@ -16,7 +16,7 @@ faq:
   - question: "Can Thermal Battery charge exceed 100%?"
     answer: "Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and calculates charge from that same amount. The reference tank caps at 218.9 equivalent gallons (100%). Harv shows a notice when reported readings disagree or exceed that capacity."
   - question: "Does Harv support HomeKit and Matter?"
-    answer: "Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof."
+    answer: "Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP."
   - question: "Can Siri tell me how much hot water is left?"
     answer: "Native Siri can’t count baths. For an estimate, check the Harv app or ask your local agent."
 ---
@@ -28,12 +28,12 @@ faq:
     <a class="action" href="https://github.com/danieloleary/homebridge-harvest-pod#install">Install in Homebridge</a>
   </div>
   <figure>
-    <a href="meet-harv.html"><img src="images/harv/harv.png" width="800" height="375" alt="Harv, smiling glass tank with a wheat sprout"></a>
+    <a href="https://danieloleary.github.io/homebridge-harvest-pod/meet-harv.html"><img src="images/harv/harv.png" width="800" height="375" alt="Harv, smiling glass tank with a wheat sprout"></a>
     <figcaption>Harv, the original Thermal Battery helper. Try a synthetic snapshot in the demo.</figcaption>
   </figure>
 </section>
 
-Harvest Pod for Homebridge v2.2.1 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.0 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -49,7 +49,7 @@ Demo readings are synthetic. Never use them to judge water safety.
 Keep your Pod address and keys private.
 
 **Connect your own Pod:** [local setup and keys](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-This open release starts with one user. You can install Harv locally without an invitation. Remote household enrollment remains closed.
+You can install Harv locally without an invitation. Remote household enrollment remains closed.
 [Your household’s privacy](PRIVACY.md)
 
 ## See it at home
@@ -61,15 +61,15 @@ This open release starts with one user. You can install Harv locally without an 
       <a href="images/paired-room.svg"><img src="images/paired-room.svg" alt="Synthetic illustration of a Harvest room with six accessories and their fixture values" loading="lazy"></a>
       <figcaption>Synthetic illustration. Apple Home chooses how accessories appear.</figcaption>
     </figure>
-    <p><a href="PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six accessories.</p>
+    <p><a href="https://danieloleary.github.io/homebridge-harvest-pod/PAIRED-WALKTHROUGH.html">Pair with the child bridge QR</a> and find the six accessories.</p>
   </article>
   <article class="evidence-card">
     <h3>Harv on your home screen</h3>
     <figure>
-      <a href="demo.html"><img src="images/harv/harv-model-sheet.png" alt="Harv’s canonical glass-tank model sheet with four illustrative water levels" loading="lazy"></a>
+      <a href="https://danieloleary.github.io/homebridge-harvest-pod/demo.html"><img src="images/harv/harv-model-sheet.png" alt="Harv’s canonical glass-tank model sheet with four illustrative water levels" loading="lazy"></a>
       <figcaption>Harv’s water level follows the shared charge calculation. Try a synthetic normal or disagreeing snapshot.</figcaption>
     </figure>
-    <p><a href="CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key. The current glance includes the °F/°C temperature toggle.</p>
+    <p><a href="https://danieloleary.github.io/homebridge-harvest-pod/CONNECT-YOUR-AGENT.html#harv-on-your-home-screen">Install the local Harv app</a> with a household key. The current glance includes the °F/°C temperature toggle.</p>
   </article>
 </div>
 
@@ -78,7 +78,7 @@ read-only observations. When an observation is over 30 minutes old, HomeKit
 faults and Harv labels its age. Current capacity and refill estimates need
 fresh evidence. Tank Temp requires a valid tank-top T4 reading. T1 and T10 are pipe probes, and delivered hot-water temperature needs a verified delivery probe. [See recovery from a stale fault](SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing).
 
-[Install and pair in Homebridge](https://github.com/danieloleary/homebridge-harvest-pod#setup) · [Connect your local agent](CONNECT-YOUR-AGENT.md) · [Agent documentation index](llms.txt)
+[Set up your Pod](https://github.com/danieloleary/homebridge-harvest-pod#setup) · [Connect your local agent](CONNECT-YOUR-AGENT.md) · [Agent documentation index](llms.txt)
 
 ## Know how much hot water is left
 
@@ -91,15 +91,17 @@ The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Sh
 
 ## For owners
 
+[Release notes](releases/index.md) · [Changelog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CHANGELOG.md)
+
 - [Installation and setup](https://github.com/danieloleary/homebridge-harvest-pod#setup)
   and the [QR walkthrough](PAIRED-WALKTHROUGH.md).
 - [Readings, polling, history and pairing](ACCESSORY-PRESENTATION.md).
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
 - Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature answers now depend on verified probe availability. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
-- [Home Assistant](HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.2.1 remains unverified.
-- Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
+- [Home Assistant](HOME-ASSISTANT.md). Keep Apple Home paired. For Home Assistant, use a separate, unpaired Homebridge child bridge with HomeKit Device. A synthetic test on plugin 1.4.1 found all six accessories. Stale values lingered until the test reloaded the integration. Check source age before automating. Home Assistant behavior on 2.2.1 remains unverified. The native component is a synthetic sandbox outside the npm package.
+- Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
-- [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) and [optional paired exports](PAIRED-ANALYSIS.md).
+- [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) · [Firmware change watch](FIRMWARE-CHANGE-WATCH.md) and [optional paired exports](PAIRED-ANALYSIS.md).
 - [Meet Harv](meet-harv.md), the original glass-tank character.
 
 ## For contributors
@@ -107,6 +109,7 @@ The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Sh
 - [Repository guide](architecture.md) and [agent documentation index](llms.txt).
 - [Master plan](HARVEST-POD-MASTER-PLAN.md), [design language](HARVEST-POD-DESIGN.md), and [companion app design](app-design.md).
 - [MCP catalog](HARVEST-POD-MCP-CATALOG.md), [25 acceptance questions](HARVEST-POD-MCP-TEST-CASES.md), [API census](API-CENSUS.md), and [OpenAPI specification](openapi.yaml).
+- [Agent Test Pack](AGENT-TEST-PACK.md) · [Agent evidence requirements](AGENT-PROOF.md) · [Release notes template](HARV-RELEASE-NOTES.md)
 - [Maintenance](MAINTENANCE.md), [scorecard definitions](SCORECARD.md), and [building and contributing](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md).
 - [Engineering reports](reports/index.md) and [Homebridge verification checklist](HOMEBRIDGE-VERIFICATION.md). Results apply to the build and environment named in each report.
 - [Remote pilot](REMOTE-PILOT-15.md) and [privacy review](REMOTE-PILOT-PRIVACY.md). The pilot uses synthetic fixtures only and enrollment is closed.

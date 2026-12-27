@@ -8,12 +8,11 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, siriState, transportFor } from '../packages/core/index.mjs'
-import { instruments } from '../packages/core/presentation.mjs'
 import { localHttpServer } from '../packages/homebridge/http.mjs'
 import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import { pollingPreview } from '../packages/homebridge/polling.mjs'
 import { fake, fixtureTime, loggerFixture, repo, scratch } from './support.mjs'
-import { pumpWording, safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
+import { safetyWording, scaldWording } from './fixtures/safety-bounds.mjs'
 import { testTimeout } from './timeouts.mjs'
 
 const require = createRequire(import.meta.url)
@@ -84,14 +83,14 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const desktop = await localPage(t, browser, { width: 1024, height: 900 })
   await desktop.page.goto(base)
   assert.equal(await desktop.page.title(), 'Harvest Pod')
-  const glance = desktop.page.getByRole('link', { name: 'Open the home-screen glance' })
+  const glance = desktop.page.getByRole('link', { name: 'Use a household key' })
   await glance.waitFor()
   assert.equal(await glance.getAttribute('href'), '/pwa/')
   await connectCompanion(desktop.page, householdKey)
-  await desktop.page.getByText('Enter the owner key from Harvest Pod settings.').waitFor()
+  await desktop.page.getByText('Check your owner key.').waitFor()
   assert.ok(desktop.errors.every(line => /401/.test(line)))
   desktop.errors.length = 0
-  await desktop.page.clock.install({ time: new Date(clock) })
+  await desktop.page.clock.setFixedTime(new Date(clock))
   await glance.click()
   assert.equal(new URL(desktop.page.url()).pathname, '/pwa/')
   try {
@@ -106,22 +105,22 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await desktop.page.getByLabel('Household key').waitFor()
   await desktop.page.goto(base)
   await connectCompanion(desktop.page, '   ')
-  await desktop.page.getByText('Enter the owner key from Harvest Pod settings.').waitFor()
+  await desktop.page.getByText('Check your owner key.').waitFor()
   assert.equal(await desktop.page.locator('#unlock').isVisible(), true)
   await connectCompanion(desktop.page, key)
   await desktop.page.getByText('22%', { exact: true }).waitFor()
   await desktop.page.getByText(/short of the hot water you planned to use/).waitFor()
   assert.equal(await desktop.page.locator('#comfort').isVisible(), true)
-  assert.match(await desktop.page.locator('#comfort-vacation').textContent(), /can't read a vacation hold/)
+  assert.equal(await desktop.page.locator('#comfort-vacation').count(), 0)
   const desktopSentence = desktop.page.locator('#sentence')
   const safety = await desktopSentence.textContent()
   assert.match(safety, safetyWording)
   assert.match(safety, scaldWording)
   assert.doesNotMatch(safety, /My mixed-water reading is above/)
-  assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), instruments.slice(1).map(({ name }) => name))
+  assert.deepEqual(await desktop.page.locator('.instrument dt').allTextContents(), ['Tank top', 'Mixed hot water', 'Water Flow', 'Thermostat request', 'Heat Pump'])
   const toggle = desktop.page.locator('#units')
   await toggle.click()
-  await desktop.page.getByText('184 L left · 43.33 °C equivalent').waitFor()
+  await desktop.page.getByText('184 L stored at 43.33 °C').waitFor()
   await desktop.page.getByText('59.00 °C', { exact: true }).waitFor()
   assert.match(await desktop.page.locator('#pipe-probes').textContent(), /T10 48.94 °C/)
   await desktop.page.getByText('0.00 L/min', { exact: true }).waitFor()
@@ -137,25 +136,26 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.deepEqual(radii, { card: '24px', vessel: '22px', backdrop: 'saturate(1.6) blur(18px)' })
 
   const mobile = await localPage(t, browser, { width: 390, height: 844 })
-  await mobile.page.clock.install()
+  await mobile.page.clock.install({ time: new Date(fixtureTime + 1_800_000) })
   clock = fixtureTime + 1_800_000
+  await mobile.page.clock.setFixedTime(new Date(clock))
   await mobile.page.goto(base)
   await connectCompanion(mobile.page, key)
-  await mobile.page.getByText(/Logger · 30 minutes ago/).waitFor()
+  await mobile.page.getByText(/Logger file · 30 minutes ago/).waitFor()
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'fresh')
   clock++
+  await mobile.page.clock.setFixedTime(new Date(clock))
   await mobile.page.clock.fastForward(15_000)
-  await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
-  await mobile.page.getByText(/last Thermal Battery reading/).waitFor()
-  assert.equal(await mobile.page.locator('#comfort-morning').textContent(), 'Unavailable')
-  assert.match(await mobile.page.locator('#comfort-coast').textContent(), /need a fresh tank reading/)
-  assert.match(await mobile.page.locator('#comfort-vacation').textContent(), /need a fresh reading to show equipment status/)
+  await mobile.page.getByText('Stale', { exact: true }).waitFor()
+  await mobile.page.getByText('At last reading', { exact: true }).waitFor()
+  assert.ok(await mobile.page.locator('#comfort').isHidden())
+  assert.ok(await mobile.page.locator('#outlook').isHidden())
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
   await mobile.page.locator('#units').click()
-  await mobile.page.getByText(/184 L at last read/).waitFor()
-  await mobile.page.getByText('Stale · Logger · 30 minutes ago', { exact: true }).waitFor()
+  await mobile.page.getByText(/184 L stored/).waitFor()
+  await mobile.page.getByText('Stale', { exact: true }).waitFor()
   const pumpRow = mobile.page.locator('[data-field="HeatPump"]')
-  await pumpRow.getByText('Status stale').waitFor()
+  await pumpRow.getByText(/at last reading/).waitFor()
   assert.equal(await pumpRow.locator('.wattage').isHidden(), true)
   assert.doesNotMatch(await mobile.page.locator('#sentence').textContent(), /My mixed-water reading is above/)
   assert.equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth), 390)
@@ -165,9 +165,9 @@ test('the companion app and custom settings render at desktop and mobile widths'
   try {
     await state.refresh()
     await mobile.page.clock.fastForward(15_000)
-    await mobile.page.getByText('Logger telemetry unavailable').waitFor()
+    await mobile.page.getByText('Unavailable', { exact: true }).first().waitFor()
     await pumpRow.getByText('Unavailable').waitFor()
-    assert.ok((await mobile.page.locator('#sentence').textContent()).includes(pumpWording.loggerUnreadable))
+    assert.match(await mobile.page.locator('#sentence').textContent(), /file|permissions/)
   } finally {
     renameSync(moved, path)
     await state.refresh()
@@ -231,12 +231,14 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.goto(`http://127.0.0.1:${hostServer.address().port}/settings`)
   assert.equal(await settings.page.locator('#local-app-settings').evaluate(el => el.open), false)
   assert.equal(await settings.page.locator('#advanced-settings').evaluate(el => el.open), false)
-  assert.equal(await settings.page.locator('#setup').evaluate(el => el.open), false)
+  assert.equal(await settings.page.locator('#setup').count(), 0)
   assert.equal(await settings.page.locator('#reading-details').evaluate(el => el.open), false)
-  assert.equal(await settings.page.locator('#glance-pump').isVisible(), true)
+  assert.equal(await settings.page.locator('.vessel-card').isVisible(), false)
   const phone = settings.page
   await phone.setViewportSize({ width: 375, height: 812 })
   await phone.getByLabel('Pod address').fill(host)
+  await phone.getByText('Advanced', { exact: true }).click()
+  await phone.locator('#connection-help > summary').click()
   await phone.getByLabel('Pod username').fill('FixturePod')
   const password = phone.getByLabel('Pod app password')
   const secret = 'test-app-password-fixture'
@@ -255,46 +257,46 @@ test('the companion app and custom settings render at desktop and mobile widths'
   const screenshot = await phone.screenshot()
   assert.equal(screenshot.includes(secret) || screenshot.includes('fixture-session-'), false)
   await phone.setViewportSize({ width: 720, height: 900 })
-  await settings.page.getByRole('button', { name: /(?:Set up Harv|App settings)/ }).click()
-  await settings.page.getByText(/LAN access uses unencrypted HTTP/).waitFor()
-  assert.equal(await settings.page.locator('#dashboard-url').textContent(), 'http://127.0.0.1:8932/')
-  assert.equal(await settings.page.locator('#glance-url').textContent(), 'http://127.0.0.1:8932/pwa/')
-  assert.equal(await settings.page.locator('#mcp-url').textContent(), 'http://127.0.0.1:8932/mcp')
-  await settings.page.getByText('Advanced', { exact: true }).click()
-  await settings.page.getByLabel('Local app port').fill('8933')
-  assert.equal(await settings.page.locator('#glance-url').textContent(), 'http://127.0.0.1:8933/pwa/')
-  assert.equal(await settings.page.locator('#mcp-url').textContent(), 'http://127.0.0.1:8933/mcp')
-  await settings.page.getByText(/Household enrollment is closed/).waitFor()
+  await phone.getByText('Advanced', { exact: true }).click()
+  await phone.locator('#local-app-settings > summary').click()
+  await phone.getByLabel('Allow local access').check()
+  await phone.getByLabel('Homebridge computer’s IP address').fill('192.168.1.10')
+  await phone.getByText(/Anyone who can see this network traffic/).waitFor()
+  await phone.getByLabel('Local app port').fill('8933')
+  assert.equal(await phone.locator('#open-app').isVisible(), false)
+  assert.equal(await phone.locator('#mcp-url').textContent(), '')
   await settings.page.getByRole('button', { name: 'Generate owner key' }).click()
-  await settings.page.getByText(/Owner key generated/).waitFor()
+  await settings.page.getByText(/Save and restart the child bridge to use this key/).waitFor()
   await settings.page.getByRole('button', { name: 'Show key', exact: true }).click()
   assert.equal(await settings.page.locator('#owner-key').getAttribute('type'), 'text')
-  await settings.page.getByRole('button', { name: 'Hide key', exact: true }).click()
+  await phone.locator('#local-app-settings > summary').click()
+  await phone.locator('#owner-key[type=password]').waitFor({ state: 'attached' })
   assert.equal(await settings.page.locator('#owner-key').getAttribute('type'), 'password')
   await settings.page.getByText('Household keys', { exact: true }).click()
-  await settings.page.getByLabel('Key name').fill('Kitchen Shortcut')
+  await settings.page.getByLabel('Device or Shortcut name').fill('Kitchen Shortcut')
   await settings.page.getByRole('button', { name: 'Generate household key' }).click()
-  await settings.page.getByText('Household key generated.', { exact: true }).waitFor()
+  await settings.page.locator('#issued-key').waitFor()
   assert.ok(await settings.page.locator('#issued-key').inputValue())
-  await settings.page.getByRole('button', { name: 'Hide key', exact: true }).click()
+  await phone.getByText('Done copying').click()
   assert.ok(!(await settings.page.locator('#issued-key').inputValue()))
   await settings.page.getByRole('button', { name: 'Revoke Kitchen Shortcut' }).click()
   await settings.page.getByText('Household key revoked.', { exact: true }).waitFor()
   assert.equal(await settings.page.getByRole('button', { name: 'Revoke Kitchen Shortcut' }).count(), 0)
   await settings.page.getByText('Siri Shortcuts', { exact: true }).click()
-  await settings.page.getByText(/a household key from Homebridge settings/).waitFor()
-  const perShower = settings.page.getByLabel('Hot water per shower (gal at 110 °F)')
+  await phone.getByText(/Use a household key for each Shortcut/).waitFor()
+  await phone.locator('#hot-water > summary').click()
+  const perShower = settings.page.getByLabel('Water per shower')
   await perShower.fill('0')
   await perShower.dispatchEvent('change')
   assert.equal(await perShower.evaluate((input) => input.validity.customError), true)
   await perShower.fill('12')
-  const perBath = settings.page.getByLabel('Hot water per shared bath (gal at 110 °F)')
+  const perBath = settings.page.getByLabel('Water per shared bath')
   await perBath.fill('0')
   await perBath.dispatchEvent('change')
   assert.equal(await perBath.evaluate(input => input.validity.customError), true)
   await perBath.fill('24')
-  await settings.page.getByLabel('Hot water to keep in reserve (gal at 110 °F)').fill('0')
-  await settings.page.getByRole('button', { name: 'Test Connection' }).click()
+  await settings.page.getByLabel('Water to leave in reserve').fill('0')
+  await settings.page.getByRole('button', { name: 'Check a reading' }).click()
   await settings.page.getByText('22%', { exact: true }).waitFor()
   // Loading an old config must preserve child settings without forwarding the retired field.
   assert.deepEqual(await settings.page.evaluate(() => ({
@@ -309,22 +311,22 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(preview.answers.showers_available.reserve_gal, 0)
   assert.equal(preview.answers.showers_available.showers_available, 4)
   const deadline = settings.page.locator('#poll-deadline')
-  assert.match(await deadline.textContent(), /^My preview stays fresh through .+ UTC\.$/)
+  assert.match(await deadline.getAttribute('title'), /Z$/)
   const timing = settings.page.locator('#poll-timing')
-  assert.match(await timing.textContent(), /source lag \d+ s, read time \d+ s/)
-  assert.match(await timing.textContent(), /next wait is 300 s.+retry waits 600 s/)
-  assert.match(await timing.textContent(), /Actual bridge retry timing may differ/)
+  assert.match(await timing.textContent(), /About \d+ seconds if no new reading arrives/)
   await settings.page.clock.fastForward(FRESHNESS_MS + 2000)
-  await settings.page.getByText(/My preview went stale after .+ UTC/).waitFor()
-  await settings.page.getByText(/scan its QR code/).waitFor()
-  await settings.page.getByLabel('Connection type').selectOption('logger-db')
+  await phone.getByText('Stale', { exact: true }).waitFor()
+  assert.equal(await phone.locator('#deadline-label').textContent(), 'Went stale at')
+  await phone.getByText(/No pairing code available here/).waitFor()
+  await settings.page.getByLabel('Where do readings come from?').selectOption('logger-db')
   assert.equal(await settings.page.locator('#charge').textContent(), '–')
-  assert.match(await settings.page.locator('#save-state').textContent(), /Unsaved/)
+  assert.match(await settings.page.locator('#save-state').textContent(), /saved settings/)
+  await phone.clock.setFixedTime(new Date())
   const loggerPreview = loggerFixture(t, { rows: [{ time: Date.now() - FRESHNESS_MS - 60_000 }] })
-  await settings.page.getByLabel('Logger database path').fill(loggerPreview.path)
-  await settings.page.getByRole('button', { name: 'Test Connection' }).click()
+  await settings.page.getByLabel('Logger file on Homebridge').fill(loggerPreview.path)
+  await settings.page.getByRole('button', { name: 'Check a reading' }).click()
   try {
-    await settings.page.getByText(/Stale · Logger/).waitFor()
+    await settings.page.getByText('Stale', { exact: true }).waitFor()
   } catch (error) {
     t.diagnostic(await settings.page.locator('#age').textContent())
     t.diagnostic(await settings.page.locator('#connection-result').textContent())
@@ -332,10 +334,11 @@ test('the companion app and custom settings render at desktop and mobile widths'
   }
   assert.equal(await settings.page.locator('#baths').textContent(), 'Unavailable')
   assert.equal(await settings.page.locator('#refill').textContent(), 'Unavailable')
-  assert.equal(await settings.page.locator('#pump-status').textContent(), 'Status stale')
-  assert.match(await settings.page.locator('#test-state').textContent(), /logger last wrote/)
-  await settings.page.clock.fastForward(45 * 60_000)
-  await settings.page.getByText(/Preview · Expired · Logger/).waitFor()
+  assert.ok(await phone.locator('#outlook').isHidden())
+  assert.match(await settings.page.locator('#next-action').textContent(), /logger last updated/)
+  await settings.page.clock.setFixedTime(new Date(Date.now() + 45 * 60_000))
+  await settings.page.clock.fastForward(60_000)
+  await settings.page.getByText('Expired', { exact: true }).waitFor()
   assert.equal(await settings.page.locator('#charge').textContent(), '–')
   await settings.page.evaluate(() => {
     const request = window.homebridge.request
@@ -344,13 +347,14 @@ test('the companion app and custom settings render at desktop and mobile widths'
   })
   for (const [code, action] of Object.entries({
     busy: /five minutes/, invalid_config: /full path/, network_error: /reach the Pod/,
-    logger_unavailable: /database path/, logger_unreadable: /pod_status/, sqlite_error: /readable Harvest/,
-    api_drift: /Pod observation time/, read_failed: /recent row/,
-    pod_login_required: /app password in the logger/, pod_login_refused: /app password in the logger/,
+    logger_unavailable: /open this file/, logger_unreadable: /permissions/, sqlite_error: /Harvest logger file/,
+    api_drift: /reading time/, read_failed: /writing to this file/,
+    pod_login_required: /password your logger uses/, pod_login_refused: /password your logger uses/,
   })) {
     await settings.page.evaluate(value => { window.failure = value }, code)
     await settings.page.locator('#test-connection').click()
-    assert.match(await settings.page.locator('#test-state').textContent(), action)
+    await phone.locator('#test-connection:enabled').waitFor()
+    assert.match(await settings.page.locator('#next-action').textContent(), action)
     assert.equal(await settings.page.locator('#charge').textContent(), '–')
   }
   await settings.page.evaluate(() => {
@@ -359,24 +363,30 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.locator('#test-connection').click()
   await settings.page.locator('#db-path').fill('/edited.db')
   await settings.page.evaluate(result => window.finishTest(result), preview)
-  assert.match(await settings.page.locator('#test-state').textContent(), /Changed/)
+  assert.match(await settings.page.locator('#next-action').textContent(), /Settings changed/)
   assert.equal(await settings.page.locator('#charge').textContent(), '–')
   // Simulate Homebridge Save and a new settings session, including logger-only use.
   const page = settings.page
-  const address = page.getByLabel('Pod address')
-  if (!await address.isVisible()) await page.getByText('Optional Pod address').click()
+  const address = page.getByLabel('Pod address for missing tank temperature')
+  if (!await address.isVisible()) {
+    if (!await page.locator('#advanced-settings').evaluate(el => el.open)) await page.locator('#advanced-settings > summary').click()
+    await page.locator('#connection-help > summary').click()
+  }
   assert.equal(await address.isVisible(), true)
   for (const value of ['127.0.0.1:8934', '']) {
-    if (!await address.isVisible()) await page.getByText('Optional Pod address').click()
+    if (!await address.isVisible()) {
+      await page.locator('#advanced-settings > summary').click()
+      await page.locator('#connection-help > summary').click()
+    }
     await address.fill(value)
     await address.blur()
     await page.waitForFunction(expected => window.stagedConfig?.dbPath === '/edited.db' &&
       (window.stagedConfig.host ?? '') === expected, value)
     await page.evaluate(() => sessionStorage.setItem('savedSettings', JSON.stringify(window.stagedConfig)))
     await page.reload()
-    await page.getByLabel('Logger database path').waitFor()
-    assert.equal(await page.getByLabel('Connection type').inputValue(), 'logger-db')
-    assert.equal(await page.getByLabel('Logger database path').inputValue(), '/edited.db')
+    await page.getByLabel('Logger file on Homebridge').waitFor()
+    assert.equal(await page.getByLabel('Where do readings come from?').inputValue(), 'logger-db')
+    assert.equal(await page.getByLabel('Logger file on Homebridge').inputValue(), '/edited.db')
     assert.equal(await address.inputValue(), value)
     assert.equal(await password.isVisible(), true)
     assert.equal(await password.inputValue() === secret, true)
@@ -389,12 +399,14 @@ test('the companion app and custom settings render at desktop and mobile widths'
   }
   await page.evaluate(block => sessionStorage.setItem('savedSettings', JSON.stringify(block)), loggerBlock)
   await page.reload()
-  await page.getByLabel('Logger database path').waitFor()
-  assert.equal(await page.getByLabel('Connection type').inputValue(), 'logger-db')
-  assert.equal(await password.isVisible(), true)
+  await page.getByLabel('Logger file on Homebridge').waitFor()
+  assert.equal(await page.getByLabel('Where do readings come from?').inputValue(), 'logger-db')
+  assert.equal(await password.isVisible(), false)
   assert.equal(await password.getAttribute('type'), 'password')
   assert.equal(await page.getByLabel('Pod username').isVisible(), false)
+  assert.ok(await password.evaluate(el => el.compareDocumentPosition(document.querySelector('#test-connection')) & Node.DOCUMENT_POSITION_FOLLOWING))
   assert.equal(await page.locator('#pod-settings').evaluate(el => el.open), false)
+  await page.locator('#pod-settings > summary').click()
   await password.fill(secret)
   assert.equal(await password.evaluate(el => el === document.activeElement), true)
   assert.equal(await page.evaluate(value => window.stagedConfig?.podAppPassword === value, secret), true)
@@ -441,205 +453,224 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
   t.after(() => closeServer(app))
   const base = `http://127.0.0.1:${app.address().port}`
   const browser = await launchBrowser(t)
-  for (const surface of ['settings', 'dashboard']) {
-    const { page, errors } = await localPage(t, browser, { width: 1024, height: 900 })
-    if (surface === 'settings') {
-      const saved = { transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 900 }
-      await page.exposeFunction('fixtureRead', async (config) => {
-        const reading = state.read()
-        return { ...reading, childBridge: true, siri: siriState(reading), polling: pollingPreview(reading.meta, config?.pollIntervalSeconds, clock - 3500, clock) }
-      })
-      await page.addInitScript(({ saved, freshnessMs, appUrl }) => {
-        window.homebridge = {
-          getPluginConfig: async () => [saved],
-          updatePluginConfig: async ([config]) => { window.stagedConfig = config },
-          request: async (route, config) => {
-            if (route === '/presentation') return { ...(await (await fetch(route)).json()), freshnessMs }
-            if (route === '/pairing') return { status: 'paired' }
-            if (route === '/household-keys') return []
-            const reading = await window.fixtureRead(config)
-            if (route === '/preview') return reading
-            return { saved: true, child: true, source: 'logger-db', access: true, reading, appUrl }
-          },
-        }
-      }, { saved, freshnessMs: FRESHNESS_MS, appUrl: base + '/' })
-    }
-    await page.goto(base)
-    if (surface === 'dashboard') {
-      await connectCompanion(page, key)
-    } else {
-      await page.getByText('71%', { exact: true }).waitFor()
-      await page.getByRole('link', { name: 'Open Harv' }).waitFor()
-      assert.equal(await page.getByRole('link', { name: 'Open Harv' }).getAttribute('href'), base + '/')
-      assert.equal(await page.locator('#pump-status').textContent(), 'Running')
-      assert.match(await page.locator('#baths').textContent(), /[1-9]/)
-      assert.match(await page.locator('#glance-summary').textContent(), /Tank at or below 140 °F/)
-      for (const id of ['advanced-settings', 'local-app-settings', 'setup', 'reading-details', 'siri', 'sentence-panel']) {
-        assert.equal(await page.locator('#' + id).evaluate(el => el.open), false, id)
-      }
-      assert.equal(await page.locator('#pod-summary').isVisible(), true)
-      assert.equal(await page.locator('#native-fields').isVisible(), false)
-      assert.equal(await page.locator('#logger-fields').isVisible(), true)
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      if (process.env.HARVEST_CONFIG_UX) {
-        mkdirSync(join(repo, 'docs/images/config-ux-18'), { recursive: true })
-        await page.locator('.brand').evaluate(el => {
-          const badge = document.createElement('span')
-          badge.className = 'hint'
-          badge.textContent = '· Synthetic'
-          el.append(badge)
-        })
-      }
-      for (const width of [390, 1024]) {
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
-        await page.evaluate(() => window.scrollTo(0, 0))
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-        const pump = await page.locator('#glance-pump').boundingBox()
-        const appCard = await page.locator('#app-card').boundingBox()
-        assert.ok(pump.y + pump.height < page.viewportSize().height)
-        assert.ok(appCard.y + appCard.height < page.viewportSize().height)
-        const connection = await page.locator('#test-connection').boundingBox()
-        assert.ok(connection.y + connection.height <= page.viewportSize().height)
-        if (process.env.HARVEST_CONFIG_UX) {
-          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-          await page.screenshot({
-            path: join(repo, 'docs/images/config-ux-18', `fresh-${width}.png`),
-            animations: 'disabled', caret: 'hide',
-          })
-          await page.screenshot({
-            path: join(repo, 'docs/images/config-ux-18', `collapsed-${width}.png`),
-            fullPage: true, animations: 'disabled', caret: 'hide',
-          })
-        }
-      }
-      await page.getByText('Advanced', { exact: true }).click()
-      const interval = page.getByLabel('Reading interval (seconds)')
-      const warning = page.locator('#poll-warning')
-      const deadline = page.locator('#poll-deadline')
-      await page.getByText(/5-minute default/).waitFor()
-      assert.equal(await interval.inputValue(), '900')
-      assert.equal(await warning.textContent(), '')
-      assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
-      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:55:00 UTC.').waitFor()
-      for (const seconds of [1799, 1800, 1801, 3600, 300]) {
-        await interval.fill(String(seconds))
-        assert.equal(Boolean(await warning.textContent()), seconds >= 1800)
-        await interval.dispatchEvent('change')
-        await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
-      }
-      // A shorter interval can still exceed freshness because of source lag
-      // and read duration. This preview is independent of the saved bridge.
-      clock += 240_500
-      await interval.fill('1560')
-      await interval.dispatchEvent('change')
-      await page.locator('#test-connection').click()
-      await deadline.getByText('My preview stays fresh through 2026-01-01 12:55:00 UTC.').waitFor()
-      const timing = page.locator('#poll-timing')
-      assert.match(await timing.textContent(), /source lag 241 s, read time 4 s/)
-      assert.match(await timing.textContent(), /next wait is 1560 s.+retry waits 3120 s/)
-      assert.match(await timing.textContent(), /cadence exceeds freshness/)
-      await page.locator('#return-live').click()
-      assert.equal(await timing.isVisible(), false)
-      clock -= 240_500
-      await deadline.getByText('My bridge reading stays fresh through 2026-01-01 12:55:00 UTC.').waitFor()
-      await page.locator('#setup > summary').click()
-      await page.locator('#setup [data-state=complete]').nth(4).waitFor()
-      assert.equal(await page.locator('#setup [data-state=complete]').count(), 5)
-    }
-    await page.getByText('71%', { exact: true }).waitFor()
-    assert.match(await page.locator('#quality').textContent(), /23 of 35/)
-    assert.match(await page.locator('#refill').textContent(), /63 min/)
-    assert.match(await page.locator('#sentence').textContent(), scaldWording)
-    assert.match(await page.locator('#baths').textContent(), /[1-9]/)
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+  const capture = async (page, name) => {
     for (const width of [390, 1024]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await page.evaluate(() => window.scrollTo(0, 0))
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
-      const harv = page.locator('.masthead .brand img')
-      assert.ok(await harv.isVisible())
-      assert.equal(await harv.getAttribute('src'), 'homebridge-harvest-pod.png')
-      assert.deepEqual(await harv.evaluate(async image => {
-        await image.decode()
-        return [image.naturalWidth, image.naturalHeight]
-      }), [100, 100])
-      if (process.env.HARVEST_FIRST_RUN) {
-        // Stop before the local connection form and Shortcut URL.
-        if (surface === 'settings') await page.locator('#reading-details').evaluate(el => { el.open = true })
-        const height = await page.locator('#health').evaluate(el => Math.ceil(el.getBoundingClientRect().bottom) + 8)
-        await page.screenshot({ path: join(repo, 'docs/images', `first-run-${surface}-${width}.png`),
-          fullPage: true, clip: { x: 0, y: 0, width, height } })
-      }
-    }
-    if (surface === 'settings') {
-      const checkSetup = page.locator('#check-setup')
-      const refreshSetup = async () => {
-        await checkSetup.click()
-        // Settings waits for both the bridge reading and pairing response.
-        await page.locator('#check-setup:enabled').waitFor()
-      }
-      clock += FRESHNESS_MS
-      await state.refresh() // A fresh duplicate has the same freshness deadline.
-      await refreshSetup()
-      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading stays fresh through 2026-01-01 12:55:00 UTC.')
-      clock++
-      await refreshSetup()
-      assert.equal(await page.locator('#poll-deadline').textContent(), 'My bridge reading went stale after 2026-01-01 12:55:00 UTC.')
-      assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
-      assert.equal(await page.locator('#pump-status').textContent(), 'Status stale')
-      assert.equal(await page.locator('.gauge').getAttribute('data-status'), 'stale')
+      const check = await page.locator('#test-connection').boundingBox()
+      assert.ok(check.y + check.height <= page.viewportSize().height)
       if (process.env.HARVEST_CONFIG_UX) {
-        await page.locator('#advanced-settings > summary').click()
-        await page.locator('#setup > summary').click()
-        for (const width of [390, 1024]) {
-          await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
-          await page.evaluate(() => window.scrollTo(0, 0))
-          // Allow the resized glass backdrop to paint before capturing the frame.
-          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-          await page.locator('#glance-pump').getByText('Status stale').waitFor()
-          await page.screenshot({ path: join(repo, 'docs/images/config-ux-18', `stale-${width}.png`),
-            animations: 'disabled', caret: 'hide' })
-        }
-        await page.locator('#setup > summary').click()
-        await page.locator('#advanced-settings > summary').click()
+        const folder = join(repo, 'docs/images/config-ux-23')
+        mkdirSync(folder, { recursive: true })
+        await page.screenshot({ path: join(folder, `${name}-${width}.png`), fullPage: true, animations: 'disabled', caret: 'hide' })
       }
-      clock -= FRESHNESS_MS + 1
-      await page.evaluate(() => {
-        window.homebridge.request = async route => {
-          if (route === '/pairing') return { status: 'setup' }
-          return { saved: true, child: true, access: false }
-        }
-      })
-      await refreshSetup()
-      assert.match(await page.locator('#poll-deadline').textContent(), /I need a current reading/)
-      assert.match(await page.locator('#bridge-state').textContent(), /Enable local access/)
-      assert.match(await page.locator('#pair-state').textContent(), /Enable the child bridge/)
-      assert.match(await page.locator('#fresh-state').textContent(), /Waiting/)
-      await page.evaluate(() => {
-        window.homebridge.request = async route => {
-          if (route === '/pairing') return { status: 'pending' }
-          return { saved: true, child: true, access: true, source: 'logger-db',
-            reading: { childBridge: true, meta: { source: 'logger-db', status: 'unavailable' },
-              failure: { code: 'logger_unavailable' } } }
-        }
-      })
-      await refreshSetup()
-      assert.match(await page.locator('#bridge-state').textContent(), /Running/)
-      assert.match(await page.locator('#fresh-state').textContent(), /database path/)
-      assert.match(await page.locator('#pair-state').textContent(), /QR/)
-    } else {
-      clock += 300000
-      logger.write({ time: clock, gallons: 0, charge: 0, tank: null, mixed: null })
-      await state.refresh()
-      await page.reload()
-      await connectCompanion(page, key)
-      await page.getByText('0%', { exact: true }).waitFor()
-      assert.equal(await page.locator('#baths').textContent(), '≈ 0')
-      assert.match(await page.locator('#sensors').textContent(), /4 of 6/)
-      assert.match(await page.locator('#gallons').textContent(), /^0 gal left/)
     }
-    assert.deepEqual(errors, [])
   }
+  const setup = async (config, paired) => {
+    const { page, errors } = await localPage(t, browser, { width: 390, height: 844 }, { reducedMotion: 'reduce' })
+    await page.clock.setFixedTime(new Date(clock))
+    await page.exposeFunction('fixtureRead', async (draft) => {
+      const reading = state.read()
+      const source = draft?.transport ?? config.transport
+      return { ...reading, meta: { ...reading.meta, source }, childBridge: true, siri: siriState(reading),
+        polling: pollingPreview(reading.meta, draft?.pollIntervalSeconds, clock - 3500, clock) }
+    })
+    await page.addInitScript(({ config, paired, appUrl }) => {
+      window.homebridge = {
+        getPluginConfig: async () => [config],
+        updatePluginConfig: async ([draft]) => { window.stagedConfig = draft },
+        request: async (route, draft) => {
+          if (route === '/presentation') return (await fetch(route)).json()
+          if (route === '/pairing') return { status: paired ? 'paired' : 'setup' }
+          if (route === '/household-keys') return []
+          const reading = await window.fixtureRead(draft)
+          if (route === '/preview') return reading
+          const saved = !window.stagedConfig
+          return { saved, child: paired, source: config.transport, access: paired, reading: paired ? reading : null, appUrl }
+        },
+      }
+    }, { config, paired, appUrl: base })
+    await page.goto(base)
+    await page.getByText('Saved in Homebridge.', { exact: true }).waitFor()
+    if (process.env.HARVEST_CONFIG_UX) {
+      await page.locator('.brand').evaluate(el => {
+        const badge = document.createElement('span')
+        badge.className = 'hint'
+        badge.textContent = '· Synthetic'
+        el.append(badge)
+      })
+    }
+    assert.deepEqual(await page.locator('main > section:not([hidden]) > h2, main > details > summary').allTextContents(),
+      ['Connect to your Pod', 'Your reading', 'Apple Home', 'Advanced'])
+    assert.equal(await page.locator('#connection-result').count(), 1)
+    assert.equal(await page.locator('.vessel-card').count(), 1)
+    assert.equal(await page.locator('#setup, [data-state=complete]').count(), 0)
+    assert.equal(await page.locator('#advanced-settings[open], #advanced-settings details[open]').count(), 0)
+    assert.deepEqual(await page.locator('#advanced-settings > details > summary').allTextContents(), [
+      'Connection help', 'Reading details', 'Harv and local access', 'Household keys', 'Siri Shortcuts',
+      'Reading schedule', 'Hot water estimates', 'History for local agents',
+    ])
+    assert.deepEqual(errors, [])
+    return page
+  }
+  const check = async page => {
+    await page.locator('#test-connection').click()
+    await page.locator('#test-connection:enabled').waitFor()
+    assert.equal(await page.getByText('Test reading', { exact: true }).count(), 1)
+    assert.equal(await page.locator('#connection-result #charge').textContent(), '71%')
+    assert.equal(await page.locator('#badge').isVisible(), false)
+    assert.equal(await page.locator('#connection-result').getByText('71%', { exact: true }).count(), 1)
+  }
+  const direct = await setup({ transport: 'native', host: 'harvest-pod.local' }, false)
+  await check(direct)
+  assert.match(await direct.locator('#next-action').textContent(), /reuse a recent reading/)
+  assert.equal(await direct.locator('#return-live').isVisible(), false)
+  await capture(direct, 'fresh-direct')
+  await direct.evaluate(() => {
+    const request = window.homebridge.request
+    window.homebridge.request = (route, data) => route === '/preview'
+      ? Promise.resolve({ failure: { code: 'pod_login_refused' } }) : request(route, data)
+  })
+  await direct.locator('#test-connection').click()
+  await direct.getByText('Check the app password and Pod username.').waitFor()
+  await direct.locator('#help-link').click()
+  assert.ok(await direct.locator('#pod-username').isVisible())
+  assert.equal(await direct.locator('#return-live').isVisible(), false)
+
+  const segmented = await setup({ transport: 'logger-db', dbPath: '/example.db' }, false)
+  assert.equal(await segmented.locator('#pod-settings').evaluate(el => el.open), false)
+  assert.ok(await segmented.locator('#pod-settings').evaluate(el =>
+    el.compareDocumentPosition(document.querySelector('#test-connection')) & Node.DOCUMENT_POSITION_FOLLOWING))
+  if (browserName === 'chromium') {
+    await segmented.locator('#pod-settings > summary').focus()
+    await segmented.keyboard.press('Tab')
+    assert.equal(await segmented.evaluate(() => document.activeElement.id), 'test-connection')
+  }
+  await check(segmented)
+  await capture(segmented, 'segmented')
+  await segmented.locator('#advanced-settings > summary').click()
+  await segmented.locator('#hot-water > summary').click()
+  await segmented.locator('#gal-per-bath').fill('0')
+  await segmented.locator('#gal-per-bath').blur()
+  assert.equal(await segmented.locator('#gal-per-bath').getAttribute('aria-invalid'), 'true')
+  await check(segmented)
+  assert.equal(await segmented.evaluate(() => window.stagedConfig), undefined)
+
+  const page = await setup({ transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true, pollIntervalSeconds: 900 }, true)
+  await page.getByText('Pairing recorded. Check for Thermal Battery in Apple Home.').waitFor()
+  await page.getByText('Latest bridge reading', { exact: true }).waitFor()
+  assert.equal(await page.locator('#compact').isVisible(), true)
+  assert.equal(await page.locator('#open-app').isVisible(), false)
+  assert.match(await page.locator('#warnings').textContent(), /Tank at or below 140 °F/)
+  await capture(page, 'paired')
+  await page.getByText('Edit connection').click()
+  await page.locator('#advanced-settings > summary').click()
+  await page.locator('#local-app-settings > summary').click()
+  assert.equal(await page.getByRole('link', { name: 'Open Harv' }).getAttribute('href'), base + '/')
+  await page.locator('#reading-details > summary').click()
+  assert.match(await page.locator('#refill').textContent(), /63 min/)
+  assert.match(await page.locator('#sentence').textContent(), scaldWording)
+  assert.match(await page.locator('#baths').textContent(), /[1-9]/)
+  assert.equal(await page.locator('#first-reading').isVisible(), true)
+  const deadline = page.locator('#poll-deadline')
+  assert.equal(await deadline.getAttribute('title'), '2026-01-01T12:55:00.000Z')
+  await page.locator('#schedule > summary').click()
+  const interval = page.getByLabel('Seconds between checks')
+  assert.equal(await interval.inputValue(), '900')
+  assert.equal(await page.evaluate(() => window.stagedConfig), undefined)
+  for (const seconds of [1799, 1800, 1801, 3600, 300]) {
+    await interval.fill(String(seconds))
+    assert.equal(Boolean(await page.locator('#poll-warning').textContent()), seconds >= 1800)
+    await interval.dispatchEvent('change')
+    await page.waitForFunction(value => window.stagedConfig?.pollIntervalSeconds === value, seconds)
+  }
+  clock += 240_500
+  await page.clock.setFixedTime(new Date(clock))
+  await interval.fill('1560')
+  await interval.dispatchEvent('change')
+  await check(page)
+  assert.equal(await page.locator('#poll-timing').textContent(), 'About 1804 seconds if no new reading arrives.')
+  assert.match(await page.locator('#retry-warning').textContent(), /No Response/)
+  await page.getByLabel('Local app port').fill('8933')
+  assert.equal(await page.locator('#reading-scope').textContent(), 'Test reading')
+  assert.equal(await page.locator('#mcp-url').textContent(), base + '/mcp')
+  await page.locator('#return-live').click()
+  await page.getByText('Latest bridge reading', { exact: true }).waitFor()
+  assert.ok(await page.locator('#timing').isHidden())
+  await page.locator('#advanced-settings > summary').click()
+  const refresh = async () => {
+    await page.locator('#check-setup').click()
+    await page.locator('#check-setup:enabled').waitFor()
+    await page.waitForFunction(() => document.querySelector('#bridge-state').textContent.includes('responded'))
+  }
+  clock += FRESHNESS_MS - 240_500
+  await page.clock.setFixedTime(new Date(clock))
+  await state.refresh()
+  await refresh()
+  assert.equal(await deadline.getAttribute('title'), '2026-01-01T12:55:00.000Z')
+  assert.equal(await page.locator('#badge').isVisible(), false)
+  clock++
+  await page.clock.setFixedTime(new Date(clock))
+  await refresh()
+  await page.getByText('Stale', { exact: true }).waitFor()
+  assert.equal(await page.locator('#deadline-label').textContent(), 'Went stale at')
+  assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
+  assert.equal(await page.locator('.gauge').getAttribute('data-status'), 'stale')
+  assert.equal(await page.locator('[data-state=complete]').count(), 0)
+  const stale = await setup({ transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true }, true)
+  await stale.getByText('Stale', { exact: true }).waitFor()
+  await capture(stale, 'stale')
+  const transport = transportFor({ dbPath: logger.path })
+  const outage = podState(transport, { now: () => clock })
+  logger.write({ time: clock })
+  const healthy = await outage.refresh()
+  transport.latest = async () => null
+  const failed = await outage.refresh()
+  assert.ok(failed.firstFreshAt)
+  await page.evaluate(() => {
+    const request = window.homebridge.request
+    window.homebridge.request = async (route, data) => {
+      if (route === '/pairing') return { status: 'pending' }
+      return request(route, data)
+    }
+  })
+  await refresh()
+  await page.getByText('No pairing code available here. Check the child bridge in Homebridge.').waitFor()
+  await page.evaluate(reading => {
+    const request = window.homebridge.request
+    window.fixtureBridge = reading
+    window.homebridge.request = async (route, data) => {
+      if (route !== '/setup') return request(route, data)
+      return { saved: true, child: true, access: true, source: 'logger-db', reading: { ...window.fixtureBridge, childBridge: true } }
+    }
+  }, healthy)
+  await refresh()
+  await page.getByText('Latest bridge reading', { exact: true }).waitFor()
+  assert.equal(await page.locator('#badge').isVisible(), false)
+  assert.ok(await page.locator('.vessel-card').isVisible())
+  await page.evaluate(reading => { window.fixtureBridge = reading }, failed)
+  await refresh()
+  await page.getByText('Latest bridge reading unavailable.').waitFor()
+  assert.equal(await page.locator('#badge').textContent(), 'Unavailable')
+  assert.equal(await page.locator('.vessel-card').isVisible(), false)
+  assert.equal(await page.locator('#charge').textContent(), '–')
+  assert.equal(await page.locator('[data-state=complete]').count(), 0)
+  assert.equal(await page.locator('#first-time').getAttribute('title'), failed.firstFreshAt)
+  assert.equal(await page.locator('#connection-result').getByText(/No reading/).count(), 1)
+
+  clock += 300000
+  logger.write({ time: clock, gallons: 0, charge: 0, tank: null, mixed: null })
+  await state.refresh()
+  const dashboard = await localPage(t, browser, { width: 1024, height: 900 })
+  await dashboard.page.clock.setFixedTime(new Date(clock))
+  await dashboard.page.goto(base)
+  await connectCompanion(dashboard.page, key)
+  await dashboard.page.getByText('0%', { exact: true }).waitFor()
+  assert.equal(await dashboard.page.locator('#baths').textContent(), '≈ 0')
+  assert.match(await dashboard.page.locator('#sensors').textContent(), /4 of 6/)
+  assert.match(await dashboard.page.locator('#gallons').textContent(), /^0 gal stored/)
+  assert.deepEqual(dashboard.errors, [])
 })
 
 test('synthetic overfill keeps REST, dashboard text and vessel at the same nominal limit', async t => {
@@ -656,11 +687,12 @@ test('synthetic overfill keeps REST, dashboard text and vessel at the same nomin
 
   const browser = await launchBrowser(t)
   const { page } = await localPage(t, browser, { width: 1024, height: 900 })
+  await page.clock.setFixedTime(new Date(fixtureTime))
   await page.goto(base)
   await connectCompanion(page, key)
   await page.getByText('100%', { exact: true }).waitFor()
   assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '100%')
-  assert.match(await page.locator('#gallons').textContent(), /^218.9 gal left/)
+  assert.match(await page.locator('#gallons').textContent(), /^218.9 gal stored/)
   assert.match(await page.locator('#sentence').textContent(), /capacity limit/)
 })
 
@@ -687,12 +719,13 @@ test('synthetic malformed dashboard instruments stay unavailable in both unit sy
     reading.answers.showers_available.baths_available = 2.5
     await route.fulfill({ json: reading })
   })
+  await page.clock.setFixedTime(new Date(fixtureTime))
   await page.goto('http://127.0.0.1:' + app.address().port)
   await connectCompanion(page, key)
   await page.locator('#unlock').waitFor({ state: 'hidden' })
   for (const metric of [false, true]) {
     if (metric) await page.getByText('Show °C and liters').click()
-    assert.match(await page.locator('#gallons').textContent(), /unavailable/)
+    assert.match(await page.locator('#gallons').textContent(), /unavailable/i)
     assert.equal(await page.locator('#charge').textContent(), '–')
     for (const field of ['TankTemp', 'HotWaterTemp', 'WaterFlow']) {
       assert.equal(await page.locator('[data-field="' + field + '"] dd').textContent(), 'Unavailable')
@@ -722,11 +755,12 @@ test('synthetic inconsistent age and malformed live estimates cannot appear curr
     reading.recentQuality = [{ available: -1, total: 0 }]
     await route.fulfill({ json: reading })
   })
+  await page.clock.setFixedTime(new Date(fixtureTime))
   await page.goto(base)
   await connectCompanion(page, key)
   await page.locator('#unlock').waitFor({ state: 'hidden' })
   assert.equal(await page.locator('#charge').textContent(), '–')
-  assert.equal(await page.locator('#quality').textContent(), 'Unavailable')
+  assert.equal(await page.locator('#badge').textContent(), 'Expired')
   assert.equal(await page.locator('#baths').textContent(), 'Unavailable')
 
   await page.clock.setFixedTime(new Date(fixtureTime))
@@ -770,7 +804,7 @@ test('a hot top with cool pipe probes stays coherent in the dashboard and househ
     await page.goto(base)
     await connectCompanion(page, owner)
     await page.getByText('96%', { exact: true }).waitFor()
-    assert.match(await page.locator('#gallons').textContent(), /^210.1 gal left/)
+    assert.match(await page.locator('#gallons').textContent(), /^210.1 gal stored/)
     assert.equal(await page.locator('[data-field="TankTemp"] dd').textContent(), '148 °F')
     assert.equal(await page.locator('[data-field="HotWaterTemp"] dd').textContent(), 'Unavailable')
     assert.match(await page.locator('#pipe-probes').textContent(), /T1 106 °F · T10 84 °F/)

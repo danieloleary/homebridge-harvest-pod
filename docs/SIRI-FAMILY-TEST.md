@@ -1,6 +1,6 @@
 ---
 title: "Test Siri with Harvest Pod HomeKit readings | Harv"
-description: "Try the five-minute Siri family test for Harvest Pod accessory names and rooms. Check three proven phrases and explore other wording."
+description: "Try three phrases recognized in earlier Apple Home tests. Check each answer against the current reading."
 ---
 
 # Five minutes with Siri and Harv
@@ -46,7 +46,7 @@ Ask for status only. Leave switches and valves alone. A room average, range or w
 
 ## 4–5 min · Repeat and score
 
-Have another family member repeat the three confirmed phrases on HomePod if available, otherwise on iPhone. Say “Hey Siri” before each on HomePod. Record any retry separately.
+Have another family member repeat those three phrases. Use HomePod if available, otherwise iPhone. Say “Hey Siri” before each on HomePod. Record any retry separately.
 
 Keep a private note per attempt with UTC time, client and OS, room, anonymous voice label, phrase, fresh reference and reply. Share only question number or phrase without household labels, client type and **match / partial / wrong target / no match / unavailable / unclear / skipped**. Record the tile result separately. A named retry never replaces a failed original. Restore temporary labels and rooms if desired.
 

@@ -45,22 +45,13 @@
 }
 .harvest .brand { font-weight: 675; }
 .harvest .brand img { display: block; border-radius: 9px; }
-.harvest .settings-link, .harvest .text-button {
+.harvest .text-button {
   color: var(--water-ink);
   font-size: 0.86rem;
   font-weight: 650;
 }
-.harvest .settings-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 10px;
-  border-radius: var(--chip-radius);
-  text-decoration: none;
-}
 .harvest a.text-button { display: inline-flex; align-items: center; text-decoration: none; }
-.harvest .settings-link:hover, .harvest .text-button:hover { background: var(--water-tint); }
+.harvest .text-button:hover { background: var(--water-tint); }
 
 .harvest .vessel-card {
   display: grid;
@@ -156,31 +147,6 @@
   flex-wrap: wrap;
   gap: 4px var(--grid);
   margin-top: 10px;
-}
-.harvest .age {
-  position: relative;
-  width: max-content;
-  max-width: 100%;
-  padding: 4px 8px 4px 20px;
-  border-radius: var(--chip-radius);
-  background: var(--water-tint);
-  color: var(--water-ink);
-  font-size: 0.77rem;
-  font-weight: 600;
-}
-.harvest .age::before {
-  content: "";
-  position: absolute;
-  top: calc(4px + 0.725em - 3px);
-  left: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.harvest .age:not([data-status="fresh"]) {
-  background: var(--glass);
-  color: var(--secondary);
 }
 .harvest .sentence {
   grid-column: 1 / -1;
@@ -365,47 +331,62 @@
 }
 .harvest .outlook dd, .harvest .diagnostics dd { margin: 0; overflow-wrap: anywhere; }
 .harvest .outlook dd { font-size: 1.15rem; font-weight: var(--hero-weight); }
-.harvest .diagnostics, .harvest .steps { font-size: 0.88rem; }
-.harvest .diagnostics div:last-child { grid-column: 1 / -1; }
-.harvest #next-action:not(:empty) { margin-top: var(--grid); color: var(--heat-ink); }
-.harvest .steps li { font-weight: var(--hero-weight); }
-.harvest .steps span { display: inline-block; color: var(--secondary); font-weight: 400; }
-.harvest .steps span[data-state="complete"] { color: var(--water-ink); }
-.harvest .steps span[data-state="attention"] { color: var(--heat-ink); }
-@container (min-width: 520px) {
-  .harvest .steps span { float: right; width: 70%; }
-  .harvest .steps li::after { content: ""; display: block; clear: both; }
-}
 @container (max-width: 425px) {
   .harvest .masthead { margin-bottom: var(--grid); }
   .harvest .diagnostics div:nth-child(3) { grid-column: 1 / -1; }
   .harvest .diagnostics div:nth-child(4) { grid-column: 1 / -1; }
   .harvest .brand img { width: 24px; height: 24px; }
-  .harvest .settings-link { min-height: 32px; }
-  .harvest .steps span { display: block; }
   .harvest h2 { font-size: 1rem; margin-bottom: var(--grid); }
 }
 
-/* Settings start with the owner's glance and app, then one connection form. */
-.harvest.settings-mode .vessel-card, .harvest.settings-mode .app-card {
-  margin-bottom: var(--grid);
-  padding-block: calc(var(--grid) * 1.5);
+/* The connection and its single reading share the first screen. */
+.harvest #reading { margin-bottom: calc(2 * var(--grid)); }
+.harvest #reading-title { padding-inline: var(--grid); }
+.harvest #connection-result { font-size: 0.92rem; color: var(--ink); }
+.harvest #connection-result .actions { padding-inline: var(--grid); }
+.harvest #connection-result p:not(:empty) { margin-top: var(--grid); }
+.harvest #connection-result > p { padding-inline: var(--grid); }
+.harvest #age, .harvest #save-state { color: var(--secondary); }
+.harvest #badge {
+  padding: 2px var(--grid);
+  background: var(--glass);
+  color: var(--secondary);
+  border-radius: var(--chip-radius);
+  font-size: 0.82rem;
+  font-weight: 650;
 }
-.harvest.settings-mode .outlook { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid); }
+.harvest #warnings, .harvest #network-warning, .harvest #poll-warning,
+.harvest #retry-warning, .harvest #next-action { color: var(--heat-ink); }
+.harvest #warnings { font-weight: 600; }
+.harvest #connection-result .vessel-card { margin: var(--grid) 0; }
+.harvest.settings-mode .vessel-card { padding-block: calc(1.5 * var(--grid)); }
 .harvest.settings-mode .vessel { height: clamp(84px, 22cqw, 118px); }
-.harvest.settings-mode .sentence { line-height: 1.4; padding-top: 8px; }
-.harvest.settings-mode form, .harvest.settings-mode .fields { gap: calc(var(--grid) * 0.75); }
-.harvest.settings-mode input, .harvest.settings-mode select { padding-block: 6px; }
 .harvest.settings-mode .charge { font-size: clamp(1.9rem, 10cqw, 3rem); }
-.harvest.settings-mode .reading-meta { margin-top: 6px; }
-.harvest.settings-mode .app-card { padding-block: calc(var(--grid) * 1.25); }
-.harvest.settings-mode .outlook dd { font-size: 1rem; }
-.harvest .app-card { display: flex; align-items: center; flex-wrap: wrap; gap: var(--grid); }
-.harvest .app-card > div { flex: 1 1 10rem; }
-.harvest .app-card h2 { margin-bottom: 4px; }
+.harvest.settings-mode .gauge[data-status="stale"] + .readout { color: var(--secondary); }
+.harvest .readout:first-child { grid-column: 1 / -1; }
+.harvest form, .harvest .fields { gap: calc(0.75 * var(--grid)); }
+.harvest #settings-form input, .harvest #settings-form select,
+.harvest #test-connection, .harvest summary, .harvest .text-button { min-height: 44px; }
+.harvest #settings-form input, .harvest #settings-form select { padding-block: 6px; }
+.harvest #settings-form > button { margin-top: var(--grid); }
+.harvest #compact { justify-content: space-between; }
+.harvest #settings-form details { margin: 0; }
+.harvest #advanced-settings { padding-block: 0; }
+.harvest #advanced-settings > summary { font-size: 1rem; }
+.harvest #advanced-settings details:first-of-type { margin: 0; }
+.harvest #advanced-settings details[open] { padding-bottom: var(--grid); }
+.harvest #advanced-settings .fields { padding-bottom: var(--grid); }
+.harvest #poll-interval { max-width: 10rem; }
+.harvest #reading-details > summary { margin-bottom: var(--grid); }
+.harvest #reading-details .sentence { border: 0; padding: 0; margin-bottom: 16px; }
+.harvest h3 { font-size: 1rem; margin: 16px 0 8px; }
+.harvest .diagnostics { font-size: 0.88rem; }
+.harvest #last-good, .harvest #poll-deadline { overflow-wrap: anywhere; }
+.harvest .instrument .hint { grid-column: 2; grid-row: 3; font-size: 0.78rem; }
 .harvest .app-action {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   min-height: 44px;
   padding: var(--grid) calc(var(--grid) * 2);
   border-radius: var(--chip-radius);
@@ -415,36 +396,22 @@
   text-decoration: none;
 }
 .harvest .app-action:hover { filter: brightness(1.1); }
-.harvest #app-settings { min-height: 44px; }
-.harvest.settings-mode #reading-details {
-  padding: 0 calc(var(--grid) * 2);
-  margin-bottom: calc(var(--grid) * 2);
-  border: 1px solid var(--divider);
-  border-radius: var(--card-radius);
-  background: var(--surface);
-}
-.harvest:not(.settings-mode) #reading-details { border: 0; }
 .harvest:not(.settings-mode) #reading-details > summary { display: none; }
-.harvest.settings-mode #reading-details[open] { padding-bottom: var(--grid); }
-.harvest.settings-mode summary { min-height: 44px; padding-block: 12px; }
-.harvest.settings-mode #setup, .harvest.settings-mode #siri { padding-block: 0; }
-.harvest.settings-mode #setup[open], .harvest.settings-mode #siri[open] { padding-bottom: calc(var(--grid) * 2); }
-.harvest.settings-mode #settings-form input, .harvest.settings-mode #settings-form select,
-.harvest.settings-mode #test-connection { min-height: 44px; }
+.harvest:not(.settings-mode) #estimates { display: none; }
+.harvest:not(.settings-mode) #reading-details .instrument .hint { display: none; }
+.harvest .pairing #check-setup { margin-top: var(--grid); }
+.harvest #pairing-time { margin-top: var(--grid); }
+.harvest #household-keys { padding-left: 1.25rem; overflow-wrap: anywhere; }
+.harvest #household-keys:empty { margin: 0; }
+.harvest [aria-invalid="true"] { border-color: var(--heat-ink); }
+@container (min-width: 520px) {
+  .harvest #test-connection { justify-self: start; min-width: 13rem; }
+  .harvest #connection-fields { max-width: 34rem; }
+  .harvest #reading-details .instruments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .harvest #reading-details .instrument { grid-column: span 1; }
+}
 @container (max-width: 425px) {
   .harvest.settings-mode .vessel-card { row-gap: var(--grid); }
-  .harvest.settings-mode .outlook dt { font-size: 0.78rem; }
-  .harvest.settings-mode .outlook dd { font-size: 0.91rem; }
+  .harvest.settings-mode .instrument { grid-column: 1 / -1; }
+  .harvest.settings-mode .instrument[data-field="WaterFlow"] { grid-template-columns: 28px minmax(0, 1fr); }
 }
-
-.harvest .vessel-card > .sentence-panel { grid-column: 1 / -1; margin: 0; }
-.harvest:not(.settings-mode) .sentence-panel { border-top: 0; }
-.harvest:not(.settings-mode) .sentence-panel > summary { display: none; }
-.harvest.settings-mode .sentence-panel > summary {
-  padding: var(--grid) 0 0;
-  min-height: 44px;
-  font-size: 0.88rem;
-  font-weight: 550;
-  color: var(--secondary);
-}
-.harvest.settings-mode .sentence-panel .sentence { border-top: 0; padding-top: var(--grid); }

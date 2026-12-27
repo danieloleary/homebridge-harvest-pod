@@ -67,14 +67,12 @@ charging history.
 
 ## Example of a stale fault clearing
 
-- At 12:00 UTC the Pod records a reading. Just past 12:15 UTC, that reading
-  is more than 30 minutes old. Homebridge reports a fault to Apple Home and
+- At 12:00 UTC the Pod records a reading. At 12:30 UTC it is still
+  fresh. Just past 12:30, Homebridge reports a fault to Apple Home and
   the dashboard shows **Stale**.
-- At 12:19 UTC the scheduled Native Pod poll gets the same 12:00 UTC
-  reading. The fault stays. If you ask about the heat pump, Harv says
-  “My last heat pump reading is 19 minutes old, so it's stale. I can't
-  tell if the heat pump is running now.”
-- At 12:24 UTC the next scheduled poll gets a fresh reading. Homebridge
-  clears the fault, the dashboard shows current readings, and Harv can
-  answer from the new observation. Leave the child bridge running for
-  this to happen.
+- At 12:34 UTC the scheduled poll gets the same 12:00 UTC observation.
+  The fault stays. Harv says “My last heat pump reading is 34 minutes
+  old, so it's stale. I can't tell if the heat pump is running now.”
+- At 12:39 UTC the next scheduled poll gets a fresh reading. Homebridge
+  clears the fault and the dashboard shows current readings. Leave the
+  child bridge paired and running while the source recovers.

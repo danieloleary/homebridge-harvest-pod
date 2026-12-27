@@ -16,11 +16,10 @@ test('polling schema keeps the accepted range and explains the freshness gap', (
   const schema = JSON.parse(readFileSync(new URL('../packages/homebridge/config.schema.json', import.meta.url), 'utf8'))
   const { type, default: interval, minimum, maximum, description } = schema.schema.properties.pollIntervalSeconds
   assert.deepEqual({ type, interval, minimum, maximum }, { type: 'integer', interval: 300, minimum: 300, maximum: 3600 })
-  assert.match(description, /5-minute default \(300 seconds\)/)
-  assert.match(description, /current up to 30 minutes past the source observation/)
-  assert.match(description, /1800 seconds or longer, HomeKit may show No Response between reads/)
-  assert.match(description, /source lag, read time or retry delays/i)
-  assert.match(description, /goes stale in UTC/)
+  assert.match(description, /Keep 300 seconds \(5 minutes\)/)
+  assert.match(description, /Readings go stale after 30 minutes/)
+  assert.match(description, /Slow reads or retries can leave gaps in Apple Home/)
+  assert.match(description, /Apple Home may show No Response between checks/)
 })
 
 test('source expiry can fault HomeKit between polls at and above 1800 seconds', async (t) => {

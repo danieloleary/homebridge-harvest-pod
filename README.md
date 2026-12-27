@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/homebridge-harvest-pod.png" alt="Harv, the smiling Harvest Pod tank" width="100" height="100">
+  <img src="https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/assets/homebridge-harvest-pod.png" alt="Harv, the smiling Harvest Pod tank" width="100" height="100">
 </p>
 
 <h1 align="center">Harvest Pod for Homebridge | Harv</h1>
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
-Harvest Pod for Homebridge v2.2.1 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.0 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -16,15 +16,14 @@ Demo readings are synthetic. Never use them to judge water safety.
 [Earlier synthetic Harv demo on ChatGPT Sites](https://harv.superdanno.chatgpt.site/) or [adjust the synthetic charge in the Pages demo](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).
 Keep your Pod address and keys private.
 
-**Connect your own Pod:** [local setup and keys](docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
-This open release starts with one user. You can install Harv locally without an invitation. Remote household enrollment remains closed.
+**Connect your own Pod:** [Install and pair Harv](#setup) · [Connect an agent](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#connect-your-own-pod).
+You can install Harv locally without an invitation. Remote household enrollment remains closed.
 
-[Your household’s privacy](docs/PRIVACY.md) ·
-[Owner guides and evidence](https://danieloleary.github.io/homebridge-harvest-pod/)
+[Your household’s privacy](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PRIVACY.md)
 
-![Harv, the original smiling glass tank with a wheat sprout](docs/images/harv/harv.png)
+![Harv, the original smiling glass tank with a wheat sprout](https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/docs/images/harv/harv.png)
 
-*Your thermal battery, beautifully visible. [Try a synthetic snapshot](https://danieloleary.github.io/homebridge-harvest-pod/demo.html).*
+*Your thermal battery, beautifully visible.*
 
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod. It
 shows thermal battery charge, available temperature readings and heating system status
@@ -38,7 +37,7 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**. Use Homebridge 2.5.1 or later in the 2.x series and Node.js
 22.23.4 or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.2.1) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.3.0) · [Changelog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CHANGELOG.md) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
 
 ## Setup
 
@@ -46,26 +45,27 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 For a new installation, you’ll pair in Apple Home using the child bridge QR.
 
 1. Enable **Child Bridge Config** for Harvest Pod in Homebridge.
-2. Select **Direct to Pod** and enter the local Pod address. On firmware
+2. For **Direct to Pod**, enter the local Pod address. On firmware
    2.5.24, follow the [app password steps](#set-up-a-pod-app-password).
-   For a segmented network, select **Segmented network** and enter the
-   full path to a local logger database. Set up the password in the logger.
-3. Choose **Test Connection**. Review the reading and source time, save,
-   and restart the child bridge when prompted. **Setup progress** shows
-   whether the child has received its first fresh reading.
-4. For a new pairing, open Apple Home and scan the child bridge QR in plugin settings. Then choose
-   **Check bridge and pairing** in Homebridge.
+   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
+   For **Segmented network**, keep or enter the full path to the local
+   logger database. If the logger reads its password from Homebridge,
+   paste it into **Pod app password** and choose **Save** once. If the
+   logger manages its own password, enter it there.
+3. Choose **Check a reading** (formerly **Test Connection**), check the source time, save and restart the child bridge when prompted.
+   Check **Latest bridge reading** under **Your reading** after the next poll.
+4. For a new pairing, open Apple Home and scan the child bridge QR in plugin settings.
+   Under **Apple Home**, choose **Check pairing again**.
 
-[Walk through setup, the six accessories, and recovery](docs/PAIRED-WALKTHROUGH.md).
+[Walk through setup, the six accessories, and recovery](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PAIRED-WALKTHROUGH.md).
 Both sources wait at least five minutes (300 seconds) between scheduled reads and back
 off after failures. A successful repeat keeps the original observation time.
-[Read about polling and reading health](docs/ACCESSORY-PRESENTATION.md#polling-and-reading-health).
+[Read about polling and reading health](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/ACCESSORY-PRESENTATION.md#polling-and-reading-health).
 Keep the default five-minute interval. At 30 minutes between checks, even a small delay can leave you with stale readings.
 
 ## Set up a Pod app password
 
-Pod firmware 2.5.24 asks for an app password. It takes about two minutes
-to set one up. Use the sticker password only in the Pod console.
+On firmware 2.5.24, create an app password in the Pod console. Save it right away. Use the sticker password only in the Pod console.
 
 1. On a phone or computer connected to your home Wi-Fi, open a browser.
    Enter the local address you use for **Pod address** in Homebridge.
@@ -78,18 +78,23 @@ to set one up. Use the sticker password only in the Pod console.
 4. In Homebridge, open **Plugins** and choose **Harvest Pod** settings.
    Under **Direct to Pod**, paste the app password into **Pod app password**
    and save. Restart the child bridge when prompted. Check the source time
-   in **Setup progress** after the next poll.
+   in **Latest bridge reading** after the next poll.
 
-If you use an IP address or the host name differs from the console username,
-enter the name shown on the console in **Pod username**. Otherwise Harv uses
-the first part of the host name. Harv uses the app password to read your Pod.
-On December 26, 2026, we verified this flow on a production Pod running
-firmware 2.5.24. Harv logged in, reused the session across polls, and backed
-off after two refusals. If the Pod refuses the password,
-Harv reports unavailable readings and waits longer between attempts.
+If you use an IP address or the host name differs from the console
+username, enter the name shown on the console in **Pod username**.
+Find it under **Advanced** → **Connection help**.
+Otherwise Harv uses the host name without a final `.local` or `.home.arpa`.
 
-**Segmented network.** If your logger reads the app password from Homebridge,
-stay on **Segmented network**, keep the database path, paste the app password
+On December 26, 2026, we verified Direct to Pod on one production Pod
+with firmware 2.5.24 and Harv 2.2.1. Harv logged in, reused the session
+across polls and read `/api/installer-data` and `/api/properties`.
+Harv decoded tank-top temperature. Homebridge showed live tank readings.
+The Pod refused a wrong password twice and Harv backed off. We observed
+no lockout. See the [API census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md#firmware-2524-authentication)
+for the reads still awaiting a check.
+
+**Segmented network.** Choose **From a logger file**. If your logger reads the app password from Homebridge,
+open **My logger uses a password from Homebridge**, keep the database path, paste the app password
 into **Pod app password** and choose **Save** once. Otherwise, enter it in the
 logger that talks to the Pod. Harv reads the database. The optional temperature
 check uses a reachable Pod without sending the password.
@@ -107,18 +112,21 @@ file. Keep the environment private and restart the child bridge after a change.
 ## Update or remove
 Back up Homebridge before updating in **Plugins**. Keep the Harvest Pod child
 bridge and its configuration, accessory cache, and persistent storage together.
-Update the plugin, restart the child, then check **Setup progress** and the
+Update the plugin, restart the child, then check **Latest bridge reading** and the
 source age. Leave Apple Home paired. If a rollback is needed, restore the
 matching plugin version and private Homebridge backup together.
+If you use an agent, fully quit and reopen its app after updating so it fetches Harv’s current tool list. Do the same after a rollback.
 
-To stop using Harvest Pod, choose **Uninstall** in Homebridge **Plugins** and
-restart Homebridge when prompted. If reinstalling later, keep your private
-backup, including the child bridge identity and storage. For permanent removal,
-remove the Harvest child bridge from Apple Home and delete its saved settings
-from Homebridge if still present. Native history and household keys may remain
-in `homebridge-harvest-pod/` under Homebridge storage. Remove that directory
-only if you intend to discard that history and all household keys. The external
-logger database belongs to your logger and is read-only to this plugin.
+Revoke household keys in plugin settings before uninstalling. Choose
+**Uninstall** in Homebridge **Plugins** and restart when prompted.
+For a later reinstall, keep your private backup, child bridge identity
+and storage. For permanent removal, remove the Harvest child bridge
+from Apple Home and delete its saved settings from Homebridge if present.
+Native history can remain under `homebridge-harvest-pod/`.
+Household key records are separate in `harvest-pod/access.sqlite`. Check
+both under Homebridge storage, along with backups and saved copies on
+devices. See [how to remove access and copies](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PRIVACY.md#remove-access-and-copies).
+The external logger database belongs to your logger.
 
 ## What Harv sends to Apple Home
 
@@ -134,27 +142,23 @@ Favorites**, put Thermal Battery first. Home chooses which services appear.
 | 5 | Heat Call | Open while the thermostat asks for heat. |
 | 6 | Heat Pump | Measured running state on a status switch. |
 
-Harv calculates charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. The dashboard and agents show charge to one decimal place. HomeKit displays a whole percent. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. Disagreeing readings pause estimates and fault HomeKit charge. T1 and T10 remain pipe probes. The tank-top accessory requires T4, and Hot Water Temp requires verified delivery evidence.
+Harv calculates charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. HomeKit, the dashboard, Glance and spoken answers use whole percentages. Structured charge readings keep one decimal place. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. When logger volumes disagree by more than 0.1 gallon, Harv withholds charge and gallons. A reported percentage more than one point from the calculated value or cool probes with near-full charge pause use and refill estimates and fault HomeKit charge. Independent measurements can still update. T1 and T10 remain pipe probes. The tank-top accessory requires T4, and Hot Water Temp requires verified delivery evidence.
 
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured
 state. When a source observation is more than 30 minutes old, HomeKit reports
 a fault and the dashboard frosts the readings with their age. It hides
 expired readings at one hour. Keep the pairing while the source recovers.
-[Accessory and freshness behavior](docs/ACCESSORY-PRESENTATION.md)
+[Accessory and freshness behavior](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/ACCESSORY-PRESENTATION.md)
 
 ## Dashboard, agents, and the Shortcut
-In **Local app, agents, and Siri**, enable local access, generate an owner
-key, save, and restart the child bridge. The dashboard and MCP use the
-owner key at the local address (default `http://127.0.0.1:8932/`). Generate
-a separate revocable household key for the home-screen Harv app or a shared
-Shortcut. It opens `GET /tank.json` and `GET /pwa/glance.json` only.
-- [Install Harv on your home screen](docs/CONNECT-YOUR-AGENT.md#harv-on-your-home-screen)
+In **Advanced** → **Harv and local access**, choose **Allow local access**,
+generate an owner key, save and restart the child bridge. The default local
+address is `http://127.0.0.1:8932/`. Give each shared Shortcut and home-screen app its own revocable household key. The Shortcut reads `GET /tank.json`. Harv’s home-screen glance reads `GET /pwa/glance.json`. Use the owner key for the dashboard and MCP.
+- [Install Harv on your home screen](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#harv-on-your-home-screen)
   for charge, estimated showers or shared baths, and estimated refill time.
-- [Share a Siri Shortcut](docs/CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
-  to speak Harv’s tank summary. Spoken delivery still needs client evidence.
-- [Connect Muse, Codex, or another local agent](docs/CONNECT-YOUR-AGENT.md).
-  Ask “How much hot water is there?” or “How long until the tank is full?”
+- [Share a Siri Shortcut](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md#share-a-siri-shortcut)
+  to request Harv’s tank summary.
 
 Local access starts disabled. Enable LAN access only on a trusted network
 when needed. HTTP sends keys and readings in clear text. Keep the owner key,
@@ -162,26 +166,35 @@ household keys, and Pod address private and keep the listener off the internet.
 [Security and key rotation](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#trust-boundaries)
 
 ## Connect your agent
-Harv’s tools include the source, UTC observation time, and age. Current
-estimates require fresh observations. The [25-case evidence ledger](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-TEST-CASES.md)
-records supported questions, partial answers, and planned work.
-Native keeps up to 31 days of fresh readings in Homebridge storage for
-water-use, runtime, and refill estimates. Give a new installation time to
+[Connect a local agent](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/CONNECT-YOUR-AGENT.md) and ask “How much
+hot water is there?” Try `glance` for charge, the evening outlook, pump
+status and source age together. Current readings include source, UTC
+observation time and age. For historical reports, check the period and
+coverage. Estimates need fresh evidence.
+
+The [23 read-only tools](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-CATALOG.md) include
+`selftest` for checking readings and forecasts. The [25 owner questions](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-MCP-TEST-CASES.md)
+include proposals. Use the [Agent Test Pack](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/AGENT-TEST-PACK.md)
+to check each client separately.
+
+A fresh SDK session checked all 23 tools on 2.1.0. Claude Desktop answered live questions on December 23 with 1.7.1 and 1.8.1. Reopening the app resolved a cached tool list. Dan reported Muse and Codex connections on December 17. MCP Inspector used a simulated Pod. Claude Code and spoken Shortcut delivery remain unverified. Check your own client with the Agent Test Pack.
+
+Native keeps up to 31 days of fresh observations per Pod address, up to 8,928 readings. The window runs back from the newest observation. Give a new installation time to
 collect data. Harv’s evening forecast leads with whether the reserve is likely to last until midnight Pacific on the assumed PG&E EV2-A plan. It needs fresh charge and usable flow history from at least three of the last seven Pacific evenings. The estimate excludes home heating and tank heat loss. Harv’s current hot-water budget leads with estimated showers or shared baths.
 Keep history and backups private.
-[History storage and limits](docs/ACCESSORY-PRESENTATION.md#native-history)
+[History storage and limits](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/ACCESSORY-PRESENTATION.md#native-history)
 
 ## Checking names and rooms for Siri
 Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature answers now depend on verified probe availability.
 
 Siri has no native way to ask how many baths are left. Check the Harv app or ask your local agent for an estimate.
 
-[Check the names and rooms in your Home](docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
+[Check the names and rooms in your Home](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified on a device.
 
 ## Home Assistant
-Keep Apple Home paired. [Home Assistant setup and evidence](docs/HOME-ASSISTANT.md). The native Home Assistant scaffold uses synthetic sandbox data only. The supported Home Assistant route is Homebridge via HomeKit Device, using a separate unpaired child bridge. A synthetic plugin 1.4.1 test found all six accessories. Stale readings lingered until a manual reload. Behavior on 2.2.1 remains unverified. Check source age before automating.
+Keep Apple Home paired. For Home Assistant, use a separate, unpaired Homebridge child bridge with HomeKit Device. A synthetic test on plugin 1.4.1 found all six accessories. Stale values lingered until the test reloaded the integration. Check source age before automating. Home Assistant behavior on 2.2.1 remains unverified. The native component is a synthetic sandbox outside the npm package. [Home Assistant setup and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
 
-Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
 
 Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
@@ -204,13 +217,14 @@ For Celsius in MCP sentences, pass `{"temperatureUnit":"C"}` to `tank_state`,
 applies to one request and leaves structured measurement units unchanged.
 
 ## Troubleshooting
-- If Test Connection fails, check the local Pod address or the logger
+- If the Pod asks for a password or refuses it, check the [app password steps](#set-up-a-pod-app-password). On a segmented network, check the logger’s login and last write time.
+- If **Check a reading** fails, check the local Pod address or the logger
   database path and last write time. For firmware changes, follow the
   [firmware and API playbook](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FIRMWARE-API-BREAKAGE.md).
 - If readings are stale, leave the child bridge paired and running. A new
-  fresh observation clears the fault. [See how recovery works](docs/SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing).
+  fresh observation clears the fault. [See how recovery works](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SAFETY-AND-FAILURE-MODES.md#example-of-a-stale-fault-clearing).
 - For water-use estimates, temperature bounds, or missing values, read
-  [hot-water safety and missing readings](docs/SAFETY-AND-FAILURE-MODES.md).
+  [hot-water safety and missing readings](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SAFETY-AND-FAILURE-MODES.md).
   Showers and shared baths share a single volume budget above reserve.
   The temperature readings describe separate points in the system.
 
@@ -247,7 +261,7 @@ Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermo
 
 ### Which password do I need to connect my Harvest Pod?
 
-Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, set up the app password in the logger that reads the Pod.
+Use a Pod app password for Direct to Pod on firmware 2.5.24. On a segmented network, your logger handles login. If it reads the password from Homebridge, use Pod app password in Segmented network settings and save once. Otherwise, set it in the logger.
 
 ### How often does Harv check for new readings?
 
@@ -263,17 +277,15 @@ Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and cal
 
 ### Does Harv support HomeKit and Matter?
 
-Harv supports the HomeKit Accessory Protocol (HAP) through a Homebridge child bridge. Matter is on the v2 roadmap, with native Matter via matter.js as a goal. Matter routes still need end-to-end proof.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
 
 ### Can Siri tell me how much hot water is left?
 
 Native Siri can’t count baths. For an estimate, check the Harv app or ask your local agent.
 
 ## Community clubhouse
-Share questions, variant reports, and what you’ve built with Harv in
-[GitHub Discussions](https://github.com/danieloleary/homebridge-harvest-pod/discussions).
+Start a [GitHub Discussion](https://github.com/danieloleary/homebridge-harvest-pod/discussions) for setup questions or to share what you built. Use [Issues](https://github.com/danieloleary/homebridge-harvest-pod/issues) for reproducible defects.
 Include versions, connection type, and sanitized observations. Use
-[GitHub Issues](https://github.com/danieloleary/homebridge-harvest-pod/issues) for reproducible plugin defects or actionable enhancements and
 [private reporting](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md#report-a-vulnerability-privately) for vulnerabilities.
 [Thank you, Harvest team.](https://www.harvest-thermal.com/)
 

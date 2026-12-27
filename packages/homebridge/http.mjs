@@ -5,7 +5,7 @@ import { basename } from 'node:path'
 import { isIPv4 } from 'node:net'
 import { forecastHorizonSentence } from '../core/forecast.mjs'
 import { siriState } from '../core/index.mjs'
-import { calendarDate } from '../core/model.mjs'
+import { calendarDate, DEAD_MS, FRESHNESS_MS } from '../core/model.mjs'
 import { designTokens, instruments } from '../core/presentation.mjs'
 import { mcpHandler } from '../mcp/index.mjs'
 import { openHouseholdKeys } from './household-keys.mjs'
@@ -105,7 +105,7 @@ export function localHttpServer(state, config, onEvent = () => {}, {
       return
     }
     if (path === '/presentation' && request.method === 'GET') {
-      sendJson(response, 200, { tokens: designTokens, instruments })
+      sendJson(response, 200, { tokens: designTokens, instruments, freshnessMs: FRESHNESS_MS, expiryMs: DEAD_MS })
       return
     }
     try {

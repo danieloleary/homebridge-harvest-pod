@@ -53,7 +53,7 @@ must capture the writer head before the poll and the retained and served heads
 when it completes. A held source belongs in the age check.
 
 Use these field names in private JSON. The synthetic examples in
-[monitor tests](../test/monitors.test.mjs) show each shape.
+[monitor tests](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/monitors.test.mjs) show each shape.
 
 - Release reads use `latest`, `integrity`, `sha`, `pagesVersion`, `release`
   and `installedVersion`. The approval record uses `version`, `archive`,

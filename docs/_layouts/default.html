@@ -94,6 +94,13 @@
       </nav>
     </header>
     <main id="main" class="site-main{% if page.path == 'index.md' %} site-home{% endif %}">
+      {% if page.url == '/releases/v1.8.0.html' %}
+        <p><strong>The 1.8.0 npm package cannot start. Install the latest stable version. Version 1.8.1 corrected the packaging error.</strong></p>
+      {% elsif page.url == '/releases/v1.6.5.html' %}
+        <p>December 26, 2026 update. Harv appears in plugin settings, the dashboard, the Pages site and the home-screen app. The Homebridge plugin list uses its own icon catalog.</p>
+      {% elsif page.url == '/releases/v2.2.0.html' %}
+        <p>For the December 26 firmware check, see <a href="{{ '/FIRMWARE-CHANGE-WATCH.html' | relative_url }}#firmware-2524">Firmware 2.5.24</a>. For one-save segmented setup, see <a href="{{ '/releases/v2.2.1.html' | relative_url }}">Harv 2.2.1</a>.</p>
+      {% endif %}
       {{ content }}
       {% if page.faq %}
         <section aria-labelledby="frequently-asked-questions">
