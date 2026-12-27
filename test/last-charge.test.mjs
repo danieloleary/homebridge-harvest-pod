@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
-import { mapNative } from '../packages/core/model.mjs'
+import { mapNative, PodError } from '../packages/core/model.mjs'
 import { sharedNative } from '../packages/core/pod-spacing.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
 import { familyTime, minute } from './fixtures/brain.mjs'
@@ -190,4 +190,13 @@ test('a question during publication uses the rate plan from the published native
   assert.equal(failed.observedAt, iso(time))
   assert.equal(failed.ratePlan, null)
   assert.doesNotMatch(failed.sentence, /Plan B/)
+
+  // An explicit login refusal withdraws the whole cycle, including its metadata.
+  native.settings = async () => { throw new PodError('pod_login_refused', 'Login refused.') }
+  time += 5 * minute
+  const refused = await state.refresh()
+  assert.equal(refused.meta.status, 'unavailable')
+  assert.equal(refused.failure.code, 'pod_login_refused')
+  assert.equal(refused.observation, null)
+  assert.equal((await ask('schedule_read')).ratePlan, null)
 })
