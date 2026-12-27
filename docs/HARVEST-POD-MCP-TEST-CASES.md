@@ -5,7 +5,7 @@ description: "Review the 25 Harvest Pod owner questions, dated test evidence, re
 
 # Harvest Pod MCP: The 25 Questions as Test Cases
 
-Harv 2.3.4 registers 23 read-only tools. The 25 questions below include proposals. Cases 11–25 return `unknown_tool` under those names. Case 6 is unavailable. Case 9 can be partial with rate or pattern evidence. The historical grades describe earlier evidence. Use the Agent Test Pack to check a specific client. [Tool catalog](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say).
+Harv 2.3.5 registers 23 read-only tools. The 25 questions below include proposals. Cases 11–25 return `unknown_tool` under those names. Case 6 is unavailable. Case 9 can be partial with rate or pattern evidence. The historical grades describe earlier evidence. Use the Agent Test Pack to check a specific client. [Tool catalog](HARVEST-POD-MCP-CATALOG.md#what-humans-actually-say).
 
 ## Agent-Proof fixture grades
 

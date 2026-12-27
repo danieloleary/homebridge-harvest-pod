@@ -22,7 +22,7 @@ apply separately.
 Security maintenance covers the latest stable version published on both
 [GitHub](https://github.com/danieloleary/homebridge-harvest-pod/releases)
 and [npm](https://www.npmjs.com/package/homebridge-harvest-pod).
-As of December 27, 2026, that version is **2.3.4**. Report issues in older
+As of December 27, 2026, that version is **2.3.5**. Report issues in older
 versions too. Include the version where you saw the problem. Check the
 [install requirements](README.md#install) before updating.
 

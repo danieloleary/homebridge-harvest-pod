@@ -16,7 +16,7 @@ faq:
   - question: "Can Thermal Battery charge exceed 100%?"
     answer: "Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and calculates charge from that same amount. The reference tank caps at 218.9 equivalent gallons (100%). Harv shows a notice when reported readings disagree or exceed that capacity."
   - question: "Does Harv support HomeKit and Matter?"
-    answer: "Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.4 ships HAP only."
+    answer: "Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.5 ships HAP only."
   - question: "Can Siri tell me how much hot water is left?"
     answer: "Native Siri can’t count baths. For an estimate, check the Harv app or ask your local agent."
 ---
@@ -33,7 +33,7 @@ faq:
   </figure>
 </section>
 
-Harvest Pod for Homebridge v2.3.4 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.5 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -104,7 +104,7 @@ The home-screen glance and demo start in Fahrenheit (°F). Choose Show °C or Sh
 - [Connect an agent, Shortcut or the home-screen app](CONNECT-YOUR-AGENT.md).
 - Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. The temperature answers now depend on verified probe availability. [Check your room and accessory names](SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified.
 - [Home Assistant](HOME-ASSISTANT.md). Keep Apple Home paired. To see your thermal battery in Home Assistant, pair a separate Homebridge child through HomeKit Device. On December 26, 2026, a private Harv 2.3.0 child reading the same logger as production matched all 19 entities. After the 30-minute fault, Home Assistant marked stale readings unavailable without a reload and recovered when updates resumed. Check source age before automating.
-- Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.4 ships HAP only. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
+- Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.5 ships HAP only. [Master plan](HARVEST-POD-MASTER-PLAN.md#8-release-train-and-maintenance-system).
 - [Hot-water safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 - [Firmware troubleshooting](FIRMWARE-API-BREAKAGE.md) · [Firmware change watch](FIRMWARE-CHANGE-WATCH.md) and [optional paired exports](PAIRED-ANALYSIS.md).
 - [Meet Harv](meet-harv.md), the original glass-tank character.

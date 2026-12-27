@@ -1,6 +1,6 @@
 {
   "name": "homebridge-harvest-pod",
-  "version": "2.3.4",
+  "version": "2.3.5",
   "description": "See Harvest Pod tank charge, hot water and heating status in Apple Home and Harv. Local read-only dashboard and MCP.",
   "license": "MIT",
   "author": "O'Leary Good, LLC",
