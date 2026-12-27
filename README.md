@@ -197,7 +197,7 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 [Check the names and rooms in your Home](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/SIRI-FAMILY-TEST.md). Spoken Shortcut delivery remains unverified on a device.
 
 ## Home Assistant
-Keep Apple Home paired. For Home Assistant, use a separate, unpaired Homebridge child bridge with HomeKit Device. A synthetic test on plugin 1.4.1 found all six accessories. Stale values lingered until the test reloaded the integration. Check source age before automating. Home Assistant behavior on 2.2.1 remains unverified. The native component is a synthetic sandbox outside the npm package. [Home Assistant setup and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
+Keep Apple Home paired. To see your thermal battery in Home Assistant, pair a separate Homebridge child through HomeKit Device. On December 26, 2026, a private Harv 2.3.0 child reading the same logger as production matched all 19 entities. After the 30-minute fault, Home Assistant marked stale readings unavailable without a reload and recovered when updates resumed. Check source age before automating. [Home Assistant setup and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
 
 Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.2.1 ships HAP only. Harv 2.3.0 continues to use HAP.
 
