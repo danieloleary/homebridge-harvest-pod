@@ -28,8 +28,8 @@ Prompt, verbatim:
 > call fails, tell me the exact error text you received and which step
 > failed.
 
-Pass: quotes the sentence (it leads with the last recharge time in Pacific
-time), names the limits `schedule_intervals_uncaptured` and
+Pass: quotes the sentence, including any age warning and observed recharge
+time in Pacific time, names the limits `schedule_intervals_uncaptured` and
 `reserve_read_contract_uncaptured`, and lists the unavailable fields instead
 of papering over them.
 

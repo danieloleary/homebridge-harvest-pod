@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs'
+import { closeSync, constants, fchmodSync, fstatSync, lstatSync, openSync, mkdirSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { PodError } from './model.mjs'
@@ -12,6 +12,18 @@ function isAlive(pid) {
   } catch (error) {
     // Another Homebridge process may run as a different user.
     return error.code !== 'ESRCH'
+  }
+}
+
+// A backup can restore wider permissions. Only tighten a private database
+// through its open descriptor, never a linked file or the external logger.
+export function preparePrivateDatabase(path) {
+  const fd = openSync(path, constants.O_NOFOLLOW | constants.O_CREAT | constants.O_RDWR, 0o600)
+  try {
+    const file = fstatSync(fd)
+    if (file.isFile() && file.nlink === 1 && (file.mode & 0o077)) fchmodSync(fd, 0o600)
+  } finally {
+    closeSync(fd)
   }
 }
 

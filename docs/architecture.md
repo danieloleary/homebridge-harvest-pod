@@ -9,7 +9,7 @@ Every surface reads the same normalized observation. Native Pod is the default
 transport. Logger-db reads a local SQLite database for segmented networks.
 The native poller can use an app password for a local session. The session
 stays in memory. Login and retry requests share the same cooldown as reads.
-A logger can signal an auth fault using a newer failure row. Harv maps the
+A logger can signal an auth fault using a failure row at or after the last measurement. Harv maps the
 reason code to fixed wording and keeps raw logger errors private.
 The child bridge owns the polling lifecycle and publishes HomeKit, MCP, REST,
 and dashboard views of that state.
@@ -18,7 +18,7 @@ and dashboard views of that state.
 
 | Module | Responsibility |
 | --- | --- |
-| [`core/transport.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/transport.mjs) | Select a transport from saved settings. Native reads share a storage-backed cooldown between the settings process and bridge. |
+| [`core/index.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/index.mjs) | Select a transport from saved settings. Native reads share a storage-backed cooldown between the settings process and bridge. |
 | [`core/native.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/native.mjs) · [`core/logger-db.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/logger-db.mjs) | Read and decode endpoint responses or logger rows. The logger uses [`logger-snapshot.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/logger-snapshot.mjs) to keep snapshot I/O and WAL sidecars away from the source database. |
 | [`core/model.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/model.mjs) | Normalize units, validate measurements, age the source observation and preserve unavailable fields separately from zero. |
 | [`core/state.mjs`](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/state.mjs) | Commit observations and history together, handle duplicate timestamps and clock resets, and serve cached answers. |
