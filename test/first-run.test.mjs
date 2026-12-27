@@ -4,8 +4,8 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
-import { setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
-import { fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
+import { previewHandler, setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
+import { fake, fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
 
 test('saved settings require a matching disk block and never probe the draft listener', async t => {
   const path = join(scratch(t), 'config.json')
@@ -82,4 +82,21 @@ test('the app link describes a responding saved listener and excludes its owner 
   assert.equal(proof.appUrl, 'http://127.0.0.1:8932/')
   assert.ok(!JSON.stringify(proof).includes(saved.agentToken))
   assert.equal((await setupView(path, draft, async () => null)).appUrl, undefined)
+})
+
+test('settings reports only the presence of a Pod password override', async t => {
+  const { host } = await fake(t)
+  const previous = process.env.HARVEST_POD_APP_PASSWORD
+  t.after(() => {
+    if (previous === undefined) delete process.env.HARVEST_POD_APP_PASSWORD
+    else process.env.HARVEST_POD_APP_PASSWORD = previous
+  })
+  const secret = randomBytes(24).toString('hex')
+  process.env.HARVEST_POD_APP_PASSWORD = secret
+  const reading = await previewHandler(Date.now, scratch(t))({ host })
+  assert.equal(reading.passwordOverride, true)
+  assert.ok(!JSON.stringify(reading).includes(secret))
+  const { path } = loggerFixture(t)
+  const logger = await previewHandler(() => fixtureTime)({ dbPath: path })
+  assert.equal(logger.passwordOverride, false)
 })
