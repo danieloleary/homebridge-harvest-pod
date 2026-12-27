@@ -171,6 +171,21 @@ test('denied optional reads leave the open snapshot usable', async () => {
   assert.equal((await native.settings()).ratePlan, null)
 })
 
+test('a complete snapshot past the deadline faults even before the abort timer runs', async t => {
+  let elapsed = 0
+  t.mock.method(performance, 'now', () => elapsed)
+  const request = async (_url, { signal }) => new Response(new ReadableStream({
+    pull(controller) {
+      elapsed = 8_001
+      assert.equal(signal.aborted, false)
+      controller.enqueue(Buffer.from(JSON.stringify({ data: { snapshot: { TS: fixtureTime, DF1: 0 } } })))
+      controller.close()
+    },
+  }))
+  const native = transportFor({ host: 'pod.local' }, { request })
+  await assert.rejects(native.latest(), { code: 'network_error', message: 'Pod request timed out.' })
+})
+
 test('native failures preserve safe diagnostics without exposing the host', async () => {
   const latest = (request) => transportFor({ host: 'pod.local' }, { request }).latest()
   await assert.rejects(latest(async () => new Response('invalid')), /returned invalid JSON/)

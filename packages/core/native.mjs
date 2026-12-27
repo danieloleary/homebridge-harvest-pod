@@ -1,6 +1,7 @@
 import { isIP } from 'node:net'
 import { firmwareVersion, mapNative, podAuth, PodError } from './model.mjs'
 
+const REQUEST_TIMEOUT_MS = 8_000
 const MAX_BODY_BYTES = 512 * 1024
 const knownReadRoutes = new Set([
   '/api/installer-data', '/api/properties', '/get-system-profile', '/get-software-status',
@@ -80,12 +81,22 @@ export function nativeTransport({
   // cross this boundary, even if a server echoes credentials in an error.
   async function send(route, beforeRead, options, consume) {
     if (beforeRead) await beforeRead()
-    const signal = AbortSignal.timeout(8_000)
+    const deadline = performance.now() + REQUEST_TIMEOUT_MS
+    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    // Fetch can lose its abort listener while the body is still arriving.
+    const timeout = Promise.withResolvers()
+    const abort = () => timeout.reject(signal.reason)
+    signal.addEventListener('abort', abort, { once: true })
     try {
-      const response = await request(new URL(route, origin), {
+      const response = request(new URL(route, origin), {
         credentials: 'omit', redirect: 'error', ...options, signal,
       })
-      return await consume(response)
+      const result = await Promise.race([Promise.resolve(response).then(consume), timeout.promise])
+      // A completed body can also beat a delayed timer callback.
+      if (signal.aborted || performance.now() >= deadline) {
+        throw new PodError('network_error', 'Pod request timed out.')
+      }
+      return result
     } catch (error) {
       if (error instanceof PodError) throw error
       if (signal.aborted || error.name === 'TimeoutError') {
@@ -95,6 +106,8 @@ export function nativeTransport({
       const cause = typeof code === 'string' && /^[A-Z][A-Z_0-9]{1,35}$/.test(code)
         && !password?.includes(code) && !session?.includes(code) ? ` (${code})` : ''
       throw new PodError('network_error', `Pod request failed${cause}.`)
+    } finally {
+      signal.removeEventListener('abort', abort)
     }
   }
 

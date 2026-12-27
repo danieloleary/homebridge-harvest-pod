@@ -280,7 +280,7 @@ test('an extra sensor leaves the complete decoded observation and all published 
   assert.equal(fixture.events.some(e => e.event === 'api_drift'), false)
 })
 
-test('null flow faults only Water Flow and reproduces the misleading hot_water_now fix', async t => {
+test('null flow faults only Water Flow and makes the flow sensor the primary fix', async t => {
   const { host, pod } = await fake(t, { scenario: 'null-flow', now: () => fixtureTime })
   pod.observe({ DF1: 1.7 })
   const fixture = await bridge(t, { host })
@@ -306,20 +306,22 @@ test('null flow faults only Water Flow and reproduces the misleading hot_water_n
   assert.equal(running.availability, 'unavailable')
   assert.match(water.sentence, /can't read the hot water temperature or flow/)
   assert.match(running.sentence, /don't have a flow reading/)
-  assert.equal(running.reason, 'flow_unavailable')
+  for (const answer of [water, running]) {
+    assert.equal(answer.reason, 'flow_unavailable')
+    assert.equal(answer.fix, 'Check the domestic flow sensor.')
+  }
   for (const answer of [water, running, water.shower_in_progress]) {
     assert.doesNotMatch(answer.sentence, /null|NaN|0 gallons|no flow/i)
   }
   // The MCP schema explicitly uses null to mark an unavailable measurement.
   assert.deepEqual([water.gallonsPerMinute, water.litersPerMinute, water.active, running.in_use, running.hot_water_gpm],
     [null, null, null, null, null])
-  // Reproduction on 2.3.3. The unverified tap probe predates the fault.
-  // The first caveat wins even though the newly missing input is flow.
   assert.deepEqual(water.caveats.find(c => c.field === 'gallonsPerMinute'), {
     field: 'gallonsPerMinute', reason: 'flow_unavailable', fix: 'Check the domestic flow sensor.',
   })
-  assert.equal(water.reason, 'delivery_probe_unverified')
-  assert.equal(water.fix, 'Measure at the tap or verify a delivery probe.')
+  assert.deepEqual(water.caveats.find(c => c.field === 'temperatureF'), {
+    field: 'temperatureF', reason: 'delivery_probe_unverified', fix: 'Measure at the tap or verify a delivery probe.',
+  })
 })
 
 for (const scenario of ['html', 'malformed-json']) {
@@ -390,18 +392,9 @@ for (const [scenario, failure] of [
     const failed = await pending
     if (scenario === 'slow-response') {
       assert.ok(performance.now() - started >= 7900)
-      // Node 22 can lose the fetch abort listener during garbage collection.
-      // Record only the reproduced late success as a known failure. Keep the
-      // original withdrawal assertion and fail on any other unexpected result.
       const { signal } = request.mock.calls[pollRoutes.length].arguments[1]
       assert.equal(signal.aborted, true)
       assert.equal(signal.reason.name, 'TimeoutError')
-      if (process.versions.node.startsWith('22.') && failed.state.meta.status === 'fresh') {
-        assert.ok(performance.now() - started >= 11_900)
-        assert.equal(failed.tank.observedAt, iso(clock))
-        assert.deepEqual(pod.requests.map(r => r.path), [...pollRoutes, ...pollRoutes])
-        t.todo('Node 22 accepted a late response after the eight-second deadline fired')
-      }
     }
     noCurrent(failed)
     assert.deepEqual(failed.health.failure, failure)

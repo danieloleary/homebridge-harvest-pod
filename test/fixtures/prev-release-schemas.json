@@ -1,6 +1,6 @@
 {
- "release": "2.3.2",
- "generatedFrom": "git tag v2.3.2",
+ "release": "2.3.3",
+ "generatedFrom": "git tag v2.3.3",
  "schemas": {
   "tank_state": {
    "type": "object",
