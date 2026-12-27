@@ -17,7 +17,7 @@ import { startPolling } from '../packages/homebridge/index.mjs'
 import { fakePod } from '../packages/fake-pod/server.mjs'
 import { minute } from './fixtures/brain.mjs'
 import { pumpWording, safetyWording, scaldWording, temperatures } from './fixtures/safety-bounds.mjs'
-import { fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
+import { fake, fixtureTime, iso, loggerFixture, scratch } from './support.mjs'
 import { testTimeout } from './timeouts.mjs'
 
 const restQuestions = ['tank_state', 'showers_available', 'shower_in_progress', 'hot_water_running', 'will_it_last', 'time_to_full']
@@ -151,6 +151,10 @@ async function fakeEndpoint(t, now = () => fixtureTime) {
 
 async function observe(t, fixture) {
   await fixture.refresh()
+  return readSurfaces(t, fixture)
+}
+
+async function readSurfaces(t, fixture) {
   const home = await fixture.hap()
   const [rest, tank, health, state] = await Promise.all([
     fixture.get('/sentence'), fixture.ask('tank_state'), fixture.ask('system_health'), fixture.get('/state.json'),
@@ -177,6 +181,230 @@ function noCurrent({ home, rest, tank, health, state }) {
   assert.match(state.answers.time_to_full.sentence, /I can't see a current tank reading/)
   assert.equal(health.availability, 'unavailable')
   faulted(home)
+}
+
+const snapshotRoute = '/api/installer-data'
+const pollRoutes = [snapshotRoute, '/api/properties', '/get-system-profile', '/get-software-status']
+const appLogin = { podUsername: 'FixturePod', podAppPassword: 'test-app-password-fixture' }
+
+for (const auth of [false, true]) {
+  test(`a mid-polling login challenge withdraws the ${auth ? 'signed-in' : 'anonymous'} reading until login succeeds`,
+    { timeout: testTimeout(15_000) }, async t => {
+      const { host, pod } = await fake(t, { scenario: 'auth-flip', auth, now: () => fixtureTime })
+      const settings = { host, ...(auth && appLogin) }
+      const fixture = await bridge(t, settings)
+      const first = await observe(t, fixture)
+      assert.equal(first.tank.percent, 22.2)
+      assert.equal(first.home.values[0], 22)
+      pod.refuseLogin(true)
+      const failed = await observe(t, fixture)
+      noCurrent(failed)
+      const reason = auth ? 'pod_login_refused' : 'pod_login_required'
+      assert.equal(failed.tank.reason, reason)
+      assert.equal(failed.health.failure.code, reason)
+      assert.equal(failed.tank.headline.percent, null)
+      assert.equal(failed.tank.headline.gallons, null)
+      assert.equal(failed.tank.tank_temp_f, null)
+      assert.equal(failed.tank.observedAt, first.tank.observedAt)
+      assert.match(failed.tank.sentence, /app password/)
+      assert.match(failed.tank.fix, /Harv's settings/)
+      assert.match(failed.health.sentence, /app password/)
+      assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+      assert.deepEqual(pod.requests.map(r => r.path), auth
+        ? ['/login', ...pollRoutes, snapshotRoute, '/login']
+        : [...pollRoutes, snapshotRoute])
+
+      pod.refuseLogin(false)
+      pod.observe({ TS: fixtureTime + 1000, SOC: 110, T4: 140 })
+      // An anonymous client needs new settings. A signed-in client can retry in place.
+      const retry = auth ? fixture : await bridge(t, { host, ...appLogin })
+      const recovered = await observe(t, retry)
+      assert.deepEqual(pod.requests.slice(-5).map(r => r.path), ['/login', ...pollRoutes])
+      assert.equal(recovered.state.failure, null)
+      assert.equal(recovered.tank.status, 'fresh')
+      assert.equal(recovered.tank.observedAt, iso(fixtureTime + 1000))
+      assert.equal(recovered.tank.percent, 50.3)
+      assert.equal(recovered.tank.tank_temp_f, 140)
+      assert.deepEqual(recovered.home.values.slice(0, 2), [50, 60])
+      assert.deepEqual(retry.pushedFaults(), first.home.faults)
+      assert.doesNotMatch(JSON.stringify([failed, recovered, fixture.events, retry.events, pod.requests]),
+        /test-app-password-fixture|fixture-session-/)
+    })
+}
+
+test('a renamed T4 faults only Tank Temp and identifies the missing tank-top probe', async t => {
+  const { host, pod } = await fake(t, { scenario: 'renamed-t4', now: () => fixtureTime })
+  const fixture = await bridge(t, { host })
+  const first = await observe(t, fixture)
+  assert.equal(first.home.values[1], 59)
+  assert.equal(first.tank.tank_temp_f, 138.2)
+  pod.observe({ TS: fixtureTime + 1000, T4: 144 })
+  const { state, home, tank } = await observe(t, fixture)
+  assert.equal(state.meta.status, 'fresh')
+  assert.equal(state.failure, null)
+  assert.deepEqual(state.observation, {
+    ...first.state.observation, time: fixtureTime + 1000, observedAt: iso(fixtureTime + 1000),
+    TankTemp: { fahrenheit: null }, thermalNotice: 'The reading did not include the tank-top temperature.',
+  })
+  assert.deepEqual(home.values, first.home.values.with(1, { status: -70402 }))
+  assert.deepEqual(home.faults, first.home.faults.with(0, 1))
+  assert.deepEqual(fixture.pushedFaults(), home.faults)
+  assert.equal(tank.percent, first.tank.percent)
+  assert.equal(tank.tank_temp_f, null)
+  assert.equal(tank.tank_temp_c, null)
+  assert.match(tank.sentence, /did not include the tank-top temperature/)
+  assert.doesNotMatch(tank.sentence, /tank top is|NaN|null/)
+  assert.deepEqual(tank.caveats.find(c => c.field === 'tank_temp_f'), {
+    field: 'tank_temp_f', reason: 'tank_probe_unavailable', fix: 'Check the T4 tank-top probe.',
+  })
+})
+
+test('an extra sensor leaves the complete decoded observation and all published readings intact', async t => {
+  const { host } = await fake(t, { scenario: 'extra-field', now: () => fixtureTime })
+  const fixture = await bridge(t, { host })
+  const first = await observe(t, fixture)
+  assert.equal(first.state.meta.status, 'fresh')
+  assert.equal(first.home.values[1], 59)
+  const second = await observe(t, fixture)
+  assert.deepEqual(second, first)
+  assert.deepEqual(fixture.pushedFaults(), first.home.faults)
+  assert.equal(fixture.events.some(e => e.event === 'api_drift'), false)
+})
+
+test('null flow faults only Water Flow and reproduces the misleading hot_water_now fix', async t => {
+  const { host, pod } = await fake(t, { scenario: 'null-flow', now: () => fixtureTime })
+  pod.observe({ DF1: 1.7 })
+  const fixture = await bridge(t, { host })
+  const first = await observe(t, fixture)
+  assert.equal(first.home.values[3], 1)
+  assert.ok((await fixture.ask('hot_water_now')).gallonsPerMinute > 0)
+  pod.observe({ TS: fixtureTime + 1000 })
+  const { state, home, tank } = await observe(t, fixture)
+  assert.equal(state.meta.status, 'fresh')
+  assert.equal(state.failure, null)
+  assert.deepEqual(state.observation, {
+    ...first.state.observation, time: fixtureTime + 1000, observedAt: iso(fixtureTime + 1000),
+    WaterFlow: { gallonsPerMinute: null, active: null },
+  })
+  assert.deepEqual(home.values, first.home.values.with(3, { status: -70402 }))
+  assert.deepEqual(home.faults, first.home.faults.with(2, 1))
+  assert.deepEqual(fixture.pushedFaults(), home.faults)
+  assert.equal(tank.percent, first.tank.percent)
+  assert.equal(tank.tank_temp_f, first.tank.tank_temp_f)
+  const water = await fixture.ask('hot_water_now')
+  const running = await fixture.ask('hot_water_running')
+  assert.equal(water.availability, 'unavailable')
+  assert.equal(running.availability, 'unavailable')
+  assert.match(water.sentence, /can't read the hot water temperature or flow/)
+  assert.match(running.sentence, /don't have a flow reading/)
+  assert.equal(running.reason, 'flow_unavailable')
+  for (const answer of [water, running, water.shower_in_progress]) {
+    assert.doesNotMatch(answer.sentence, /null|NaN|0 gallons|no flow/i)
+  }
+  // The MCP schema explicitly uses null to mark an unavailable measurement.
+  assert.deepEqual([water.gallonsPerMinute, water.litersPerMinute, water.active, running.in_use, running.hot_water_gpm],
+    [null, null, null, null, null])
+  // Reproduction on 2.3.3. The unverified tap probe predates the fault.
+  // The first caveat wins even though the newly missing input is flow.
+  assert.deepEqual(water.caveats.find(c => c.field === 'gallonsPerMinute'), {
+    field: 'gallonsPerMinute', reason: 'flow_unavailable', fix: 'Check the domestic flow sensor.',
+  })
+  assert.equal(water.reason, 'delivery_probe_unverified')
+  assert.equal(water.fix, 'Measure at the tap or verify a delivery probe.')
+})
+
+for (const scenario of ['html', 'malformed-json']) {
+  test(`a 200 ${scenario} telemetry response reports invalid JSON and clears on the next valid poll`, async t => {
+    const { host, pod } = await fake(t, { scenario, now: () => fixtureTime })
+    const fixture = await bridge(t, { host })
+    assert.equal((await observe(t, fixture)).tank.percent, 22.2)
+    const failed = await observe(t, fixture)
+    noCurrent(failed)
+    assert.deepEqual(failed.state.failure, { code: 'api_drift', message: '/api/installer-data returned invalid JSON.' })
+    assert.deepEqual(failed.health.failure, failed.state.failure)
+    assert.ok(failed.health.caveats.some(c => c.reason === 'api_drift'))
+    assert.deepEqual(pod.requests.map(r => r.path), [...pollRoutes, snapshotRoute])
+    assert.equal(fixture.events.filter(e => e.event === 'api_drift').length, 1)
+    pod.observe({ TS: fixtureTime + 1000, SOC: 0 })
+    const recovered = await observe(t, fixture)
+    assert.equal(recovered.health.failure, null)
+    assert.equal(recovered.tank.status, 'fresh')
+    assert.equal(recovered.tank.percent, 0)
+    assert.equal(recovered.home.values[0], 0)
+    assert.equal(fixture.events.filter(e => e.event === 'recovery').length, 1)
+  })
+}
+
+for (const [scenario, failure] of [
+  ['intermittent-503', { code: 'api_drift', message: '/api/installer-data returned HTTP 503.' }],
+  ['slow-response', { code: 'network_error', message: 'Pod request timed out.' }],
+]) {
+  test(`scheduled native polls back off and recover after ${scenario}`, { timeout: testTimeout(25_000) }, async t => {
+    let clock = fixtureTime
+    const now = () => clock
+    const { host, pod } = await fake(t, { scenario, now })
+    const fixture = await bridge(t, { host }, now)
+    const updates = new EventEmitter()
+    const refresh = t.mock.method(fixture.state, 'refresh')
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    t.after(startPolling(fixture.state, () => {
+      fixture.update()
+      updates.emit('published')
+    }, 300))
+    await once(updates, 'published')
+    assert.equal((await fixture.hap()).values[0], 22)
+
+    async function nextPoll(seconds) {
+      const count = refresh.mock.callCount()
+      const published = once(updates, 'published')
+      clock += seconds * 1000
+      pod.observe({ TS: clock })
+      t.mock.timers.tick(seconds * 1000 - 1)
+      assert.equal(refresh.mock.callCount(), count)
+      t.mock.timers.tick(1)
+      assert.equal(refresh.mock.callCount(), count + 1)
+      await published
+      return readSurfaces(t, fixture)
+    }
+
+    const started = performance.now()
+    const arrived = once(pod.server, 'request')
+    const pending = nextPoll(300)
+    await arrived
+    if (scenario === 'slow-response') {
+      // Move the scheduler past another nominal poll while the body is open.
+      // The real HTTP deadline stays on the system clock.
+      t.mock.timers.tick(300_000)
+      assert.equal(refresh.mock.callCount(), 2)
+    }
+    const failed = await pending
+    if (scenario === 'slow-response') assert.ok(performance.now() - started >= 7900)
+    noCurrent(failed)
+    assert.deepEqual(failed.health.failure, failure)
+    assert.deepEqual(failed.state.failure, failure)
+    assert.deepEqual(pod.requests.map(r => r.path), [...pollRoutes, snapshotRoute])
+    assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+
+    pod.observe({ SOC: 110 })
+    const recovered = await nextPoll(600)
+    assert.equal(recovered.state.failure, null)
+    assert.equal(recovered.tank.observedAt, iso(clock))
+    assert.equal(recovered.tank.percent, 50.3)
+    assert.equal(recovered.home.values[0], 50)
+    assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
+    assert.deepEqual(pod.requests.map(r => r.path), [...pollRoutes, snapshotRoute, ...pollRoutes])
+    assert.equal(fixture.events.filter(e => e.event === 'poll_failure').length, 1)
+    assert.equal(fixture.events.filter(e => e.event === 'recovery').length, 1)
+    assert.equal(fixture.events.some(e => e.event === 'poll_callback_failed'), false)
+    const next = await nextPoll(300)
+    if (scenario === 'intermittent-503') {
+      noCurrent(next)
+      assert.deepEqual(next.health.failure, failure)
+    } else {
+      assert.equal(next.tank.status, 'fresh')
+      assert.equal(next.tank.observedAt, iso(clock))
+    }
+  })
 }
 
 test('native withdraws a fresh reading after a refused connection', { timeout: testTimeout(15_000) }, async t => {
