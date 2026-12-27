@@ -5,6 +5,12 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## Unreleased
+
+- The guides explain how your thermal battery stores cheap energy overnight
+  for heating and hot water. Homebridge settings explain how Harv reads the
+  charge and estimates how much hot water is left.
+
 ## 2.3.1 - 2026-12-27
 
 - Keep recharge history, tank readings and native software details together

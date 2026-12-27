@@ -5,10 +5,10 @@ description: "Choose who can see your Thermal Battery readings in Apple Home and
 
 # Your household’s privacy
 
-Your Thermal Battery can tell you how much hot water is left. A series of
-water draws can also suggest when someone showers, wakes up or is away.
-Those patterns are clues, never proof of who is home. Even someone with
-only tank access can save repeated readings and learn a routine.
+Harv uses your thermal battery’s charge to estimate how much hot water is
+left. A series of water draws can suggest when someone showers, wakes up
+or is away. Those patterns are clues, never proof of who is home. Even
+someone with only tank access can save repeated readings and learn a routine.
 
 ## Choose who can see readings
 

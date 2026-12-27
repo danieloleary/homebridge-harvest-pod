@@ -1,10 +1,10 @@
 ---
 title: "Harvest Pod for Homebridge | Ask Harv about hot water"
-description: "Ask a local MCP agent how much hot water is left or check Thermal Battery charge in Apple Home. Harv is an unofficial, read-only Homebridge plugin."
+description: "Check your thermal battery’s charge in Apple Home or ask Harv how much hot water is left. Harv is a read-only Homebridge plugin for the Harvest Pod."
 software: true
 faq:
   - question: "What is Harv for Harvest Pod?"
-    answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. It brings thermal battery charge, temperatures and measured equipment state to Apple Home, a local dashboard and local agents through the Model Context Protocol (MCP)."
+    answer: "Harv is an unofficial, read-only Harvest Pod integration for Homebridge. Check your thermal battery’s charge, temperatures and equipment status in Apple Home or on the local dashboard. You can also ask a local agent using the Model Context Protocol (MCP)."
   - question: "Can Harv control the Harvest Pod or thermostat?"
     answer: "Harv is read-only. There’s no boost button. Harv cannot change the Pod, thermostat, heat pump or water flow."
   - question: "Which password do I need to connect my Harvest Pod?"
@@ -37,8 +37,12 @@ Harvest Pod for Homebridge v2.3.1 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
+Your Harvest system is a thermal battery. It stores cheap energy overnight
+as heat in a water tank. Your house runs on that stored energy for heating
+and hot water.
+
 Harv is an unofficial, read-only Homebridge plugin for the Harvest Pod.
-Ask your local agent about the Thermal Battery through the Model Context
+Ask your local agent how much hot water is left using the Model Context
 Protocol (MCP), check the local dashboard or see the same readings in
 Apple Home (HomeKit) through a Homebridge child bridge using the HomeKit Accessory Protocol (HAP). Harv can’t change the Pod or thermostat. There’s no boost button.
 

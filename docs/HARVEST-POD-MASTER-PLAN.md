@@ -12,10 +12,10 @@ This plan describes goals. See the [verification checklist](HOMEBRIDGE-VERIFICAT
 ## 0. The three expansions
 
 1. **Documentation as product.** Harvest's official docs, manuals, and the Pod's own Home App routes become a public, machine-readable knowledge base that no one else has built.
-2. **Climate as a feature.** The integration understands where the house sits, what its utility charges by the hour, and how its thermal system actually behaves across seasons, measured, not brochure claims.
+2. **Climate as a feature.** The integration understands where the house sits, what its utility charges by the hour, and how its thermal battery performs across seasons. Use measured readings to show how performance changes.
 3. **Builders as the distribution channel.** Owners now build their own apps with Lovable, Claude, and Codex. We ship the surfaces those builders and their agents consume: an OpenAPI spec, an MCP server, LLM-readable docs, and one-shot starter prompts. Every app an owner builds on our layer is distribution we did not have to buy.
 
-The end state those builders want is **a Palantir for the smart home.** One fusion board where the thermal system, the rooms, the water, the weather, and the people resolve into a single honest picture. Section 7 is that product. The Harvest integration is how we earn the right to build it.
+The end state those builders want is **a Palantir for the smart home.** One fusion board where the thermal battery, the rooms, the water, the weather, and the people resolve into a single honest picture. Section 7 is that product. The Harvest integration is how we earn the right to build it.
 
 ## 1. The product family
 
@@ -27,7 +27,7 @@ The end state those builders want is **a Palantir for the smart home.** One fusi
 
 ## 2. What an insider knows (carried from v1, still load-bearing)
 
-- The Pod is the brain; SANCO2, tank, and air handler are instruments. Tank charge % is the headline number.
+- The Harvest Pod manages the thermal battery. In a Classic SANCO2 system, the heat pump stores cheap energy overnight as heat in the tank. The air handler uses that heat to warm the house. The same tank supplies hot water. Charge percentage is the headline number.
 - The Home App is the API. No public cloud API exists. Local-first is not a preference, it is the only route.
 - Use read-only routes on the trusted local subnet. Firmware 2.5.24 adds a login challenge. Use a dedicated app password for reads and keep installer credentials in the console.
 - A Pod may be reachable only from its own subnet. The native API and a read-only logger database support both direct and segmented installations.
@@ -50,7 +50,7 @@ These generalize into **the O'Leary Good Scorecard**: Recovery, Coast, Free Cool
 
 ## 4. Climate intelligence layer
 
-A thermal system does not live in a house, it lives in a microclimate on a rate plan. The platform models both:
+The local climate affects how much heat a house needs. The rate plan affects when it costs less to charge the thermal battery. The platform models both.
 
 - **Site profile** (the dossier method, productized): elevation from USGS DEM, facade orientation from parcel geometry, terrain horizon from DEM, canopy fraction from aerial imagery, solar windows by month. Compare measured room and outdoor behavior against the local terrain, exposure, and canopy.
 - **Rate plan library:** PG&E EV2-A first (peak 16:00-21:00, part-peak shoulders, ~22c spread), then the other California IOUs and TOU plans Harvest owners actually sit on, then national. The Pod already optimizes against these; the platform makes the optimization *legible*: tonight's charge plan, tomorrow's expected coast, priced at draw times.
@@ -63,7 +63,7 @@ A thermal system does not live in a house, it lives in a microclimate on a rate 
 - **OpenAPI spec**: generated from the census, so Lovable, Claude, and Codex can scaffold against the Pod API without reading prose.
 - **llms.txt and LLM-first docs**: the full docs in the shapes agents ingest best. If an owner's builder agent cannot understand our integration in one context load, the docs are wrong.
 - Explain where to enter the local address and when to choose the logger database.
-- **Owner-truth docs**: the measured-truth library (Section 3) published as plain-language guides. This is the content moat: nobody else can write "what a Harvest system actually does in February" from joined meter data, because nobody else has the data pipeline. We do, on day one.
+- **Owner-truth docs**: the measured-truth library (Section 3) published as plain-language guides. This is the content moat: nobody else can write "what a thermal battery actually does in February" from joined meter data, because nobody else has the data pipeline. We do, on day one.
 
 ## 6. Builder-first distribution
 

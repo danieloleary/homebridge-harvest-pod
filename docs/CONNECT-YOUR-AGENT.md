@@ -5,7 +5,7 @@ description: "Set up local MCP access to Harvest Pod readings, a household Siri 
 
 # Connect your agent to Harv
 
-Ask Harv about your hot water in the app where you already talk. Harv offers 23 read-only MCP tools. There’s no boost button.
+Ask Harv how much heat is left in your thermal battery or how many showers you can take above your reserve. Harv offers 23 read-only MCP tools. There’s no boost button.
 
 **After updating, fully quit and reopen your agent app.** The new tool
 list includes `glance` and `selftest`. All 21 existing tools now return
@@ -223,10 +223,10 @@ Keep the proxy and listener private to your trusted network. No proxy or
 certificate is installed by Harvest Pod.
 
 Shower and shared bath counts are alternative estimates above the reserve.
-The refill arc shows charge toward full; the time is an estimate of active
-charging time. Each successful glance reads the brain's existing snapshot,
-and the app requests it at five-minute intervals while visible. Age is
-always measured from the source observation, shown in UTC. When the
+The refill arc shows how close your thermal battery is to full. The time
+estimates how much active charging remains. The app requests the latest
+snapshot every five minutes while visible. Harv measures age from the
+source observation time shown in UTC. When the
 connection fails, the saved charge is immediately marked stale and frosted,
 and current household estimates disappear. At 60 minutes the charge
 expires and is hidden. A successful response with the same observation

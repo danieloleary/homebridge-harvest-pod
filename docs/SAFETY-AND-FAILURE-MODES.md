@@ -16,8 +16,10 @@ description: "Understand temperature bounds, missing readings, stale data and li
   qualified installer verify temperatures at the fixtures.
 
 Harvest uses the CDC potable-water storage limit as a conservative
-reference. Tank Temp reads the tank-top T4 probe when present. T1 and T10 read separate pipes. Hot Water Temp requires a verified delivery measurement and stays unavailable without it. The
-110 °F equivalent-gallons unit expresses stored energy as volume.
+reference. Tank Temp reads the tank-top T4 probe when present. T1 and T10
+read separate pipes. Hot Water Temp requires a verified delivery measurement
+and stays unavailable without it. Harv expresses the energy stored in your
+thermal battery as equivalent gallons of water at 110 °F.
 [CDC potable water guidance](https://www.cdc.gov/control-legionella/php/toolkit/potable-water-systems-module.html) ·
 [CDC home guidance](https://www.cdc.gov/drinking-water/prevention/preventing-waterborne-germs-at-home.html) ·
 [CPSC scald alert](https://www.cpsc.gov/s3fs-public/pdfs/5098.pdf)

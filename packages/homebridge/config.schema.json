@@ -15,7 +15,7 @@
       "transport": {
         "type": "string",
         "title": "Where do readings come from?",
-        "description": "Homebridge can reach the Pod on your network. From a logger file: A separate logger reads the Pod and writes a file Homebridge can open.",
+        "description": "Homebridge reads your thermal battery’s charge and temperatures directly from the Pod on your network. From a logger file: Your logger saves readings from the Pod in a file Homebridge can open.",
         "oneOf": [
           {
             "const": "native",
@@ -118,7 +118,7 @@
         "title": "Water to leave in reserve",
         "minimum": 0,
         "maximum": 2000,
-        "description": "Leave blank to use the Pod’s reserve, or 60 gallons when it’s unavailable."
+        "description": "Harv sets aside this many equivalent gallons before estimating showers and baths. Leave blank to use the Pod’s reserve, or 60 gallons when it’s unavailable."
       }
     }
   },

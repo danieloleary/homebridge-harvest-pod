@@ -459,8 +459,8 @@
         byId('pod-settings').open = Boolean(password.value)
       }
       setText(byId('saved-source'), inputs.transport.selectedOptions[0].textContent)
-      setText(byId('source-hint'), direct ? 'Homebridge can reach the Pod on your network.'
-        : 'A separate logger reads the Pod and writes a file Homebridge can open.')
+      setText(byId('source-hint'), direct ? 'Homebridge reads your thermal battery’s charge and temperatures directly from the Pod on your network.'
+        : 'Your logger saves readings from the Pod in a file Homebridge can open.')
       setText(address.querySelector('label'), direct ? 'Pod address' : 'Pod address for missing tank temperature')
       setText(byId('host-hint'), direct ? 'Enter the Pod’s local name or IP address, without a page path.'
         : 'Use only if Homebridge can reach the Pod without signing in.')

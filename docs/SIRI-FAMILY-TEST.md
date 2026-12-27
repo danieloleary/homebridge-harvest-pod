@@ -5,7 +5,7 @@ description: "Try three phrases recognized in earlier Apple Home tests. Check ea
 
 # Five minutes with Siri and Harv
 
-“I keep an eye on the heat in your tank. My battery percentage tells you how full I am. For gallons and shower estimates, ask me through your agent.”
+“I’m Harv. I keep an eye on your thermal battery. The percentage tells you how much heat is left in the tank. For gallons and shower estimates, ask me through your agent.”
 
 Earlier Apple Home tests recognized “Hot water temperature”, “Is the heat pump on?” and “Tank temp”. Temperature answers now depend on verified probe availability.
 

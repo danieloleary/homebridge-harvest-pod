@@ -1,6 +1,6 @@
 ---
 title: "Harv demo | Synthetic Harvest Pod hot water estimates"
-description: "Try a synthetic Harvest Pod charge slider and see estimated showers or shared baths above an assumed reserve. The demo runs locally without connecting to a Pod."
+description: "Adjust a synthetic thermal battery charge to see how many showers or shared baths fit above the reserve. The demo runs locally without a Harvest Pod."
 software: true
 faq:
   - question: "Is the Harv demo connected to a real Harvest Pod?"
@@ -22,6 +22,10 @@ faq:
 **The unofficial UI for Harvest: Harv.**
 
 Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.
+
+Your thermal battery stores cheap energy overnight as heat. Your house uses
+that heat to warm your rooms and supply hot water. Move the slider to see
+how the remaining charge affects your hot water estimate.
 
 Harvest Pod for Homebridge v2.3.1 · 23 read-only MCP tools
 
@@ -75,7 +79,7 @@ This open release starts with one user. You can install Harv locally without an 
   <p><strong>Morning refill</strong> · 7–8 am<br>
   The tank reached its daily low and started refilling in this hour all three mornings.</p>
   <p><strong>Peak coast</strong> · 4–9 pm<br>
-  All three evenings, the tank drew down while the heat pump stayed off.</p>
+  All three evenings, the thermal battery’s charge fell while the heat pump stayed off.</p>
   <p>These observations stay fixed as you move the slider. The programmed schedule and reserve are unknown.</p>
   <noscript>Enable JavaScript to adjust the synthetic charge.</noscript>
 </div>

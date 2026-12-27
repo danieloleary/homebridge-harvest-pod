@@ -18,7 +18,8 @@ version, links and proof before requesting publication. Use the
 - **What changed.** [Behavior before and after, affected connections,
   compatibility changes for existing tools and settings.]
 - **What I still can't tell you.** [Missing evidence and untested clients.]
-  Harv reads your system and leaves its controls alone.
+  Harv reads your thermal battery’s charge from the Harvest Pod and leaves
+  its controls alone.
 - **Upgrade and recovery.** [Supported versions, backup, steps and rollback
   to the prior package preserving child bridge identity and pairing.]
 - **Evidence.** [Named local checks and versions, separate client results,
@@ -49,7 +50,7 @@ these notes to users when they update, and the Homebridge reviewer flagged
 their absence during verification. The flow:
 
 1. Write the version notes at docs/releases/vX.Y.Z.md using the template
-   above plus the fixed closing block below. The block is required for
+   above plus the fixed closing block below. A closing block is required for
    every release after v1.6.5; the check grandfathers the backfilled
    v1.6.1 to v1.6.5 notes without it, at the owner word on Dec 23, 2026
    to leave the published notes as they are.
@@ -68,20 +69,32 @@ their absence during verification. The flow:
    GitHub release record and checks its tag, draft state and publication date.
 4. Read the release back on GitHub before calling it done.
 
-Voice: write to homeowners the way the owner talks. A thermal battery is
-smart tech and a smart investment: comfort, control, money. No
-environmental sermon, no guilt, no preaching. Plain words, no em dashes.
+## Writing for homeowners
 
+Use **Harvest Thermal** for the company, **Harvest Pod** for the controller
+and **Harv** for the read-only plugin. When explaining the system, call it
+a **thermal battery**. Describe how it stores cheap energy overnight as
+heat and how the house runs on that stored energy for heating and hot water.
 
-### Fixed closing block (every release after v1.6.5, verbatim)
+Keep headings focused on what changed for the owner. Write in plain words
+about comfort, control and costs. Skip em dashes. Keep accessory names,
+settings and API names exact. Distinguish the usual overnight charge from
+a measured start time or an assumed rate window.
+
+### Fixed closing block for future releases
+
+Use this wording verbatim in new notes. Keep previously published notes as written.
 
 ## New to Harvest?
 
-This plugin is for the Harvest Thermal system. To use it, you will need
-to be a Harvest Thermal customer: a heat pump and a thermal battery that
-stores hot water the way a battery stores charge. It is smart tech and a
-smart investment: comfort, control, and lower bills. Order one or learn
-more at https://www.harvest-thermal.com/
+The Harvest system is a thermal battery. It stores cheap energy overnight
+as heat in a water tank. Your house runs on that stored energy for heating
+and hot water.
+
+Harv is a read-only Homebridge plugin for the Harvest Pod. To use Harv,
+you need a Harvest Pod connected to your thermal battery. Learn more or
+order a system from Harvest Thermal at
+https://www.harvest-thermal.com/
 
 Harv is open source, built by O'Leary Good:
 https://github.com/danieloleary/homebridge-harvest-pod
