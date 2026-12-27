@@ -14,7 +14,7 @@ MCP carries the name and icon key for clients with a display.
 
 | Order | Name | HomeKit service | Apple Home icon family | Settings and app icon |
 | --- | --- | --- | --- | --- |
-| 1 | Thermal Battery | Battery | Battery | Rounded vessel with a meniscus (`vessel`) |
+| 1 | Thermal Battery | Battery | Battery | Battery outline with a charge fill (icon key `vessel`) |
 | 2 | Tank Temp | Temperature Sensor | Temperature | Thermometer with a tank outline (`tank-thermometer`) |
 | 3 | Hot Water Temp | Temperature Sensor | Temperature | Thermometer with a water drop (`water-thermometer`) |
 | 4 | Water Flow | Valve | Valve | Water drop above a flow line (`water-flow`) |

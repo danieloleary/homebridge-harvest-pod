@@ -7,10 +7,12 @@ placeholder. The first stable Harv release was 1.0.0.
 
 ## Unreleased
 
+- Settings, the dashboard and Glance now show charge in a battery outline.
+  The fill turns from green to amber to red as charge falls. Stale charge
+  appears in grey with the time of the last reading.
 - See your thermal battery in Home Assistant while keeping Apple Home paired.
   The guide shows how to run a second child bridge, check for stale readings
   and repeat the disposable test.
-
 - The guides explain how your thermal battery stores cheap energy overnight
   for heating and hot water. Homebridge settings explain how Harv reads the
   charge and estimates how much hot water is left.

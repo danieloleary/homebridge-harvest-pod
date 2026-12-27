@@ -25,7 +25,7 @@ test('brain serves public install assets and a narrow revocable household projec
   const request = (path, token, init = {}) => fetch(base + path, {
     ...init, headers: { ...(token && { Authorization: 'Bearer ' + token }), ...init.headers },
   })
-  for (const path of ['/pwa/', '/pwa/glance.css', '/pwa/glance.js', '/pwa/sw.js', '/pwa/tokens.css',
+  for (const path of ['/pwa/', '/pwa/battery.css', '/pwa/battery.js', '/pwa/glance.css', '/pwa/glance.js', '/pwa/sw.js', '/pwa/tokens.css',
     '/pwa/manifest.webmanifest', '/pwa/harv.png', '/pwa/icon-192.png', '/pwa/icon-512.png']) {
     const response = await request(path)
     assert.equal(response.status, 200, path)
@@ -42,6 +42,7 @@ test('brain serves public install assets and a narrow revocable household projec
   assert.deepEqual(artwork, readFileSync(repo + '/docs/images/harv/harv-model-sheet.png'))
   const css = await (await request('/pwa/tokens.css')).text()
   assert.ok(css.includes(designTokens.color.waterGradient.middle))
+  for (const color of Object.values(designTokens.color.charge)) assert.ok(css.includes(color))
   assert.ok(css.includes('saturate(0.2) opacity(0.55)'))
 
   const route = '/pwa/glance.json'

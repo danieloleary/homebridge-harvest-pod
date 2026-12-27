@@ -51,6 +51,8 @@
   "packages/homebridge/homebridge-ui/public/dashboard.js",
   "packages/homebridge/homebridge-ui/public/homebridge-harvest-pod.png",
   "packages/homebridge/homebridge-ui/public/index.html",
+  "packages/homebridge/homebridge-ui/public/pwa/battery.css",
+  "packages/homebridge/homebridge-ui/public/pwa/battery.js",
   "packages/homebridge/homebridge-ui/public/pwa/glance.css",
   "packages/homebridge/homebridge-ui/public/pwa/glance.html",
   "packages/homebridge/homebridge-ui/public/pwa/glance.js",

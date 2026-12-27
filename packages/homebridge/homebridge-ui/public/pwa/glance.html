@@ -11,7 +11,9 @@
   <link rel="apple-touch-icon" href="/pwa/icon-192.png">
   <link rel="icon" href="/pwa/icon-192.png">
   <link rel="stylesheet" href="/pwa/tokens.css">
+  <link rel="stylesheet" href="/pwa/battery.css">
   <link rel="stylesheet" href="/pwa/glance.css">
+  <script defer src="/pwa/battery.js"></script>
   <script defer src="/pwa/glance.js"></script>
 </head>
 <body>
@@ -48,9 +50,11 @@
             <path class="track" d="M 45 219 A 124 124 0 1 1 235 219" pathLength="100"/>
             <path id="arc" d="M 45 219 A 124 124 0 1 1 235 219" pathLength="100" stroke-dasharray="0 100"/>
           </svg>
-          <div id="harv" class="harv" data-level="unknown" aria-hidden="true"></div>
+          <div class="gauge" aria-hidden="true" hidden>
+            <div class="battery"><div class="battery-fill"></div></div>
+          </div>
         </div>
-        <div class="readout"><span id="percent">–</span><span class="unit">%</span></div>
+        <div class="readout"><span id="percent">–</span><span class="unit" hidden>%</span></div>
         <p id="gallons" class="gallons">–</p>
         <div class="temperatures">
           <span id="temperatures"></span>
