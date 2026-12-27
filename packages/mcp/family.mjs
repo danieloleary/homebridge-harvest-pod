@@ -44,7 +44,7 @@ export function familyPlan(name, args, capacity, meta) {
   if (guests ? showers === null : args.hotGallons == null) {
     return { soc_gal, reserve_gal, reserve_source, gallons_above_reserve, confidence,
       ...(guests && { showers, baths, extra_gal: extraGallons, gal_per_shower, gal_per_shared_bath }),
-      planned_gal: null, enough_for_plan: null, availability: 'unavailable',
+      planned_gal: null, enough_for_plan: null, availability: 'unavailable', reason: 'input_needed',
       sentence: guests ? 'How many showers should I plan for?' : 'How many gallons of hot water should I plan for that wash?' }
   }
   if (guests && (gal_per_shower === null || (baths > 0 && gal_per_shared_bath === null))) {

@@ -42,8 +42,8 @@ null for both.
 - **Availability** describes the answer. `available` can include historical
   evidence, gaps or nulls. `partial` applies to `glance`, `schedule_read`
   and `comfort_ledger`. `unavailable` comes with a reason and a next step.
-  Read all caveats, since the first one may describe the source rather
-  than the missing input. An ordinary unavailable answer can have
+  Read all caveats. If a guest or laundry plan is missing its main
+  input, Harv gives `input_needed` first. An ordinary unavailable answer can have
   `isError: false`. Unknown tools and caught call errors set `isError: true`.
 
 `status` describes source freshness. `observedAt` is source time and

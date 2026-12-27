@@ -40,7 +40,7 @@ const fixes = {
   read_failed: 'Check the source and retry the read.',
 }
 
-function caveatsFor(name, data, tank, { metadata, latestRun }) {
+function caveatsFor(name, data, tank, { metadata, latestRun, failure: sourceFailure }) {
   const caveats = []
   const add = (field, reason, fix = fixes[reason] ?? authFix(reason, data.source)) => caveats.push({ field, reason, fix })
   const missing = (field, reason, fix) => {
@@ -53,6 +53,12 @@ function caveatsFor(name, data, tank, { metadata, latestRun }) {
     else add(field, 'no_observed_recharge', 'Look for a sustained recharge in the last 72 hours.')
   }
   const { status, availability, failure, temperature_safety: safety } = data
+  if (data.reason === 'input_needed') {
+    if (name === 'guests_tonight') add('showers', data.reason, 'Give the number of showers to plan for.')
+    else add('hotGallons', data.reason, 'Give the gallons of hot water for that wash.')
+    const loginFix = authFix(sourceFailure?.code, data.source)
+    if (loginFix) add('sourceReachable', sourceFailure.code, loginFix)
+  }
   const fix = authFix(data.reason, data.source)
   if (fix) add('answer', data.reason, fix)
   if (data.message) {

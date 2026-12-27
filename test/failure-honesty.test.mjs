@@ -113,7 +113,7 @@ test('a refused Pod session faults HomeKit, REST, and MCP immediately and recove
   assert.equal(failed.state.observation, null)
   assert.equal(failed.tank.reason, 'pod_login_refused')
   assert.match(failed.tank.fix, /app password/)
-  assert.match(failed.rest.sentence, /refused the app password/)
+  assert.match(failed.rest.sentence, /refused the login or session/)
   assert.ok(failed.home.values.every(value => value.status === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE))
   assert.ok(failed.home.faults.every(value => value === 1))
   const selftest = await fixture.ask('selftest')
@@ -215,9 +215,10 @@ for (const auth of [false, true]) {
       assert.equal(failed.tank.headline.gallons, null)
       assert.equal(failed.tank.tank_temp_f, null)
       assert.equal(failed.tank.observedAt, first.tank.observedAt)
-      assert.match(failed.tank.sentence, /app password/)
+      const message = auth ? /refused the login or session/ : /app password/
+      assert.match(failed.tank.sentence, message)
       assert.match(failed.tank.fix, /Harv's settings/)
-      assert.match(failed.health.sentence, /app password/)
+      assert.match(failed.health.sentence, message)
       assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
       assert.deepEqual(pod.requests.map(r => r.path), auth
         ? ['/login', ...pollRoutes, snapshotRoute, '/login']

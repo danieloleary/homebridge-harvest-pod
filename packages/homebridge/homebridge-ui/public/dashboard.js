@@ -120,16 +120,23 @@
   function nextAction(reading, logger) {
     const code = reading?.failure?.code
     if (code === 'pod_login_required' || code === 'pod_login_refused') {
-      if (logger) return 'Check the password your logger uses. Wait for a new reading.'
+      if (logger) return 'Check the logger’s Pod username and app password. Wait for a new reading.'
       return code === 'pod_login_required'
         ? 'Create an app password in the Pod console and paste it above.'
-        : 'Check the app password and Pod username.'
+        : 'Check the Pod username and app password. If set, HARVEST_POD_APP_PASSWORD overrides the saved password.'
     }
     if (code === 'busy') return 'Wait five minutes before the next Pod check.'
     if (code === 'invalid_config') return logger ? 'Enter the full path to the logger file on Homebridge.' : 'Enter the Pod’s local address.'
     if (code === 'network_error') return 'Check that Homebridge can reach the Pod address on your network.'
     if (code === 'logger_unavailable') return 'Check that Homebridge can open this file.'
-    if (code === 'logger_unreadable' || code === 'sqlite_error') return 'Choose the Harvest logger file and check its permissions.'
+    if (code === 'storage_unavailable') return 'Check Homebridge storage, free space and write access.'
+    if (code === 'logger_unreadable') {
+      if (reading.failure.message === 'The logger database has no pod_status table.') {
+        return 'Check the logger schema. The database needs a pod_status table.'
+      }
+      return 'Choose the logger database and check that it and its sidecar files are regular files.'
+    }
+    if (code === 'sqlite_error') return 'Check the logger database schema, file health and read access.'
     if (code === 'api_drift') {
       if (/HTTP (401|403)\./.test(reading.failure.message ?? '')) return 'Check the Pod’s network access.'
       return 'Check the reading time and Homebridge log.'
@@ -773,7 +780,8 @@
       unlock.hidden = false
       const refused = ['401', '403'].includes(error.message)
       if (refused) appKey = undefined
-      setText(result, refused ? 'Check your owner key.' : 'Harv lost the connection. Check local access in Homebridge.')
+      setText(result, error.message === '403' ? 'Check the saved address against the Harv link in Homebridge.'
+        : refused ? 'Check your owner key.' : 'Harv lost the connection. Check local access in Homebridge.')
     }
     byId('access-form').addEventListener('submit', async event => {
       event.preventDefault()
