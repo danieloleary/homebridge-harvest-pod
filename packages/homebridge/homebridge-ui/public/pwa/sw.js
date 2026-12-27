@@ -1,6 +1,6 @@
 // Cache only public shell assets. Bump the cache name when the shell changes.
 // Never cache authenticated reads.
-const cacheName = 'harv-glance-v8'
+const cacheName = 'harv-glance-v9'
 const shell = [
   '/pwa/', '/pwa/glance.css', '/pwa/glance.js', '/pwa/tokens.css',
   '/pwa/battery.css', '/pwa/battery.js', '/pwa/icon-192.png', '/pwa/icon-512.png', '/pwa/manifest.webmanifest',

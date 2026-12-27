@@ -419,9 +419,11 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
   const both = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-01-05', horizon: 'tomorrow_morning' } })
   assert.equal(both.isError, true)
   assert.equal(both.structuredContent.reason, 'invalid_arguments')
+  assert.match(both.structuredContent.sentence, /either a horizon or a date/)
   const badDate = await client.callTool({ name: 'will_it_last', arguments: { date: '2026-02-30' } })
   assert.equal(badDate.isError, true)
   assert.equal(badDate.structuredContent.reason, 'invalid_arguments')
+  assert.match(badDate.structuredContent.sentence, /date.*calendar date/)
 
   const bath = water.structuredContent.shower_in_progress
   assert.equal(bath.likely_bath, true)
@@ -480,6 +482,12 @@ test('local Streamable HTTP authenticates an SDK client and family answers match
     const answer = result.structuredContent
     assert.equal(answer.availability, 'unavailable')
     assert.match(answer.sentence, prompt)
+    if (name === 'guests_tonight' || name === 'laundry_ok') {
+      const guests = name === 'guests_tonight'
+      assert.equal(answer.reason, 'input_needed')
+      assert.match(answer.fix, guests ? /number of showers/ : /gallons of hot water/)
+      assert.deepEqual(answer.caveats[0], { field: guests ? 'showers' : 'hotGallons', reason: answer.reason, fix: answer.fix })
+    }
     assert.equal((answer.sentence.match(/\?/g) ?? []).length, name === 'energy_report' ? 0 : 1)
     assert.doesNotMatch(answer.sentence, /10,000|invalid|assuming|assumed|\bzero\b/i)
     for (const field of ['planned_gal', 'enough_for_plan', 'showers', 'cost', 'from', 'to', 'events']) {
@@ -740,14 +748,29 @@ test('a lost logger withholds current readings and reports their last source age
   assert.equal(tank.structuredContent.equivalentGallons, undefined)
 })
 
+test('Harv names the invalid field without repeating the supplied value', async () => {
+  const ask = askTools({})
+  for (const [name, field] of [
+    ['tank_state', 'temperatureUnit'], ['tank_state', 'plannedGallons'], ['last_night_recovery', 'temperatureUnit'],
+    ['last_night_recovery', 'date'], ['guests_tonight', 'showers'], ['guests_tonight', 'baths'],
+    ['guests_tonight', 'extraGallons'], ['laundry_ok', 'hotGallons'], ['will_it_last', 'horizon'],
+    ['comfort_ledger', 'focus'], ['flow_events', 'from'], ['heat_pump_state', 'to'],
+  ]) {
+    await assert.rejects(ask(name, { [field]: ['synthetic detail'] }), error => {
+      const answer = toolError(error, name)
+      assert.equal(answer.reason, 'invalid_arguments')
+      assertSpoken(answer, name)
+      assert.match(answer.sentence, new RegExp(field))
+      assert.doesNotMatch(answer.sentence, /synthetic/)
+      if (field === 'temperatureUnit') assert.match(answer.sentence, /F for Fahrenheit or C for Celsius/)
+      return true
+    })
+  }
+})
+
 test('Harv explains errors without speaking raw details', () => {
   for (const [name, code, reason] of [
-    ['system_health', 'invalid_arguments', /extra details/],
-    ['guests_tonight', 'invalid_arguments', /shower/],
-    ['laundry_ok', 'invalid_arguments', /gallons/],
-    ['last_night_recovery', 'invalid_arguments', /calendar date/],
-    ['tank_state', 'invalid_arguments', /planned amount/],
-    ['heat_pump_state', 'invalid_arguments', /specific period.*both times/],
+    ['system_health', 'invalid_arguments', /input fields listed/],
     ['leak_watch', 'invalid_range', /time zones/],
     ['week_summary', 'history_limit', /too much history/],
     ['cost_truth', 'overlapping_intervals', /overlap/],

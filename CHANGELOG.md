@@ -5,6 +5,22 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## 2.3.5 - 2026-12-27
+
+- Harv now restores owner-only read and write permissions on private
+  history and polling databases that a backup restored with wider access.
+  This applies to regular files with a single link.
+- A refused Pod login or session prompts a check of the username and app
+  password. Direct connections explain the environment override. Logger
+  connections point to the logger's login.
+- Settings distinguish storage problems, unsuitable files, missing
+  `pod_status` tables and SQLite errors. The dashboard and Glance point
+  to the saved address first on HTTP 403.
+- Guest and laundry questions ask for missing inputs before giving
+  source or reserve advice. Invalid arguments name the field to correct.
+- Added fault, tool and upgrade guides, updated SECURITY.md and gave
+  Intel CI fixtures 25 minutes to finish.
+
 ## 2.3.4 - 2026-12-27
 
 - When Harv loses the domestic flow reading and has no tap temperature,

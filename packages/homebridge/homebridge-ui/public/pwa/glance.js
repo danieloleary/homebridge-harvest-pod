@@ -161,7 +161,8 @@
       })
       if (generation !== currentGeneration) return
       if (response.status === 401 || response.status === 403) {
-        signOut('That household key no longer opens Harv. Ask for a new one.')
+        signOut(response.status === 403 ? 'Check the saved address against the Harv link in Homebridge.'
+          : 'That household key no longer opens Harv. Ask for a new one.')
         return
       }
       if (response.status === 429 && !key) {

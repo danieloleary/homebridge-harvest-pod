@@ -131,7 +131,8 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
     const snapshot = state.read({ plannedGallons: demand, temperatureUnit: args.temperatureUnit })
     const data = await answerTool(name, args, tool, snapshot)
     const failure = snapshot.failure
-    if (data.status === 'unavailable' && data.availability === 'unavailable' && Object.hasOwn(podAuth, failure?.code)) {
+    if (data.reason !== 'input_needed' && data.status === 'unavailable' &&
+        data.availability === 'unavailable' && Object.hasOwn(podAuth, failure?.code)) {
       data.reason = failure.code
       if (!data.sentence.includes(failure.message)) data.sentence = failure.message + ' ' + data.sentence
     }
@@ -353,19 +354,26 @@ export function askTools(state, { evidencePath, plannedGallons, now = Date.now }
   }
 }
 
-// Never speak raw errors, paths, or caller-supplied values.
+// Match only the validator's known messages. Never speak caller-supplied values.
+const inputAdvice = new Map([
+  ['Invalid temperatureUnit.', 'For temperatureUnit, I need F for Fahrenheit or C for Celsius.'],
+  ['Invalid plannedGallons.', 'For plannedGallons, I need the planned amount from 1 to 10,000 gallons.'],
+  ['Invalid showers.', 'For showers, I need a whole number from 1 to 10,000.'],
+  ['Invalid baths.', 'For baths, I need a whole number from 0 to 10,000.'],
+  ['Invalid extraGallons.', 'For extraGallons, I need the extra gallons from 0 to 10,000.'],
+  ['Invalid hotGallons.', 'For hotGallons, I need the hot water estimate from 0 to 10,000 gallons.'],
+  ['Invalid date.', 'For date, I need a valid calendar date in year-month-day format.'],
+  ['Invalid horizon.', 'For horizon, I need tomorrow_morning or tomorrow_night.'],
+  ['Supply either a horizon or a date.', 'I need either a horizon or a date, one at a time.'],
+  ['Invalid focus.', 'For focus, I need vacation. I can give the full ledger if you leave it out.'],
+  ['Invalid from.', 'For from, I need the start time with a time zone.'],
+  ['Invalid to.', 'For to, I need the end time with a time zone.'],
+])
+
+// Never speak raw errors or paths.
 function errorSentence(code, name, message) {
   if (code === 'invalid_arguments') {
-    if (name === 'will_it_last') return 'I can use a Pacific calendar date or a relative horizon, one at a time.'
-    if (name === 'guests_tonight') return 'I need a whole number of showers from 1 to 10,000. I can also take a whole bath count and extra gallons, each from 0 to 10,000.'
-    if (name === 'laundry_ok') return 'I need a hot water estimate between 0 and 10,000 gallons for that wash.'
-    if (name === 'last_night_recovery') return 'I can use my latest paired morning. For a specific morning I need a valid calendar date in year-month-day format.'
-    if (name === 'tank_state') return 'I can describe the tank on its own. To check a plan I need a planned amount between 1 and 10,000 gallons.'
-    if (name === 'heat_pump_state') return 'I can answer on my own. For a specific period I need both times with their time zones.'
-    if (['flow_events', 'leak_watch', 'cost_truth', 'energy_report'].includes(name)) {
-      return 'I need a start and end time with their time zones to check a specific period.'
-    }
-    return "I don't need any extra details for that question. I can answer it on its own."
+    return inputAdvice.get(message) ?? 'I need the input fields listed for this tool.'
   }
   if (code === 'invalid_range') return 'I need both times with their time zones, and the end must come after the start.'
   if (code === 'history_limit') {

@@ -151,6 +151,11 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await desktop.page.getByText('Check your owner key.').waitFor()
   assert.ok(desktop.errors.every(line => /401/.test(line)))
   desktop.errors.length = 0
+  await desktop.page.route('**/state.json', route => route.fulfill({ status: 403 }))
+  await connectCompanion(desktop.page, key)
+  await desktop.page.getByText('Check the saved address against the Harv link in Homebridge.').waitFor()
+  await desktop.page.unroute('**/state.json')
+  desktop.errors.length = 0
   const household = await localPage(t, browser, { width: 390, height: 844 }, { reducedMotion: 'reduce' })
   await household.page.clock.setFixedTime(new Date(clock))
   await household.page.goto(base + await glance.getAttribute('href'))
@@ -417,20 +422,26 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await settings.page.evaluate(() => {
     const request = window.homebridge.request
     window.homebridge.request = async (route, data) => route === '/preview'
-      ? { failure: { code: window.failure } } : request(route, data)
+      ? { failure: window.failure } : request(route, data)
   })
   for (const [code, action] of Object.entries({
     busy: /five minutes/, invalid_config: /full path/, network_error: /reach the Pod/,
-    logger_unavailable: /open this file/, logger_unreadable: /permissions/, sqlite_error: /Harvest logger file/,
+    logger_unavailable: /open this file/, logger_unreadable: /regular files/, sqlite_error: /schema, file health and read access/,
+    storage_unavailable: /Homebridge storage, free space and write access/,
     api_drift: /reading time/, read_failed: /writing to this file/,
-    pod_login_required: /password your logger uses/, pod_login_refused: /password your logger uses/,
+    pod_login_required: /logger’s Pod username and app password/, pod_login_refused: /logger’s Pod username and app password/,
   })) {
-    await settings.page.evaluate(value => { window.failure = value }, code)
+    await settings.page.evaluate(value => { window.failure = { code: value } }, code)
     await settings.page.locator('#test-connection').click()
     await phone.locator('#test-connection:enabled').waitFor()
     assert.match(await settings.page.locator('#next-action').textContent(), action)
     assert.equal(await settings.page.locator('#charge').textContent(), '–')
   }
+  await settings.page.evaluate(() => {
+    window.failure = { code: 'logger_unreadable', message: 'The logger database has no pod_status table.' }
+  })
+  await settings.page.locator('#test-connection').click()
+  await settings.page.getByText('Check the logger schema. The database needs a pod_status table.').waitFor()
   await settings.page.evaluate(() => {
     window.homebridge.request = () => new Promise(resolve => { window.finishTest = resolve })
   })
@@ -606,7 +617,7 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
       ? Promise.resolve({ failure: { code: 'pod_login_refused' } }) : request(route, data)
   })
   await direct.locator('#test-connection').click()
-  await direct.getByText('Check the app password and Pod username.').waitFor()
+  await direct.getByText(/Check the Pod username and app password.*HARVEST_POD_APP_PASSWORD overrides/).waitFor()
   await direct.locator('#help-link').click()
   assert.ok(await direct.locator('#pod-username').isVisible())
   assert.equal(await direct.locator('#return-live').isVisible(), false)

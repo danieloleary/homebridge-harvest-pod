@@ -1,14 +1,14 @@
 ---
 title: "Upgrade Harvest Pod for Homebridge"
-description: "Keep your pairing, choose the right login and check logger compatibility when updating to Harv 2.3.4."
+description: "Keep your pairing, choose the right login and check logger compatibility when updating to Harv 2.3.5."
 ---
 
-# Upgrade to Harv 2.3.4
+# Upgrade to Harv 2.3.5
 
 Keep your existing child bridge. The plugin requires Homebridge
 `^2.5.1` and Node.js `^22.23.4`, `^24.22.2` or `^26.13.0`.
 Check the [install guide](https://github.com/danieloleary/homebridge-harvest-pod#install)
-and [release notes](releases/v2.3.4.md).
+and [release notes](releases/v2.3.5.md).
 
 1. Back up Homebridge privately. Keep the child bridge username, port,
    pairing code, accessory cache and persistence together. Keep the
@@ -44,6 +44,7 @@ override an explicit native choice.
 | 2.2.0 | Direct login adds optional `podAppPassword` and `podUsername`. A nonempty `HARVEST_POD_APP_PASSWORD` takes precedence for Direct to Pod. |
 | 2.2.1 | A logger that reads the password from Homebridge can use the same saved field. A separate logger with its own credentials still needs its own update. |
 | 2.3.0–2.3.4 | **From a logger file** replaces the Segmented network label. **Check a reading** replaces Test Connection. The 2.3.4 fixture checks all 23 output schemas against 2.3.3. No new setting is needed for the eight-second Pod deadline. |
+| 2.3.5 | Harv tightens permissions on restored private history and polling databases when it opens them. The 2.3.5 fixture checks all 23 output schemas against 2.3.4. |
 
 ## Check the current configuration
 

@@ -22,14 +22,14 @@ export const podAuth = {
     fix: "Create one in the Pod console and paste it in Harv's settings.",
   },
   pod_login_refused: {
-    message: 'The Pod refused the app password.',
-    fix: "Check the app password in Harv's settings and try again.",
+    message: 'The Pod refused the login or session.',
+    fix: "Check the Pod username and app password in Harv's settings. If set, HARVEST_POD_APP_PASSWORD overrides the saved password.",
   },
 }
 
 export function authFix(code, source) {
   if (!Object.hasOwn(podAuth, code)) return
-  if (source === 'logger-db') return 'Check the app password in the logger that reads the Pod.'
+  if (source === 'logger-db') return "Check the logger's Pod username and app password. Wait for a new reading."
   return podAuth[code].fix
 }
 

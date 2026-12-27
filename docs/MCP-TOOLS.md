@@ -1,11 +1,11 @@
 ---
 title: "Harv MCP tool reference"
-description: "Inputs, units and missing readings for all 23 read-only tools in Harv 2.3.4."
+description: "Inputs, units and missing readings for all 23 read-only tools in Harv 2.3.5."
 ---
 
 # Harv MCP tool reference
 
-Harv 2.3.4 offers 23 read-only tools through `POST /mcp` with an owner
+Harv 2.3.5 offers 23 read-only tools through `POST /mcp` with an owner
 bearer key. See [local setup](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 Use `tools/list` for the live input and output schemas. Reopen the client
 after upgrading. Check `initialize.serverInfo.version` against
@@ -42,8 +42,8 @@ null for both.
 - **Availability** describes the answer. `available` can include historical
   evidence, gaps or nulls. `partial` applies to `glance`, `schedule_read`
   and `comfort_ledger`. `unavailable` comes with a reason and a next step.
-  Read all caveats, since the first one may describe the source rather
-  than the missing input. An ordinary unavailable answer can have
+  Read all caveats. If a guest or laundry plan is missing its main
+  input, Harv gives `input_needed` first. An ordinary unavailable answer can have
   `isError: false`. Unknown tools and caught call errors set `isError: true`.
 
 `status` describes source freshness. `observedAt` is source time and

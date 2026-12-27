@@ -108,7 +108,7 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
   assert.ok(await page.locator('#observed').evaluate(el => el.getBoundingClientRect().bottom <= innerHeight))
   const cache = await page.evaluate(async () => {
-    const shell = await caches.open('harv-glance-v8')
+    const shell = await caches.open('harv-glance-v9')
     return (await shell.keys()).map(request => new URL(request.url).pathname)
   })
   assert.ok(cache.includes('/pwa/'))
@@ -241,6 +241,18 @@ test('Harv installs its shell, shows the shared estimates and ages offline until
   assert.equal(await page.locator('#glance').isHidden(), true)
   assert.deepEqual(errors, [])
   const freshKey = keys.generate('Synthetic replacement').key
+  // The installed service worker can bypass Playwright's route interception.
+  await page.evaluate(() => {
+    const request = window.fetch
+    window.fetch = (url, options) => {
+      if (url !== '/pwa/glance.json') return request(url, options)
+      window.fetch = request
+      return Promise.resolve(new Response(null, { status: 403 }))
+    }
+  })
+  await connect(freshKey)
+  await page.getByText('Check the saved address against the Harv link in Homebridge.').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('harv-glance-v1') === null), true)
   await connect(freshKey)
   await page.locator('#glance').waitFor()
   await page.getByRole('button', { name: 'Sign out' }).click()

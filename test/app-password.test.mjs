@@ -43,6 +43,7 @@ for (const route of routes) {
     assert.deepEqual(paths(pod).slice(5), [...routes.slice(0, routes.indexOf(route) + 1), '/login', route])
     assert.equal(reading.meta.status, 'unavailable')
     assert.equal(reading.failure.code, 'pod_login_refused')
+    assert.equal(reading.failure.message, 'The Pod refused the login or session.')
     assert.equal(reading.observation, null)
     assert.equal(siriState(reading).tank_charge_pct, null)
     clean(reading)
@@ -50,7 +51,7 @@ for (const route of routes) {
 }
 
 for (const missing of [false, true]) {
-  test((missing ? 'missing' : 'refused') + ' app password backs off and resets after recovery', options, async t => {
+  test((missing ? 'missing app password' : 'refused login') + ' backs off and resets after recovery', options, async t => {
     const { host, pod } = await fake(t, { auth: true, now })
     const events = []
     const onEvent = (...event) => events.push(event)
@@ -84,11 +85,19 @@ for (const missing of [false, true]) {
         assert.equal(result.reason, code)
         assert.match(result.fix, /Harv's settings/)
         assert.equal(result.headline.percent, null)
-        assert.match(result.sentence, /app password/)
+        assert.match(result.sentence, missing ? /app password/ : /refused the login or session/)
+        if (!missing) assert.match(result.fix, /username.*HARVEST_POD_APP_PASSWORD overrides/)
       }
       if (tool.name === 'selftest') assert.equal(result.checks[0].reason, code)
     }
     assert.equal(paths(pod).length, 5)
+    for (const name of ['guests_tonight', 'laundry_ok']) {
+      const answer = await ask(name)
+      assert.equal(answer.reason, 'input_needed')
+      assert.equal(answer.caveats[0].reason, 'input_needed')
+      assert.ok(answer.caveats.some(caveat => caveat.reason === code))
+      assert.match(answer.sentence, /^How many/)
+    }
     pod.refuseLogin(false)
     const recovered = missing
       ? await podState(transportFor({ host, ...settings }), { now }).refresh()
@@ -128,6 +137,9 @@ test('a newer logger auth failure suppresses old readings and never echoes the d
     const answer = await askTools(state)('tank_state')
     assert.equal(answer.reason, code)
     assert.match(answer.fix, /logger/)
+    assert.match(answer.fix, /username and app password/)
+    assert.doesNotMatch(answer.fix, /HARVEST_POD_APP_PASSWORD/)
+    if (code === 'pod_login_refused') assert.match(answer.sentence, /refused the login or session/)
     clean([reading, answer])
     db.exec('DELETE FROM failures')
   }

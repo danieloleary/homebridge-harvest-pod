@@ -20,8 +20,8 @@ Home can appear as **No Response**. Apple chooses its wording.
 | Message or code | What happened | What to check |
 | --- | --- | --- |
 | “The Pod now asks for an app password.” `pod_login_required` | A read returned 401 with a login challenge and Harv has no password. A logger can also report this code. | For Direct to Pod, create an app password in the Pod console and paste it into settings. For a logger, update the credentials it uses and wait for a new row. |
-| “The Pod refused the app password.” `pod_login_refused` | Login returned 401 or 403, or a read still returned 401 after one renewal. The logger can report the same fault. | Check the username and app password. If the preview says “This check uses a password set outside this page,” check `HARVEST_POD_APP_PASSWORD`. For a logger, check its own login. Save, restart if prompted and wait for fresh data. |
-| “Check the password your logger uses. Wait for a new reading.” | A login failure row is at least as recent as the latest measurement. | Verify the logger's password source. A newer successful row clears the old fault. |
+| “The Pod refused the login or session.” `pod_login_refused` | Login returned 401 or 403, or a read still returned 401 after one renewal. The logger can report the same fault. | For Direct to Pod, check the Pod username and app password. If set, `HARVEST_POD_APP_PASSWORD` overrides the saved password. The preview says “This check uses a password set outside this page” when it uses that override. Save, restart if prompted and wait for fresh data. |
+| “Check the logger’s Pod username and app password. Wait for a new reading.” | A login failure row is at least as recent as the latest measurement. | Check the login in the logger itself. A newer successful row clears the old fault. |
 | “Enter a local Pod address without a path or embedded credentials.” | The address failed validation. | Enter the local name or IP under **Pod address**. Remove paths, query strings and credentials. |
 | “Select Direct to Pod or enter the full logger database path for Segmented network.” | The source is unknown or the logger path is missing or invalid. | Select **Direct to Pod** or **From a logger file**. Enter an absolute path for the latter. |
 | “Harvest Pod settings must be a configuration object.” `setup_required` | The supplied configuration is invalid. | Open the plugin settings and save a valid platform block. |
@@ -73,9 +73,14 @@ interval.
 
 When settings give a short instruction, use the code to find the
 specific cause. “Check that Homebridge can open this file” points to the
-logger path or its reader. “Choose the Harvest logger file and check its
-permissions” can also indicate a schema error. “Check the reading time and
-Homebridge log” covers malformed, missing or out-of-date source data.
+logger path or its reader. “Check Homebridge storage, free space and write
+access” points to the private storage used for local files. “Check the
+logger schema. The database needs a pod_status table” means the table is
+missing. “Choose the logger database and check that it and its sidecar
+files are regular files” points to the file type. “Check the logger
+database schema, file health and read access” covers SQLite errors.
+“Check the reading time and Homebridge log” covers malformed, missing or
+out-of-date source data.
 “Check the connection” on expiry means restore updates. For a stale logger
 check the last write. For a stale Pod check its clock. “Check the time on
 the Pod” can also mean the Pod has stopped sending new observations.
@@ -161,7 +166,8 @@ See [safety and missing readings](SAFETY-AND-FAILURE-MODES.md).
 | “The local MCP and app listener could not start.” | A bind failed. Check the local interface and whether another service has the port. |
 | “Couldn’t check Harv.” “Harv didn’t respond.” “Bridge reading unavailable.” “Check the child bridge in Homebridge.” | The saved settings check failed or the child listener did not return a usable response. Check saved access, address, key and running child. Restart after saving. |
 | “Harv lost the connection.” “I can’t connect right now.” | The page could not complete a read. Check the network and local access. A saved Glance can show a stale copy. |
-| “Check your owner key.” “That household key no longer opens Harv.” | HTTP 401 or 403. Verify the address and origin as well as the key type. Replace a revoked household key. |
+| “Check your owner key.” “That household key no longer opens Harv.” | HTTP 401. Verify the key type. Replace a revoked household key. |
+| “Check the saved address against the Harv link in Homebridge.” | HTTP 403. Check the saved address first. Open the link from Homebridge so the host and origin match the listener. |
 | “Enter a household key from Homebridge settings.” | Glance needs a household key. Generate one for that device. |
 | “The household key store could not open.” “Household keys are unavailable.” “Could not update household keys.” | Check `harvest-pod/access.sqlite`, storage access and file integrity. A store that fails to open disables household access. Owner access can still work. |
 | “Enter a key name of 1 to 48 characters.” “Choose a household key to revoke.” “Revoke a household key before adding another (limit 32).” | Use a nonblank label without control characters, select a listed key or revoke an unused key. |
@@ -176,10 +182,11 @@ several separate causes.
 
 | Code or message | Action |
 | --- | --- |
-| `invalid_arguments`, “Use the input fields listed in the tool definition.” or “Invalid …” | Refresh the tool list. Check names, types, permitted ranges and dates. Use a single date or horizon. |
+| `invalid_arguments`, “Use the input fields listed in the tool definition.” or “Invalid …” | Harv names the invalid field when it recognizes it. For example, “For temperatureUnit, I need F for Fahrenheit or C for Celsius.” For extra fields or a malformed request, check the tool definition. Use a single date or horizon. |
 | `invalid_range`, “Use ISO timestamps with offsets and put the end after the start.” | Supply both bounds with seconds and zone offsets. |
 | `unknown_tool` | Choose a registered tool. Proposed questions have no callable implementation. |
-| `period_required`, “What period should I check …?” | Supply a range for costs, flow or unexpected use. For a guest plan give a shower count. For laundry give gallons. |
+| `period_required`, “What period should I check …?” | Supply a range for costs, flow or unexpected use. |
+| `input_needed`, “How many showers should I plan for?” or “How many gallons of hot water should I plan for that wash?” | Give the number of showers in `showers` or the hot water estimate in `hotGallons`. Harv asks for this first, even when the reading or reserve is unavailable. |
 | `evidence_unavailable`, “Use an owner-local analysis export up to 8 MiB.” “The paired analysis export changed during the read.” “The paired analysis export could not be read as JSON.” | Check the configured path, read permissions and stable UTF-8 JSON file. |
 | `overlapping_intervals`, `invalid_evidence_amount` | Remove duplicate or overlapping meter periods. Check kWh, price, precision and the 30 kW average power limit. |
 | `no_paired_morning`, `no_priced_heating_intervals` | Pair room temperatures with targets, or supply fully contained heating intervals and rates. |
