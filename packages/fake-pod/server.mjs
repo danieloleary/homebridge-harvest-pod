@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { clearTimeout, setTimeout } from 'node:timers'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { mapNative } from '../core/model.mjs'
@@ -11,9 +12,17 @@ const scenarios = new Map([
   ['stale', idle],
   ['heat-call', { DF1: 0 }],
   ['shower-event', { ...idle, DF1: 1.7 }],
+  ['auth-flip', idle],
+  ['renamed-t4', idle],
+  ['extra-field', idle],
+  ['null-flow', idle],
+  ['html', idle],
+  ['malformed-json', idle],
+  ['intermittent-503', idle],
+  ['slow-response', idle],
 ])
 const staleAgeMs = 31 * 60_000
-const usage = 'Usage: node server.mjs [--scenario normal|stale|heat-call|shower-event] [--port 0-65535]'
+const usage = `Usage: node server.mjs [--scenario ${[...scenarios.keys()].join('|')}] [--auth login-required] [--port 0-65535]`
 
 function fixture(name) {
   return JSON.parse(readFileSync(new URL(`fixtures/${name}.json`, import.meta.url), 'utf8'))
@@ -45,6 +54,39 @@ function send(response, status, { type, body }, headers = {}) {
   }).end(body)
 }
 
+// A successful first poll gives clients a real reading to withdraw. Count
+// primary reads only, so metadata and login requests never advance the script.
+function sendSnapshot(response, scenario, snapshot, read) {
+  const fields = { ...snapshot.data.snapshot }
+  if (read > 1) {
+    if (scenario === 'renamed-t4') {
+      fields.tankTopF = fields.T4
+      delete fields.T4
+    }
+    if (scenario === 'extra-field') fields.futureSensor = { value: 72, unit: 'F' }
+    if (scenario === 'null-flow') fields.DF1 = null
+  }
+  if (scenario === 'intermittent-503' && read % 2 === 0) {
+    return send(response, 503, json({ error: 'Fixture unavailable' }))
+  }
+  if (read === 2) {
+    if (scenario === 'html') return send(response, 200, html('Sign in', ''))
+    if (scenario === 'malformed-json') {
+      return send(response, 200, { type: 'application/json', body: '{"data":' })
+    }
+    if (scenario === 'slow-response') {
+      // Send headers and part of a valid body before the eight-second deadline.
+      const { type, body } = json(snapshot)
+      response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' })
+      response.write(body.slice(0, 8))
+      const timer = setTimeout(() => response.end(body.slice(8)), 12_000)
+      response.once('close', () => clearTimeout(timer))
+      return
+    }
+  }
+  send(response, 200, json({ data: { ...snapshot.data, snapshot: fields } }))
+}
+
 function log(level, event, fields) {
   const line = JSON.stringify({ level, event, ...fields })
   if (level === 'error') console.error(line)
@@ -53,13 +95,16 @@ function log(level, event, fields) {
 
 export function fakePod({
   scenario = 'normal', now = Date.now,
-  properties = fixture('open-properties'), auth = false,
+  installerData, properties = fixture('open-properties'), auth = false,
 } = {}) {
-  const snapshot = fixture('open-snapshot')
+  const snapshot = installerData ? structuredClone(installerData) : fixture('open-snapshot')
   const observation = snapshot.data.snapshot
-  Object.assign(observation, scenarios.get(scenario), {
-    TS: now() - (scenario === 'stale' ? staleAgeMs : 0),
-  })
+  // Replay payloads keep their own source clock and missing fields.
+  if (!installerData) {
+    Object.assign(observation, scenarios.get(scenario), {
+      TS: now() - (scenario === 'stale' ? staleAgeMs : 0),
+    })
+  }
   const profile = fixture('system-profile')
   const requests = []
   let dropped = false
@@ -81,12 +126,14 @@ export function fakePod({
 </dl>
 <p><a href="/api/installer-data">Snapshot JSON</a></p>`)],
     ['/user/data', html('Data', '<p>Energy Usage Reports require a captured response contract.</p>')],
-    ['/api/installer-data', () => json(snapshot)],
     ['/api/properties', json(properties)],
     ['/get-system-profile', () => json(profile)],
     ['/get-software-status', json(fixture('software-status'))],
   ])
 
+  let snapshotReads = 0
+  let loginRequired = auth
+  let flipPending = scenario === 'auth-flip'
   let session
   let logins = 0
   let refuse = false
@@ -94,7 +141,12 @@ export function fakePod({
   const server = createServer(async (request, response) => {
     const pathname = request.url.split('?', 1)[0]
     requests.push({ method: request.method, path: pathname })
-    if (auth) {
+    if (flipPending && snapshotReads === 1 && request.method === 'GET' && pathname === '/api/installer-data') {
+      flipPending = false
+      loginRequired = true
+      session = undefined
+    }
+    if (loginRequired) {
       log('info', 'fake_pod_request', { method: request.method, path: pathname })
       if (request.method === 'POST' && request.url === '/login') {
         logins++
@@ -121,6 +173,10 @@ export function fakePod({
 
     if (dropped) {
       send(response, 503, json({ error: 'Fixture unavailable' }))
+      return
+    }
+    if (pathname === '/api/installer-data') {
+      sendSnapshot(response, scenario, snapshot, ++snapshotReads)
       return
     }
     if (request.url === '/charging-evaluator?api_path=/api/v1/settings/tou-rate') {
@@ -150,6 +206,7 @@ function main() {
     options = parseArgs({
       options: {
         scenario: { type: 'string', default: 'normal' },
+        auth: { type: 'string' },
         port: { type: 'string', default: '8787' },
         help: { type: 'boolean', short: 'h' },
       },
@@ -160,20 +217,21 @@ function main() {
     return
   }
 
-  const { scenario, port: portArg, help } = options
+  const { scenario, auth, port: portArg, help } = options
   if (help) {
     console.log(usage)
     return
   }
 
   const port = Number(portArg)
-  if (!scenarios.has(scenario) || !/^\d+$/.test(portArg) || port > 65_535) {
+  if (!scenarios.has(scenario) || (auth !== undefined && auth !== 'login-required')
+    || !/^\d+$/.test(portArg) || port > 65_535) {
     log('error', 'fake_pod_invalid_arguments', { message: usage })
     process.exitCode = 1
     return
   }
 
-  const { server } = fakePod({ scenario })
+  const { server } = fakePod({ scenario, auth: auth === 'login-required' })
   server.once('error', (error) => {
     log('error', 'fake_pod_start_failed', { message: error.message })
     process.exitCode = 1

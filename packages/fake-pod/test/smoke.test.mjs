@@ -14,9 +14,9 @@ function fixture(name) {
   return JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'))
 }
 
-async function boot(t, scenario) {
+async function boot(t, scenario, ...args) {
   const startedAt = Date.now()
-  const child = spawn(process.execPath, [server, '--port', '0', '--scenario', scenario], {
+  const child = spawn(process.execPath, [server, '--port', '0', '--scenario', scenario, ...args], {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const closed = once(child, 'close')
@@ -130,6 +130,32 @@ test('shower-event shows domestic flow with heat call off', async (t) => {
   assert.equal(calls[snapshot.CALL], 'OFF')
   assert.equal(snapshot.DF2, 0)
   assert.equal(snapshot.P1, 1)
+})
+
+test('login-required protects both census reads from startup', async t => {
+  const { request } = await boot(t, 'normal', '--auth', 'login-required')
+  for (const route of ['/api/installer-data', '/api/properties']) {
+    const response = await request(route)
+    assert.equal(response.status, 401)
+    assert.equal(response.headers.get('X-Harvest-Login'), 'required')
+    await response.body.cancel()
+  }
+})
+
+test('the fake Pod changes only the selected field after a good snapshot', async t => {
+  for (const scenario of ['renamed-t4', 'extra-field', 'null-flow']) {
+    const { request } = await boot(t, scenario)
+    const first = await getJson(request, '/api/installer-data')
+    const expected = structuredClone(first)
+    const fields = expected.data.snapshot
+    if (scenario === 'renamed-t4') {
+      fields.tankTopF = fields.T4
+      delete fields.T4
+    }
+    if (scenario === 'extra-field') fields.futureSensor = { value: 72, unit: 'F' }
+    if (scenario === 'null-flow') fields.DF1 = null
+    assert.deepEqual(await getJson(request, '/api/installer-data'), expected)
+  }
 })
 
 test('invalid command-line input fails without echoing its value', () => {
