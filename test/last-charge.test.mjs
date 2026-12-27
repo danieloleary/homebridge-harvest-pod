@@ -3,7 +3,7 @@ import test from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
 import { familyTime, minute } from './fixtures/brain.mjs'
-import { loggerFixture } from './support.mjs'
+import { iso, loggerFixture, scratch } from './support.mjs'
 
 const now = () => familyTime
 
@@ -37,4 +37,45 @@ test('schedule_read stays silent about a recharge it never saw', async t => {
   const schedule = await ask('schedule_read')
   assert.equal(schedule.last_charge_start, null)
   assert.doesNotMatch(schedule.sentence, /start recharging/)
+})
+
+test('a poll in flight cannot put a later recharge in the previous observation', async t => {
+  const start = Date.UTC(2026, 0, 5, 19, 45)
+  const { path, write } = loggerFixture(t, { rows: [{ time: start - 5 * minute, power: 0 }] })
+  const transport = transportFor({ dbPath: path, transport: 'logger-db' },
+    { retainSnapshot: true, storagePath: scratch(t) })
+  t.after(() => transport.close())
+  let time = start - 5 * minute
+  const now = () => time
+  const state = podState(transport, { now })
+  const ask = askTools(state, { now })
+  await state.refresh()
+  for (const offset of [0, 5, 10]) {
+    write({ time: start + offset * minute, power: 1500, gallons: 50 + offset })
+  }
+  time = start + 10 * minute
+  const reached = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  const draw = transport.draw
+  transport.draw = async (...args) => {
+    reached.resolve()
+    await release.promise
+    return draw(...args)
+  }
+  const poll = state.refresh()
+  await reached.promise
+  try {
+    const during = await ask('schedule_read')
+    assert.equal(during.observedAt, iso(start - 5 * minute))
+    assert.equal(during.last_charge_start, null)
+    assert.doesNotMatch(during.sentence, /saw the tank .*recharging/)
+    const overnight = await ask('will_it_last', { horizon: 'tomorrow_morning' })
+    assert.equal(overnight.schedule_read.last_charge_start, null)
+  } finally {
+    release.resolve()
+    await poll
+  }
+  const after = await ask('schedule_read')
+  assert.equal(after.observedAt, iso(time))
+  assert.equal(after.last_charge_start, iso(start))
 })
