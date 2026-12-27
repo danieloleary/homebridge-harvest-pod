@@ -27,10 +27,11 @@
 
   function applyPresentation({ tokens, instruments }) {
     const { material, radiusPx, freshness, spacingGridPt, motion, type } = tokens
-    const { ink, paper, heatGradient, waterGradient } = tokens.color
+    const { ink, paper, muted, heatGradient, waterGradient, charge } = tokens.color
     const { backdrop } = material
     const css = {
-      ink, paper,
+      ink, paper, muted,
+      'charge-green': charge.green, 'charge-amber': charge.amber, 'charge-red': charge.red,
       family: `-apple-system, "${type.appleFamily}", "${type.otherFamily}", system-ui, sans-serif`,
       'hero-min': `${type.hero.sizePt.min}px`, 'hero-max': `${type.hero.sizePt.max}px`,
       label: `${type.label.sizePt}pt`,
@@ -38,21 +39,20 @@
       'heat-low': heatGradient.lowCharge,
       'heat-high': heatGradient.highCharge,
       'water-light': waterGradient.surface,
-      'water-mid': waterGradient.middle,
       'water-deep': waterGradient.deep,
-      'vessel-radius': `${radiusPx.vessel}px`, 'card-radius': `${radiusPx.card}px`,
+      'card-radius': `${radiusPx.card}px`,
       'inner-radius': `${radiusPx.cardMinimum}px`, 'chip-radius': `${radiusPx.chip}px`,
       grid: `${spacingGridPt}px`,
       'hero-weight': type.hero.weight,
       tracking: `${type.label.trackingEm}em`,
       backdrop: `saturate(${backdrop.saturation}) blur(${backdrop.blurPx}px)`,
-      'liquid-motion': `${(motion.durationMs.min + motion.durationMs.max) / 2}ms ${motion.easing}`,
+      'battery-motion': `${(motion.durationMs.min + motion.durationMs.max) / 2}ms ${motion.easing}`,
       frost: `saturate(${freshness.stale.saturation}) opacity(${freshness.stale.opacity})`,
     }
     for (const [name, value] of Object.entries(css)) root.style.setProperty(`--${name}`, value)
     for (const instrument of instruments) {
-      if (instrument.icon === 'vessel') {
-        byId('vessel-title').textContent = instrument.name
+      if (instrument.field === 'ThermalBattery') {
+        byId('battery-title').textContent = instrument.name
         continue
       }
       const row = document.createElement('div')
@@ -210,6 +210,7 @@
     const scope = preview ? 'Test reading' : 'Latest bridge reading'
     setText(byId('reading-scope'), ui && reading ? scope + (failure ? ' unavailable.' : '') : '')
     byId('badge').hidden = !reading || !badge
+    byId('badge').dataset.status = status
     setText(byId('badge'), badge ?? '')
     setText(age, reading ? [label, ageText && (observation ? ageText : 'Last reading ' + ageText)].filter(Boolean).join(' · ') : '')
     age.title = meta?.observedAt ?? ''
@@ -220,11 +221,9 @@
     }
     byId('password-override').hidden = !preview || !reading?.passwordOverride
     byId('help-link').hidden = !ui || !(reading?.failure?.code === 'pod_login_refused' || (fresh && !hasTop))
-    const vessel = root.querySelector('.vessel-card')
-    vessel.hidden = !hasCharge && !hasGallons
-    gauge.dataset.status = rows.dataset.status = status === 'dead' ? 'unavailable' : status
-    gauge.style.setProperty('--fill', hasCharge ? `${percent}%` : '0%')
-    gauge.hidden = !hasCharge
+    root.querySelector('.battery-card').hidden = !hasCharge && !hasGallons
+    rows.dataset.status = status === 'dead' ? 'unavailable' : status
+    drawBattery(gauge, hasCharge ? percent : null, rows.dataset.status)
     setText(byId('charge'), hasCharge ? `${Math.round(percent)}%` : '–')
     history(current, preview)
 

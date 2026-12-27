@@ -1,6 +1,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Harvest Pod</title>
 <link rel="icon" type="image/png" href="homebridge-harvest-pod.png">
+<link rel="stylesheet" href="pwa/battery.css">
 <link rel="stylesheet" href="dashboard.css">
 <main class="harvest" aria-label="Harvest Pod">
   <header class="masthead">
@@ -70,12 +71,12 @@
         <span id="badge" hidden></span>
         <span id="age"></span>
       </div>
-      <div class="vessel-card" hidden>
-        <div class="gauge" data-status="unavailable" aria-hidden="true">
-          <div class="vessel"><div class="liquid"></div></div>
+      <div class="battery-card" hidden>
+        <div class="gauge" data-status="unavailable" aria-hidden="true" hidden>
+          <div class="battery"><div class="battery-fill"></div></div>
         </div>
         <div class="readout">
-          <h1 id="vessel-title">Thermal Battery</h1>
+          <h1 id="battery-title">Thermal Battery</h1>
           <p class="charge" id="charge">–</p>
           <p class="equivalent" id="gallons"></p>
         </div>
@@ -272,4 +273,5 @@
     </details>
   </details>
 </main>
+<script src="pwa/battery.js" defer></script>
 <script src="dashboard.js" defer></script>

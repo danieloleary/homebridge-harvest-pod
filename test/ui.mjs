@@ -21,6 +21,8 @@ const executablePath = process.env.HARVEST_CHROMIUM
 const browserName = process.env.HARVEST_UI_BROWSER ?? (executablePath ? 'chromium' : 'webkit')
 assert.ok(['chromium', 'webkit'].includes(browserName), 'Set HARVEST_UI_BROWSER to chromium or webkit.')
 const publicRoot = join(repo, 'packages', 'homebridge', 'homebridge-ui', 'public')
+const batteryCss = readFileSync(join(publicRoot, 'pwa', 'battery.css'))
+const batteryJs = readFileSync(join(publicRoot, 'pwa', 'battery.js'))
 const css = readFileSync(join(publicRoot, 'dashboard.css'))
 const js = readFileSync(join(publicRoot, 'dashboard.js'))
 const html = readFileSync(join(publicRoot, 'index.html'), 'utf8')
@@ -65,6 +67,65 @@ async function connectCompanion(page, key) {
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
 }
 
+// Compare the painted level to the reading, including fractional charge.
+async function checkBattery(page, surface, status, percent, color) {
+  const glance = surface === 'glance'
+  const gauge = page.locator('.gauge')
+  const label = page.locator(glance ? '#percent' : '#charge')
+  const badge = page.locator(glance ? '#status' : '#badge')
+  const original = page.viewportSize()
+  for (const width of [390, 1024]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
+    if (status === 'fault') {
+      assert.equal(await badge.textContent(), 'Unavailable')
+      assert.ok(await gauge.isHidden())
+      assert.equal(await label.textContent(), '–')
+      assert.equal(await gauge.getAttribute('data-level'), 'unknown')
+      assert.equal(await gauge.evaluate(el => el.style.getPropertyValue('--fill')), '0%')
+    } else {
+      assert.ok(await gauge.isVisible())
+      assert.equal(await label.textContent(), String(Math.round(percent)) + (glance ? '' : '%'))
+      const visual = await gauge.evaluate(el => {
+        const fill = el.querySelector('.battery-fill')
+        const track = fill.parentElement.getBoundingClientRect()
+        const level = fill.getBoundingClientRect()
+        const outline = getComputedStyle(el)
+        return {
+          percent: 100 * level.height / track.height, bottom: level.bottom - track.bottom,
+          color: getComputedStyle(fill).backgroundColor, border: outline.borderTopWidth,
+          terminal: getComputedStyle(el, '::before').height, filter: outline.filter,
+        }
+      })
+      assert.ok(Math.abs(visual.percent - percent) < 0.1, JSON.stringify(visual))
+      assert.ok(Math.abs(visual.bottom) < 0.1)
+      assert.equal(visual.color, color)
+      assert.equal(visual.border, '3px')
+      assert.ok(parseFloat(visual.terminal) > 0)
+      if (status === 'stale') {
+        assert.equal(await badge.textContent(), 'Stale')
+        assert.match(await page.locator(glance ? '#age' : '#measurement').textContent(), /At last reading/)
+        const frost = glance ? await page.locator('#instruments').evaluate(el => getComputedStyle(el).filter) : visual.filter
+        assert.match(frost, /opacity\(0.55\)/)
+      }
+    }
+    // Playwright's WebKit screenshot helper injects a style blocked by the app's CSP.
+    if (process.env.HARVEST_BATTERY_SCREENSHOTS && browserName === 'chromium') {
+      const path = join(process.env.HARVEST_BATTERY_SCREENSHOTS, `${surface}-${status}-${width}.png`)
+      await page.evaluate(() => {
+        const note = document.createElement('p')
+        note.id = 'fixture-label'
+        note.className = 'hint'
+        note.textContent = 'Synthetic fixture'
+        document.querySelector('header').after(note)
+      })
+      await page.screenshot({ path, fullPage: true, caret: 'initial' })
+      await page.locator('#fixture-label').evaluate(el => el.remove())
+    }
+  }
+  await page.setViewportSize(original)
+}
+
 test('the companion app and custom settings render at desktop and mobile widths', { timeout: testTimeout(30_000) }, async (t) => {
   let clock = fixtureTime + 10_000
   const { path } = loggerFixture(t)
@@ -90,20 +151,19 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await desktop.page.getByText('Check your owner key.').waitFor()
   assert.ok(desktop.errors.every(line => /401/.test(line)))
   desktop.errors.length = 0
-  await desktop.page.clock.setFixedTime(new Date(clock))
-  await glance.click()
-  assert.equal(new URL(desktop.page.url()).pathname, '/pwa/')
+  const household = await localPage(t, browser, { width: 390, height: 844 }, { reducedMotion: 'reduce' })
+  await household.page.clock.setFixedTime(new Date(clock))
+  await household.page.goto(base + await glance.getAttribute('href'))
+  assert.equal(await household.page.title(), 'Harv · Thermal Battery')
   try {
-    await desktop.page.getByLabel('Household key').fill(householdKey)
+    await household.page.getByLabel('Household key').fill(householdKey)
   } catch (error) {
     throw new Error(error.message.replaceAll(householdKey, '[redacted]'))
   }
-  await desktop.page.getByRole('button', { name: 'Connect', exact: true }).click()
-  await desktop.page.getByText('Fresh', { exact: true }).waitFor()
-  assert.equal(await desktop.page.locator('#percent').textContent(), '22')
-  await desktop.page.getByRole('button', { name: 'Sign out' }).click()
-  await desktop.page.getByLabel('Household key').waitFor()
-  await desktop.page.goto(base)
+  await household.page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await household.page.getByText('Fresh', { exact: true }).waitFor()
+  await checkBattery(household.page, 'glance', 'fresh', 22.2, 'rgb(228, 154, 32)')
+  await desktop.page.clock.setFixedTime(new Date(clock))
   await connectCompanion(desktop.page, '   ')
   await desktop.page.getByText('Check your owner key.').waitFor()
   assert.equal(await desktop.page.locator('#unlock').isVisible(), true)
@@ -128,14 +188,14 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.match(await desktopSentence.textContent(), /no hotter than 48.89 degrees Celsius/)
   await toggle.click()
   assert.match(await desktop.page.locator('#pipe-probes').textContent(), /T10 120.1 °F/)
-  const radii = await desktop.page.locator('.vessel-card').evaluate((card) => ({
+  const radii = await desktop.page.locator('.battery-card').evaluate((card) => ({
     card: getComputedStyle(card).borderTopLeftRadius,
-    vessel: getComputedStyle(card.querySelector('.vessel')).borderTopLeftRadius,
+    battery: getComputedStyle(card.querySelector('.gauge')).borderTopLeftRadius,
     backdrop: getComputedStyle(card).backdropFilter,
   }))
-  assert.deepEqual(radii, { card: '24px', vessel: '22px', backdrop: 'saturate(1.6) blur(18px)' })
+  assert.deepEqual(radii, { card: '24px', battery: '12px', backdrop: 'saturate(1.6) blur(18px)' })
 
-  const mobile = await localPage(t, browser, { width: 390, height: 844 })
+  const mobile = await localPage(t, browser, { width: 390, height: 844 }, { reducedMotion: 'reduce' })
   await mobile.page.clock.install({ time: new Date(fixtureTime + 1_800_000) })
   clock = fixtureTime + 1_800_000
   await mobile.page.clock.setFixedTime(new Date(clock))
@@ -143,6 +203,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   await connectCompanion(mobile.page, key)
   await mobile.page.getByText(/Logger file · 30 minutes ago/).waitFor()
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'fresh')
+  await checkBattery(mobile.page, 'dashboard', 'fresh', 22.2, 'rgb(228, 154, 32)')
   clock++
   await mobile.page.clock.setFixedTime(new Date(clock))
   await mobile.page.clock.fastForward(15_000)
@@ -151,6 +212,11 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.ok(await mobile.page.locator('#comfort').isHidden())
   assert.ok(await mobile.page.locator('#outlook').isHidden())
   assert.equal(await mobile.page.locator('.gauge').getAttribute('data-status'), 'stale')
+  await checkBattery(mobile.page, 'dashboard', 'stale', 22.2, 'rgb(138, 145, 153)')
+  await household.page.clock.setFixedTime(new Date(clock))
+  await household.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await household.page.getByText('Stale', { exact: true }).waitFor()
+  await checkBattery(household.page, 'glance', 'stale', 22.2, 'rgb(138, 145, 153)')
   await mobile.page.locator('#units').click()
   await mobile.page.getByText(/184 L stored/).waitFor()
   await mobile.page.getByText('Stale', { exact: true }).waitFor()
@@ -168,6 +234,12 @@ test('the companion app and custom settings render at desktop and mobile widths'
     await mobile.page.getByText('Unavailable', { exact: true }).first().waitFor()
     await pumpRow.getByText('Unavailable').waitFor()
     assert.match(await mobile.page.locator('#sentence').textContent(), /file|permissions/)
+    await checkBattery(mobile.page, 'dashboard', 'fault')
+    await household.page.reload()
+    await household.page.getByText('Unavailable', { exact: true }).waitFor()
+    await checkBattery(household.page, 'glance', 'fault')
+    await household.page.getByRole('button', { name: 'Sign out' }).click()
+    await household.page.getByLabel('Household key').waitFor()
   } finally {
     renameSync(moved, path)
     await state.refresh()
@@ -220,6 +292,8 @@ test('the companion app and custom settings render at desktop and mobile widths'
   })
   const hostServer = createServer((request, response) => {
     if (request.url === '/settings') response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(`<!doctype html>${html}`)
+    else if (request.url === '/pwa/battery.css') response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(batteryCss)
+    else if (request.url === '/pwa/battery.js') response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(batteryJs)
     else if (request.url === '/dashboard.css') response.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' }).end(css)
     else if (request.url === '/dashboard.js') response.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(js)
     else if (request.url === '/homebridge-harvest-pod.png') response.writeHead(200, { 'Content-Type': 'image/png' }).end(logo)
@@ -233,7 +307,7 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(await settings.page.locator('#advanced-settings').evaluate(el => el.open), false)
   assert.equal(await settings.page.locator('#setup').count(), 0)
   assert.equal(await settings.page.locator('#reading-details').evaluate(el => el.open), false)
-  assert.equal(await settings.page.locator('.vessel-card').isVisible(), false)
+  assert.equal(await settings.page.locator('.battery-card').isVisible(), false)
   const phone = settings.page
   await phone.setViewportSize({ width: 375, height: 812 })
   await phone.getByLabel('Pod address').fill(host)
@@ -421,15 +495,14 @@ test('the companion app and custom settings render at desktop and mobile widths'
   assert.equal(await password.inputValue() === secret, true)
   assert.equal((await page.locator('body').innerText()).includes(secret), false)
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
-  for (const { errors } of [desktop, mobile, settings]) assert.deepEqual(errors, [])
+  for (const { errors } of [desktop, mobile, household, settings]) assert.deepEqual(errors, [])
   if (process.env.HARVEST_UI_HERO) {
     mkdirSync(join(repo, 'docs', 'images'), { recursive: true })
     await desktop.page.waitForFunction(() => {
-      const vessel = document.querySelector('.vessel')
-      const liquid = document.querySelector('.liquid')
-      return liquid.getBoundingClientRect().height / vessel.clientHeight >= 0.31
+      const fill = document.querySelector('.battery-fill')
+      return fill.getBoundingClientRect().height / fill.parentElement.clientHeight >= 0.31
     })
-    await desktop.page.locator('.vessel-card').screenshot({
+    await desktop.page.locator('.battery-card').screenshot({
       path: join(repo, 'docs', 'images', 'thermal-battery.png'), caret: 'initial',
     })
   }
@@ -504,7 +577,7 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
     assert.deepEqual(await page.locator('main > section:not([hidden]) > h2, main > details > summary').allTextContents(),
       ['Connect to your Pod', 'Your reading', 'Apple Home', 'Advanced'])
     assert.equal(await page.locator('#connection-result').count(), 1)
-    assert.equal(await page.locator('.vessel-card').count(), 1)
+    assert.equal(await page.locator('.battery-card').count(), 1)
     assert.equal(await page.locator('#setup, [data-state=complete]').count(), 0)
     assert.equal(await page.locator('#advanced-settings[open], #advanced-settings details[open]').count(), 0)
     assert.deepEqual(await page.locator('#advanced-settings > details > summary').allTextContents(), [
@@ -564,6 +637,7 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
   assert.equal(await page.locator('#open-app').isVisible(), false)
   assert.match(await page.locator('#warnings').textContent(), /Tank at or below 140 °F/)
   await capture(page, 'paired')
+  await checkBattery(page, 'settings', 'fresh', 71.3, 'rgb(35, 155, 99)')
   await page.getByText('Edit connection').click()
   await page.locator('#advanced-settings > summary').click()
   await page.locator('#local-app-settings > summary').click()
@@ -621,6 +695,7 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
   const stale = await setup({ transport: 'logger-db', dbPath: '/example.db', listenerEnabled: true }, true)
   await stale.getByText('Stale', { exact: true }).waitFor()
   await capture(stale, 'stale')
+  await checkBattery(stale, 'settings', 'stale', 71.3, 'rgb(138, 145, 153)')
   const transport = transportFor({ dbPath: logger.path })
   const outage = podState(transport, { now: () => clock })
   logger.write({ time: clock })
@@ -648,16 +723,17 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
   await refresh()
   await page.getByText('Latest bridge reading', { exact: true }).waitFor()
   assert.equal(await page.locator('#badge').isVisible(), false)
-  assert.ok(await page.locator('.vessel-card').isVisible())
+  assert.ok(await page.locator('.battery-card').isVisible())
   await page.evaluate(reading => { window.fixtureBridge = reading }, failed)
   await refresh()
   await page.getByText('Latest bridge reading unavailable.').waitFor()
   assert.equal(await page.locator('#badge').textContent(), 'Unavailable')
-  assert.equal(await page.locator('.vessel-card').isVisible(), false)
+  assert.equal(await page.locator('.battery-card').isVisible(), false)
   assert.equal(await page.locator('#charge').textContent(), '–')
   assert.equal(await page.locator('[data-state=complete]').count(), 0)
   assert.equal(await page.locator('#first-time').getAttribute('title'), failed.firstFreshAt)
   assert.equal(await page.locator('#connection-result').getByText(/No reading/).count(), 1)
+  await checkBattery(page, 'settings', 'fault')
 
   clock += 300000
   logger.write({ time: clock, gallons: 0, charge: 0, tank: null, mixed: null })
@@ -667,15 +743,19 @@ test('first-run evidence at phone and desktop widths', { timeout: testTimeout(30
   await dashboard.page.goto(base)
   await connectCompanion(dashboard.page, key)
   await dashboard.page.getByText('0%', { exact: true }).waitFor()
+  assert.ok(await dashboard.page.locator('.gauge').isVisible())
+  assert.equal(await dashboard.page.locator('.battery-fill').evaluate(el => el.getBoundingClientRect().height), 0)
+  assert.equal(await dashboard.page.locator('.gauge').getAttribute('data-level'), 'red')
   assert.equal(await dashboard.page.locator('#baths').textContent(), '≈ 0')
   assert.match(await dashboard.page.locator('#sensors').textContent(), /4 of 6/)
   assert.match(await dashboard.page.locator('#gallons').textContent(), /^0 gal stored/)
   assert.deepEqual(dashboard.errors, [])
 })
 
-test('synthetic overfill keeps REST, dashboard text and vessel at the same nominal limit', async t => {
-  const { path } = loggerFixture(t, { rows: [{ gallons: 260, charge: 99 }] })
-  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+test('synthetic overfill keeps REST, dashboard text and battery at the same nominal limit', async t => {
+  const { path, write } = loggerFixture(t, { rows: [{ gallons: 260, charge: 99 }] })
+  let now = fixtureTime
+  const state = podState(transportFor({ dbPath: path }), { now: () => now })
   await state.refresh()
   const key = randomBytes(24).toString('hex')
   const app = localHttpServer(state, { listenerPort: 0, agentToken: key }, undefined, { storagePath: scratch(t) })
@@ -686,14 +766,38 @@ test('synthetic overfill keeps REST, dashboard text and vessel at the same nomin
   assert.partialDeepStrictEqual(await response.json(), { tank_charge_pct: 100, tank_gal: 218.9 })
 
   const browser = await launchBrowser(t)
-  const { page } = await localPage(t, browser, { width: 1024, height: 900 })
-  await page.clock.setFixedTime(new Date(fixtureTime))
+  const { page } = await localPage(t, browser, { width: 1024, height: 900 }, { reducedMotion: 'reduce' })
+  await page.clock.install({ time: new Date(now) })
+  await page.clock.setFixedTime(new Date(now))
   await page.goto(base)
   await connectCompanion(page, key)
   await page.getByText('100%', { exact: true }).waitFor()
   assert.equal(await page.locator('.gauge').evaluate(el => el.style.getPropertyValue('--fill')), '100%')
   assert.match(await page.locator('#gallons').textContent(), /^218.9 gal stored/)
   assert.match(await page.locator('#sentence').textContent(), /capacity limit/)
+
+  // A change in charge and digit count must leave the outline and label in place.
+  const bounds = async () => {
+    const boxes = []
+    for (const width of [390, 1024]) {
+      await page.setViewportSize({ width, height: 900 })
+      boxes.push(await page.locator('.gauge, #charge').evaluateAll(nodes =>
+        nodes.map(node => node.getBoundingClientRect().toJSON())))
+    }
+    return boxes
+  }
+  const initial = await bounds()
+  for (const [charge, level] of [[50, 'amber'], [20, 'amber'], [19, 'red']]) {
+    now += 300_000
+    write({ time: now, charge })
+    await state.refresh()
+    await page.clock.setFixedTime(new Date(now))
+    await page.clock.fastForward(15_000)
+    await page.getByText(`${charge}%`, { exact: true }).waitFor()
+    assert.equal(await page.locator('.gauge').getAttribute('data-level'), level)
+    assert.deepEqual(await bounds(), initial)
+  }
+  await checkBattery(page, 'dashboard', 'low', 19, 'rgb(217, 71, 64)')
 })
 
 test('synthetic malformed dashboard instruments stay unavailable in both unit systems', async t => {
@@ -812,9 +916,9 @@ test('a hot top with cool pipe probes stays coherent in the dashboard and househ
     for (const field of ['refill', 'baths']) assert.equal(await page.locator('#' + field).textContent(), 'Unavailable')
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     // The visual fill and the headline must agree after the reading appears.
-    const fill = await page.locator('.gauge .liquid').evaluate(element => element.getBoundingClientRect().height / element.parentElement.clientHeight)
+    const fill = await page.locator('.gauge .battery-fill').evaluate(element => element.getBoundingClientRect().height / element.parentElement.clientHeight)
     assert.ok(Math.abs(fill - 0.96) < 0.015)
-    if (process.env.HARVEST_FULLSTACK_SCREENSHOTS) await page.locator('.vessel-card').screenshot({ path: join(process.env.HARVEST_FULLSTACK_SCREENSHOTS, `dashboard-${device}.png`) })
+    if (process.env.HARVEST_FULLSTACK_SCREENSHOTS) await page.locator('.battery-card').screenshot({ path: join(process.env.HARVEST_FULLSTACK_SCREENSHOTS, `dashboard-${device}.png`) })
     await page.goto(base + '/pwa/')
     try { await page.getByLabel('Household key').fill(householdKey) }
     catch (error) { throw new Error(error.message.replaceAll(householdKey, '[redacted]')) }

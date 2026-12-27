@@ -13,7 +13,9 @@
   --card-radius: 24px;
   --inner-radius: 16px;
   --chip-radius: 999px;
-  --vessel-radius: 22px;
+  --battery-outline: var(--secondary);
+  --battery-width: clamp(64px, 16cqw, 88px);
+  --battery-height: clamp(96px, 24cqw, 136px);
   color-scheme: light;
   box-sizing: border-box;
   container-type: inline-size;
@@ -53,72 +55,24 @@
 .harvest a.text-button { display: inline-flex; align-items: center; text-decoration: none; }
 .harvest .text-button:hover { background: var(--water-tint); }
 
-.harvest .vessel-card {
+.harvest .battery-card {
   display: grid;
-  grid-template-columns: minmax(96px, 0.85fr) minmax(0, 1.3fr);
+  grid-template-columns: minmax(72px, 0.8fr) minmax(0, 1.4fr);
   align-items: center;
   gap: calc(var(--grid) * 1.5) calc(var(--grid) * 3);
   padding: calc(var(--grid) * 2);
   margin: 0 0 calc(var(--grid) * 1.5);
   border: 1px solid var(--divider);
   border-radius: var(--card-radius);
-  background: radial-gradient(ellipse at 22% 110%, var(--water-tint), transparent 68%), var(--surface);
+  background: var(--surface);
   box-shadow: var(--shadow);
   backdrop-filter: var(--backdrop);
   -webkit-backdrop-filter: var(--backdrop);
 }
 
-.harvest .gauge {
-  position: relative;
-  justify-self: center;
-  width: clamp(88px, 19cqw, 130px);
-  max-width: calc(100% - 14px);
-}
-.harvest .gauge::after {
-  content: "";
-  position: absolute;
-  inset: 13px -14px 13px auto;
-  width: 7px;
-  background: repeating-linear-gradient(to bottom, var(--divider) 0 1px, transparent 1px 25%);
-}
-.harvest .gauge[data-status="stale"] { filter: var(--frost); }
-.harvest .gauge[data-status="unavailable"] { opacity: 0.6; }
-.harvest .vessel {
-  position: relative;
-  isolation: isolate;
-  height: clamp(118px, 27cqw, 170px);
-  overflow: hidden;
-  border: 2px solid var(--water-ink);
-  border-radius: var(--vessel-radius);
-  background: linear-gradient(130deg, #FFFFFF80, transparent 54%), var(--glass);
-  box-shadow: inset 0 1px 7px #FFFFFF50, 0 10px 20px #1668B424;
-}
-.harvest .vessel::after {
-  content: "";
-  position: absolute;
-  inset: 12px auto 13px 9px;
-  width: 8px;
-  border-radius: var(--chip-radius);
-  background: linear-gradient(#FFFFFFA0, transparent);
-  pointer-events: none;
-}
-.harvest .liquid {
-  position: absolute;
-  inset: auto 0 0;
-  height: var(--fill, 0%);
-  overflow: hidden;
-  border-radius: 52% 55% 0 0 / 8px 9px 0 0;
-  background: linear-gradient(154deg, var(--water-light) 0%, var(--water-mid) 42%, var(--water-deep) 100%);
-  transition: height var(--liquid-motion, 750ms ease);
-}
-.harvest .liquid::before {
-  content: "";
-  position: absolute;
-  inset: 1px 3px auto;
-  height: 4px;
-  border-radius: 50%;
-  background: #FFFFFF8A;
-}
+.harvest .gauge { justify-self: center; }
+.harvest .gauge[data-status="stale"] { filter: grayscale(1) var(--frost); }
+.harvest .gauge[data-status="stale"] + .readout { color: var(--secondary); }
 
 .harvest .readout { min-width: 0; }
 .harvest h1 {
@@ -296,10 +250,9 @@
   color: var(--paper);
   color-scheme: dark;
 }
-.harvest.dark .vessel { background: linear-gradient(130deg, #FFFFFF24, transparent 54%), var(--glass); }
 
 @container (max-width: 425px) {
-  .harvest .vessel-card { padding: calc(var(--grid) * 2); column-gap: calc(var(--grid) * 2); }
+  .harvest .battery-card { padding: calc(var(--grid) * 2); column-gap: calc(var(--grid) * 2); }
   .harvest .instruments { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .harvest .instrument, .harvest .instrument[data-field^="Heat"] { grid-column: span 1; padding: 8px; }
   .harvest .instrument dd { font-size: 0.9rem; }
@@ -309,10 +262,6 @@
     min-height: 46px;
   }
   .harvest .instrument[data-field="WaterFlow"] svg { grid-row: auto; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .harvest .liquid { transition: none; }
 }
 
 .harvest .outlook, .harvest .diagnostics {
@@ -355,14 +304,21 @@
   font-size: 0.82rem;
   font-weight: 650;
 }
+.harvest #badge[data-status="unavailable"] {
+  background: color-mix(in srgb, var(--charge-red) 12%, var(--surface));
+  color: var(--heat-ink);
+}
 .harvest #warnings, .harvest #network-warning, .harvest #poll-warning,
 .harvest #retry-warning, .harvest #next-action { color: var(--heat-ink); }
 .harvest #warnings { font-weight: 600; }
-.harvest #connection-result .vessel-card { margin: var(--grid) 0; }
-.harvest.settings-mode .vessel-card { padding-block: calc(1.5 * var(--grid)); }
-.harvest.settings-mode .vessel { height: clamp(84px, 22cqw, 118px); }
+.harvest #connection-result .battery-card { margin: var(--grid) 0; }
+.harvest #connection-result > .actions { min-height: 1.6rem; }
+.harvest.settings-mode .battery-card { padding-block: calc(1.5 * var(--grid)); }
+.harvest.settings-mode {
+  --battery-width: clamp(56px, 14cqw, 72px);
+  --battery-height: clamp(80px, 20cqw, 104px);
+}
 .harvest.settings-mode .charge { font-size: clamp(1.9rem, 10cqw, 3rem); }
-.harvest.settings-mode .gauge[data-status="stale"] + .readout { color: var(--secondary); }
 .harvest .readout:first-child { grid-column: 1 / -1; }
 .harvest form, .harvest .fields { gap: calc(0.75 * var(--grid)); }
 .harvest #settings-form input, .harvest #settings-form select,
@@ -411,7 +367,7 @@
   .harvest #reading-details .instrument { grid-column: span 1; }
 }
 @container (max-width: 425px) {
-  .harvest.settings-mode .vessel-card { row-gap: var(--grid); }
+  .harvest.settings-mode .battery-card { row-gap: var(--grid); }
   .harvest.settings-mode .instrument { grid-column: 1 / -1; }
   .harvest.settings-mode .instrument[data-field="WaterFlow"] { grid-template-columns: 28px minmax(0, 1fr); }
 }

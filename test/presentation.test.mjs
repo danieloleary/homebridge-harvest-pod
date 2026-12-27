@@ -57,6 +57,7 @@ test('design v2 material and vessel tokens remain aligned with the revised autho
     paper: '#F7F4EF',
     heatGradient: { lowCharge: '#FFB03A', highCharge: '#FF6B35' },
     waterGradient: { surface: '#8ECDF5', middle: '#3E9BE0', deep: '#1668B4' },
+    charge: { green: '#239B63', amber: '#E49A20', red: '#D94740' },
     cool: '#5B8DEF',
     muted: '#8A9199',
   })
