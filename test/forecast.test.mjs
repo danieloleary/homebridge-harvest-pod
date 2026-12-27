@@ -171,3 +171,23 @@ test('a corrected evening changes the forecast even when the logger head is iden
   assert.equal(second.answers.will_it_last.estimated_draw_gal, 60)
   assert.equal(second.answers.will_it_last.lasts_to_next_charge, false)
 })
+
+test('a 3:20 pm Pacific forecast includes the 40 minutes before 4 pm', async t => {
+  const time = Date.UTC(2026, 0, 4, 23, 20)
+  const midnight = Date.UTC(2026, 0, 4, 8)
+  const rows = [3, 2, 1].flatMap(days => Array.from({ length: 109 }, (_, index) => ({
+    time: midnight - days * 86400000 + (15 * 60 + index * 5) * minute, draw: 0.1,
+  })))
+  const { path } = loggerFixture(t, { rows: [...rows, { time, gallons: 110 }] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => time })
+  await state.refresh()
+  const ask = askTools(state, { now: () => time })
+  const forecast = await ask('will_it_last')
+  assert.equal(forecast.complete_evenings, 3)
+  assert.equal(forecast.estimated_draw_gal, 52)
+  assert.equal(forecast.lasts_to_next_charge, false)
+  assert.match(forecast.sentence, /3 pm to midnight Pacific/)
+  const glance = await ask('glance')
+  assert.equal(glance.estimated_draw_gal, 52)
+  assert.equal(glance.lasts_to_next_charge, false)
+})
