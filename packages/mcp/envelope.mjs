@@ -89,8 +89,8 @@ function caveatsFor(name, data, tank, { metadata, latestRun }) {
     if (data.planned_gal != null && data.enough_for_plan == null) add('enough_for_plan', 'budget_unavailable', 'Check fresh tank readings and the reserve.')
   }
   if (name === 'hot_water_now') {
-    missing('temperatureF', 'delivery_probe_unverified', 'Measure at the tap or verify a delivery probe.')
     missing('gallonsPerMinute', 'flow_unavailable', 'Check the domestic flow sensor.')
+    missing('temperatureF', 'delivery_probe_unverified', 'Measure at the tap or verify a delivery probe.')
     add('identity', 'flow_cannot_identify_people', 'Ask the person directly. Flow only measures water use.')
     if (data.shower_in_progress.in_use && !data.shower_in_progress.sustained) {
       add('shower_in_progress.approximate_gallons', 'single_flow_sample', 'Wait for another flowing sample.')
