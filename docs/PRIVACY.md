@@ -12,7 +12,7 @@ only tank access can save repeated readings and learn a routine.
 
 ## Choose who can see readings
 
-- **Apple Home only** — Leave **Enable Harv and local agents** off if you don't need
+- **Apple Home only** — Leave **Allow local access** off if you don't need
   the local dashboard, Shortcuts, Harv web app or agents. Check who shares
   your Apple Home separately. Turning off the listener leaves polling,
   local history and HomeKit running.
@@ -24,11 +24,8 @@ only tank access can save repeated readings and learn a routine.
   This opens tank readings and the glance, including estimates. It can't
   open the full dashboard, agent tools or query log. Use a neutral key name.
 
-Remote enrollment is closed. Native can use a Pod app password for local reads.
-Homebridge stores the masked field in plain text in `config.json`. Keep
-settings and backups owner-only. The headless environment override lets you
-leave the field blank. On HTTP the password and session are visible on the
-network. The optional local listener also uses HTTP.
+Remote enrollment is closed. Homebridge stores a saved Pod app password in plain text in `config.json` in either connection mode. For Direct to Pod, the environment override lets you leave the field blank. For Segmented network, use the field only if your logger reads it from Homebridge.
+Keep settings and backups owner-only. On HTTP the password and session are visible on the network. The optional local listener also uses HTTP.
 Someone on the network path could read or change traffic, steal a key or
 replace a sign-in page. Use a trusted network, restrict access to the
 devices that need it and never forward the port. Keep keys out of links,
@@ -43,7 +40,7 @@ chat, screenshots and support requests.
    from Shortcuts too.
 2. If the owner key was shared, generate a replacement, save and restart
    the child bridge. Update trusted clients. Close old dashboard tabs.
-   To stop local HTTP entirely, turn off **Enable Harv and local agents**, save
+   To stop local HTTP entirely, turn off **Allow local access**, save
    and restart. Protect Homebridge settings and backups like passwords.
    Restoring an old backup can bring old keys back.
 3. To clear Native history, stop the affected bridges first so pending

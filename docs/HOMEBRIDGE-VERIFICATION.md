@@ -5,6 +5,8 @@ description: "Review historical Homebridge integration checks and their stated s
 
 # Homebridge verification checklist
 
+Homebridge verified the plugin on December 23, 2026. See [verification #1454](https://github.com/homebridge/plugins/issues/1454). The evidence below is the December 18 review of 1.5.6. Its open gates and 15-minute test describe that build. Harv 2.2.1 uses a 30-minute freshness window. The plugin list icon is pending separately.
+
 **homebridge-harvest-pod 1.5.6 · 2026-12-18 UTC · submission staged**
 
 This review covers only [v1.5.6](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v1.5.6).
@@ -22,7 +24,7 @@ Fetched main and the peeled tag both resolved to
 | Registry | **Live.** npm latest was 1.5.6. [Downloaded archive](https://registry.npmjs.org/homebridge-harvest-pod/-/homebridge-harvest-pod-1.5.6.tgz), npm integrity and exact-install locks agree. |
 | Source comparison | **Verified.** All 67 paths and file bytes matched the reviewed inventory and source build. With standard permissions the tar streams matched. Direct Linux npm gzip output differed. |
 | Exact install | **Verified.** Three clean Linux x64 prefixes installed the download with scripts disabled and strict engines. A fresh-cache registry install of `homebridge-harvest-pod@1.5.6` also passed registration and packaged SQLite worker checks. |
-| Published links | **Partial.** GitHub release and main README responded. Pages readback was blocked. npm publication was December 18 UTC, while the changelog says December 17. |
+| Published links | **Partial.** GitHub release and main README responded. Pages readback was blocked. npm publication was December 18 UTC, while the changelog said December 17 at the time of this review. |
 
 Observed registry archive digests, pending independent approval comparison
 
@@ -57,7 +59,7 @@ and extracted package. Structured log tests covered startup, denied reads,
 polling, drift, stale faults and recovery. The installed privacy fixture
 passed both tests with only loopback Internet socket connections observed.
 
-## Open gates
+## Open at the time of the 1.5.6 review
 
 - [ ] Obtain the approved archive receipt, run the [release comparison](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist), reconcile the UTC date and finish Pages readback.
 - [ ] Obtain separate owner approval and an identity and rollback plan before live Native or logger-db testing. Hardware and firmware remain unverified here.

@@ -5,10 +5,8 @@ description: "Review the dated Harvest Pod API evidence, observed routes and res
 
 # Harvest Pod local API census
 
-Evidence reviewed December 14, 2026. The census uses the Harvest Home app
-build 2.5.22, logger protocol evidence, and published user and field service
-manuals. Pod hardware, configuration, and firmware can change which reads
-are available.
+The base census covers app build 2.5.22 and evidence reviewed December 14, 2026. See [firmware 2.5.24 authentication](#firmware-2524-authentication) for the December 26 production check.
+The census uses logger protocol evidence and published user and field service manuals. Pod hardware, configuration, and firmware can change which reads are available.
 
 ## Evidence and counting
 
@@ -180,7 +178,7 @@ timestamp. Both are 110 °F equivalent gallons. The
 `disagree` above that tolerance, `single` with one valid value, and
 `missing` with neither. With agreement the raw Pod SOC takes precedence. With disagreement both equivalent gallons and percent are withheld, and independent measurements remain eligible. The nominal capacity is floored to a tenth of a gallon (218.9 for the default logger tank). Equivalent gallons equal valid SOC capped at that capacity, and charge is the ratio of the same gallons to capacity. The published percent rounds to one decimal, while thresholds use the unrounded ratio. A valid reported percentage differs by more than one percentage point from that ratio when the capacity assumption or readings disagree. Harv shows a notice and pauses estimates. A reported percentage alone supplies neither gallons nor calculated charge. When Native properties are missing, preserve positive source SOC as diagnostic evidence and withhold the capped gallons and percentage until capacity returns. Valid zero SOC remains zero.
 
-Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and the optional `T10` pipe probe measure different plumbing points. The December 21 replay identifies `T4` as the tank-top channel. This candidate uses a valid T4 for Tank Temp, retains T1 and T10 as pipe evidence, and withholds Hot Water Temp until there is a verified delivery measurement. Confirm the T4 mapping for other hardware and firmware families before live use. Native flow uses the existing mixing estimate when the pipe temperatures support it, including the 125 °F fallback for flow math. The fallback never supplies an owner-facing temperature. Near-full charge (at least 95%) alongside a pipe reading below 100 °F or tank top below 110 °F pauses use/refill estimates. A difference of at least 30 °F between tank top and a pipe probe gets a notice because the locations may legitimately differ.
+Tank supply (`T1`), cold inlet (`T2`), hydronic return (`T3`) and the optional `T10` pipe probe measure different plumbing points. The December 21 replay identifies `T4` as the tank-top channel. Harv 2.2.1 uses a valid T4 for Tank Temp. It retains T1 and T10 as pipe evidence, and withholds Hot Water Temp until there is a verified delivery measurement. Confirm the T4 mapping for other hardware and firmware families before live use. Native flow uses the existing mixing estimate when the pipe temperatures support it, including the 125 °F fallback for flow math. The fallback never supplies an owner-facing temperature. Near-full charge (at least 95%) alongside a pipe reading below 100 °F or tank top below 110 °F pauses use/refill estimates. A difference of at least 30 °F between tank top and a pipe probe gets a notice because the locations may legitimately differ.
 
 **Optional metadata.** The native poll reads properties, profile, and
 software serially after the snapshot. Each route has its own eight-second

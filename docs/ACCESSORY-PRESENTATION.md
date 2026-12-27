@@ -36,7 +36,7 @@ MCP carries the name and icon key for clients with a display.
   °F, equivalent US gallons and gallons per minute. **Show °C and liters**
   switches the instruments to Celsius, liters and liters per minute.
   The browser remembers your choice when local storage is available.
-  Safety guidance keeps its original units.
+  The dashboard converts the displayed safety temperatures too. The underlying comparisons stay the same.
 - Render each measurement's source and observation time. At 5 minutes and
   exactly 30 minutes the reading is fresh. Past 30 minutes, mark it **Stale**,
   frost the last values and fault HomeKit from the observation's expiry.
@@ -52,7 +52,7 @@ MCP carries the name and icon key for clients with a display.
 ## Hot-water estimates
 
 Harv starts with measured hot-water equivalent gallons and sets aside the
-reserve. It uses your **Hot water estimate reserve override** if set,
+reserve. It uses your **Water to leave in reserve** if set,
 including zero. Otherwise it uses the Pod's reserve when available, or an
 assumption of 60 gallons. The estimate uses 10 gallons per shower and 30
 per shared bath until you set your household's amounts. Each amount is
@@ -66,14 +66,11 @@ returns the boundary in UTC.
 
 ## Polling and reading health
 
-Both Native Pod and Segmented network wait at least five minutes (300
-seconds) between scheduled cycles and back off after failures. A Native
-cycle makes four sequential read-only requests for snapshot, properties,
-profile, and software, with one second after each reply. A schedule question
-can request the rate plan on the next cycle as a fifth read. Until then the
-rate plan can be unavailable.
+Both **Direct to Pod** and **From a logger file** wait at least five minutes
+(300 seconds) between scheduled cycles and back off after failures.
+A normal Direct to Pod cycle reads snapshot, properties, profile and software in sequence. A login or session renewal can add requests. A schedule question can request the rate plan on the next cycle. Until then the rate plan can be unavailable.
 
-Test Connection and the bridge share one clock in Homebridge storage. During
+**Check a reading** and the bridge share one clock in Homebridge storage. During
 the five minutes after the last request, a fresh reading from the same
 address can be reused with its original observation time. A check in progress,
 a failed check, or one interrupted by a restart still requires waiting. If the
@@ -84,7 +81,7 @@ Intervals of 1800 seconds or longer are unsuitable for continuous HomeKit
 availability. Even a shorter interval can exceed freshness when the source
 is already delayed, the read takes time, or a failure triggers backoff.
 Advanced settings shows the source deadline and estimates lag, read time,
-and retry delays from Test Connection, starting at the configured interval.
+and retry delays from **Check a reading**, starting at the configured interval.
 **Reading health** shows sensor coverage and source age.
 
 ## Native history

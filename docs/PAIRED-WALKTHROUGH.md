@@ -18,18 +18,19 @@ for pairing and entity readback.
 1. In Homebridge, install `homebridge-harvest-pod` and enable **Child Bridge
    Config**. Already paired? Keep that bridge and its storage. Skip adding
    it again.
-2. Choose **Direct to Pod** and enter the local Pod address. For firmware
+2. For **Direct to Pod**, enter the local Pod address. On firmware
    2.5.24, follow the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password).
-   On a segmented network, choose **Segmented network** and point to the
-   local logger database. Configure the app password in the logger.
-3. Choose **Test Connection**. Check the source and observation time in
-   the preview, save in Homebridge and restart the child when prompted.
-   Look for the running child and first fresh reading in **Setup progress**.
+   In Harv 2.3.0, **Segmented network** is called **From a logger file**. Open **My logger uses a password from Homebridge** if your logger reads it there.
+   For **Segmented network**, keep or enter the full path to the local
+   logger database. If the logger reads its password from Homebridge,
+   paste it into **Pod app password** and choose **Save** once. If the
+   logger manages its own password, enter it there.
+3. Choose **Check a reading** (formerly **Test Connection**), check the source time, save and restart the child bridge when prompted.
+   Check **Latest bridge reading** for the source time after the next poll.
    Native waits at least 300 seconds between cycles. Repeating the test
    can reuse a reading without making it younger.
 4. For a new bridge, open **Home → + → Add Accessory** and scan the child
-   bridge QR privately from plugin settings. Choose **Check bridge and
-   pairing** in Homebridge. A fresh preview alone doesn’t confirm pairing.
+   bridge QR privately from plugin settings. Choose **Check pairing again** in Homebridge. A fresh preview alone doesn’t confirm pairing.
 
 ## Find the six accessories
 

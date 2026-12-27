@@ -1,5 +1,7 @@
 # fullstack-21: Harvest whole stack sync fix (site, code root, GitHub)
 
+Historical draft for 1.6.5. For current owner copy, use README.md and docs/index.md.
+
 Dan, Dec 21 2026 15:11 PT, escalating: "Fix it. And the site. And code. And GitHub mate."
 
 You are authorized to fetch origin and PUSH your branch to danieloleary/homebridge-harvest-pod. Branch: fullstack-21, from origin/main (note: fixlabels-21 may land separately; do not depend on it, and flag any overlap instead of merging it).

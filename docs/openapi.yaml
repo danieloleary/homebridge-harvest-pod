@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: >
     Unofficial evidence-based draft for app build 2.5.22. Evidence grades are
-    defined in API-CENSUS.md. Authentication on firmware 2.5.24 is unknown until tested per operation. App-call evidence marks the start of an operation
+    defined in API-CENSUS.md. On firmware 2.5.24, an app password session returned installer data and properties on December 26, 2026. Other operations await individual checks. App-call evidence marks the start of an operation
     contract. It leaves HTTP behavior and firmware coverage open for verification.
 servers:
   - url: http://pod.example
@@ -13,7 +13,7 @@ x-census: API-CENSUS.md
 paths:
   /api/installer-data:
     get:
-      x-firmware-2.5.24-auth: unknown-until-tested
+      x-firmware-2.5.24-auth: verified-app-password-session-2026-12-26
       operationId: getPodSnapshot
       summary: Read the Pod snapshot and thermostat call labels
       x-evidence: prior-http-200-and-logger
@@ -38,7 +38,7 @@ paths:
                           type: string
   /api/properties:
     get:
-      x-firmware-2.5.24-auth: unknown-until-tested
+      x-firmware-2.5.24-auth: verified-app-password-session-2026-12-26
       operationId: getPodProperties
       summary: Read equipment configuration used to interpret telemetry
       x-evidence: successful-logger-samples
