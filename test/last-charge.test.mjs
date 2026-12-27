@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
+import { mapNative } from '../packages/core/model.mjs'
+import { sharedNative } from '../packages/core/pod-spacing.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
 import { familyTime, minute } from './fixtures/brain.mjs'
 import { iso, loggerFixture, scratch } from './support.mjs'
@@ -138,4 +140,54 @@ test('first sighting without a transition leaves the start unknown in both sched
     assert.equal(answer.caveats.find(c => c.field === field)?.reason, 'recharge_start_unknown')
     assert.ok(!answer.caveats.some(c => c.reason === 'no_observed_recharge'))
   }
+})
+
+test('a question during publication uses the rate plan from the published native cycle', async t => {
+  let time = familyTime
+  const now = () => time
+  const native = {
+    latest: async () => mapNative({ snapshot: { TS: time, DF1: 0 } }),
+    metadata: () => null,
+    software: () => null,
+    settings: async () => ({ ratePlan: time === familyTime + 5 * minute ? 'Plan A' : 'Plan B' }),
+  }
+  const transport = sharedNative(native, 'http://pod.local', scratch(t), now)
+  const state = podState(transport, { now })
+  const ask = askTools(state, { now })
+  await state.refresh()
+  // Register demand for the next cycle without starting a request.
+  assert.equal((await transport.settings()).ratePlan, null)
+  time += 5 * minute
+  await state.refresh()
+  assert.equal((await transport.settings()).ratePlan, 'Plan A')
+
+  const entered = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  transport.record = async () => {
+    entered.resolve()
+    await release.promise
+  }
+  time += 5 * minute
+  const poll = state.refresh()
+  await entered.promise
+  try {
+    const during = await ask('schedule_read')
+    assert.equal(during.observedAt, iso(time - 5 * minute))
+    assert.equal(during.ratePlan, 'Plan A')
+  } finally {
+    release.resolve()
+    await poll
+  }
+  const after = await ask('schedule_read')
+  assert.equal(after.observedAt, iso(time))
+  assert.equal(after.ratePlan, 'Plan B')
+
+  // A failed optional read on the following cycle must withdraw the old plan.
+  native.settings = async () => { throw new Error('fixture settings failure') }
+  time += 5 * minute
+  await state.refresh()
+  const failed = await ask('schedule_read')
+  assert.equal(failed.observedAt, iso(time))
+  assert.equal(failed.ratePlan, null)
+  assert.doesNotMatch(failed.sentence, /Plan B/)
 })
