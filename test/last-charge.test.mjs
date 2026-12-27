@@ -79,3 +79,37 @@ test('a poll in flight cannot put a later recharge in the previous observation',
   assert.equal(after.observedAt, iso(time))
   assert.equal(after.last_charge_start, iso(start))
 })
+
+test('native software and metadata stay with the published sample until the next poll completes', async t => {
+  let time = familyTime
+  const now = () => time
+  const entered = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  const request = async url => {
+    if (url.pathname === '/api/installer-data') {
+      if (time !== familyTime) {
+        entered.resolve()
+        await release.promise
+      }
+      return Response.json({ data: { snapshot: { TS: time, DF1: 0 } } })
+    }
+    return Response.json({ data: { reboot_pending: time !== familyTime }, version: '2.5.24' })
+  }
+  const transport = transportFor({ host: 'pod.local' }, { now, request })
+  const state = podState(transport, { now })
+  const first = await state.refresh()
+  assert.equal(first.software.rebootPending, false)
+  time += 5 * minute
+  const poll = state.refresh()
+  await entered.promise
+  try {
+    const during = state.read()
+    assert.equal(during.meta.observedAt, first.meta.observedAt)
+    assert.deepEqual(during.software, first.software)
+    assert.deepEqual(during.metadata, first.metadata)
+  } finally {
+    release.resolve()
+    await poll
+  }
+  assert.equal(state.read().software.rebootPending, true)
+})
