@@ -23,7 +23,7 @@ const fixes = {
   logger_history_unavailable: 'Check that the logger database is readable and covers this period.',
   history_unavailable: 'Check local history access and retry for a covered period.',
   insufficient_samples: 'Choose a period with more samples or wait for more readings.',
-  insufficient_evening_history: 'Collect at least three evenings of flow readings from 4 pm to midnight Pacific.',
+  insufficient_evening_history: 'Collect at least three evenings of flow readings from 3 pm to midnight Pacific.',
   insufficient_charging_history: 'Collect more complete charging runs before asking for refill time.',
   cheap_window_open: 'Ask again during the next evening wait or check the actual tariff.',
   forecast_horizon: 'Call schedule_read for past recharge starts and schedule limits. Check tank charge, flow and pump activity overnight, then ask again with a fresh reading.',

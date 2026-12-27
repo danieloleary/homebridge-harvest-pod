@@ -48,25 +48,25 @@ test('schedule and forecast agree on evening flow coverage when whole days are m
   assert.equal(schedule.learned_schedule.complete_days, 0)
   assert.equal(forecast.complete_evenings, 7)
   assert.match(schedule.sentence, /tank and pump readings across 0 of the last 7 midnight-to-midnight Pacific days/)
-  const eveningEvidence = /flow readings from 4 pm to midnight Pacific on 7 of the last 7 evenings/
+  const eveningEvidence = /flow readings from 3 pm to midnight Pacific on 7 of the last 7 evenings/
   assert.match(schedule.sentence, eveningEvidence)
   assert.match(forecast.sentence, eveningEvidence)
 })
 
 test('90% coverage scales the remaining draw before comparing it with reserve', async (t) => {
-  const result = await forecast(t, { gaps: [[0, 14], [200, 220], [466, 480]] })
+  const result = await forecast(t, { gaps: [[0, 18], [480, 516]] })
   assert.equal(result.complete_evenings, 3)
   assert.equal(result.evenings[0].coverage_percent, 90)
   assert.equal(result.evenings[0].estimated, true)
   assert.equal(result.estimated_draw_gal, 40)
   assert.equal(result.lasts_to_next_charge, false)
   assert.match(result.sentence, /I'd expect up to 40 gallons/)
-  assert.match(result.sentence, /flow readings from 4 pm to midnight Pacific on 3 of the last 7 evenings/)
+  assert.match(result.sentence, /flow readings from 3 pm to midnight Pacific on 3 of the last 7 evenings/)
   assert.match(result.sentence, /estimate leans on partial evenings/)
 })
 
 test('76% coverage fails even with each gap below 45 minutes', async (t) => {
-  const result = await forecast(t, { gaps: [[0, 40], [200, 240], [300, 335.2]] })
+  const result = await forecast(t, { gaps: [[0, 40], [200, 240], [300, 340], [400, 409.6]] })
   assert.equal(result.complete_evenings, 2)
   assert.equal(result.reason, 'insufficient_evening_history')
 })
@@ -78,21 +78,21 @@ test('one 50-minute gap disqualifies an otherwise well sampled evening', async (
 })
 
 test('a null stretch removes adjoining intervals and is disclosed even when another evening wins', async (t) => {
-  const result = await forecast(t, { nulls: [175, 180, 185], gallons: 50 })
-  assert.equal(result.evenings[0].coverage_percent, 460 / 480 * 100)
+  const result = await forecast(t, { nulls: [235, 240, 245], gallons: 50 })
+  assert.equal(result.evenings[0].coverage_percent, 520 / 540 * 100)
   assert.equal(result.estimated_draw_gal, 25)
   assert.match(result.sentence, /partial evenings/)
 })
 
 test('85% coverage and a 45-minute gap are inclusive, including at midnight', async (t) => {
-  const result = await forecast(t, { gaps: [[0, 27], [435, 480]] })
+  const result = await forecast(t, { gaps: [[0, 36], [495, 540]] })
   assert.equal(result.evenings[0].coverage_percent, 85)
-  assert.equal(result.estimated_draw_gal, 43)
+  assert.equal(result.estimated_draw_gal, 42)
 })
 
 test('an extra second beyond either evening limit removes the third evening', async (t) => {
   const second = 1 / 60
-  for (const gaps of [[[0, 27 + second], [435, 480]], [[435 - second, 480]], [[0, 45 + second]]]) {
+  for (const gaps of [[[0, 36 + second], [495, 540]], [[495 - second, 540]], [[0, 45 + second]]]) {
     const answer = await forecast(t, { gaps })
     assert.equal(answer.complete_evenings, 2)
     assert.equal(answer.reason, 'insufficient_evening_history')
@@ -101,8 +101,8 @@ test('an extra second beyond either evening limit removes the third evening', as
 })
 
 test('a null endpoint cancels the preceding draw while a measured zero closes it', async (t) => {
-  const unknown = await forecast(t, { nulls: [185] })
-  assert.equal(unknown.evenings[0].coverage_percent, 470 / 480 * 100)
+  const unknown = await forecast(t, { nulls: [245] })
+  assert.equal(unknown.evenings[0].coverage_percent, 530 / 540 * 100)
   assert.equal(unknown.estimated_draw_gal, 25)
   assert.match(unknown.sentence, /partial evenings/)
   const zero = await forecast(t)
@@ -110,12 +110,12 @@ test('a null endpoint cancels the preceding draw while a measured zero closes it
 })
 
 test('a partial evening counts only the remaining fraction of a draw at observation time', async (t) => {
-  // The reading lands two minutes into a five-minute draw. At 90% coverage
-  // the remaining 3 × 2 gallons become 6.67, rounded up to seven.
-  const evening = sampledEvening(1, 10).slice(5, 92)
+  // The reading lands two minutes into a five-minute draw. Scale the
+  // remaining 3 × 2 gallons for the last 25 missing minutes, then round up.
+  const evening = sampledEvening(1, 10).slice(6, 104)
 
-  // Leave 23 minutes at the start and 25 at the end uncovered.
-  evening.unshift({ time: evening[0].time - 2 * minute, draw: 0 })
+  // Leave 29 minutes at the start and 25 at the end uncovered.
+  evening.unshift({ time: evening[0].time - minute, draw: 0 })
   const time = familyTime + 62 * minute
   const { path } = loggerFixture(t, { rows: [
     ...sampledEvening(3, 0), ...sampledEvening(2, 0), ...evening, { time, gallons: 66 },
@@ -170,6 +170,18 @@ test('a corrected evening changes the forecast even when the logger head is iden
   assert.deepEqual(second.observation, first.observation)
   assert.equal(second.answers.will_it_last.estimated_draw_gal, 60)
   assert.equal(second.answers.will_it_last.lasts_to_next_charge, false)
+})
+
+test('the tariff boundary needs a charge sample from inside the forecast window', async t => {
+  const time = Date.UTC(2026, 0, 4, 23)
+  const { path } = loggerFixture(t, { rows: [
+    ...sampledEvening(3, 20), ...sampledEvening(2, 25), ...sampledEvening(1, 36),
+    { ...midCharge, time: time - minute },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => time })
+  const { answers } = await state.refresh()
+  assert.equal(answers.will_it_last.lasts_to_next_charge, null)
+  assert.match(answers.will_it_last.sentence, /tank reading at or after 3 pm/)
 })
 
 test('a 3:20 pm Pacific forecast includes the 40 minutes before 4 pm', async t => {

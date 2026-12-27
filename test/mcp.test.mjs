@@ -470,7 +470,7 @@ test('the forecaster rejects gapped, missing, and old evening data before judgin
   assert.equal(thin.lasts_to_next_charge, null)
   assert.equal(thin.estimated_draw_gal, null)
   assert.match(thin.sentence, /^I need at least 3 evenings with enough flow readings/)
-  assert.match(thin.sentence, /flow readings from 4 pm to midnight Pacific on 2 of the last 7 evenings/)
+  assert.match(thin.sentence, /flow readings from 3 pm to midnight Pacific on 2 of the last 7 evenings/)
 
   for (const row of sampledEvening(3, 30)) write(row)
   clock += minute

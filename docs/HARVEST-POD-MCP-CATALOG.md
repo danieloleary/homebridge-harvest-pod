@@ -99,10 +99,12 @@ The Ask section also includes five tools for the owner's hot water questions.
   of midnight to 3 p.m. Pacific every day. This is a tariff window, and actual
   Pod charge timing is unavailable. From the tank's observation time to
   midnight, it uses the largest draw for the corresponding part of the
-  evening among the last seven completed evenings (4 p.m. to midnight),
+  evening among the last seven completed evenings (3 p.m. to midnight),
   rounded up to whole gallons. At least three evenings need 85 percent flow
   coverage, including zero readings. Intervals at least 7.5 minutes long do
   not count as covered, and no uncovered stretch may exceed 45 minutes.
+  Harv scales for missing time in the remaining hours. At least three
+  evenings must have readings in that part of the night.
   The estimate treats one logged hot-water gallon as one equivalent tank
   gallon and assumes similar hot water use with no space heating or standby
   losses. The tool reports when the cheap window is already open or when
@@ -209,7 +211,7 @@ during the assumed EV2-A 4–9 pm peak). Trough is the lowest median hourly
 charge where the daily median range is at least one percentage point.
 The learned hour ranges are approximate and carry the completed-day count
 and evidence bounds. These full days use tank and pump measurements. The
-evening forecast counts flow coverage from 4 p.m. to midnight Pacific. The
+evening forecast counts flow coverage from 3 p.m. to midnight Pacific. The
 schedule answer names both windows so you can compare their counts.
 Actual programmed schedule intervals and reserve stay
 null. Stale readings withdraw the ledger and learned patterns.
