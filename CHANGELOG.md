@@ -5,6 +5,17 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## 2.3.4 - 2026-12-27
+
+- When Harv loses the domestic flow reading and has no tap temperature,
+  `hot_water_now` now puts the flow sensor first in its repair advice.
+- Native Pod requests now time out after eight seconds, including the time
+  it takes to receive the full reply. A late reply can no longer appear fresh.
+- PR #36 added 14 tests for interrupted readings, login changes, recovery
+  and firmware 2.5.24. The slow-response test now requires a timeout on
+  every supported Node.js version. A new test covers a late reply that
+  arrives before the timeout callback runs.
+
 ## 2.3.3 - 2026-12-27
 
 - Harv now tells you when the Homebridge directory it uses for logger

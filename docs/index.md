@@ -33,7 +33,7 @@ faq:
   </figure>
 </section>
 
-Harvest Pod for Homebridge v2.3.3 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.4 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
