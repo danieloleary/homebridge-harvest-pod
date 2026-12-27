@@ -5,7 +5,7 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
-## Unreleased
+## 2.3.2 - 2026-12-27
 
 - Settings, the dashboard and Glance now show charge in a battery outline.
   The fill turns from green to amber to red as charge falls. Stale charge

@@ -27,7 +27,7 @@ Your thermal battery stores cheap energy overnight as heat. Your house uses
 that heat to warm your rooms and supply hot water. Move the slider to see
 how the remaining charge affects your hot water estimate.
 
-Harvest Pod for Homebridge v2.3.1 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.2 · 23 read-only MCP tools
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
