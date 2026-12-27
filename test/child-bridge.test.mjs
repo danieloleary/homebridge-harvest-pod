@@ -611,7 +611,12 @@ test('installed paired child follows WAL commits and recovers missing T4 without
   mkdirSync(installed, { recursive: true })
   execFileSync('tar', ['-xzf', join(base, receipt.filename), '--strip-components=1', '-C', installed])
   const schema = JSON.parse(readFileSync(join(installed, 'config.schema.json')))
-  assert.ok(!schema.layout.find(item => item.key === 'host').condition)
+  const connection = schema.layout.find(item => item.title === 'Connect to your Pod')
+  const help = schema.layout.find(item => item.title === 'Advanced').items.find(item => item.title === 'Connection help')
+  const hostVisible = (section, model) => Function('model', section.items.find(item => item.key === 'host').condition.functionBody)(model)
+  assert.equal(hostVisible(connection, {}), true)
+  assert.equal(hostVisible(help, { dbPath: '/example.db' }), true)
+  assert.ok(!schema.required?.includes('host'))
 
   // Drive only the installed poller's five-minute timer. Homebridge, HAP
   // and HTTP retain their real timers. Each tick comes after the commit.

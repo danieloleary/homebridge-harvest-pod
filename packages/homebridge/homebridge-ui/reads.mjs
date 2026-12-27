@@ -11,6 +11,7 @@ export function previewHandler(now = Date.now, storagePath) {
   return async (config) => {
     try {
       const mode = transportMode(config)
+      const passwordOverride = mode === 'native' && Boolean(process.env.HARVEST_POD_APP_PASSWORD)
       const transport = transportFor(config, { now, storagePath, retainSnapshot: mode === 'logger-db' && Boolean(storagePath) })
       try {
         if (transport.source === 'native') {
@@ -21,7 +22,7 @@ export function previewHandler(now = Date.now, storagePath) {
         const startedAt = now()
         const reading = await podState(transport, { now, plannedGallons, reserveGallons, galPerShower, galPerBath }).refresh()
         const polling = pollingPreview(reading.meta, config.pollIntervalSeconds, startedAt, now())
-        return { ...reading, siri: siriState(reading), polling }
+        return { ...reading, siri: siriState(reading), polling, passwordOverride }
       } finally {
         await transport.close?.()
       }
