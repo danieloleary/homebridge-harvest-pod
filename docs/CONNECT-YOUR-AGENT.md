@@ -223,7 +223,7 @@ Keep the proxy and listener private to your trusted network. No proxy or
 certificate is installed by Harvest Pod.
 
 Shower and shared bath counts are alternative estimates above the reserve.
-The refill arc shows how close your thermal battery is to full. The time
+The battery fills from the bottom to show how much heat is stored. The time
 estimates how much active charging remains. The app requests the latest
 snapshot every five minutes while visible. Harv measures age from the
 source observation time shown in UTC. When the

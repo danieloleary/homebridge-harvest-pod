@@ -89,12 +89,11 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - On phone widths, keep the masthead compact with a 24 px Harv icon and
   space for the two 44 px-high actions on one line.
 - The household glance opens directly to the Thermal Battery. Center the
-  battery inside the refill arc. Keep the percentage and equivalent gallons
-  below it. Frost the gauge with the instruments when stale.
+  battery gauge. Keep the percentage and equivalent gallons below it.
+  Frost the gauge with the instruments when stale.
 - Shower and shared bath pictograms show alternative estimated counts above
-  the reserve. The refill arc shows charge toward full, with the brain's
-  estimated active charging time when available. Do not imply a scheduled
-  finish when charging has yet to start.
+  the reserve. Show the estimated active charging time when available.
+  Do not imply a scheduled finish when charging has yet to start.
 - Keep source, age in words and UTC observation time visible. A disconnected
   shell marks its last reading stale immediately, withholds current capacity
   and refill estimates, and removes expired readings after 60 minutes.
