@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { chmodSync, linkSync, readFileSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, linkSync, readFileSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
@@ -171,6 +171,34 @@ test('authorization limits keep working keys independent and the private audit s
   time += 60_000
   await status('/mcp', owner, 200, rpc('tank_state'))
   await status('/tank.json', first.key, 200)
+})
+
+test('a malformed key store denies household access and a repaired store can issue and revoke keys', async t => {
+  const storagePath = scratch(t)
+  const path = join(storagePath, 'harvest-pod', 'access.sqlite')
+  const store = openHouseholdKeys(storagePath)
+  const { key } = store.generate('Fixture')
+  store.close()
+  writeFileSync(path, 'not a database')
+  const { owner, get, events } = await listener(t, podState({ source: 'native' }), { storagePath })
+  assert.deepEqual(events.filter(({ event }) => event === 'household_keys_unavailable'),
+    [{ level: 'warn', event: 'household_keys_unavailable' }])
+  assert.equal((await get('/tank.json', key)).status, 401)
+  assert.equal((await get('/tank.json', owner)).status, 200)
+  unlinkSync(path)
+  const repaired = openHouseholdKeys(storagePath)
+  t.after(() => repaired.close())
+  for (const label of [null, ' ', 'x'.repeat(49), 'line\nbreak']) {
+    assert.throws(() => repaired.generate(label), RangeError)
+  }
+  assert.deepEqual(repaired.list(), [])
+  const { key: replacement, ...metadata } = repaired.generate('x'.repeat(48))
+  assert.deepEqual(repaired.list().map(row => ({ ...row })), [metadata])
+  assert.equal(repaired.identify(bearer(key).Authorization), null)
+  assert.equal(repaired.identify(bearer(replacement).Authorization), metadata.id)
+  assert.throws(() => repaired.revoke(null), RangeError)
+  assert.deepEqual(repaired.revoke(metadata.id), [])
+  assert.equal(repaired.identify(bearer(replacement).Authorization), null)
 })
 
 test('household store tightens older files and rejects linked storage', (t) => {

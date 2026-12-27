@@ -86,6 +86,39 @@ test('synthetic OAuth rejects downgrade, substitution, escalation, expired codes
   assert.equal((await fetch(resource, { headers })).status, 401)
 })
 
+test('the relay rejects malformed or oversized token exchanges without consuming the valid code', async t => {
+  const pilot = await lab(t, () => fixtureTime, () => true)
+  const { authorize, exchange } = await discover(pilot.resource)
+  const code = await authorize()
+  const endpoint = new URL('/token', pilot.resource)
+  const body = new URLSearchParams(code).toString()
+  const crossOrigin = await fetch(endpoint, {
+    method: 'POST', headers: { Origin: 'https://client.invalid' }, body: new URLSearchParams(code),
+  })
+  assert.equal(crossOrigin.status, 403)
+  assert.equal(await crossOrigin.text(), '')
+  for (const [type, data] of [
+    ['application/json', body],
+    ['application/x-www-form-urlencoded', body.padEnd(4097)],
+  ]) {
+    const result = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': type }, body: data })
+    assert.equal(result.status, 400)
+    assert.deepEqual(await result.json(), { error: 'invalid_request' })
+  }
+  assert.equal((await exchange(code)).scope, 'tank.read')
+  assert.deepEqual(await exchange(code, 400), { error: 'invalid_grant' })
+})
+
+test('an exception during connector activation revokes the grant and consumes the code', async t => {
+  const pilot = await lab(t, () => fixtureTime, () => true)
+  const { authorize, exchange } = await discover(pilot.resource)
+  const code = await authorize()
+  t.mock.method(pilot.connector, 'approve', () => { throw new Error('synthetic activation failure') })
+  assert.deepEqual(await exchange(code, 403), { error: 'access_denied' })
+  assert.deepEqual(pilot.relay.listGrants(), [])
+  assert.deepEqual(await exchange(code, 400), { error: 'invalid_grant' })
+})
+
 test('a withdrawn connector cannot activate a previously approved authorization code', async t => {
   const pilot = await lab(t, () => fixtureTime, () => true)
   const { authorize, exchange } = await discover(pilot.resource)

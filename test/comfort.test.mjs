@@ -94,6 +94,32 @@ test('ledger learns recurring observed times and shares the same partial answer 
   assert.ok(wordCount(short) < 60)
 })
 
+test('a conflicting charge excludes its peak from coast evidence without erasing other evenings', async () => {
+  const rows = comfortRows()
+  const conflict = rows.find(row => row.time === comfortMidnight - 6 * hour)
+  conflict.charge = 10
+  assert.equal(convert(conflict).estimatesPaused, true)
+  const { learnedSchedule, comfort } = await historyOf(rows)
+  assert.equal(learnedSchedule.covered_peaks, 2)
+  assert.equal(learnedSchedule.peak_coast, null)
+  assert.equal(comfort.schedule.complete_days, 3)
+  assert.deepEqual(comfort.schedule.peak_coast, { start_hour: 16, end_hour: 21 })
+})
+
+test('complete days with flat storage do not imply a recurring refill, trough or coast', async t => {
+  const rows = comfortRows().map(row => ({ ...row, power: 0, gallons: 0, charge: 0 }))
+  const { path } = loggerFixture(t, { rows })
+  const state = podState(transportFor({ dbPath: path }), { now: () => comfortTime })
+  await state.refresh()
+  const answer = await askTools(state)('comfort_ledger')
+  assert.partialDeepStrictEqual(answer.learned_schedule, {
+    complete_days: 3, refill_window: null, trough: null, peak_coast: null,
+  })
+  assert.match(answer.schedule_sentence, /haven’t seen a recurring sustained refill window/)
+  assert.match(answer.schedule_sentence, /haven’t seen a distinct trough/)
+  assert.match(answer.schedule_sentence, /haven’t seen a recurring peak coast/)
+})
+
 test('sparse, unknown and zero power readings retain honest coverage and unavailable phases', async () => {
   const rows = comfortRows()
   const missing = rows.filter(row => row.time < comfortMidnight - 8 * hour || row.time >= comfortMidnight - 6 * hour)

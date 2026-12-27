@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import { existsSync, readdirSync, renameSync } from 'node:fs'
+import { request } from 'node:http'
 import { join } from 'node:path'
 import test from 'node:test'
 import { podState, transportFor } from '../packages/core/index.mjs'
 import { localEndpoint, localHttpServer } from '../packages/homebridge/http.mjs'
-import { startPolling } from '../packages/homebridge/index.mjs'
+import { HarvestPodPlatform, startPolling } from '../packages/homebridge/index.mjs'
 import { dashboard, previewHandler } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { askTools, toolDefinitions } from '../packages/mcp/index.mjs'
 import { fake, fixtureTime, iso, loggerFixture, scratch, toolArguments } from './support.mjs'
@@ -70,6 +71,8 @@ test('UI bounds native previews and restricts dashboard reads to local interface
   assert.equal(pod.requests.length, 8)
   const config = { agentToken: key, listenerEnabled: true }
   const request = t.mock.fn(async () => Response.json({ ok: true }))
+  assert.equal(await dashboard({ ...config, listenerEnabled: false }, request), null)
+  assert.equal(await dashboard({ ...config, agentToken: '' }, request), null)
   assert.equal(await dashboard({ ...config, listenerAddress: '10.255.255.254' }, request), null)
   assert.equal(request.mock.callCount(), 0)
   assert.deepEqual(await dashboard(config, request), { ok: true })
@@ -135,6 +138,10 @@ test('all tool schemas reject undeclared, inherited, invalid and out-of-range in
 })
 
 test('production endpoint defaults to localhost and requires a valid owner key and port', () => {
+  for (const invalid of [null, [], 'invalid']) {
+    assert.equal(localEndpoint(invalid), null)
+    assert.equal(localHttpServer(podState({ source: 'native' }), invalid), null)
+  }
   const config = { agentToken: key }
   assert.deepEqual(localEndpoint(config), { host: '127.0.0.1', port: 8932 })
   for (const agentToken of [undefined, '', 'a'.repeat(31), 'a'.repeat(257), key + ' ']) {
@@ -182,6 +189,9 @@ test('listener limits requests, keeps errors generic and remains usable after in
   assert.equal((await fetch(base + '/mcp', { headers })).status, 405)
   const post = (body, h = headers) => fetch(base + '/mcp', { method: 'POST', headers: h, body, duplex: 'half' })
   assert.equal((await post('{}', { ...headers, 'Content-Type': 'text/plain' })).status, 415)
+  const encoded = await post('{}', { ...headers, 'Content-Encoding': 'gzip' })
+  assert.equal(encoded.status, 415)
+  assert.deepEqual((await encoded.json()).error, { code: -32600, message: 'Expected uncompressed JSON.' })
   assert.equal((await post(' '.repeat(65537))).status, 413)
   async function * chunks() { yield ' '.repeat(32768); yield ' '.repeat(32769) }
   assert.equal((await post(chunks())).status, 413)
@@ -189,6 +199,8 @@ test('listener limits requests, keeps errors generic and remains usable after in
   assert.equal(version.status, 400)
   assert.ok(!(await version.text()).includes('private'))
   const rpc = { jsonrpc: '2.0', id: 1, method: 'tools/call' }
+  const ping = JSON.stringify({ ...rpc, method: 'ping' })
+  assert.equal((await post(ping.padEnd(65536))).status, 200)
   const deep = Array.from({ length: 20 }).reduce((value) => [value], 0)
   for (const [body, code] of [['{private', -32700], ['null', -32600], ['[]', -32600],
     [JSON.stringify({ ...rpc, id: {} }), -32600],
@@ -232,6 +244,43 @@ test('the listener refuses excess simultaneous tools and releases completed slot
 })
 
 
+test('disconnecting an MCP reader holds its slot until the pending tool finishes', { timeout: 10_000 }, async t => {
+  const state = podState({ source: 'native' })
+  const started = Promise.withResolvers()
+  const gate = Promise.withResolvers()
+  const disconnected = Promise.withResolvers()
+  let calls = 0
+  state.settings = async () => {
+    if (++calls === 4) started.resolve()
+    return gate.promise
+  }
+  const server = localHttpServer(state, { listenerPort: 0, agentToken: key })
+  await once(server, 'listening')
+  t.after(() => {
+    gate.resolve({ ratePlan: null })
+    server.close()
+    server.closeAllConnections()
+  })
+  const url = 'http://127.0.0.1:' + server.address().port + '/mcp'
+  const headers = { Authorization: 'Bearer ' + key, Accept: 'application/json, text/event-stream', 'Content-Type': 'application/json' }
+  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'schedule_read' } })
+  const call = () => fetch(url, { method: 'POST', headers, body })
+  server.prependOnceListener('request', (_req, res) => res.once('close', disconnected.resolve))
+  const reader = request(url, { method: 'POST', headers })
+  reader.on('error', () => {}) // The client deliberately resets this connection.
+  reader.end(body)
+  const others = Promise.all(Array.from({ length: 3 }, call))
+  await started.promise
+  reader.destroy()
+  await disconnected.promise
+  assert.equal((await call()).status, 503)
+  assert.equal(calls, 4)
+  gate.resolve({ ratePlan: null })
+  for (const response of await others) assert.equal(response.status, 200)
+  assert.equal((await call()).status, 200)
+  assert.equal(calls, 5)
+})
+
 test('a listener bind collision reports a safe failure and the original listener remains usable', async t => {
   const state = podState({ source: 'native' })
   const listener = localHttpServer(state, { listenerPort: 0, agentToken: key })
@@ -239,12 +288,22 @@ test('a listener bind collision reports a safe failure and the original listener
   t.after(() => new Promise(resolve => listener.close(resolve)))
   const port = listener.address().port
   const events = []
-  const duplicate = localHttpServer(state, { listenerPort: port, agentToken: key }, (...args) => events.push(args))
+  const logged = []
+  const platform = new HarvestPodPlatform({ warn: line => logged.push(JSON.parse(line)) }, {}, new EventEmitter())
+  const duplicate = localHttpServer(state, { listenerPort: port, agentToken: key }, (...args) => {
+    events.push(args)
+    platform.logEvent(...args)
+  })
   const [error] = await once(duplicate, 'error')
   assert.equal(error.code, 'EADDRINUSE')
   assert.deepEqual(events, [['warn', 'local_server_error', {
     code: 'EADDRINUSE', message: 'The local MCP and app listener could not start.',
   }]])
+  assert.deepEqual(logged, [{
+    level: 'warn', event: 'local_server_error', code: 'EADDRINUSE',
+    message: 'The local MCP and app listener could not start.',
+    action: 'Check the Homebridge network address and app port in settings.',
+  }])
   const response = await fetch(`http://127.0.0.1:${port}/tank.json`, { headers: { Authorization: 'Bearer ' + key } })
   assert.equal(response.status, 200)
   assert.equal((await response.json()).status, 'unavailable')

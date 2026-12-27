@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { mapNative } from '../packages/core/model.mjs'
-import { HISTORY_MAX_ROWS, nativeHistory } from '../packages/core/native-history.mjs'
+import { HISTORY_BATCH_SIZE, HISTORY_MAX_ROWS, nativeHistory } from '../packages/core/native-history.mjs'
 import { askTools } from '../packages/mcp/index.mjs'
 import { familyTime, minute, openTankProperties, sampledEvening } from './fixtures/brain.mjs'
 import { iso, scratch } from './support.mjs'
@@ -21,6 +21,29 @@ function file(storage) {
   const directory = join(storage, 'homebridge-harvest-pod')
   return join(directory, readdirSync(directory).find(name => name.startsWith('native-')))
 }
+
+test('Native history rejects impossible dates and enforces a half-open 31-day window across offsets', t => {
+  t.after(() => store.close())
+  const store = nativeHistory(scratch(t), host)
+  const start = Date.UTC(2026, 1, 1)
+  const end = start + 31 * day
+  const from = '2026-01-31T16:00:00-08:00'
+  store.record(sample(start), start)
+  store.record(sample(end - 1), end - 1)
+
+  for (const [left, right] of [
+    [null, iso(end)], [from, null], [from, iso(start)], [iso(end), from],
+    ['2026-02-29T00:00:00Z', iso(end)], [from, '2026-02-30T00:00:00Z'],
+    [from, '2026-02-01T24:00:00Z'], [from, '2026-02-02T00:00:00'],
+  ]) {
+    assert.throws(() => store.history(left, right), { code: 'invalid_range' })
+  }
+  assert.throws(() => store.history(from, iso(end + 1)), { code: 'history_limit' })
+  assert.deepEqual(store.history(from, iso(end)), [sample(start), sample(end - 1)])
+  store.record(sample(end), end)
+  assert.deepEqual(store.history(from, iso(end)), [sample(end - 1)])
+  assert.deepEqual(store.history(iso(end), iso(end + 1)), [sample(end)])
+})
 
 test('pending readings enforce global row and age caps even for narrow queries', t => {
   const storage = scratch(t)
@@ -161,6 +184,32 @@ test('an incompatible database page size cannot bypass the byte budget', t => {
   reopened.close()
 })
 
+
+test('during a write cooldown Native history keeps only the newest pending batch and persists it on retry', t => {
+  const storage = scratch(t)
+  const seed = nativeHistory(storage, host)
+  seed.record(sample(familyTime), familyTime)
+  seed.close()
+  const db = new DatabaseSync(file(storage))
+  t.after(() => db.close())
+  db.exec("CREATE TRIGGER reject_fixture BEFORE INSERT ON observations BEGIN SELECT RAISE(ABORT, 'fixture write denied'); END")
+  const store = nativeHistory(storage, host)
+  t.after(() => store.close())
+  const rows = Array.from({ length: HISTORY_BATCH_SIZE + 2 }, (_, i) => sample(familyTime + (i + 1) * minute))
+  for (const row of rows.slice(0, HISTORY_BATCH_SIZE - 1)) store.record(row, row.time)
+  const failed = rows[HISTORY_BATCH_SIZE - 1]
+  assert.throws(() => store.record(failed, failed.time), { code: 'ERR_SQLITE_ERROR' })
+  db.exec('DROP TRIGGER reject_fixture')
+  const next = rows.at(-2)
+  assert.equal(store.record(next, failed.time + 3_600_000 - 1), 0)
+  const range = [iso(rows[0].time), iso(rows.at(-1).time + 1)]
+  assert.deepEqual(store.history(...range), rows.slice(1, -1))
+  assert.equal(store.record(rows.at(-1), failed.time + 3_600_000), 1)
+  assert.deepEqual(store.history(...range), rows.slice(2))
+  const reopened = nativeHistory(storage, host)
+  t.after(() => reopened.close())
+  assert.deepEqual(reopened.history(...range), rows.slice(2))
+})
 
 test('a failed Native batch rolls back all writes and retries after the write cooldown', t => {
   const storage = scratch(t)

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { FRESHNESS_MS, podState, transportFor } from '../packages/core/index.mjs'
 import { familyCapacitySentence, midChargeSnapshot, minute, openTankProperties, sustainedDrawRows } from './fixtures/brain.mjs'
@@ -67,6 +68,41 @@ test('a faucet blip is running, and the shower estimate waits for three observed
   assert.equal(sustained.likely_shower, true)
   assert.equal(sustained.minutes_so_far, 3)
   assert.equal(sustained.approximate_gallons, 1.35)
+})
+
+test('a short draw and a fractional tank stay distinct from a full minute and an empty tank', async t => {
+  const { path } = loggerFixture(t, { rows: [
+    { time: fixtureTime - 30_000, draw: 2, gallons: 0.4 },
+    { time: fixtureTime, draw: 2, gallons: 0.4 },
+  ] })
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  const { answers } = await state.refresh()
+  assert.equal(answers.tank_state.equivalentGallons, 0.4)
+  assert.match(answers.tank_state.sentence, /less than one gallon of hot water/)
+  assert.equal(answers.showers_available.showers_available, 0)
+  const shower = answers.shower_in_progress
+  assert.equal(shower.approximate_gallons, 1)
+  assert.equal(shower.likely_shower, false)
+  assert.equal(shower.likely_bath, false)
+  assert.match(shower.sentence, /30 seconds and 1 gallon so far/)
+})
+
+test('a sub-millisecond duplicate cannot hide the earlier flow or inflate the draw', async t => {
+  const middle = fixtureTime - 2 * minute
+  const { path, write } = loggerFixture(t, { rows: [
+    { time: fixtureTime - 5 * minute, draw: 2 }, { time: middle, draw: 1 },
+  ] })
+  const db = new DatabaseSync(path)
+  db.prepare('UPDATE pod_status SET timestamp = ? WHERE timestamp = ?')
+    .run(iso(middle).replace('.000Z', '.000123Z'), iso(middle))
+  db.close()
+  write({ time: middle, draw: 1 })
+  write({ time: fixtureTime, draw: 1 })
+  const state = podState(transportFor({ dbPath: path }), { now: () => fixtureTime })
+  const { answers } = await state.refresh()
+  assert.partialDeepStrictEqual(answers.shower_in_progress, {
+    flow_samples: 3, draw_started_at: iso(fixtureTime - 5 * minute), approximate_gallons: 8,
+  })
 })
 
 test('logger draw continuity ends at a missed sample or missing flow measurement', async (t) => {

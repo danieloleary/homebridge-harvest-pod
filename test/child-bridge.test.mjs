@@ -12,6 +12,7 @@ import test from 'node:test'
 import hapNodeJs from '@homebridge/hap-nodejs'
 import { HomebridgeAPI } from '../node_modules/homebridge/dist/api.js'
 import hap from 'hap-controller/lib/transport/ip/http-client.js'
+import { podState, transportFor } from '../packages/core/index.mjs'
 import { configureAccessories } from '../packages/homebridge/accessories.mjs'
 import { openHouseholdKeys } from '../packages/homebridge/household-keys.mjs'
 import register, { HarvestPodPlatform } from '../packages/homebridge/index.mjs'
@@ -19,7 +20,7 @@ import { setupView } from '../packages/homebridge/homebridge-ui/reads.mjs'
 import { pairingView, setupUri } from '../packages/homebridge/homebridge-ui/pairing.mjs'
 import { instruments } from '../packages/core/presentation.mjs'
 import { stagePackage } from '../scripts/pack-local.mjs'
-import { fake, iso, loggerFixture, repo, scratch } from './support.mjs'
+import { fake, fixtureTime, iso, loggerFixture, repo, scratch } from './support.mjs'
 import { testTimeout } from './timeouts.mjs'
 
 const HttpClient = hap.default
@@ -110,6 +111,64 @@ const servicesAt = (database, aid) => database.accessories.find((accessory) => a
 const id = ({ aid, iid }) => `${aid}.${iid}`
 const mac = () => ['02', ...randomBytes(5).toString('hex').match(/../g)].join(':').toUpperCase()
 const pinFormat = (digits) => `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`
+
+function loggerAccessories(t, draw) {
+  const { path, write } = loggerFixture(t, { rows: [{ draw }] })
+  const clock = { time: fixtureTime }
+  const state = podState(transportFor({ dbPath: path }), { now: () => clock.time })
+  const accessories = []
+  const events = []
+  const update = configureAccessories({
+    api: { hap: hapNodeJs, platformAccessory: hapNodeJs.Accessory,
+      registerPlatformAccessories(_plugin, _platform, created) { accessories.push(...created) } },
+    cache: new Map(), state, plugin: 'homebridge-harvest-pod', platform: 'HarvestPod',
+    onEvent: (level, event, fields) => events.push({ level, event, ...fields }),
+  })
+  return { path, write, clock, state, accessories, events, update }
+}
+
+test('a failed HomeKit push is redacted and leaves other instruments and the next poll working', async t => {
+  const { Characteristic, Service } = hapNodeJs
+  const { path, write, clock, state, accessories, events, update } = loggerAccessories(t, 0)
+  const temperature = accessories.find(item => item.displayName === 'Tank Temp')
+    .getService(Service.TemperatureSensor).getCharacteristic(Characteristic.CurrentTemperature)
+  const flow = accessories.find(item => item.displayName === 'Water Flow')
+    .getService(Service.Valve).getCharacteristic(Characteristic.InUse)
+  t.mock.method(temperature, 'updateValue', () => { throw new Error(path) }, { times: 1 })
+  await state.refresh()
+  update()
+  assert.deepEqual(events, [{
+    level: 'error', event: 'homekit_update_failed', accessory: 'Tank Temp',
+    code: 'read_failed', message: 'The telemetry read failed.',
+  }])
+  assert.equal(flow.value, 0)
+  assert.equal(await temperature.handleGetRequest(), 59)
+
+  clock.time += 60_000
+  write({ time: clock.time, tank: 140, draw: 2 })
+  await state.refresh()
+  update()
+  assert.equal(temperature.value, 60)
+  assert.equal(flow.value, 1)
+  assert.equal(events.length, 1)
+})
+
+test('a HomeKit write accepted just before expiry snaps back to a fault instead of stale flow', async t => {
+  const { Characteristic, Service, HAPStatus } = hapNodeJs
+  const { clock, state, accessories, update } = loggerAccessories(t, 2)
+  await state.refresh()
+  update()
+  const valve = accessories.find(item => item.displayName === 'Water Flow').getService(Service.Valve)
+  const active = valve.getCharacteristic(Characteristic.Active)
+  clock.time += 30 * 60_000
+  assert.equal(await active.handleGetRequest(), 1)
+  await active.handleSetRequest(0)
+  clock.time++
+  await nextTurn()
+  assert.equal(active.statusCode, HAPStatus.SERVICE_COMMUNICATION_FAILURE)
+  assert.equal(await valve.getCharacteristic(Characteristic.StatusFault).handleGetRequest(), 1)
+  await assert.rejects(active.handleGetRequest(), status => status === HAPStatus.SERVICE_COMMUNICATION_FAILURE)
+})
 
 test('an upgrade preserves cached names and adds a Battery to the existing tank sensor', () => {
   const { Accessory, Characteristic, Service, uuid } = hapNodeJs
@@ -257,7 +316,7 @@ test('pairing view waits for persisted child identity and keeps paired status wh
   const accessoryPath = join(storage, 'persist', `AccessoryInfo.${username.replaceAll(':', '')}.json`)
   const pin = pinFormat(String(randomInt(10_000_000, 98_765_432)))
   const accessory = { pincode: pin, category: 2, setupID: 'TEST' }
-  for (const missing of [{ pincode: undefined }, { category: 1 }, { setupID: 'bad' }]) {
+  for (const missing of [{ pincode: undefined }, { category: 1 }, { setupID: 'bad' }, { setupID: undefined }]) {
     writeFileSync(accessoryPath, JSON.stringify({ ...accessory, ...missing }), { mode: 0o600 })
     assert.deepEqual(await pairingView(storage, configPath), { status: 'pending' })
   }

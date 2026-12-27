@@ -169,6 +169,40 @@ test('a killed snapshot owner is reaped on startup while a live sibling and unre
   assert.deepEqual(readdirSync(root), ['owner-file'])
 })
 
+test('logger snapshot retries a disappearing source, discards a failed copy and recovers on the next poll', async t => {
+  const { path, write } = loggerFixture(t)
+  const storagePath = scratch(t)
+  const transport = loggerTransport(path, { storagePath, retainSnapshot: true })
+  t.after(transport.close)
+  const { readSync } = fs
+  let fault = 'ENOENT'
+  t.mock.method(fs, 'readSync', (fd, buffer, offset, length, position) => {
+    // Skip the two-byte SQLite header probe and interrupt the first copy block.
+    if (position === 0 && fault) {
+      const code = fault
+      fault = null
+      throw Object.assign(new Error('synthetic copy failure'), { code })
+    }
+    return readSync(fd, buffer, offset, length, position)
+  })
+  syncBuiltinESMExports()
+  try {
+    assert.equal((await transport.latest()).time, fixtureTime)
+    assert.equal(fault, null)
+    write({ time: fixtureTime + step, draw: 2 })
+    fault = 'EIO'
+    await assert.rejects(transport.latest(), { code: 'EIO' })
+    assert.deepEqual(readdirSync(pluginPath(storagePath)), [])
+    await assert.rejects(transport.history(iso(fixtureTime), iso(fixtureTime + step)), { code: 'logger_unavailable' })
+    const recovered = await transport.latest()
+    assert.equal(recovered.time, fixtureTime + step)
+    assert.equal(recovered.WaterFlow.gallonsPerMinute, 2)
+  } finally {
+    t.mock.restoreAll()
+    syncBuiltinESMExports()
+  }
+})
+
 test('a poll reuses unchanged snapshots and writes only changed pages across a logger day', async (t) => {
   const { path, write } = loggerFixture(t)
   const storagePath = scratch(t)
