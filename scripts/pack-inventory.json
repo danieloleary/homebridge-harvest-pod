@@ -65,6 +65,7 @@
   "packages/homebridge/household-keys.mjs",
   "packages/homebridge/http.mjs",
   "packages/homebridge/index.mjs",
+  "packages/homebridge/matter.mjs",
   "packages/homebridge/package.json",
   "packages/homebridge/polling.mjs",
   "packages/homebridge/pwa.mjs",

@@ -105,8 +105,9 @@ test('verified temperature comparisons still use their own thresholds', () => {
   assert.equal(temperatureSafety({ status: 'stale' }, 140, 125, 'F').mixed_above_ceiling, null)
 })
 
-test('the disputed charge faults both HomeKit battery services without substituting pipe temperatures', async () => {
+test('both HomeKit batteries report measured charge while cool pipes pause estimates', async () => {
   const observation = mapNative({ snapshot: { TS: fixtureTime, SOC: 210.8, T4: 146.7, T1: 104.4, T10: 83.9 } }, properties)
+  assert.equal(observation.estimatesPaused, true)
   const state = podState({ source: 'native', latest: async () => observation }, { now: () => fixtureTime })
   await state.refresh()
   const accessories = []
@@ -114,11 +115,12 @@ test('the disputed charge faults both HomeKit battery services without substitut
   configureAccessories({ api, cache: new Map(), state, plugin: 'synthetic', platform: 'Harv' })
   const get = (name, type, characteristic) => accessories.find(item => item.displayName === name)
     .getService(hap.Service[type]).getCharacteristic(hap.Characteristic[characteristic]).handleGetRequest()
-  const fault = status => status === hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE
-  await assert.rejects(get('Thermal Battery', 'Battery', 'BatteryLevel'), fault)
-  await assert.rejects(get('Tank Temp', 'Battery', 'BatteryLevel'), fault)
+  for (const name of ['Thermal Battery', 'Tank Temp']) {
+    assert.equal(await get(name, 'Battery', 'BatteryLevel'), 96)
+    assert.equal(await get(name, 'Battery', 'StatusLowBattery'), 0)
+  }
   assert.ok(Math.abs(await get('Tank Temp', 'TemperatureSensor', 'CurrentTemperature') - 63.7) < 1e-9)
-  await assert.rejects(get('Hot Water Temp', 'TemperatureSensor', 'CurrentTemperature'), fault)
+  assert.equal(observation.HotWaterTemp.fahrenheit, null)
 })
 
 test('checked-in CI subscribes only to main pushes and pull requests into main', () => {
