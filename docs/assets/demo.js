@@ -39,11 +39,17 @@ export function bindDemo(document, storage) {
     toggle.textContent = celsius ? 'Show °F' : 'Show °C'
     const input = typeof charge.value === 'string' && charge.value.trim() ? Number(charge.value) : NaN
     const reading = demoReading(input, scenario.value)
-    const { percent, equivalentGallons: gallons, topF, deliveryF, evidence, notice } = reading
-    byId('temperatures').textContent = `Tank top ${temperature(topF)} · Hot water ${temperature(deliveryF)}`
-    byId('probes').textContent = `Pipe probes · T1 ${temperature(evidence.T1)} · T10 ${temperature(evidence.T10)}`
-    byId('notice').textContent = notice ?? ''
+    const { percent, equivalentGallons: gallons, topF, evidence } = reading
+    byId('temperatures').textContent = `Tank Temp ${temperature(topF)}`
+    byId('probes').textContent = `T1 ${temperature(evidence.T1)} · T10 ${temperature(evidence.T10)}`
+    byId('notice').textContent = reading.estimatesPaused ? 'Cool pipes. Estimates paused.' : ''
     byId('liquid').style.height = `${percent ?? 0}%`
+    const battery = byId('battery')
+    battery.hidden = percent === null
+    battery.style.setProperty('--fill', `${percent ?? 0}%`)
+    battery.dataset.level = percent < 20 ? 'red' : percent <= 50 ? 'amber' : 'green'
+    // The first row of Harv's model sheet runs from full to low.
+    byId('jar').dataset.level = percent === 100 ? 'full' : percent > 50 ? 'high' : percent >= 20 ? 'half' : 'low'
     byId('pct').textContent = number(percent)
     byId('gal').textContent = gallons === null ? 'Charge unavailable' : `${number(gallons)} equivalent gallons`
     const available = usableHeat(gallons, reserveGallons, reading.estimatesPaused)
@@ -52,22 +58,13 @@ export function bindDemo(document, storage) {
     byId('left').textContent = number(available)
     byId('baths').textContent = number(baths)
     byId('showers').textContent = number(showers)
-    let message
-    if (available === null) message = 'Hot-water estimates unavailable.'
-    else if (gallons < reserveGallons) message = "I'm below reserve."
-    else if (gallons === reserveGallons) message = "I'm at reserve."
-    else if (!showers) message = "I'm above reserve, but there's too little for a full shower or bath."
-    else {
-      const showerCount = showers + (showers === 1 ? ' shower' : ' showers')
-      message = baths ? `I’d budget for an estimated ${showerCount} or ${baths}${baths === 1 ? ' shared bath' : ' shared baths'}.`
-        : `I’d budget for an estimated ${showerCount}, with no full shared bath.`
-    }
-    byId('sentence').textContent = message
+    byId('bath-label').textContent = baths === 1 ? 'shared bath' : 'shared baths'
+    byId('shower-label').textContent = showers === 1 ? 'shower' : 'showers'
+    byId('sentence').textContent = reading.estimatesPaused ? '' : gallons === null ? 'Estimates unavailable'
+      : gallons < reserveGallons ? 'Below reserve' : 'Estimated hot water'
     const eveningDraw = 20
-    byId('coast').textContent = available === null ? 'I need a valid reading with agreeing measurements to estimate tonight.'
-      : gallons >= reserveGallons && available >= eveningDraw
-        ? "I think we'll have our reserve at midnight Pacific. Estimated draw is 20 gallons."
-        : 'My estimate puts us below reserve at midnight Pacific. Estimated draw is 20 gallons.'
+    byId('coast').textContent = available === null ? 'Unavailable'
+      : available >= eveningDraw ? 'Reserve intact' : 'Below reserve'
   }
   charge.addEventListener('input', renderCharge)
   scenario.addEventListener('change', () => {
