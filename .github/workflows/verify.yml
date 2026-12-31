@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Scheduled runs check the default branch commit captured at dispatch.
+  schedule:
+    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
@@ -22,14 +25,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
-        node: ['22.23.4', '24.22.2', '26.13.0']
-        include:
-          - os: ubuntu-24.04
-            node: '24.22.2'
+        # Keep one full fixture and packaging pass on PRs. Exercise every
+        # supported Node major on Intel macOS on main and weekly.
+        include: >-
+          ${{ fromJSON(github.event_name == 'pull_request'
+            && '[{"os":"ubuntu-24.04","node":"24.22.2"}]'
+            || '[{"os":"ubuntu-24.04","node":"24.22.2"},
+                 {"os":"macos-26-intel","node":"22.23.4"},
+                 {"os":"macos-26-intel","node":"24.22.2"},
+                 {"os":"macos-26-intel","node":"26.13.0"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
           fetch-depth: 0
       - name: Guard the credential documentation scrub
@@ -46,7 +54,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: ${{ matrix.node }}
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
       - name: Check release facts and MCP catalog
         run: npm run check:consistency
@@ -115,11 +124,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.22.2'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
       - name: Install the selected Playwright browser
         run: |
@@ -140,11 +151,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.22.2'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
       - name: Run the synthetic SQLite canary
         # An empty path selects the generated database, even if a runner has one configured.
@@ -160,11 +173,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24.22.2'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: package-lock.json
       - name: Pack, install and exercise the worker on Linux ARM64
         run: |
           test "$(node -p 'process.platform + "-" + process.arch')" = linux-arm64
