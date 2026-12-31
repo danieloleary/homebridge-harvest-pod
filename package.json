@@ -39,8 +39,8 @@
   "devDependencies": {
     "github-slugger": "2.0.0",
     "hap-controller": "0.10.2",
-    "homebridge": "2.5.1",
-    "marked": "18.4.2",
+    "homebridge": "2.6.0",
+    "marked": "18.4.4",
     "parse5": "8.1.1",
     "playwright": "1.66.1",
     "yaml": "2.9.1"
