@@ -6,7 +6,7 @@
 <p align="center">Harvest for Humans. How much hot water is left? Check the dashboard or ask Harv.</p>
 <p align="center">Built by Dan O'Leary (<a href="https://github.com/danieloleary">@danieloleary</a>) · <a href="https://olearygood.com/">O'Leary Good, LLC</a></p>
 
-Harvest Pod for Homebridge v2.3.5 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.6 · 23 read-only MCP tools
 
 **The unofficial UI for Harvest: Harv.**
 
@@ -42,7 +42,7 @@ In Homebridge **Plugins**, search for `homebridge-harvest-pod` and choose
 **Install**. Use Homebridge 2.5.1 or later in the 2.x series and Node.js
 22.23.4 or later in 22.x, 24.22.2 or later in 24.x, or 26.13.0 or later in 26.x.
 
-[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.3.5) · [Changelog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CHANGELOG.md) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
+[Release notes](https://github.com/danieloleary/homebridge-harvest-pod/releases/tag/v2.3.6) · [Changelog](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CHANGELOG.md) · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/)
 
 [Upgrade guide](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/UPGRADE.md) · [Fault reference](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/FAULTS.md) · [Security and privacy](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/SECURITY.md)
 
@@ -202,7 +202,7 @@ Siri has no native way to ask how many baths are left. Check the Harv app or ask
 ## Home Assistant
 Keep Apple Home paired. To see your thermal battery in Home Assistant, pair a separate Homebridge child through HomeKit Device. On December 26, 2026, a private Harv 2.3.0 child reading the same logger as production matched all 19 entities. After the 30-minute fault, Home Assistant marked stale readings unavailable without a reload and recovered when updates resumed. Check source age before automating. [Home Assistant setup and evidence](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HOME-ASSISTANT.md).
 
-Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.5 ships HAP only.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Harv 2.3.6 also includes an optional Matter bridge for five readings. Its humidity sensor displays tank charge as a percentage. Matter pairing needs separate client verification.
 
 Harv has no direct Alexa or Google Home integration. Voice commands and
 third-party bridge routes on those platforms remain unverified.
@@ -288,7 +288,7 @@ Harv caps stored heat at the tank’s nominal equivalent-gallon capacity and cal
 
 ### Does Harv support HomeKit and Matter?
 
-Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.5 ships HAP only.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Harv 2.3.6 also includes an optional Matter bridge for five readings. Its humidity sensor displays tank charge as a percentage. Matter pairing needs separate client verification.
 
 ### Can Siri tell me how much hot water is left?
 

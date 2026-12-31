@@ -5,6 +5,16 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## 2.3.6 - 2026-12-31
+
+- HomeKit keeps fresh charge visible on Thermal Battery and Stored Heat
+  while estimates pause. The optional Matter bridge displays the same
+  charge as a percentage on a humidity sensor.
+- Hot Water Temp appears only with a verified delivery probe. Homebridge
+  removes the empty cached tile on upgrade when the logger lacks that
+  configuration. A missing sample faults a configured sensor.
+- Kept all 23 tool output schemas compatible with 2.3.5.
+
 ## 2.3.5 - 2026-12-27
 
 - Harv now restores owner-only read and write permissions on private
