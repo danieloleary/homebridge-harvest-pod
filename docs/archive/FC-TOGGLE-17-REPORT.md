@@ -1,3 +1,8 @@
+---
+title: "Fahrenheit and Celsius toggle | Harv archive"
+description: "Fixture checks for Fahrenheit and Celsius display preferences in the Harv dashboard and owner guides."
+---
+
 # Fahrenheit and Celsius toggle
 
 Verified locally with synthetic fixtures on Node 24.22.3 and Chromium 156.

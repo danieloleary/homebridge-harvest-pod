@@ -1,3 +1,8 @@
+---
+title: "Fullstack 21 report | Harv archive"
+description: "Synthetic evidence for the shared thermal calculation, probe labels and charge estimates across the Harv site and plugin."
+---
+
 # Fullstack 21 report
 
 **Verdict. Locally verified candidate for review.** The Pages source and the plugin now use one thermal reading calculation. Both transports and the local clients agree on capped stored heat and calculated charge, identify the tank top and pipe probes separately, and pause hot-water estimates when evidence disagrees. All 276 fixture checks, the coverage gates, seven Chromium UI checks, the ten synthetic logger canaries, the privacy fixtures, and a disposable package install passed.
@@ -13,9 +18,9 @@ The repository remains version **1.6.5**, with **21 read-only MCP tools**. The c
 | Landing page, README and owner guides | Earlier screenshots and a concept video used the former temperature and charge definitions. Siri and Home Assistant evidence sometimes read as current behavior. | The landing page uses canonical Harv artwork and a corrected synthetic Home illustration. The demo replaces the older video with a link to the canonical character. Earlier evidence retains its dates and limitations. Owner guidance, metadata, API catalog and agent indexes agree. |
 | Units and character | Fahrenheit default and the original wheat artwork existed, but the overlapping fixlabels branch removed the sprout. | Fahrenheit remains the initial display, with unit toggles verified. The existing portrait, model sheet and install icons retain the wheat sprout. No fish appear in the active artwork, reviewed captures or the thumbnail audit of 55 existing PNG assets. |
 
-The candidate source contains only invented demo data. Pages does zero service requests outside the preview origin. The synthetic scenario presets deliberately use different invented numbers from the mixed replay. The separate ChatGPT Sites link is labeled as an earlier synthetic example, and `SITE-SYNC-18-COPY.md` carries the corrected copy for Muse. The live hosted Pages and Sites surfaces require their separate publication review.
+The candidate source contains only invented demo data. Pages does zero service requests outside the preview origin. The synthetic scenario presets deliberately use different invented numbers from the mixed replay. The separate ChatGPT Sites link is labeled as an earlier synthetic example, and `docs/archive/SITE-SYNC-18-COPY.md` carries the corrected copy for Muse. The live hosted Pages and Sites surfaces require their separate publication review.
 
-The repository has no `MASCOT.md` in the fetched tree or the inspected Harvest workspace. The [design source](docs/HARVEST-POD-DESIGN.md), [portrait](docs/images/harv/harv.png) and [canonical model sheet](docs/images/harv/harv-model-sheet.png) establish the original glass tank with blue water, rosy cheeks, orange heat core and wheat sprout. The current hero and glance use these assets. The older concept video remains historical evidence and is no longer embedded as the current example.
+The repository has no `MASCOT.md` in the fetched tree or the inspected Harvest workspace. The [design source](../HARVEST-POD-DESIGN.md), [portrait](../images/harv/harv.png) and [canonical model sheet](../images/harv/harv-model-sheet.png) establish the original glass tank with blue water, rosy cheeks, orange heat core and wheat sprout. The current hero and glance use these assets. The older concept video remains historical evidence and is no longer embedded as the current example.
 
 ## Code root findings
 
@@ -205,7 +210,7 @@ Each path below is in the branch candidate. Archived release reports and the sup
 | Path | Before | After |
 | --- | --- | --- |
 | `README.md` | Earlier screenshot, over-capacity rule and misnamed probes. | Canonical artwork, bounded SOC rule, probe availability and current copy. |
-| `SITE-SYNC-18-COPY.md` | 1.6.3 / 20 tools and earlier overfill and fixed-temperature copy. | 1.6.5 / 21 tools, capped calculation, corrected synthetic snapshots and Muse handoff. |
+| `docs/archive/SITE-SYNC-18-COPY.md` | 1.6.3 / 20 tools and earlier overfill and fixed-temperature copy. | 1.6.5 / 21 tools, capped calculation, corrected synthetic snapshots and Muse handoff. |
 | `docs/ACCESSORY-PRESENTATION.md` | Pipe temperature and independent gauge guidance. | T4, separate pipes, delivery fault and disagreement policy. |
 | `docs/API-CENSUS.md` | Logger percentage precedence and original pipe labels. | Exact timestamp SOC priority, reference cap, role evidence, thresholds and limits. |
 | `docs/CONNECT-YOUR-AGENT.md` | Over-nominal worked budget. | Same capped REST/MCP/glance budget and disagreement notice. |
@@ -305,7 +310,7 @@ Each path below is in the branch candidate. Archived release reports and the sup
 | --- | --- | --- |
 | `.github/workflows/codeql.yml` | Weekly scheduled CodeQL in addition to main and PR triggers. | Removes schedule, keeps main push and PR-to-main. |
 | `.github/workflows/verify.yml` | Unrestricted pull request base. | Limits pull requests to main. |
-| `FULLSTACK-21-REPORT.md` | No lane 21 report. | Verdict, audit, file ledger, fixtures, browser evidence and open gaps. |
+| `docs/archive/FULLSTACK-21-REPORT.md` | No lane 21 report. | Verdict, audit, file ledger, fixtures, browser evidence and open gaps. |
 
 ## Test evidence
 
@@ -345,11 +350,11 @@ The screenshots show independent synthetic public-demo values of 96%, 210.1 disp
 
 | Surface | Phone | Desktop |
 | --- | --- | --- |
-| Pages landing | [390 × 844 viewport](docs/images/fullstack-21/home-phone.png) | [1440 × 900 viewport](docs/images/fullstack-21/home-desktop.png) |
-| Pages mixed demo (full page) | [Phone](docs/images/fullstack-21/demo-phone.png) | [Desktop](docs/images/fullstack-21/demo-desktop.png) |
-| Pages mixed reading card | [Phone](docs/images/fullstack-21/reading-phone.png) | [Desktop](docs/images/fullstack-21/reading-desktop.png) |
-| Local dashboard reading card | [Phone](docs/images/fullstack-21/dashboard-phone.png) | [Desktop](docs/images/fullstack-21/dashboard-desktop.png) |
-| Household Harv glance | [Phone](docs/images/fullstack-21/glance-phone.png) | [Desktop](docs/images/fullstack-21/glance-desktop.png) |
+| Pages landing | [390 × 844 viewport](../images/fullstack-21/home-phone.png) | [1440 × 900 viewport](../images/fullstack-21/home-desktop.png) |
+| Pages mixed demo (full page) | [Phone](../images/fullstack-21/demo-phone.png) | [Desktop](../images/fullstack-21/demo-desktop.png) |
+| Pages mixed reading card | [Phone](../images/fullstack-21/reading-phone.png) | [Desktop](../images/fullstack-21/reading-desktop.png) |
+| Local dashboard reading card | [Phone](../images/fullstack-21/dashboard-phone.png) | [Desktop](../images/fullstack-21/dashboard-desktop.png) |
+| Household Harv glance | [Phone](../images/fullstack-21/glance-phone.png) | [Desktop](../images/fullstack-21/glance-desktop.png) |
 
 ## Open gaps and handoff
 

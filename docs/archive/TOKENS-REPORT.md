@@ -1,3 +1,8 @@
+---
+title: "Design tokens audit | Harv archive"
+description: "An audit of shared colors, vessel artwork and dashboard styling against the Harvest Pod design tokens."
+---
+
 # Design tokens audit
 
 Based on `origin/main` at `bee9d14`. Verified locally in the cloud workspace with Node 24.22.3 and synthetic data.

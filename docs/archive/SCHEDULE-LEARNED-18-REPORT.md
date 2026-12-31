@@ -1,3 +1,8 @@
+---
+title: "Harv · Schedule learned · Dec 18 | Harv archive"
+description: "Synthetic logger evidence and demo screenshots for learned charging schedules in Harv."
+---
+
 # Harv · Schedule learned · Dec 18
 
 The synthetic logger shows a 7–8 am refill and daily low on three mornings, followed by three 4–9 pm coasts with the heat pump off. All times are Pacific. This is a **partial** answer to “What schedule is it on?”
@@ -18,16 +23,16 @@ Node 24.22.3 on Linux. All 256 tests passed under `npm run test:coverage` with 9
 
 Gitleaks 8.30.1 found no leaks in the sample log or unpacked archive scan. Used the published Linux x64 checksum because the workflow pins the Darwin ARM64 digest. No workflow changes.
 
-Against the [25 acceptance questions](docs/HARVEST-POD-MCP-TEST-CASES.md), cases 1–4, 8 and 10 have fixture support, 5 and 7 require paired exports, 6 is unavailable and 9 remains partial with recurring observations. Cases 11–23 remain absent as defined, including room-based coast grading. Cases 24–25 remain gated and absent. Client routing and installed behavior are unverified.
+Against the [25 acceptance questions](../HARVEST-POD-MCP-TEST-CASES.md), cases 1–4, 8 and 10 have fixture support, 5 and 7 require paired exports, 6 is unavailable and 9 remains partial with recurring observations. Cases 11–23 remain absent as defined, including room-based coast grading. Cases 24–25 remain gated and absent. Client routing and installed behavior are unverified.
 
 ## Synthetic demo
 
-Local Chromium renders of the [demo glance](docs/demo.md) with the repository stylesheet and script at 390 and 1280 CSS pixels. The history stays fixed as the slider changes. Neither width overflowed horizontally.
+Local Chromium renders of the [demo glance](../demo.md) with the repository stylesheet and script at 390 and 1280 CSS pixels. The history stays fixed as the slider changes. Neither width overflowed horizontally.
 
 ### Phone
 
-![Synthetic Harv demo at phone width](docs/images/schedule-learned-18/390.png)
+![Synthetic Harv demo at phone width](../images/schedule-learned-18/390.png)
 
 ### Desktop
 
-![Synthetic Harv demo at desktop width](docs/images/schedule-learned-18/1280.png)
+![Synthetic Harv demo at desktop width](../images/schedule-learned-18/1280.png)

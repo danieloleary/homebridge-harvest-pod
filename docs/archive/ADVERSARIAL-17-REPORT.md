@@ -1,3 +1,8 @@
+---
+title: "Adversarial 17 · Harv numeric displays | Harv archive"
+description: "Synthetic edge cases for charge, reserve, usable gallons and bath and shower estimates across Harv displays."
+---
+
 # Adversarial 17 · Harv numeric displays
 
 Synthetic fixtures only. Base `origin/main` at `b297810`, v1.6.1. Branch

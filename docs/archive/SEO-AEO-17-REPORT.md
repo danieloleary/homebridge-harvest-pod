@@ -1,11 +1,16 @@
+---
+title: "Harv search and answer-engine review | Harv archive"
+description: "A review of search metadata, owner answers and publisher links on the Harvest Pod site."
+---
+
 # Harv search and answer-engine review
 
 Staged on `seo-aeo-17` from `origin/main` at `5463a4a` (v1.6.0). Local checks ran on 2026-12-18 UTC with Node.js 24.22.3 on Linux x64.
 
 ## What changed
 
-- The [owner guide](docs/index.md) and [README](README.md) answer six questions, including how to connect without an installer login, the 300-second minimum between scheduled cycles and why repeated observations can go stale. The README points to the canonical Pages guide and flags agent-provider privacy.
-- The [demo](docs/demo.md) labels its synthetic inputs in search and on the page. At 79% charge, 218.96 × 0.79 − 60 leaves about 113 equivalent gallons above reserve. That supports eleven showers **or** three shared baths under the example assumptions. The slider and video use no household readings.
+- The [owner guide](../index.md) and [README](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/README.md) answer six questions, including how to connect without an installer login, the 300-second minimum between scheduled cycles and why repeated observations can go stale. The README points to the canonical Pages guide and flags agent-provider privacy.
+- The [demo](../demo.md) labels its synthetic inputs in search and on the page. At 79% charge, 218.96 × 0.79 − 60 leaves about 113 equivalent gallons above reserve. That supports eleven showers **or** three shared baths under the example assumptions. The slider and video use no household readings.
 - The shared layout uses the configured publisher URL in the footer and Organization markup. The software entity uses the canonical Pages root, the Harv alias and a separate GitHub reference. The canonical Harv social image stays in place. Each FAQ still has one source for visible answers and JSON-LD.
 - Privacy, architecture, firmware watch and the release notes template now have distinct metadata. Their descriptions include them in the existing sitemap. No runtime, pairing, artwork, version or workflow changes were made.
 

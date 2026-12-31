@@ -48,7 +48,7 @@ Synced stale version copy and the workspace lock entry to the package.
 No dependency resolution changed.
 
 README, Pages, demo and both agent indexes label synthetic examples.
-[TOKENS-REPORT](../../../TOKENS-REPORT.md) identifies the logger screenshot.
+[TOKENS-REPORT](../../archive/TOKENS-REPORT.md) identifies the logger screenshot.
 [Demo source](../../../docs/demo.md) shows the slider math and labels the video.
 The video and external Sites demo are illustrations. No external service,
 live household, Apple client, deployed Pages build or spoken response was

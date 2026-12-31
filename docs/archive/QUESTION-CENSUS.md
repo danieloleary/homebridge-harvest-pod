@@ -1,3 +1,8 @@
+---
+title: "Family question census | Harv archive"
+description: "A set of 97 synthetic family questions with fixture references, coverage grades and limits for the Harvest Pod tools."
+---
+
 # Family question census
 
 These 97 questions are synthetic examples, not household records. The grade
@@ -12,32 +17,32 @@ guarantees future supply, continuous monitoring or equipment safety.
 
 Run `npm run test:coverage` from the repository root. These keys refer to
 specific synthetic cases. For missing capabilities, compare the stated
-fixture with the closed [output schemas](packages/mcp/contracts.mjs) and
-the [catalog check](test/reserve.test.mjs). A nearby measurement is included
+fixture with the closed [output schemas](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/mcp/contracts.mjs) and
+the [catalog check](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/reserve.test.mjs). A nearby measurement is included
 to make the gap explicit. The tests exercise tool calls, not language routing.
 
 | Key | Test and case |
 | --- | --- |
-| B | [brain](test/brain.test.mjs), mid-charge tank with three flowing readings |
-| R | [brain](test/brain.test.mjs), native properties, configured overrides and zero above reserve |
-| L | [reserve](test/reserve.test.mjs), trickle across all three flow answers |
-| H | [ask](test/ask.test.mjs), aging fresh readings to 16 minutes, and [MCP](test/mcp.test.mjs), local Streamable HTTP family answers |
-| S | [failure honesty](test/failure-honesty.test.mjs), storage floor and delivery ceiling on both transports |
-| C | [ask](test/ask.test.mjs), fan request and staged cooling |
-| N | [MCP](test/mcp.test.mjs), native Ask cases including schedule limits, firmware and report availability |
-| E | [MCP](test/mcp.test.mjs), paired recovery and priced electricity, plus [ask](test/ask.test.mjs) for window splits |
-| F | [MCP](test/mcp.test.mjs), logger draws and runtime with a 19-minute gap |
-| T | [MCP](test/mcp.test.mjs), pooled charging episodes and idle refill |
-| G | [census](test/census.test.mjs), family plans and argument rejection |
-| D | [census](test/census.test.mjs), completed UTC periods and missing versus zero intervals |
-| W | [census](test/census.test.mjs), trickles, missing flow, idle and missed samples |
-| K | [comfort ledger](test/comfort.test.mjs), named learned patterns, observed peak, morning energy and unknown vacation hold |
+| B | [brain](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/brain.test.mjs), mid-charge tank with three flowing readings |
+| R | [brain](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/brain.test.mjs), native properties, configured overrides and zero above reserve |
+| L | [reserve](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/reserve.test.mjs), trickle across all three flow answers |
+| H | [ask](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/ask.test.mjs), aging fresh readings to 16 minutes, and [MCP](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/mcp.test.mjs), local Streamable HTTP family answers |
+| S | [failure honesty](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/failure-honesty.test.mjs), storage floor and delivery ceiling on both transports |
+| C | [ask](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/ask.test.mjs), fan request and staged cooling |
+| N | [MCP](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/mcp.test.mjs), native Ask cases including schedule limits, firmware and report availability |
+| E | [MCP](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/mcp.test.mjs), paired recovery and priced electricity, plus [ask](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/ask.test.mjs) for window splits |
+| F | [MCP](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/mcp.test.mjs), logger draws and runtime with a 19-minute gap |
+| T | [MCP](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/mcp.test.mjs), pooled charging episodes and idle refill |
+| G | [census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/census.test.mjs), family plans and argument rejection |
+| D | [census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/census.test.mjs), completed UTC periods and missing versus zero intervals |
+| W | [census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/census.test.mjs), trickles, missing flow, idle and missed samples |
+| K | [comfort ledger](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/comfort.test.mjs), named learned patterns, observed peak, morning energy and unknown vacation hold |
 
 Use UTC bounds with an exclusive end. The cheap window is an EV2-A
 assumption, not a schedule read. Budget gallons are US gallons equivalent
 at 110 °F. Historical flow estimates use sampled US gallons. Check actual
 coverage before comparing periods. Stale observations retain age and
-cannot support current plans. See the [catalog](docs/HARVEST-POD-MCP-CATALOG.md).
+cannot support current plans. See the [catalog](../HARVEST-POD-MCP-CATALOG.md).
 
 ## Baths, showers and the kids
 

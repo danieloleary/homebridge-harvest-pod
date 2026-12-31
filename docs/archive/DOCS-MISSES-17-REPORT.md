@@ -1,3 +1,8 @@
+---
+title: "Documentation review · 1.6.0 | Harv archive"
+description: "The documentation review for Harv 1.6.0 covers setup, verified Siri phrases and the limits of remote enrollment."
+---
+
 # Documentation review · 1.6.0
 
 2026-12-18 UTC · `docs-misses-17` · base `origin/main` at `5463a4a`

@@ -20,8 +20,9 @@ can miss small or transient text.
 Moved 64 reports into `docs/reports/_archive` and grouped the index by lane.
 The underscore keeps historical evidence out of the Jekyll page build.
 The index links to the files on GitHub. The shipped README links directly
-to `TOKENS-REPORT.md`, so that report retains its root path. No shipped files
-moved. The consistency check covers both locations.
+to the [design tokens audit](../../archive/TOKENS-REPORT.md) at the time, so
+that report stayed at the root during this pass. No shipped files moved.
+The consistency check covered both locations.
 
 ## Local verification
 

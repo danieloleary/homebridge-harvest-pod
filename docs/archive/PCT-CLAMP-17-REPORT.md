@@ -1,3 +1,8 @@
+---
+title: "PCT-CLAMP-17 · Thermal Battery charge | Harv archive"
+description: "An audit of the Thermal Battery gauge and usable gallon estimates in Harv before the shared thermal calculation."
+---
+
 # PCT-CLAMP-17 · Thermal Battery charge
 
 Base `origin/main` at `5463a4a`, plugin v1.6.0. Branch `pct-clamp-17`.

@@ -11,7 +11,7 @@ description: "Archived Harvest Pod engineering report covering “Siri native pa
 
 The earlier [Garage test](SIRI-DIAGNOSIS-14-REPORT.md) missed quantity, outlet temperature and overall health. Only the outlet maps directly to a native reading. Two temperature sensors share one service type, so asking for the room temperature can blend the readings. A dedicated **Harvest** room narrows the search. A unique sensor name gives Siri a specific probe to look for. Both are Home settings, and the actual names, rooms and cause of the misses remain unknown.
 
-| Accessory → primary service label | [Family census](../../../QUESTION-CENSUS.md) | Native evidence to compare |
+| Accessory → primary service label | [Family census](../../archive/QUESTION-CENSUS.md) | Native evidence to compare |
 | --- | --- | --- |
 | Thermal Battery → Thermal Battery | 1, 33 | Battery level in whole percent and charging state when known. A running pump can also be serving demand. |
 | Tank Temp → Tank Temperature | 2 | Stored water temperature. Secondary Battery repeats the charge. |

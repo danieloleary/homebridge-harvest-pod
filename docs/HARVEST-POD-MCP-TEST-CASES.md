@@ -67,7 +67,7 @@ The fixture-backed `comfort_ledger` extends questions 9, 12 and 20 with observed
 daily refill, trough and peak coast patterns, an evening hot-water reserve
 estimate and estimated morning pump energy. Programmed schedule/reserve,
 room comfort grades, vacation hold and a scheduled daily delivery remain
-unavailable. See the candidate's [comfort ledger report](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/COMFORT-LEDGER-18-REPORT.md).
+unavailable. See the candidate's [comfort ledger report](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/archive/COMFORT-LEDGER-18-REPORT.md).
 
 ## Historical data feasibility
 

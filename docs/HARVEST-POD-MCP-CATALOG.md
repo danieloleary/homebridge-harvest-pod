@@ -153,7 +153,7 @@ without a period. For vacation hold or occupancy, use `comfort_ledger` with
   A missing reading, zero or gap of at least 7.5 minutes breaks a span.
   A single positive sample spans zero seconds. This cannot diagnose leaks.
 History tools keep current source freshness separate from historical coverage.
-See the [question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/QUESTION-CENSUS.md) for fixture evidence.
+See the [question census](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/archive/QUESTION-CENSUS.md) for fixture evidence.
 The remaining numbered cases are roadmap questions. They are absent from `tools/list`.
 ## Proposed analytics (unavailable)
 11. **recovery_grade**: the season's morning recovery score against the climate baseline.
