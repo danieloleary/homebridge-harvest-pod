@@ -151,6 +151,8 @@ th, td { padding: var(--grid); text-align: left; border-bottom: 1px solid var(--
 }
 .demo-card input { display: block; width: 100%; margin: 8px 0; height: 44px; accent-color: var(--water-light); cursor: pointer; }
 .demo-temperature { flex-wrap: wrap; gap: 0 16px; }
+/* Keep the unit button in place when a saved Celsius reading loads. */
+.demo-temperature span { flex: 0 1 19ch; }
 .demo-temperature button {
   border: 0;
   padding: 0;

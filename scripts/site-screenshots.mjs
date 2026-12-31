@@ -132,6 +132,8 @@ try {
     assert.equal(await text('temperatures'), 'Tank Temp 63.33 °C')
     await page.reload()
     assert.equal(await text('temperatures'), 'Tank Temp 63.33 °C')
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    assert.equal(await page.evaluate(() => window.layoutShift), 0, `${device} shifted with saved Celsius`)
     await toggle.click()
     await charge.press('Home')
     assert.equal(await text('pct'), '0')
