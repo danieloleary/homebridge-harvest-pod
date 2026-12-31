@@ -1,6 +1,6 @@
 ---
 title: "Harvest Pod HomeKit accessory guide | Harv"
-description: "Understand the six read-only Harvest Pod accessories in Apple Home and how source age, unavailable readings and measured status are presented."
+description: "Understand the five default Harvest Pod accessories, the optional delivery probe and how Apple Home shows measurements and stale readings."
 ---
 
 # Accessory presentation
@@ -16,10 +16,10 @@ MCP carries the name and icon key for clients with a display.
 | --- | --- | --- | --- | --- |
 | 1 | Thermal Battery | Battery | Battery | Battery outline with a charge fill (icon key `vessel`) |
 | 2 | Tank Temp | Temperature Sensor | Temperature | Thermometer with a tank outline (`tank-thermometer`) |
-| 3 | Hot Water Temp | Temperature Sensor | Temperature | Thermometer with a water drop (`water-thermometer`) |
-| 4 | Water Flow | Valve | Valve | Water drop above a flow line (`water-flow`) |
-| 5 | Heat Call | Contact Sensor | Contact | Open pair of electrical contacts (`heat-call`) |
-| 6 | Heat Pump | Read-only Status Switch | Switch | Heat pump fan in a rounded housing (`heat-pump`) |
+| Optional | Hot Water Temp | Temperature Sensor | Temperature | Thermometer with a water drop (`water-thermometer`) |
+| 3 | Water Flow | Valve | Valve | Water drop above a flow line (`water-flow`) |
+| 4 | Heat Call | Contact Sensor | Contact | Open pair of electrical contacts (`heat-call`) |
+| 5 | Heat Pump | Read-only Status Switch | Switch | Heat pump fan in a rounded housing (`heat-pump`) |
 
 [Runtime map](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/presentation.mjs) · [Design language](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/HARVEST-POD-DESIGN.md)
 
@@ -42,8 +42,8 @@ MCP carries the name and icon key for clients with a display.
   frost the last values and fault HomeKit from the observation's expiry.
   At 60 minutes, show **Expired** with the age and withdraw the old values.
   Use **Unavailable** when the source supplies no usable reading.
-- Tank Temp uses the tank-top T4 probe when present. T1 and T10 remain separate pipe readings for diagnostics and flow calculations. Hot Water Temp requires a verified delivery probe and faults while that evidence is missing. Compare only measurements from the same observation.
-- Cap SOC and use the same nominal capacity to calculate charge and usable gallons. A logger disagreement over 0.1 gallon withholds both charge and gallons. A reported percentage more than one point from the calculated percentage, or cool probes with near-full charge, pauses reserve and refill estimates. HomeKit charge faults during the disagreement. Independent readings such as flow still update.
+- Tank Temp uses the tank-top T4 probe when present. T1 and T10 remain separate pipe readings for diagnostics and flow calculations. To add Hot Water Temp, verify that your logger records the delivery probe in `pod_status.delivery_temp_f` in °F and set `deliveryTemperatureSource` to `"delivery_temp_f"`. A missing sample faults this sensor. Compare only measurements from the same observation.
+- Cap SOC and use the same nominal capacity to calculate charge and usable gallons. A logger disagreement over 0.1 gallon withholds both charge and gallons. A reported percentage more than one point from the calculated percentage, or cool probes with near-full charge, pauses reserve and refill estimates. HomeKit and the optional Matter bridge still show fresh measured charge during that pause.
   [Data quality details](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/API-CENSUS.md#plugin-reading-contract)
 - Set the accessory firmware revision from a confirmed version. Keep
   reserve, optimization schedule, history, and energy reports in details

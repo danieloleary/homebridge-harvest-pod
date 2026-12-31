@@ -30,10 +30,13 @@ test('the README accessory table can follow a renamed heading', () => {
 test('the canonical instruments agree with the README and the presentation guide order', () => {
   const readme = readFileSync(join(repo, 'README.md'), 'utf8')
   const presentation = readFileSync(join(repo, 'docs', 'ACCESSORY-PRESENTATION.md'), 'utf8')
-  const guideRows = [...presentation.matchAll(/^\| [1-6] \| ([^|]+?) \|/gm)]
+  const guideRows = [...presentation.matchAll(/^\| ([1-6]|Optional) \| ([^|]+?) \|/gm)]
   const expected = instruments.map(({ name }) => name)
-  assert.deepEqual(readmeInstrumentRows(readme), expected.map((name, index) => [String(index + 1), name]))
-  assert.deepEqual(guideRows.map(([, name]) => name), expected)
+  const defaults = expected.filter(name => name !== 'Hot Water Temp')
+  assert.deepEqual(readmeInstrumentRows(readme), defaults.map((name, index) => [String(index + 1), name]))
+  assert.match(readme, /\*\*Hot Water Temp\*\* appears only with a verified delivery probe/)
+  assert.deepEqual(guideRows.map(([, , name]) => name), expected)
+  assert.deepEqual(guideRows.filter(([, order]) => order === 'Optional').map(([, , name]) => name), ['Hot Water Temp'])
   for (const { icon, name, appleIcon } of instruments) {
     const line = presentation.split('\n').find((row) => row.includes(`| ${name} |`))
     assert.ok(line?.includes(`\`${icon}\``) && line.includes(`| ${appleIcon} |`))

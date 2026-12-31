@@ -180,7 +180,8 @@ export function timeRange(from, to) {
   return { start, end }
 }
 
-export function loggerTransport(path, { retainSnapshot: keep = false, storagePath, owner = snapshotName() } = {}) {
+export function loggerTransport(path, { retainSnapshot: keep = false, storagePath, owner = snapshotName(), deliveryTemperatureSource } = {}) {
+  const decode = row => mapLogger(row, deliveryTemperatureSource)
   let directory
   const retained = {}
   const scratch = {
@@ -275,7 +276,7 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
               }
             }
           }
-          return row ? mapLogger(row) : null
+          return row ? decode(row) : null
         })
       } catch (error) {
         close()
@@ -304,7 +305,7 @@ export function loggerTransport(path, { retainSnapshot: keep = false, storagePat
         const rows = db.prepare(`${select(db)} WHERE status.timestamp >= ? AND status.timestamp < ?
           ORDER BY status.timestamp LIMIT ?`).all(lowerBound, upperBound, MAX_ROWS + 1)
         if (rows.length > MAX_ROWS) throw new PodError('history_limit', 'Shorten the requested history range.')
-        return rows.map(mapLogger).filter(({ time }) => start <= time && time < end)
+        return rows.map(decode).filter(({ time }) => start <= time && time < end)
           .sort((left, right) => left.time - right.time)
       })
     },

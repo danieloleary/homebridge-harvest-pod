@@ -36,8 +36,9 @@ export function transportFor(config, dependencies = {}) {
     return { ...transport, ...workerTransport(transport.source, config.host, storagePath, onEvent) }
   }
   if (mode === 'logger-db' && typeof config.dbPath === 'string' && isAbsolute(config.dbPath) && !config.dbPath.includes('\0')) {
-    return retainSnapshot ? workerTransport('logger-db', config.dbPath, storagePath, onEvent, config.host)
-      : loggerTransport(config.dbPath, dependencies)
+    const { deliveryTemperatureSource } = config
+    return retainSnapshot ? workerTransport('logger-db', config.dbPath, storagePath, onEvent, config.host, deliveryTemperatureSource)
+      : loggerTransport(config.dbPath, { ...dependencies, deliveryTemperatureSource })
   }
   throw new PodError('invalid_config', 'Select Direct to Pod or enter the full logger database path for Segmented network.')
 }

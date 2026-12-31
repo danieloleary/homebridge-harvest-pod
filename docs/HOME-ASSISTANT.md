@@ -130,7 +130,7 @@ file path. The optional dashboard and agent listener stays off.
    (`homekit_controller`), select the child by name. Leave **HA Parent**
    unpaired. Choose **Add** (**Configure** in some versions), enter the
    child code and choose **Submit**.
-3. Assign the seven devices to an area. Open the new entry and check the
+3. Assign the devices to an area. Open the new entry and check the
    entity list, including diagnostics. Under **Settings → Tools → States**,
    look up each ID and check its state, unit and device class.
 
@@ -146,10 +146,11 @@ For a dedicated child with its own direct connection, use **Direct to Pod**
 and the [app password steps](https://github.com/danieloleary/homebridge-harvest-pod#set-up-a-pod-app-password)
 on firmware 2.5.24. The December 26 test used the logger path.
 
-## Check the 19 entities
+## Check the entities
 
-The entry has seven devices including the bridge. Expect seven readings,
-five Problem diagnostics and seven Identify buttons. The buttons are actions
+The default entry has six devices including the bridge. Expect six readings,
+four Problem diagnostics and six Identify buttons. A verified delivery probe adds
+one device, one reading, one Problem diagnostic and one Identify button. The buttons are actions
 and can show `unknown`. Home Assistant may prefix your IDs with the area.
 Use the IDs in your own entry.
 
@@ -158,14 +159,14 @@ Use the IDs in your own entry.
 | Thermal Battery | `sensor.thermal_battery` | Stored heat, rounded to a whole percent |
 | Tank Temp | `sensor.tank_temp_stored_heat_battery` | The same stored heat percentage |
 | Tank Temp | `sensor.tank_temp_tank_temperature` | Tank-top probe T4, in °F or °C |
-| Hot Water Temp | `sensor.hot_water_temp_hot_water_temperature` | Delivery temperature, or `unavailable` without a verified delivery probe |
+| Hot Water Temp | `sensor.hot_water_temp_hot_water_temperature` | Optional delivery temperature from a configured, verified probe |
 | Water Flow | `switch.water_flow` | `in_use` is true during measured flow and false at zero flow |
 | Heat Call | `binary_sensor.heat_call` | A call for heat, shown as an opening sensor |
 | Heat Pump | `switch.heat_pump` | Whether the pump is running |
 
 Both battery diagnostics report the same stored heat. Neither measures a
 sensor battery or provides an independent check. Use **Thermal Battery**
-for your card. Harv withholds both readings when it pauses charge estimates.
+for your card. Harv keeps both fresh readings visible when it pauses use and refill estimates.
 HomeKit rounds temperatures to tenths of a degree Celsius, so a converted
 Fahrenheit reading can differ slightly from the dashboard.
 
@@ -178,9 +179,8 @@ running pump are separate signals.
 
 Harv ages readings from the logger observation. In the private test, the
 sample was still fresh after 15 minutes. Once the sample passes 30 minutes,
-Harv faults the HomeKit reads. The five Problem sensors can turn on before
-the values disappear. Hot Water Temp can keep its Problem flag on during normal use
-when the delivery probe is missing.
+Harv faults the HomeKit reads. The Problem sensors can turn on before
+the values disappear. A configured Hot Water Temp sensor flags a missing delivery sample.
 
 Neither battery has a Problem flag. Home Assistant's state timestamp
 records a client update and can be minutes later than the source observation.

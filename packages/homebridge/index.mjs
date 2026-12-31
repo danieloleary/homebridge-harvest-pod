@@ -87,6 +87,7 @@ function homebridgeLogger(log) {
 
 export default function register(api) {
   api.registerPlatform(plugin, platform, HarvestPodPlatform)
+  if (api.isHapEnabled?.() === false) api.registerPlatform(plugin, 'HarvestPodMatter', HarvestPodPlatform)
 }
 
 export class HarvestPodPlatform {
@@ -130,9 +131,21 @@ export class HarvestPodPlatform {
       onEvent: this.logEvent, plannedGallons: config.plannedGallons,
       reserveGallons: config.reserveGallons, galPerShower: config.galPerShower, galPerBath: config.galPerBath,
     })
-    const refreshHomeKit = configureAccessories({
+    const refreshHomeKit = this.api.isHapEnabled?.() === false ? () => {} : configureAccessories({
       api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
+      deliveryTemperatureSource: source === 'logger-db' ? config.deliveryTemperatureSource : undefined,
     })
+    if (config.matter?.enabled === true) {
+      this.matterReady = import('./matter.mjs').then(({ startMatter }) => startMatter({
+        api: this.api, plugin, platform: config.platform === 'HarvestPodMatter' ? config.platform : platform,
+        state, onEvent: this.logEvent, recordReadback: config.matter.recordReadback === true,
+      })).then(refresh => {
+        this.refreshMatter = refresh
+        refresh()
+      }).catch(() => this.logEvent('error', 'matter_start_failed', {
+        message: 'Check the child bridge Matter settings and installed Homebridge version.',
+      }))
+    }
     if (config.listenerEnabled === true) {
       if (localEndpoint(config)) {
         this.server = localHttpServer(state, config, this.logEvent, { storagePath: this.api.user.storagePath() })
@@ -150,7 +163,11 @@ export class HarvestPodPlatform {
         this.logEvent('warn', 'remote_pilot_denied', { reason: 'setup_denied' })
       }
     }
-    refreshHomeKit()
-    this.stopPolling = startPolling(state, refreshHomeKit, config.pollIntervalSeconds)
+    const refresh = () => {
+      refreshHomeKit()
+      this.refreshMatter?.()
+    }
+    refresh()
+    this.stopPolling = startPolling(state, refresh, config.pollIntervalSeconds)
   }
 }

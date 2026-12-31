@@ -1,5 +1,5 @@
 import { LOW_CHARGE_PERCENT, safeError } from '../core/index.mjs'
-import { tankCharging } from '../core/model.mjs'
+import { DELIVERY_TEMPERATURE_SOURCE, tankCharging } from '../core/model.mjs'
 import { instruments } from '../core/presentation.mjs'
 
 function celsius(instrument) {
@@ -14,8 +14,8 @@ const spokenServiceNames = { TankTemp: 'Tank Temperature', HotWaterTemp: 'Hot Wa
 
 const sampleCharacteristics = {
   ThermalBattery: {
-    BatteryLevel: (item, observation) => !observation.estimatesPaused && Number.isFinite(item?.percent) ? Math.round(item.percent) : null,
-    StatusLowBattery: (item, observation) => !observation.estimatesPaused && Number.isFinite(item?.exactPercent) ? Number(item.exactPercent < LOW_CHARGE_PERCENT) : null,
+    BatteryLevel: (item) => Number.isFinite(item?.percent) ? Math.round(item.percent) : null,
+    StatusLowBattery: (item) => Number.isFinite(item?.exactPercent) ? Number(item.exactPercent < LOW_CHARGE_PERCENT) : null,
     ChargingState: (_item, observation) => numericState(tankCharging(observation)),
   },
   TankTemp: { CurrentTemperature: celsius },
@@ -25,7 +25,7 @@ const sampleCharacteristics = {
   HeatPump: { On: (item) => item?.running ?? null },
 }
 
-export function configureAccessories({ api, cache, state, plugin, platform, onEvent = () => {} }) {
+export function configureAccessories({ api, cache, state, plugin, platform, deliveryTemperatureSource, onEvent = () => {} }) {
   const { Characteristic, Service, HapStatusError, HAPStatus, uuid } = api.hap
   const offline = () => new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE)
   const created = []
@@ -35,6 +35,13 @@ export function configureAccessories({ api, cache, state, plugin, platform, onEv
   for (const row of instruments) {
     const id = uuid.generate(`${plugin}:${row.key}`)
     const existing = cache.get(id)
+    if (row.field === 'HotWaterTemp' && deliveryTemperatureSource !== DELIVERY_TEMPERATURE_SOURCE) {
+      if (existing) {
+        api.unregisterPlatformAccessories(plugin, platform, [existing])
+        cache.delete(id)
+      }
+      continue
+    }
     const accessory = existing ?? new api.platformAccessory(row.name, id)
     const type = Service[row.service]
     const name = spokenServiceNames[row.field] ?? row.name

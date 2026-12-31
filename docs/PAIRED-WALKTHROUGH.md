@@ -33,21 +33,21 @@ for pairing and entity readback.
 4. For a new bridge, open **Home → + → Add Accessory** and scan the child
    bridge QR privately from plugin settings. Choose **Check pairing again** in Homebridge. A fresh preview alone doesn’t confirm pairing.
 
-## Find the six accessories
+## Find the five default accessories
 
 In the right home, check **Garage**, **Default Room** and **Climate →
 Temperature** if a reading seems missing. Open an individual accessory’s
 settings, choose **Room** and select **Harvest**. Create that room if
-needed. Repeat for all six, then reopen **Harvest**. If available, add
+needed. Repeat for each accessory, then reopen **Harvest**. If available, add
 **Thermal Battery** to Favorites and move it first.
 
-![Synthetic Harvest room showing six fresh fixture readings at 12:00 UTC](images/paired-room.svg)
+![Illustration of a Harvest room with an optional delivery sensor at 12:00 UTC](images/paired-room.svg)
 
 | Accessory | Example | What I’m measuring |
 | --- | --- | --- |
 | Thermal Battery | 25% | The tank holds a quarter of its full charge. If the Battery tile is missing or says **Not Supported**, open **Tank Temp** details for the same percentage. The dashboard also shows equivalent gallons. |
 | Tank Temp | 140 °F | Tank top (T4). The second battery reading counts the same stored heat once. |
-| Hot Water Temp | Fault | A verified delivery probe is unavailable. T1 and T10 are separate pipe readings. |
+| Hot Water Temp | Optional | This accessory appears only with a configured, verified delivery probe. T1 and T10 are separate pipe readings. |
 | Water Flow | In use | The valve’s InUse signal means water is moving. It doesn’t tell you how much is left. |
 | Heat Call | Open | The thermostat is asking for heat. |
 | Heat Pump | On | The pump is drawing more than 100 W. It can run independently of a heat call. |
@@ -63,7 +63,7 @@ goes to the Pod.
 
 - **12:00 UTC** · The logger observes the tank. A successful poll of the
   same row leaves the clock at 12:00. At 12:30 the reading is still fresh.
-- **12:31 UTC** · It’s over 30 minutes old. I fault all six HomeKit
+- **12:31 UTC** · It’s over 30 minutes old. I fault all HomeKit
   readings, including the extra copy of charge. Home may show **No
   Response** or keep an old value on screen. Check **Reading health**
   and the dashboard’s frosted **Stale** values before trusting a number.

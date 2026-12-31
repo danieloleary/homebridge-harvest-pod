@@ -5,6 +5,7 @@ export const FRESHNESS_MS = 30 * 60_000
 export const DEAD_MS = 60 * 60_000
 export const CLOCK_SKEW_MS = 15_000
 export const LOW_CHARGE_PERCENT = 25
+export const DELIVERY_TEMPERATURE_SOURCE = 'delivery_temp_f'
 export const KNOWN_FIRMWARE = ['2.5.21', '2.5.22', '2.5.24']
 const DEFAULT_SOC_MULTIPLIER = 1.84
 // Logger rows omit Pod properties. Match the decoder's assumed tank size.
@@ -214,7 +215,7 @@ export function loggerTime(value) {
 
 // The logger already supplies charge and flow in display units. Applying
 // the native tank multiplier or mixing correction here would count it twice.
-export function mapLogger(row) {
+export function mapLogger(row, deliveryTemperatureSource) {
   const logged = volume(row.tank_gal)
   const protocol = volume(row.protocol_soc_gal)
   // These are the same quantity at the same timestamp. Allow one tenth of a
@@ -229,6 +230,8 @@ export function mapLogger(row) {
     tankGallonsAgreement: agreement,
     capacity: LOGGER_CAPACITY, capacitySource: 'default',
     tankTemp: row.tank_top_f,
+    // Only an explicitly verified delivery column can supply the outlet temperature.
+    hotWaterTemp: deliveryTemperatureSource === DELIVERY_TEMPERATURE_SOURCE ? row.delivery_temp_f : null,
     supplyProbe: row.tank_temp_f,
     pipeProbe: row.dhw_temp_f,
     draw: row.hot_water_gpm,
