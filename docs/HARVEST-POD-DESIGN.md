@@ -105,6 +105,7 @@ The references are Apple's materials and restraint, the instrument clarity of Te
 - Hero: the vessel at a real charge level, dark background, one line: "Your thermal battery, beautifully visible." Then install. Beauty first, but the install command is never more than one screen away.
 - Docs pages inherit the tokens; code blocks in ink, prose in paper.
 - Use labeled synthetic screenshots and fixtures in this candidate. Keep private installation evidence outside the tree.
+- Demo: let the charge slider move the water in the vessel and the battery fill together. Show the two uses side by side. Keep the five Matter tiles and Harv’s glass jar in view.
 
 ### Home Palantir (the full expression, later)
 - The vessel stands on the home's own map. Scorecard metrics render as quiet instrument rows under it, grades in words (Strong, Fair, Watch), never as traffic-light dots.

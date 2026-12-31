@@ -83,17 +83,22 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="site-brand" href="{{ '/' | relative_url }}">
-        <img src="{{ '/images/harv/icon-192.png' | relative_url }}" alt="" width="40" height="40"> Harvest Pod for Homebridge
+        <img src="{{ '/images/harv/icon-192.png' | relative_url }}" alt="" width="40" height="40"> {% if page.path == 'demo.md' %}Harv{% else %}Harvest Pod for Homebridge{% endif %}
       </a>
       <nav class="site-nav" aria-label="Documentation">
+        {% if page.path == 'demo.md' %}
+        <a href="{{ '/#for-owners' | relative_url }}">Guides</a>
+        <a href="https://github.com/danieloleary/homebridge-harvest-pod#install" class="demo-install">Install v2.3.6</a>
+        {% else %}
         <a href="{{ '/demo.html' | relative_url }}">Demo</a>
         <a href="{{ '/#for-owners' | relative_url }}">Owner guides</a>
         <a href="{{ '/CONNECT-YOUR-AGENT.html' | relative_url }}">Connect your agent</a>
         <a href="{{ '/meet-harv.html' | relative_url }}">Meet Harv</a>
         <a href="https://github.com/danieloleary/homebridge-harvest-pod">GitHub</a>
+        {% endif %}
       </nav>
     </header>
-    <main id="main" class="site-main{% if page.path == 'index.md' %} site-home{% endif %}">
+    <main id="main" class="site-main{% if page.path == 'index.md' %} site-home{% elsif page.path == 'demo.md' %} site-demo{% endif %}">
       {% if page.url == '/releases/v1.8.0.html' %}
         <p><strong>The 1.8.0 npm package cannot start. Install the latest stable version. Version 1.8.1 corrected the packaging error.</strong></p>
       {% elsif page.url == '/releases/v1.6.5.html' %}

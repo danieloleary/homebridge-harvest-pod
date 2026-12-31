@@ -5,6 +5,10 @@ Dates use UTC. Published versions use their npm publication date.
 npm also lists `0.0.0-stage` (2026-12-16), a temporary publishing
 placeholder. The first stable Harv release was 1.0.0.
 
+## Unreleased
+
+- The Harv demo shows how much hot water is left as you move the charge slider. See the five Matter tiles in Apple Home and find the HomeKit guide for Home Assistant.
+
 ## 2.3.6 - 2026-12-31
 
 - HomeKit keeps fresh charge visible on Thermal Battery and Stored Heat
