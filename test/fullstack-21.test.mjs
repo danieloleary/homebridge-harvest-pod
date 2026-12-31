@@ -123,9 +123,13 @@ test('both HomeKit batteries report measured charge while cool pipes pause estim
   assert.equal(observation.HotWaterTemp.fahrenheit, null)
 })
 
-test('checked-in CI subscribes only to main pushes and pull requests into main', () => {
+test('CI targets main and only verification has a weekly schedule', () => {
   for (const name of ['verify.yml', 'codeql.yml', 'dependency-review.yml']) {
     const workflow = parse(readFileSync(new URL('../.github/workflows/' + name, import.meta.url), 'utf8'))
+    if (name === 'verify.yml') {
+      assert.deepEqual(workflow.on.schedule, [{ cron: '17 6 * * 1' }])
+      delete workflow.on.schedule
+    }
     assert.deepEqual(workflow.on, name === 'dependency-review.yml'
       ? { pull_request: { branches: ['main'] } }
       : { push: { branches: ['main'] }, pull_request: { branches: ['main'] } })
