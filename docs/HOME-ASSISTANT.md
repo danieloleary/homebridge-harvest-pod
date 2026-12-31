@@ -279,6 +279,6 @@ off at three seconds with `in_use: true`. Use the measured `in_use` value.
 Look for `recovered` with the original seven IDs. The corrected procedure
 passed on Harv 2.3.0 on December 26 and Harv 2.3.1 on December 27, 2026.
 
-The [native component sandbox](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/HA-NATIVE-17-REPORT.md)
+The [native component sandbox](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/archive/HA-NATIVE-17-REPORT.md)
 has its own 15-minute deadline and sits outside the npm package. Harv uses
 HomeKit through Homebridge. Matter pairing remains unverified.

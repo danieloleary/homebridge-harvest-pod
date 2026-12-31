@@ -1,3 +1,8 @@
+---
+title: "SITE-SYNC-18 · Muse copy handoff | Harv archive"
+description: "Historical draft copy for the Harv demo and Muse Space, with synthetic examples and guidance for owners."
+---
+
 # SITE-SYNC-18 · Muse copy handoff
 
 Historical draft for 1.6.5. For current owner copy, use README.md and docs/index.md.
@@ -95,6 +100,6 @@ Link `Install in Homebridge` to https://github.com/danieloleary/homebridge-harve
 
 ## Canonical art and gate
 
-Use the existing original glass-tank Harv and model sheet at [Harv](docs/images/harv/harv.png) and [model sheet](docs/images/harv/harv-model-sheet.png). His signature is a wheat stalk, blue water, rosy cheeks and an orange heat core. Use the Thermal Battery vessel and the existing design tokens. No fish or new mascot artwork. Keep the examples read-only and local fixture based, with no requests to a Pod, collector, relay or Homebridge, and no key or address prompts.
+Use the existing original glass-tank Harv and model sheet at [Harv](../images/harv/harv.png) and [model sheet](../images/harv/harv-model-sheet.png). His signature is a wheat stalk, blue water, rosy cheeks and an orange heat core. Use the Thermal Battery vessel and the existing design tokens. No fish or new mascot artwork. Keep the examples read-only and local fixture based, with no requests to a Pod, collector, relay or Homebridge, and no key or address prompts.
 
-The [Pages candidate](docs/demo.md), [percent clamp evidence](PCT-CLAMP-17-REPORT.md), [temperature toggle evidence](FC-TOGGLE-17-REPORT.md), [HA native sandbox evidence](HA-NATIVE-17-REPORT.md), [master plan](docs/HARVEST-POD-MASTER-PLAN.md) and [family fixture](test/fixtures/brain.mjs) govern these claims. Muse owns the hosted edits. Publication and live changes require separate owner approval.
+The [Pages candidate](../demo.md), [percent clamp evidence](PCT-CLAMP-17-REPORT.md), [temperature toggle evidence](FC-TOGGLE-17-REPORT.md), [HA native sandbox evidence](HA-NATIVE-17-REPORT.md), [master plan](../HARVEST-POD-MASTER-PLAN.md) and [family fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/fixtures/brain.mjs) govern these claims. Muse owns the hosted edits. Publication and live changes require separate owner approval.

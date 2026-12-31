@@ -82,11 +82,12 @@ const shipped = read(catalog).split('### Proposed questions')[0]
 const rows = [...shipped.matchAll(/^\| ".*" \| (\w+) \|$/gm)].map(match => match[1])
 check(rows.length === count && names.every(name => rows.includes(name)), catalog, `${count} registered tools in the owner question table`)
 check(shipped.includes(`Each of the ${count} read-only MCP tools`), catalog, `${count} tools`)
-check(read('QUESTION-CENSUS.md').includes(`${count}-tool catalog`), 'QUESTION-CENSUS.md', `${count} tools`)
+const census = 'docs/archive/QUESTION-CENSUS.md'
+check(read(census).includes(`${count}-tool catalog`), census, `${count} tools`)
 
 const index = read('docs/reports/index.md')
-// Keep archived evidence off Pages while checking both new and legacy report links.
-for (const directory of ['', 'docs/reports/_archive/']) {
+// Check GitHub links for both Pages reports and the older Jekyll-excluded archive.
+for (const directory of ['docs/archive/', 'docs/reports/_archive/']) {
   for (const file of readdirSync(new URL('../' + directory, import.meta.url))) {
     if (file.endsWith('-REPORT.md')) check(index.includes('/main/' + directory + file + ')'), 'docs/reports/index.md', file)
   }

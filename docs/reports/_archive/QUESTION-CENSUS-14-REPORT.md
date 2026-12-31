@@ -6,7 +6,7 @@ description: "Archived Harvest Pod engineering report covering “Question censu
 # Question census 14
 
 Branch `question-census-14` starts from `origin/main` at `d792749`, plugin
-1.4.0. [The census](../../../QUESTION-CENSUS.md) maps 97 synthetic questions to
+1.4.0. [The census](../../archive/QUESTION-CENSUS.md) maps 97 synthetic questions to
 the original 15 tools. On that baseline 51 were answered, 24 partial and
 22 missing. Seven partial questions now have direct bounded answers
 (rows 18, 20, 21, 25, 57, 81 and 83). Sampled persistence while away

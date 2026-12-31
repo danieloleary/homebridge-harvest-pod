@@ -137,7 +137,7 @@ invented, and a single four-call sample cannot establish tail latency.
 
 ## Family census and 25 acceptance questions
 
-Regraded all 97 rows of [QUESTION-CENSUS.md](../../../QUESTION-CENSUS.md) against the
+Regraded all 97 rows of [QUESTION-CENSUS.md](../../archive/QUESTION-CENSUS.md) against the
 20-tool catalog and reran the fixture suite. A bounded estimate with its
 stated inputs counts as answered. The baseline census was 51 answered,
 24 partial and 22 missing on 15 tools. The seven previously promoted rows

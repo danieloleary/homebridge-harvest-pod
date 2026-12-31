@@ -1,3 +1,8 @@
+---
+title: "SIM-SUITE-17 · Deterministic Harvest Pod simulation | Harv archive"
+description: "Repeatable synthetic Harvest Pod scenarios for storage, reserve, hot water estimates and sensor failures."
+---
+
 # SIM-SUITE-17 · Deterministic Harvest Pod simulation
 
 Dec 18, 2026 UTC. Base `origin/main` at `5463a4a`, plugin v1.6.0.

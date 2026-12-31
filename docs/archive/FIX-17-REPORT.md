@@ -1,3 +1,8 @@
+---
+title: "Fix 17 · Merge gate repair | Harv archive"
+description: "Diagnosis and local verification of the lane 17 merge checks for Harvest Pod."
+---
+
 # Fix 17 · Merge gate repair
 
 Branch `fix-17` starts at `merge17` commit `87f5e0f`. Verification used

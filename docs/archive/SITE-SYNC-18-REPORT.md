@@ -1,3 +1,8 @@
+---
+title: "SITE-SYNC-18 · Pages and demo release copy | Harv archive"
+description: "A review of the Harv landing page and demo copy with synthetic captures from phone and desktop layouts."
+---
+
 # SITE-SYNC-18 · Pages and demo release copy
 
 **Staged on `site-sync-18`** from `origin/main` at `cc1170c4e44ce93bdbb038fdb506db5c5da7f9a9`, Homebridge 1.6.3. Local verification in UTC on Node 24.22.3 and Chromium 156.0.8078.79. The scope is the repository copy and synthetic demo, with a separate Muse handoff.
@@ -7,12 +12,12 @@
 | Release truth | Candidate change | Source |
 | --- | --- | --- |
 | Percent clamp | Landing, demo, FAQs, README and both agent indices explain the 0–100% gauge and uncapped valid equivalent gallons. The demo distinguishes the nominal slider maximum from the 260-gallon over-capacity example. | [PCT-CLAMP-17](PCT-CLAMP-17-REPORT.md) |
-| Good news and showers | The interactive demo orders showers first and uses the estimated capacity voice. The separate synthetic forecast example quotes the family fixture's positive reserve judgment, with history requirements, assumed tariff and excluded heat uses. A low or missing reading still gets a calm shortage or unavailable answer. | [Family fixture](test/fixtures/brain.mjs), [forecaster](packages/core/forecast.mjs) |
+| Good news and showers | The interactive demo orders showers first and uses the estimated capacity voice. The separate synthetic forecast example quotes the family fixture's positive reserve judgment, with history requirements, assumed tariff and excluded heat uses. A low or missing reading still gets a calm shortage or unavailable answer. | [Family fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/fixtures/brain.mjs), [forecaster](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/packages/core/forecast.mjs) |
 | Fahrenheit/Celsius | Fahrenheit-first examples, °C/°F controls, unchanged gallon budget and separate fixed synthetic temperatures. The owner copy distinguishes the dashboard's combined metric switch. | [FC-TOGGLE-17](FC-TOGGLE-17-REPORT.md) |
-| Compatibility | HAP through the Homebridge child bridge. Matter is a v2 roadmap goal, including matter.js, with end-to-end routes still unverified. Home Assistant native is a synthetic sandbox scaffold, with the HomeKit Device route supported through a separate bridge and the plugin 1.4.1 stale-read limitation preserved. | [Master plan](docs/HARVEST-POD-MASTER-PLAN.md), [HA-native proof](HA-NATIVE-17-REPORT.md), [verification checklist](docs/HOMEBRIDGE-VERIFICATION.md) |
-| Synthetic evidence and art | All public demo fixtures and earlier captured examples are visibly labeled. The original glass-tank Harv model, logo, existing design tokens, and earlier synthetic video are retained. | [Design language](docs/HARVEST-POD-DESIGN.md), [Meet Harv](docs/meet-harv.md) |
+| Compatibility | HAP through the Homebridge child bridge. Matter is a v2 roadmap goal, including matter.js, with end-to-end routes still unverified. Home Assistant native is a synthetic sandbox scaffold, with the HomeKit Device route supported through a separate bridge and the plugin 1.4.1 stale-read limitation preserved. | [Master plan](../HARVEST-POD-MASTER-PLAN.md), [HA-native proof](HA-NATIVE-17-REPORT.md), [verification checklist](../HOMEBRIDGE-VERIFICATION.md) |
+| Synthetic evidence and art | All public demo fixtures and earlier captured examples are visibly labeled. The original glass-tank Harv model, logo, existing design tokens, and earlier synthetic video are retained. | [Design language](../HARVEST-POD-DESIGN.md), [Meet Harv](../meet-harv.md) |
 
-[Pages landing](docs/index.md) · [Pages demo](docs/demo.md) · [Exact copy for Muse](SITE-SYNC-18-COPY.md)
+[Pages landing](../index.md) · [Pages demo](../demo.md) · [Exact copy for Muse](SITE-SYNC-18-COPY.md)
 
 The v1.6.3 changelog groups good-news forecast voice and shower-first capacity voice. The forecast implementation leads with whether reserve is likely to last. Present capacity answers provide shower counts. The demo uses a distinct, labeled example from the existing family forecast fixture so the slider cannot imply a history-based forecast.
 
@@ -20,7 +25,7 @@ The ChatGPT Sites demo and Muse Space are Muse-side. The copy handoff supplies r
 
 ## Screenshot harness
 
-[Harness](scripts/site-screenshots.mjs) renders the actual landing and demo source with the existing site layout, CSS, assets and demo script in headless Chromium. All browser requests were confined to the local preview origin. It checks visible FAQ against JSON-LD, the synthetic label, compatibility and forecast text, the charge bounds, shower-first sentence, both unit labels, preference persistence, no horizontal overflow and no page errors. It checks all 101 slider positions and malformed values through the existing [demo regression](test/demo.test.mjs).
+[Harness](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/scripts/site-screenshots.mjs) renders the actual landing and demo source with the existing site layout, CSS, assets and demo script in headless Chromium. All browser requests were confined to the local preview origin. It checks visible FAQ against JSON-LD, the synthetic label, compatibility and forecast text, the charge bounds, shower-first sentence, both unit labels, preference persistence, no horizontal overflow and no page errors. It checks all 101 slider positions and malformed values through the existing [demo regression](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/demo.test.mjs).
 
 Ruby and Jekyll were unavailable in this environment. The harness used the local Marked/LiquidJS fallback with the repository layout and URL filters. This is a local render of two Pages routes. A hosted Jekyll build and the deployed destination still require separate readback. To reproduce with the same preview renderer:
 
@@ -34,24 +39,24 @@ When a local Jekyll build is available, set `HARVEST_PAGES_BUILD` to its output 
 
 | Route | Phone · 390 × 844 | Desktop · 1440 × 900 |
 | --- | --- | --- |
-| Landing | [Synthetic landing capture](assets/site-sync-18/home-phone.png) | [Synthetic landing capture](assets/site-sync-18/home-desktop.png) |
-| Demo | [Synthetic demo, 100% / °C](assets/site-sync-18/demo-phone.png) | [Synthetic demo, 79% / °F](assets/site-sync-18/demo-desktop.png) |
+| Landing | [Synthetic landing capture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/assets/site-sync-18/home-phone.png) | [Synthetic landing capture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/assets/site-sync-18/home-desktop.png) |
+| Demo | [Synthetic demo, 100% / °C](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/assets/site-sync-18/demo-phone.png) | [Synthetic demo, 79% / °F](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/assets/site-sync-18/demo-desktop.png) |
 
 <details>
 <summary>Phone screenshots (synthetic)</summary>
 
-![Synthetic Pages landing at phone width](assets/site-sync-18/home-phone.png)
+![Synthetic Pages landing at phone width](https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/assets/site-sync-18/home-phone.png)
 
-![Synthetic Pages demo at phone width, 100 percent and Celsius](assets/site-sync-18/demo-phone.png)
+![Synthetic Pages demo at phone width, 100 percent and Celsius](https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/assets/site-sync-18/demo-phone.png)
 
 </details>
 
 <details>
 <summary>Desktop screenshots (synthetic)</summary>
 
-![Synthetic Pages landing at desktop width](assets/site-sync-18/home-desktop.png)
+![Synthetic Pages landing at desktop width](https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/assets/site-sync-18/home-desktop.png)
 
-![Synthetic Pages demo at desktop width, 79 percent and Fahrenheit](assets/site-sync-18/demo-desktop.png)
+![Synthetic Pages demo at desktop width, 79 percent and Fahrenheit](https://raw.githubusercontent.com/danieloleary/homebridge-harvest-pod/main/assets/site-sync-18/demo-desktop.png)
 
 </details>
 

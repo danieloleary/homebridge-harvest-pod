@@ -1,3 +1,8 @@
+---
+title: "CONFIG-UX-18 — Homebridge settings and log audit | Harv archive"
+description: "A review of Homebridge settings, dashboard status and logging with synthetic readings and screenshots at two screen widths."
+---
+
 # CONFIG-UX-18 — Homebridge settings and log audit
 
 **Staged · December 19, 2026.** Candidate from main `cc1170c` on `config-ux-18`.
@@ -37,8 +42,8 @@ refill estimates and labels heat pump status stale. An expired observation withd
 Zero is preserved as a valid reading. The app can respond while its data is
 stale, and both facts are visible independently.
 
-The [design source](docs/HARVEST-POD-DESIGN.md) was updated before the
-implementation. Its canonical [design tokens](design-tokens.json) required
+The [design source](../HARVEST-POD-DESIGN.md) was updated before the
+implementation. Its canonical [design tokens](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/design-tokens.json) required
 no value changes. Setup instructions use the same labels as the editor.
 
 ## Logging
@@ -71,9 +76,9 @@ verified against the vendor's release checksum list.
 
 | State | Phone (390 × 844) | Desktop (1024 × 900) |
 | --- | --- | --- |
-| Fresh, charging | [Phone](docs/images/config-ux-18/fresh-390.png) | [Desktop](docs/images/config-ux-18/fresh-1024.png) |
-| Stale | [Phone](docs/images/config-ux-18/stale-390.png) | [Desktop](docs/images/config-ux-18/stale-1024.png) |
-| Full page, collapsed settings | [Phone](docs/images/config-ux-18/collapsed-390.png) | [Desktop](docs/images/config-ux-18/collapsed-1024.png) |
+| Fresh, charging | [Phone](../images/config-ux-18/fresh-390.png) | [Desktop](../images/config-ux-18/fresh-1024.png) |
+| Stale | [Phone](../images/config-ux-18/stale-390.png) | [Desktop](../images/config-ux-18/stale-1024.png) |
+| Full page, collapsed settings | [Phone](../images/config-ux-18/collapsed-390.png) | [Desktop](../images/config-ux-18/collapsed-1024.png) |
 
 The captures use the actual custom UI assets, a synthetic logger charging
 sequence, and a Homebridge IPC fixture. They include a visible “Synthetic”
@@ -117,7 +122,7 @@ and expand the complete guidance. Verify stale to fresh and unavailable to
 fresh transitions, including a valid zero. In Homebridge, inspect normal
 logs during repeated fixture polls, then enable debug and confirm the
 structured trace. For an installed review, follow the
-[Homebridge verification checklist](docs/HOMEBRIDGE-VERIFICATION.md) using
+[Homebridge verification checklist](../HOMEBRIDGE-VERIFICATION.md) using
 a separately authorized disposable installation.
 
 No Perfects human sign-off, owner installation, Apple Home or Siri client

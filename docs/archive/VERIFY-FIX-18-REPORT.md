@@ -1,3 +1,8 @@
+---
+title: "Homebridge verification fix — lane 18 | Harv archive"
+description: "A review of Homebridge verification feedback, package keywords, version alignment and CI checks for lane 18."
+---
+
 # Homebridge verification fix — lane 18
 
 **2026-12-19 UTC · staged for Muse review**
@@ -130,7 +135,7 @@ as requested. A fresh patch candidate needs its own archive and approval.
 
 ## Muse release and resubmission handoff
 
-- [ ] Review this branch and the [prevention checklist](CONTRIBUTING.md#homebridge-verification-prevention-checklist).
+- [ ] Review this branch and the [prevention checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/CONTRIBUTING.md#homebridge-verification-prevention-checklist).
 - [ ] Choose the next unused patch version (for example, 1.6.4), bump the
   plugin and root versions together, refresh the lockfile, update release
   copy and changelog, and repeat consistency, coverage, pack, exact install
@@ -138,7 +143,7 @@ as requested. A fresh patch candidate needs its own archive and approval.
   evidence for that revision.
 - [ ] Obtain approval for the exact new archive and release source. Land the
   matching version on GitHub main, then publish the new npm version under
-  the established [maintenance release checklist](MAINTENANCE.md#release-checklist).
+  the established [maintenance release checklist](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/MAINTENANCE.md#release-checklist).
 - [ ] Confirm latest npm version and keywords, verify the approved digest
   with `npm run release:verify`, and verify that the root package.json on
   GitHub main matches npm. Run `npm run check:published-links` after the

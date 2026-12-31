@@ -40,7 +40,7 @@ as unknown and uses only the already-supported normalized telemetry.
 
 ## Fixture receipt
 
-Synthetic logger file constructed from [daily-pattern fixture](test/fixtures/comfort.mjs)
+Synthetic logger file constructed from [daily-pattern fixture](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/test/fixtures/comfort.mjs)
 at 18:00 Pacific, January 4, 2026. The three prior days repeat a charge cycle,
 with power and flow recorded at five-minute intervals.
 
@@ -74,21 +74,21 @@ credentials, installation identifiers or pairing materials appear.
 
 ### Synthetic owner dashboard
 
-[Desktop capture](docs/images/comfort-ledger-18/dashboard-desktop.png) ·
-[Phone capture](docs/images/comfort-ledger-18/dashboard-phone.png)
+[Desktop capture](../images/comfort-ledger-18/dashboard-desktop.png) ·
+[Phone capture](../images/comfort-ledger-18/dashboard-phone.png)
 
-![Synthetic dashboard at desktop width](docs/images/comfort-ledger-18/dashboard-desktop.png)
+![Synthetic dashboard at desktop width](../images/comfort-ledger-18/dashboard-desktop.png)
 
-![Synthetic dashboard at phone width](docs/images/comfort-ledger-18/dashboard-phone.png)
+![Synthetic dashboard at phone width](../images/comfort-ledger-18/dashboard-phone.png)
 
 ### Synthetic demo
 
-[Desktop capture](docs/images/comfort-ledger-18/demo-desktop.png) ·
-[Phone capture](docs/images/comfort-ledger-18/demo-phone.png)
+[Desktop capture](../images/comfort-ledger-18/demo-desktop.png) ·
+[Phone capture](../images/comfort-ledger-18/demo-phone.png)
 
-![Synthetic demo at desktop width](docs/images/comfort-ledger-18/demo-desktop.png)
+![Synthetic demo at desktop width](../images/comfort-ledger-18/demo-desktop.png)
 
-![Synthetic demo at phone width](docs/images/comfort-ledger-18/demo-phone.png)
+![Synthetic demo at phone width](../images/comfort-ledger-18/demo-phone.png)
 
 ## Verification
 
