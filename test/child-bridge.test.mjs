@@ -25,7 +25,8 @@ import { testTimeout } from './timeouts.mjs'
 
 const HttpClient = hap.default
 const short = (type) => type.split('-')[0].replace(/^0+/, '').toUpperCase()
-const names = ['Thermal Battery', 'Tank Temp', 'Hot Water Temp', 'Water Flow', 'Heat Call', 'Heat Pump']
+const legacyNames = ['Thermal Battery', 'Tank Temp', 'Hot Water Temp', 'Water Flow', 'Heat Call', 'Heat Pump']
+const names = legacyNames.filter(name => name !== 'Hot Water Temp')
 const serviceNames = ['Thermal Battery', 'Tank Temperature', 'Hot Water Temperature', 'Water Flow', 'Heat Call', 'Heat Pump']
 const types = ['96', '8A', '8A', 'D0', '80', '49']
 const keys = ['68', '11', '11', 'D2', '6A', '25']
@@ -97,7 +98,7 @@ function directoryMap(database) {
   return Object.fromEntries(database.accessories.flatMap((accessory) => {
     const info = accessory.services.find(({ type }) => short(type) === '3E')
     const name = characteristic(info, '23')?.value
-    const index = names.indexOf(name)
+    const index = legacyNames.indexOf(name)
     if (index < 0) return []
     const service = accessory.services.find(({ type }) => short(type) === types[index])
     const measured = characteristic(service, keys[index])
@@ -208,10 +209,10 @@ test('legacy services gain spoken defaults in place and keep controller names on
     return primary
   })
   const api = { hap: hapNodeJs, updatePlatformAccessories() {} }
-  const restore = () => configureAccessories({ api, cache, plugin, state: {} })
+  const restore = () => configureAccessories({ api, cache, plugin, state: {}, deliveryTemperatureSource: 'delivery_temp_f' })
   restore()
   for (const [index, accessory] of [...cache.values()].entries()) {
-    assert.equal(accessory.displayName, names[index])
+    assert.equal(accessory.displayName, legacyNames[index])
     assert.deepEqual(accessory.services.filter(s => s.isPrimaryService), [services[index]])
     assert.equal(services[index].getCharacteristic(Characteristic.Name).value, serviceNames[index])
     assert.equal(services[index].getCharacteristic(Characteristic.ConfiguredName).value, serviceNames[index])
@@ -228,14 +229,65 @@ test('legacy services gain spoken defaults in place and keep controller names on
   assert.equal(battery.getCharacteristic(Characteristic.Name).value, 'Storage Charge')
 })
 
-test('the 1.6.5 cache keeps all six accessories and owner names while the tank probe reads the top', { timeout: testTimeout(15_000) }, async t => {
+test('Hot Water Temp requires a verified logger delivery column and never falls back to T10', async t => {
+  const storage = scratch(t)
+  const { path } = loggerFixture(t, { rows: [{ time: Date.now(), mixed: 104 }] })
+  const db = new DatabaseSync(path)
+  db.exec('ALTER TABLE pod_status ADD COLUMN delivery_temp_f REAL')
+  db.exec('UPDATE pod_status SET delivery_temp_f = 122')
+  db.close()
+  const api = new HomebridgeAPI()
+  t.mock.method(api.user, 'storagePath', () => storage)
+  const { Characteristic, Service, HAPStatus, uuid } = api.hap
+  const plugin = 'homebridge-harvest-pod'
+  for (const deliveryTemperatureSource of [undefined, 'T10', 'dhw_temp_f', 'delivery_temp_f']) {
+    const registered = once(api, 'registerPlatformAccessories')
+    const polled = Promise.withResolvers()
+    const log = {
+      debug(line) { if (JSON.parse(line).event === 'poll_success') polled.resolve() },
+      warn(line) { if (JSON.parse(line).event === 'poll_failure') polled.reject(new Error(line)) },
+    }
+    const platform = new HarvestPodPlatform(log, { dbPath: path, deliveryTemperatureSource }, api)
+    try {
+      platform.start()
+      const [accessories] = await registered
+      await polled.promise
+      const outlet = accessories.find(item => item.displayName === 'Hot Water Temp')
+      if (deliveryTemperatureSource !== 'delivery_temp_f') {
+        assert.equal(outlet, undefined)
+        assert.equal(accessories.length, 5)
+        continue
+      }
+      assert.equal(outlet.UUID, uuid.generate(`${plugin}:hotWaterTemperature`))
+      const sensor = outlet.getService(Service.TemperatureSensor)
+      const temperature = sensor.getCharacteristic(Characteristic.CurrentTemperature)
+      assert.equal(await temperature.handleGetRequest(), 50)
+      const missing = new DatabaseSync(path)
+      missing.exec('UPDATE pod_status SET delivery_temp_f = NULL')
+      missing.close()
+      const transport = transportFor({ dbPath: path, deliveryTemperatureSource })
+      const observation = await transport.latest()
+      assert.equal(observation.thermalEvidence.T10, 104)
+      assert.equal(observation.HotWaterTemp.fahrenheit, null)
+      const state = podState(transport)
+      await state.refresh()
+      configureAccessories({ api, cache: new Map([[outlet.UUID, outlet]]), state, plugin, platform: 'HarvestPod', deliveryTemperatureSource })
+      await assert.rejects(temperature.handleGetRequest(), status => status === HAPStatus.SERVICE_COMMUNICATION_FAILURE)
+    } finally {
+      api.emit('shutdown')
+      await platform.storageShutdown
+    }
+  }
+})
+
+test('the 1.6.5 cache retires the unverified outlet and keeps the other five accessories and owner names', { timeout: testTimeout(15_000) }, async t => {
   // Produced by the tagged 1.6.5 plugin and Homebridge's own serializer,
   // with synthetic controller names and the original abbreviated labels.
   const serialized = JSON.parse(readFileSync(new URL('./fixtures/cached-accessories-1.6.5.json', import.meta.url), 'utf8'))
-  assert.deepEqual(serialized.map(item => item.displayName), names)
+  assert.deepEqual(serialized.map(item => item.displayName), legacyNames)
   assert.equal(new Set(serialized.map(item => item.UUID)).size, 6)
   const api = new HomebridgeAPI()
-  const { Characteristic, Service, HAPStatus } = api.hap
+  const { Characteristic, Service } = api.hap
   const storage = scratch(t)
   t.mock.method(api.user, 'storagePath', () => storage)
   const cached = serialized.map(item => api.platformAccessory.deserialize(item))
@@ -248,8 +300,9 @@ test('the 1.6.5 cache keeps all six accessories and owner names while the tank p
         ? service.getCharacteristic(Characteristic.ConfiguredName).value : null,
     })),
   })
-  const originalLabels = cached.map(labels)
-  const originalServices = cached.map(accessory => [...accessory.services])
+  const retained = cached.filter(item => item.displayName !== 'Hot Water Temp')
+  const originalLabels = retained.map(labels)
+  const originalServices = retained.map(accessory => [...accessory.services])
   const tank = cached[1].getService(Service.TemperatureSensor)
   const water = cached[2].getService(Service.TemperatureSensor)
   const tankTemperature = tank.getCharacteristic(Characteristic.CurrentTemperature)
@@ -264,9 +317,10 @@ test('the 1.6.5 cache keeps all six accessories and owner names while the tank p
   const { path } = loggerFixture(t, { rows: [{
     time: Date.now(), gallons: 110, rawGallons: 110, tank: 149, supply: 122, mixed: 104,
   }] })
-  const created = [], restored = []
+  const created = [], restored = [], removed = []
   api.on('registerPlatformAccessories', accessories => created.push(...accessories))
   api.on('updatePlatformAccessories', accessories => restored.push(...accessories))
+  api.on('unregisterPlatformAccessories', accessories => removed.push(...accessories))
   const polled = Promise.withResolvers()
   const log = Object.fromEntries(['debug', 'info', 'warn', 'error'].map(level => [level, line => {
     const entry = JSON.parse(line)
@@ -281,22 +335,21 @@ test('the 1.6.5 cache keeps all six accessories and owner names while the tank p
   await nextTurn()
 
   assert.deepEqual(created, [])
-  assert.deepEqual(restored, cached)
-  assert.deepEqual([...platform.cache.keys()], serialized.map(item => item.UUID))
-  for (const [index, accessory] of cached.entries()) {
+  assert.deepEqual(removed, [cached[2]])
+  assert.deepEqual(restored, retained)
+  assert.deepEqual([...platform.cache.keys()], retained.map(item => item.UUID))
+  for (const [index, accessory] of retained.entries()) {
     assert.equal(platform.cache.get(accessory.UUID), accessory)
     assert.equal(accessory.services.length, originalServices[index].length)
     for (const [serviceIndex, service] of accessory.services.entries()) {
       assert.equal(service, originalServices[index][serviceIndex])
     }
   }
-  assert.deepEqual(cached.map(labels), originalLabels)
+  assert.deepEqual(retained.map(labels), originalLabels)
   assert.equal(await tankTemperature.handleGetRequest(), 65) // T4 (149 °F), distinct from both old pipe readings.
-  await assert.rejects(waterTemperature.handleGetRequest(), status => status === HAPStatus.SERVICE_COMMUNICATION_FAILURE)
   assert.equal(await tank.getCharacteristic(Characteristic.StatusFault).handleGetRequest(), Characteristic.StatusFault.NO_FAULT)
-  assert.equal(await water.getCharacteristic(Characteristic.StatusFault).handleGetRequest(), Characteristic.StatusFault.GENERAL_FAULT)
 
-  const saved = JSON.parse(JSON.stringify(cached.map(api.platformAccessory.serialize)))
+  const saved = JSON.parse(JSON.stringify(retained.map(api.platformAccessory.serialize)))
   assert.deepEqual(saved.map(item => api.platformAccessory.deserialize(item)).map(labels), originalLabels)
 })
 
@@ -405,14 +458,16 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   const identity = client.getLongTermData()
   const database = await stage('first paired accessory read', () => client.getAccessories())
   const initial = directoryMap(database)
-  assert.deepEqual(Object.keys(initial), instruments.map(({ name }) => name))
-  const configuredNames = names.map((name, index) => {
+  assert.deepEqual(Object.keys(initial), names)
+  assert.equal(database.accessories.length, names.length + 1)
+  const configuredNames = names.map(name => {
+    const serviceName = serviceNames[legacyNames.indexOf(name)]
     const { aid, service } = initial[name]
     const primary = servicesAt(database, aid).find(({ iid }) => iid === service)
     assert.equal(primary.primary, true)
-    assert.equal(characteristic(primary, '23').value, serviceNames[index])
+    assert.equal(characteristic(primary, '23').value, serviceName)
     const configured = characteristic(primary, 'E3')
-    assert.equal(configured.value, serviceNames[index])
+    assert.equal(configured.value, serviceName)
     return id({ aid, iid: configured.iid })
   })
   const battery = id(initial['Thermal Battery'])
@@ -442,14 +497,13 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   })
   const readFaults = async (controller) =>
     (await controller.getCharacteristics(faultIds)).characteristics.map(({ value }) => value)
-  assert.deepEqual(await stage('fresh fault flags', () => readFaults(client)), [0, 1, 0, 0, 0])
+  assert.deepEqual(await stage('fresh fault flags', () => readFaults(client)), [0, 0, 0, 0])
   assert.deepEqual(await stage('battery reads', () => readBatteryLevels(client)), [25, 25])
   assert.equal((await stage('valve read', () => client.getCharacteristics([waterFlow]))).characteristics[0].value, 1)
   const observed = await stage('temperature and heat-call read', () =>
-    client.getCharacteristics(['Tank Temp', 'Hot Water Temp', 'Heat Call'].map((name) => id(initial[name]))))
+    client.getCharacteristics(['Tank Temp', 'Heat Call'].map((name) => id(initial[name]))))
   const measured = Object.fromEntries(observed.characteristics.map(row => [id(row), row]))
   assert.equal(measured[id(initial['Tank Temp'])].value, 59)
-  assert.equal(measured[id(initial['Hot Water Temp'])].status, -70402)
   assert.equal(measured[id(initial['Heat Call'])].value, 1)
   await stage('status switch write', () => client.setCharacteristics({ [heatPump]: false }))
   assert.equal((await stage('status switch readback', () => client.getCharacteristics([heatPump]))).characteristics[0].value, 1)
@@ -507,9 +561,9 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   assert.deepEqual(directoryMap(await stage('read after reinstall', () => afterInstall.getAccessories())), initial)
   const rejected = await stage('stale characteristic read', () =>
     afterInstall.getCharacteristics([...Object.values(initial).map(id), batteryLevels[1]]))
-  assert.equal(rejected.characteristics.length, 7)
+  assert.equal(rejected.characteristics.length, 6)
   assert.ok(rejected.characteristics.every(({ status }) => status === -70402))
-  assert.deepEqual(await stage('stale fault flags', () => readFaults(afterInstall)), [1, 1, 1, 1, 1])
+  assert.deepEqual(await stage('stale fault flags', () => readFaults(afterInstall)), [1, 1, 1, 1])
   stale.write({ time: Date.now(), charge: 44, power: 0 })
   await afterInstall.close()
   await stage('reinstalled bridge shutdown', second.stop)
@@ -518,7 +572,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   t.after(() => afterRecovery.close())
   assert.deepEqual(directoryMap(await stage('candidate source identity', () => afterRecovery.getAccessories())), initial)
   assert.deepEqual(await stage('recovered battery reads', () => readBatteryLevels(afterRecovery)), [44, 44])
-  assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterRecovery)), [0, 1, 0, 0, 0])
+  assert.deepEqual(await stage('recovered fault flags', () => readFaults(afterRecovery)), [0, 0, 0, 0])
   const candidateHistory = await ask('flow_events', historyRange())
   assert.equal(candidateHistory.samples, 2)
   assert.equal(candidateHistory.events.length, 0)
@@ -538,7 +592,7 @@ test('a disposable Homebridge child pairs, keeps IDs across restart and reinstal
   assert.equal((await stage('rollback owner name', () => afterRollback.getCharacteristics([configuredNames[1]])))
     .characteristics[0].value, 'Storage Probe')
   assert.deepEqual(await stage('rollback batteries', () => readBatteryLevels(afterRollback)), [51, 51])
-  assert.deepEqual(await stage('rollback faults', () => readFaults(afterRollback)), [0, 1, 0, 0, 0])
+  assert.deepEqual(await stage('rollback faults', () => readFaults(afterRollback)), [0, 0, 0, 0])
   assert.deepEqual((await stage('rollback measured states', () => afterRollback.getCharacteristics([waterFlow, heatPump])))
     .characteristics.map(({ value }) => value), [0, 0])
   assert.equal((await pairingView(storage, configPath)).status, 'paired')
@@ -650,8 +704,7 @@ test('a logger outage faults HomeKit reads and writes, then measured values retu
   const battery = service('Tank Temp', Service.Battery)
   assert.equal(await battery.getCharacteristic(Characteristic.BatteryLevel).handleGetRequest(), 20)
   assert.equal(await battery.getCharacteristic(Characteristic.StatusLowBattery).handleGetRequest(), 1)
-  const water = service('Hot Water Temp', Service.TemperatureSensor)
-  await assert.rejects(water.getCharacteristic(Characteristic.CurrentTemperature).handleGetRequest(), offline)
+  assert.equal(accessories.some(item => item.displayName === 'Hot Water Temp'), false)
 })
 
 
@@ -685,7 +738,7 @@ test('the registered platform restores its cached accessory and serves the same 
   assert.equal(connectorCalled, false)
   assert.ok(events.some(({ event }) => event === 'remote_pilot_denied'))
   assert.deepEqual((await restored)[0], [cached])
-  assert.equal((await created)[0].length, instruments.length - 1)
+  assert.equal((await created)[0].length, names.length - 1)
   assert.equal(cached.getService(api.hap.Service.TemperatureSensor), probe)
   await polled.promise
   const response = await fetch(`http://127.0.0.1:${config.listenerPort}/tank.json`, {

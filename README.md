@@ -64,7 +64,7 @@ For a new installation, you’ll pair in Apple Home using the child bridge QR.
 4. For a new pairing, open Apple Home and scan the child bridge QR in plugin settings.
    Under **Apple Home**, choose **Check pairing again**.
 
-[Walk through setup, the six accessories, and recovery](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PAIRED-WALKTHROUGH.md).
+[Walk through setup, the accessories, and recovery](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/PAIRED-WALKTHROUGH.md).
 Both sources wait at least five minutes (300 seconds) between scheduled reads and back
 off after failures. A successful repeat keeps the original observation time.
 [Read about polling and reading health](https://github.com/danieloleary/homebridge-harvest-pod/blob/main/docs/ACCESSORY-PRESENTATION.md#polling-and-reading-health).
@@ -137,19 +137,20 @@ The external logger database belongs to your logger.
 
 ## What Harv sends to Apple Home
 
-Put the six accessories in a room called **Harvest**. If Home offers **Add to
+Put the five default accessories in a room called **Harvest**. If Home offers **Add to
 Favorites**, put Thermal Battery first. Home chooses which services appear.
 
 | Suggested order | Accessory | Shows |
 | --- | --- | --- |
 | 1 | Thermal Battery | Charge percent. Low below 25%. |
 | 2 | Tank Temp | Tank-top probe (T4 when present) and a second copy of charge. |
-| 3 | Hot Water Temp | Unavailable until a delivery probe is verified. |
-| 4 | Water Flow | Measured flow on a valve. |
-| 5 | Heat Call | Open while the thermostat asks for heat. |
-| 6 | Heat Pump | Measured running state on a status switch. |
+| 3 | Water Flow | Measured flow on a valve. |
+| 4 | Heat Call | Open while the thermostat asks for heat. |
+| 5 | Heat Pump | Measured running state on a status switch. |
 
-Harv calculates your thermal battery’s charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. HomeKit, the dashboard, Glance and spoken answers use whole percentages. Structured charge readings keep one decimal place. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. When logger volumes disagree by more than 0.1 gallon, Harv withholds charge and gallons. A reported percentage more than one point from the calculated value or cool probes with near-full charge pause use and refill estimates and fault HomeKit charge. Independent measurements can still update. T1 and T10 remain pipe probes. The tank-top accessory requires T4, and Hot Water Temp requires verified delivery evidence.
+**Hot Water Temp** appears only with a verified delivery probe. If your logger records that probe in `pod_status.delivery_temp_f`, set `deliveryTemperatureSource` to `"delivery_temp_f"` in the platform settings. T1 and T10 measure separate pipes.
+
+Harv calculates your thermal battery’s charge from stored heat (SOC), capped at nominal capacity. The reference tank caps at 218.9 equivalent gallons of water at 110 °F. HomeKit, the dashboard, Glance and spoken answers use whole percentages. Structured charge readings keep one decimal place. Harv uses the same capped gallons for showers and shared baths above reserve. Positive SOC needs a known capacity before Harv displays a capped gallon budget. When logger volumes disagree by more than 0.1 gallon, Harv withholds charge and gallons. A reported percentage more than one point from the calculated value or cool probes with near-full charge pause use and refill estimates. HomeKit still shows the fresh measured charge.
 
 If **Thermal Battery** says **Not Supported**, open **Tank Temp** details or
 check the dashboard. Taps on the valve or switch snap back to the measured

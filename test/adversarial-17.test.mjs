@@ -159,11 +159,10 @@ test('synthetic HomeKit batteries and probes fault outside supported ranges and 
       if (pct === null) await assert.rejects(result, fault)
       else assert.equal(await result, pct)
     }
-    for (const name of ['Tank Temp', 'Hot Water Temp']) {
-      const result = get(name, 'TemperatureSensor', 'CurrentTemperature')
-      if (degrees === null || name === 'Hot Water Temp') await assert.rejects(result, fault)
-      else assert.equal(await result, degrees)
-    }
+    assert.equal(accessories.some(item => item.displayName === 'Hot Water Temp'), false)
+    const result = get('Tank Temp', 'TemperatureSensor', 'CurrentTemperature')
+    if (degrees === null) await assert.rejects(result, fault)
+    else assert.equal(await result, degrees)
   }
   age = 1800001
   await assert.rejects(get('Thermal Battery', 'Battery', 'BatteryLevel'), fault)

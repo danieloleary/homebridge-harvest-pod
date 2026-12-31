@@ -17,7 +17,7 @@ Compare each temperature with its own sensor in Home. A room average can hide th
 
 Keep your existing bridge paired. In **Reading health**, check the source time. Pause if the reading is missing or over 30 minutes old. A repeated reading keeps its original time.
 
-Open Home and find the [six accessories](PAIRED-WALKTHROUGH.md). Check for duplicate names. If you use a room other than **Harvest**, use its name in the optional tests.
+Open Home and find the [five default accessories](PAIRED-WALKTHROUGH.md). Include **Hot Water Temp** only if you configured a verified delivery probe. Check for duplicate names. If you use a room other than **Harvest**, use its name in the optional tests.
 
 ## 0–1 min · Find the percent
 
@@ -34,7 +34,7 @@ The following variations are unverified. Try them if Siri picks the wrong sensor
 | Find in Home | Say exactly | Compare with the individual reading |
 | --- | --- | --- |
 | Thermal Battery | “What’s the battery level of Thermal Battery in Harvest?” | Stored heat %, never the phone’s charge. Siri may lack this intent. |
-| Hot Water Temp | “What’s the temperature of Hot Water Temperature in Harvest?” | A delivery probe must be verified. Expect unavailable until then. |
+| Hot Water Temp | “What’s the temperature of Hot Water Temperature in Harvest?” | Try this only with a configured, verified delivery probe. |
 | Tank Temp | “What’s the temperature of Tank Temperature in Harvest?” | Tank top (T4 when present). Expect a fault without a valid tank-top reading. |
 | Heat Pump | “Is Heat Pump on in Harvest?” | On above 100 watts, otherwise off. This alone can’t tell you I’m charging. |
 | Heat Call | “Is Heat Call open in Harvest?” | Open means the thermostat wants heat. Closed means no call. |

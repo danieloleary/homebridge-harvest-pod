@@ -10,9 +10,9 @@ import { PodError } from './model.mjs'
 import { nativeHistory } from './native-history.mjs'
 import { reapSnapshots } from './storage.mjs'
 
-const { source, input, storagePath, owner, host } = workerData
+const { source, input, storagePath, owner, host, deliveryTemperatureSource } = workerData
 const loggerStore = source === 'logger-db'
-  ? loggerTransport(input, { retainSnapshot: true, storagePath, owner }) : null
+  ? loggerTransport(input, { retainSnapshot: true, storagePath, owner, deliveryTemperatureSource }) : null
 const store = source === 'logger-db'
   ? (typeof host === 'string' && host ? withTemperatureSupplement(loggerStore, {
       // A bad optional address or a cooldown must never block the logger.

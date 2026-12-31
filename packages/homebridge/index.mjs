@@ -133,6 +133,7 @@ export class HarvestPodPlatform {
     })
     const refreshHomeKit = this.api.isHapEnabled?.() === false ? () => {} : configureAccessories({
       api: this.api, cache: this.cache, state, plugin, platform, onEvent: this.logEvent,
+      deliveryTemperatureSource: source === 'logger-db' ? config.deliveryTemperatureSource : undefined,
     })
     if (config.matter?.enabled === true) {
       this.matterReady = import('./matter.mjs').then(({ startMatter }) => startMatter({

@@ -63,7 +63,7 @@ async function bridge(t, settings, now = () => fixtureTime, transportOptions = {
   })
   await client.connect(new StreamableHTTPClientTransport(new URL('/mcp', base), { requestInit: { headers } }))
   const { Characteristic } = hap
-  const primaryKeys = ['BatteryLevel', 'CurrentTemperature', 'CurrentTemperature', 'InUse', 'ContactSensorState', 'On']
+  const primaryKeys = ['BatteryLevel', 'CurrentTemperature', 'InUse', 'ContactSensorState', 'On']
   const primary = accessories.map((accessory) => accessory.services.find(({ isPrimaryService }) => isPrimaryService))
   const read = (service, key) => service.getCharacteristic(Characteristic[key]).handleGetRequest()
     .catch((status) => ({ status }))
@@ -165,8 +165,8 @@ async function readSurfaces(t, fixture) {
 }
 
 function faulted(home) {
-  assert.deepEqual(home.values, Array.from({ length: 7 }, () => ({ status: -70402 })))
-  assert.deepEqual(home.faults, [1, 1, 1, 1, 1])
+  assert.deepEqual(home.values, Array.from({ length: 6 }, () => ({ status: -70402 })))
+  assert.deepEqual(home.faults, [1, 1, 1, 1])
 }
 
 function noCurrent({ home, rest, tank, health, state }) {
@@ -219,7 +219,7 @@ for (const auth of [false, true]) {
       assert.match(failed.tank.sentence, message)
       assert.match(failed.tank.fix, /Harv's settings/)
       assert.match(failed.health.sentence, message)
-      assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+      assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1])
       assert.deepEqual(pod.requests.map(r => r.path), auth
         ? ['/login', ...pollRoutes, snapshotRoute, '/login']
         : [...pollRoutes, snapshotRoute])
@@ -286,7 +286,7 @@ test('null flow faults only Water Flow and makes the flow sensor the primary fix
   pod.observe({ DF1: 1.7 })
   const fixture = await bridge(t, { host })
   const first = await observe(t, fixture)
-  assert.equal(first.home.values[3], 1)
+  assert.equal(first.home.values[2], 1)
   assert.ok((await fixture.ask('hot_water_now')).gallonsPerMinute > 0)
   pod.observe({ TS: fixtureTime + 1000 })
   const { state, home, tank } = await observe(t, fixture)
@@ -296,8 +296,8 @@ test('null flow faults only Water Flow and makes the flow sensor the primary fix
     ...first.state.observation, time: fixtureTime + 1000, observedAt: iso(fixtureTime + 1000),
     WaterFlow: { gallonsPerMinute: null, active: null },
   })
-  assert.deepEqual(home.values, first.home.values.with(3, { status: -70402 }))
-  assert.deepEqual(home.faults, first.home.faults.with(2, 1))
+  assert.deepEqual(home.values, first.home.values.with(2, { status: -70402 }))
+  assert.deepEqual(home.faults, first.home.faults.with(1, 1))
   assert.deepEqual(fixture.pushedFaults(), home.faults)
   assert.equal(tank.percent, first.tank.percent)
   assert.equal(tank.tank_temp_f, first.tank.tank_temp_f)
@@ -401,7 +401,7 @@ for (const [scenario, failure] of [
     assert.deepEqual(failed.health.failure, failure)
     assert.deepEqual(failed.state.failure, failure)
     assert.deepEqual(pod.requests.map(r => r.path), [...pollRoutes, snapshotRoute])
-    assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+    assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1])
 
     pod.observe({ SOC: 110 })
     const recovered = await nextPoll(600)
@@ -409,7 +409,7 @@ for (const [scenario, failure] of [
     assert.equal(recovered.tank.observedAt, iso(clock))
     assert.equal(recovered.tank.percent, 50.3)
     assert.equal(recovered.home.values[0], 50)
-    assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
+    assert.deepEqual(recovered.home.faults, [0, 0, 0, 0])
     assert.deepEqual(pod.requests.map(r => r.path), [...pollRoutes, snapshotRoute, ...pollRoutes])
     assert.equal(fixture.events.filter(e => e.event === 'poll_failure').length, 1)
     assert.equal(fixture.events.filter(e => e.event === 'recovery').length, 1)
@@ -494,7 +494,7 @@ for (const injected of [true, false]) {
       assert.equal(recovered.state.meta.status, 'fresh')
       assert.equal(recovered.state.failure, null)
       assert.equal(recovered.tank.observedAt, iso(clock))
-      assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
+      assert.deepEqual(recovered.home.faults, [0, 0, 0, 0])
       assert.equal(recovered.home.values[0], 0)
       assert.equal(recovered.tank.percent, 0)
     })
@@ -529,7 +529,7 @@ test('native rejects garbage data while preserving genuine zeroes in partial sna
   assert.equal(state.meta.status, 'fresh')
   assert.equal(tank.percent, 0)
   assert.equal(tank.tank_temp_f, null)
-  assert.deepEqual(home.values, [0, { status: -70402 }, { status: -70402 }, 0, { status: -70402 }, false, 0])
+  assert.deepEqual(home.values, [0, { status: -70402 }, 0, { status: -70402 }, false, 0])
 })
 
 async function lockLogger(t, path) {
@@ -605,7 +605,7 @@ test('logger failures withhold a cached tank reading and historical verdicts', {
   const recovered = await observe(t, fixture)
   assert.equal(recovered.state.meta.status, 'fresh')
   assert.equal(recovered.home.values[0], 22)
-  assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
+  assert.deepEqual(recovered.home.faults, [0, 0, 0, 0])
   assert.deepEqual(readFileSync(path), baseline)
 })
 
@@ -626,7 +626,7 @@ for (const source of ['native', 'logger-db']) {
         assert.equal(reading.state.meta.observedAt, iso(fixtureTime))
         if (minutes <= 30) {
           assert.equal(reading.state.meta.status, 'fresh')
-          assert.deepEqual(reading.home.faults, [0, 1, 0, 0, 0])
+          assert.deepEqual(reading.home.faults, [0, 0, 0, 0])
           assert.equal(reading.home.values[0], 22)
           assert.equal(reading.tank.percent, 22.2)
           return
@@ -672,7 +672,7 @@ for (const source of ['native', 'logger-db']) {
     assert.equal(fresh.state.meta.status, 'fresh')
     assert.equal(fresh.tank.observedAt, iso(clock))
     assert.equal(fresh.tank.percent, 43)
-    assert.deepEqual(fresh.home.faults, [0, 1, 0, 0, 0])
+    assert.deepEqual(fresh.home.faults, [0, 0, 0, 0])
   })
 }
 
@@ -704,11 +704,11 @@ for (const source of ['native', 'logger-db']) {
         assert.equal(pump.pump_status, power === null ? 'unavailable' : 'idle')
         if (power === null) {
           assert.ok(siri.sentence.includes(pumpWording.missing))
-          assert.equal(home.faults[4], 1)
-          assert.deepEqual(home.values[5], { status: -70402 })
+          assert.equal(home.faults[3], 1)
+          assert.deepEqual(home.values[4], { status: -70402 })
         } else {
-          assert.equal(home.faults[4], 0)
-          assert.equal(home.values[5], false)
+          assert.equal(home.faults[3], 0)
+          assert.equal(home.values[4], false)
         }
         assert.deepEqual(siri.temperature_safety, tank.temperature_safety)
         assert.equal(tank.temperature_safety.storage_floor_f, 140)
@@ -812,8 +812,8 @@ test('optional metadata timeout and per-route failures leave a good Pod sample o
   assert.equal(reading.tank.observedAt, iso(clock))
   assert.equal(reading.tank.equivalentGallons, 0)
   assert.equal(reading.tank.percent, null)
-  assert.equal(reading.home.values[5], false)
-  assert.equal(reading.home.faults[4], 0)
+  assert.equal(reading.home.values[4], false)
+  assert.equal(reading.home.faults[3], 0)
   for (const [key, message] of Object.entries({
     properties: /timed out/, profile: /HTTP 503/, software: /no usable metadata/,
   })) {
@@ -865,7 +865,7 @@ test('a logger worker requires a distinct advancing observation after rollback a
   assert.equal(recovered.tank.status, 'fresh')
   assert.equal(recovered.tank.trend, null)
   assert.equal((await fixture.ask('shower_in_progress')).flow_samples, 1)
-  assert.deepEqual(recovered.home.faults, [0, 1, 0, 0, 0])
+  assert.deepEqual(recovered.home.faults, [0, 0, 0, 0])
   assert.ok(fixture.events.some(({ event }) => event === 'recovery'))
 
   // The bad future row remains committed. A corrected append must take over.
@@ -882,7 +882,7 @@ test('a logger worker requires a distinct advancing observation after rollback a
   assert.equal(corrected.health.failure, null)
   assert.equal(corrected.tank.equivalentGallons, 0)
   assert.equal(corrected.tank.observedAt, iso(clock - 2 * minute))
-  assert.equal(corrected.home.values[5], false)
+  assert.equal(corrected.home.values[4], false)
 
   clock += 2 * minute
   logger.write({ time: clock, gallons: 3, draw: 2 })
@@ -910,16 +910,16 @@ test(`a ${source} stale fault survives a duplicate and clears on the next fresh 
   }, 300)
   t.after(stopPolling)
   await first
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
 
   clock += minute
   t.mock.timers.tick(minute)
   assert.equal(fixture.state.read().meta.status, 'fresh')
   assert.equal(fixture.state.read().meta.ageSeconds, 1800)
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
   clock++
   t.mock.timers.tick(1)
-  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1])
   assert.equal(refresh.mock.callCount(), 1)
   if (endpoint) assert.equal(endpoint.pod.requests.filter(({ path }) => path === '/api/installer-data').length, 1)
   assert.deepEqual(fixture.events.filter(({ event }) => event === 'stale_fault'),
@@ -938,7 +938,7 @@ test(`a ${source} stale fault survives a duplicate and clears on the next fresh 
   t.mock.timers.tick(4 * minute - 1)
   await repeated
   assert.equal(refresh.mock.callCount(), 2)
-  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1])
   assert.equal(fixture.events.findLast(({ event }) => event === 'poll_success').status, 'stale')
   assert.ok(!fixture.events.some(({ event }) => event === 'recovery'))
   const stale = await fixture.ask('heat_pump_state')
@@ -954,7 +954,7 @@ test(`a ${source} stale fault survives a duplicate and clears on the next fresh 
   t.mock.timers.tick(5 * minute)
   await repolled
   assert.equal(refresh.mock.callCount(), 3)
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
   assert.equal((await fixture.hap()).values[0], 22)
   assert.equal((await fixture.get('/state.json')).meta.status, 'fresh')
   const fresh = await fixture.ask('heat_pump_state')
@@ -967,7 +967,7 @@ test(`a ${source} stale fault survives a duplicate and clears on the next fresh 
   stopPolling()
   clock += FRESHNESS_MS + 1
   t.mock.timers.tick(FRESHNESS_MS + 1)
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
   assert.equal(refresh.mock.callCount(), 3)
 })
 
@@ -979,7 +979,7 @@ async function checkCallbackFault(t, fixture, phase, privateText) {
     fixture.ask('system_health'), fixture.get('/state.json'),
   ])
   noCurrent({ home, rest, tank, health, state })
-  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1, 1])
+  assert.deepEqual(fixture.pushedFaults(), [1, 1, 1, 1])
   assert.equal(tank.observedAt, iso(fixtureTime))
   assert.equal(health.podReachable, null)
   assert.equal(health.sentence, "I can't confirm the latest reading because the update failed.")
@@ -1033,7 +1033,7 @@ test('a rejected scheduled refresh faults readers and retries once with backoff'
   t.mock.timers.tick(1)
   await recovered
   assert.equal((await fixture.ask('tank_state')).equivalentGallons, 44)
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
   assert.equal(fixture.events.filter(({ event }) => event === 'recovery').length, 1)
 
   clock += 300_000
@@ -1063,7 +1063,7 @@ test('a throwing expiry callback replaces the pending poll with one delayed retr
   }, 300)
   t.after(stopPolling)
   await first
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
 
   clock += 1_001
   t.mock.timers.tick(1_000)
@@ -1083,7 +1083,7 @@ test('a throwing expiry callback replaces the pending poll with one delayed retr
   await recovered
   assert.equal(refresh.mock.callCount(), 2)
   assert.equal((await fixture.ask('tank_state')).percent, 0)
-  assert.deepEqual(fixture.pushedFaults(), [0, 1, 0, 0, 0])
+  assert.deepEqual(fixture.pushedFaults(), [0, 0, 0, 0])
   stopPolling()
   t.mock.timers.tick(3_600_000)
   assert.equal(refresh.mock.callCount(), 2)
