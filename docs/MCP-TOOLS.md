@@ -1,11 +1,11 @@
 ---
 title: "Harv MCP tool reference"
-description: "Inputs, units and missing readings for all 23 read-only tools in Harv 2.3.5."
+description: "Inputs, units and missing readings for all 23 read-only tools in Harv 2.3.6."
 ---
 
 # Harv MCP tool reference
 
-Harv 2.3.5 offers 23 read-only tools through `POST /mcp` with an owner
+Harv 2.3.6 offers 23 read-only tools through `POST /mcp` with an owner
 bearer key. See [local setup](CONNECT-YOUR-AGENT.md#connect-your-own-pod).
 Use `tools/list` for the live input and output schemas. Reopen the client
 after upgrading. Check `initialize.serverInfo.version` against

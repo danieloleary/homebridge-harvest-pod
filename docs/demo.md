@@ -27,7 +27,7 @@ Your thermal battery stores cheap energy overnight as heat. Your house uses
 that heat to warm your rooms and supply hot water. Move the slider to see
 how the remaining charge affects your hot water estimate.
 
-Harvest Pod for Homebridge v2.3.5 · 23 read-only MCP tools
+Harvest Pod for Homebridge v2.3.6 · 23 read-only MCP tools
 
 Harv is an independent project. Harvest Thermal does not sponsor or endorse it.
 Demo readings are synthetic. Never use them to judge water safety.
@@ -109,7 +109,7 @@ The forecast needs fresh charge and usable flow history from at least three of t
 
 ## Get your own
 
-Harv supports HomeKit through a Homebridge child bridge using HAP. Matter pairing is parked and unproven. Harv 2.3.5 ships HAP only.
+Harv supports HomeKit through a Homebridge child bridge using HAP. Harv 2.3.6 also includes an optional Matter bridge for five readings. Its humidity sensor displays tank charge as a percentage. Matter pairing needs separate client verification.
 
 [Install the Harvest Pod Homebridge plugin](https://github.com/danieloleary/homebridge-harvest-pod#install)
 · [Owner guides](https://danieloleary.github.io/homebridge-harvest-pod/) · [Connect your local agent](CONNECT-YOUR-AGENT.md)
